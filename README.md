@@ -65,8 +65,37 @@ A full-stack MERN travel platform that connects international tourists with auth
 - **Binthuran** - Guide Services
 - **Malinda Rathnayaka** - Hotel Management Services
 
+
+
+
+## Overview
+We need to add clear instructions on how to clone the Tourvana project repository and establish proper branching conventions to make onboarding easier for new team members.
+
+## Required Information
+The documentation should include:
+
+1. Prerequisites:
+   - Git installation
+   - Required accounts/permissions
+   - Any environment setup needed before cloning
+
+2. Step-by-step cloning instructions:
+   - Using HTTPS: `git clone https://github.com/Imesh-Bandar/Tourvana.git`
+   - Using SSH (if enabled): `git clone git@github.com:Imesh-Bandar/Tourvana.git`
+   
+3. Branching conventions:
+   - Each team member must create and work in their own branch named after their actor/username
+   - Example: `git checkout -b username`
+   - Guidelines for keeping branches updated with the main branch
+   - Process for merging changes back to main
+
+ 
+
 ## 🙏 Acknowledgements
 
 - SLIIT for providing the opportunity to work on this project
 - All team members for their dedication and hard work
 - Our project supervisors for their guidance
+
+
+
