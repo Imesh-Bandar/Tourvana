@@ -1,1 +1,0 @@
-// auth.routes.js - implement the authentication routes
