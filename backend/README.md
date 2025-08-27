@@ -159,10 +159,10 @@
 2. **Time-Based Restrictions**
    - Review modifications limited to 48 hours
    - Booking cancellations subject to policy timeframes
-   - Payment refunds limited by time windows
+ 
 
 3. **Verification Requirements**
    - Service providers require verification before activation
    - Payment features require complete profile information
-   - Premium features may require additional verification
+ 
 
