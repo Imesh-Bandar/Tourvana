@@ -1,1 +1,1 @@
-//for user model
+ //user model
