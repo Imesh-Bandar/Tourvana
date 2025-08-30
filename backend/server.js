@@ -6,6 +6,7 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import authRoutes from "./src/routes/Auth/UserRoute.js";
+import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
 
 // Load environment variables
 dotenv.config();
@@ -36,6 +37,7 @@ app.use('/api/v1/auth/', authLimiter);
 
 // Routes
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/admin/users', userManagementRoutes);
 
 // Root route
 app.get("/", (req, res) => {
