@@ -103,4 +103,12 @@ router.post('/forgot-password', forgotPasswordValidation, validate, forgotPasswo
  */
 router.post('/reset-password/:token', resetPasswordValidation, validate, resetPassword);
 
+/**
+ * @route GET /api/auth/admin/users
+ * @desc Get all users (admin only)
+ * @access Private/Admin
+ */
+// router.get('/users', verifyToken, getAllUsers);
+
+ 
 export default router;
