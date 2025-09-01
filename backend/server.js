@@ -39,6 +39,7 @@ app.use('/api/v1/auth/', authLimiter);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/admin/users', userManagementRoutes);
 
+
 // Root route
 app.get("/", (req, res) => {
   res.send("Welcome to the Tourvana backend API!");
