@@ -1,0 +1,115 @@
+import jwt from 'jsonwebtoken';
+import User from '../../models/Auth/User.Model.js';
+
+// Verify JWT token middleware
+export const verifyToken = async (req, res, next) => {
+    try {
+        let token;
+
+        // Check for token in cookie first
+        if (req.cookies && req.cookies.auth_token) {
+            token = req.cookies.auth_token;
+        }
+        // If not in cookie, check Authorization header
+        else if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+            token = req.headers.authorization.split(' ')[1];
+        }
+
+        if (!token) {
+            return res.status(401).json({
+                success: false,
+                message: 'Access denied. No token provided.'
+            });
+        }
+
+        // Verify token
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+        // Log the decoded token contents
+        console.log('Decoded token:', {
+            id: decoded.id,
+            name: decoded.name,
+            role: decoded.role
+        });
+
+        // Find user from token - ensure we get ALL fields including password_hash
+        const user = await User.findById(decoded.id).select('+password_hash');
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: 'User not found'
+            });
+        }
+
+        if (!user.is_active) {
+            return res.status(403).json({
+                success: false,
+                message: 'Account is deactivated'
+            });
+        }
+
+        // Log user information for debugging
+        console.log('User from DB:', {
+            id: user._id,
+            role: user.primary_role,
+            name: user.name
+        });
+
+        // Attach user to request object
+        req.user = user;
+        next();
+    } catch (error) {
+        console.error('Token verification error:', error);
+        return res.status(401).json({
+            success: false,
+            message: 'Invalid token'
+        });
+    }
+};
+
+// Role-based access control middleware
+export const authorizeRoles = (...roles) => {
+    return (req, res, next) => {
+        const userRole = req.user.primary_role;
+
+        if (!roles.includes(userRole)) {
+            return res.status(403).json({
+                success: false,
+                message: `Role (${userRole}) is not allowed to access this resource`
+            });
+        }
+
+        next();
+    };
+};
+
+// Admin access middleware
+export const isAdmin = (req, res, next) => {
+    if (req.user.primary_role !== 'admin') {
+        return res.status(403).json({
+            success: false,
+            message: 'Admin access required for this resource'
+        });
+    }
+    next();
+};
+
+// Check if tour guide is approved
+export const isTourGuideApproved = (req, res, next) => {
+    if (req.user.primary_role !== 'tour_guide') {
+        return res.status(403).json({
+            success: false,
+            message: 'This resource is only for tour guides'
+        });
+    }
+
+    if (req.user.roles.tour_guide.approval_status !== 'approved') {
+        return res.status(403).json({
+            success: false,
+            message: 'Your tour guide account needs approval before accessing this resource'
+        });
+    }
+
+    next();
+};
