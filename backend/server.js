@@ -7,6 +7,8 @@ import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import authRoutes from "./src/routes/Auth/UserRoute.js";
 import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
+import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js"; 
+import foodOrderRoutes from "./src/routes/Food/FoodOrderRoute.js";
 
 // Load environment variables
 dotenv.config();
@@ -38,6 +40,8 @@ app.use('/api/v1/auth/', authLimiter);
 // Routes
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/admin/users', userManagementRoutes);
+app.use('/api/v1/food-provider', foodManagementRoutes);
+app.use('/api/v1/food-provider', foodOrderRoutes);
 
 // Root route
 app.get("/", (req, res) => {

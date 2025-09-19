@@ -97,3 +97,12 @@ export const tourGuideApprovalValidation = [
     body('rejectionReason').if(body('status').equals('rejected'))
         .notEmpty().withMessage('Rejection reason is required when rejecting an application'),
 ];
+
+// Food provider approval/rejection validation
+export const foodProviderApprovalValidation = [
+    body('status').notEmpty().withMessage('Status is required')
+        .isIn(['approved', 'rejected']).withMessage('Status must be either approved or rejected'),
+
+    body('rejectionReason').if(body('status').equals('rejected'))
+        .notEmpty().withMessage('Rejection reason is required when rejecting an application'),
+];
