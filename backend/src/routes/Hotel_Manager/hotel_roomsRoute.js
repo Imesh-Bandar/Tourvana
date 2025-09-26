@@ -1,0 +1,21 @@
+import express from "express";
+import { getAllRooms, createRooms, updateRooms, deleteRooms } from "../../controller/Hotel_Manager/rooms/hotel_roomsController.js";
+import { verifyToken, isHotelManager } from "../../middleware/Auth/Verfiytoken.js"; // Import middleware
+
+const router = express.Router();
+
+// CRUD API for managing rooms
+
+// GET /api/v1/rooms - Get all rooms (accessible by hotel managers only)
+router.get("/", verifyToken, isHotelManager, getAllRooms);
+
+// POST /api/v1/rooms - Create a new room (accessible by hotel managers only)
+router.post("/", verifyToken, isHotelManager, createRooms);
+
+// PUT /api/v1/rooms/:id - Update a room (accessible by hotel managers only)
+router.put("/:id", verifyToken, isHotelManager, updateRooms);
+
+// DELETE /api/v1/rooms/:id - Delete a room (accessible by hotel managers only)
+router.delete("/:id", verifyToken, isHotelManager, deleteRooms);
+
+export default router;

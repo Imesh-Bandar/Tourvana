@@ -7,6 +7,7 @@ import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import authRoutes from "./src/routes/Auth/UserRoute.js";
 import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
+import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
 
 // Load environment variables
 dotenv.config();
@@ -38,6 +39,7 @@ app.use('/api/v1/auth/', authLimiter);
 // Routes
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/admin/users', userManagementRoutes);
+app.use("/api/rooms", roomRoutes); // hotel-room booking rou
 
 // Root route
 app.get("/", (req, res) => {
