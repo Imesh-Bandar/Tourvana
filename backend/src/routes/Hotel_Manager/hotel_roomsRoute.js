@@ -1,5 +1,5 @@
 import express from "express";
-import { getAllRooms, createRooms, updateRooms, deleteRooms } from "../../controller/Hotel_Manager/rooms/hotel_roomsController.js";
+import { getAllRooms, createRooms, updateRooms, deleteRooms ,bookRoom} from "../../controller/Hotel_Manager/rooms/hotel_roomsController.js";
 import { verifyToken, isHotelManager } from "../../middleware/Auth/Verfiytoken.js"; // Import middleware
 
 const router = express.Router();
@@ -17,5 +17,8 @@ router.put("/:id", verifyToken, isHotelManager, updateRooms);
 
 // DELETE /api/v1/rooms/:id - Delete a room (accessible by hotel managers only)
 router.delete("/:id", verifyToken, isHotelManager, deleteRooms);
+
+// API to book a room
+router.post("/book/:id", bookRoom);  // Accepts roomId in the route params
 
 export default router;
