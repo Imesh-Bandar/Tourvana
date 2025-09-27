@@ -64,6 +64,6 @@ const mealPackageSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
-const MealPackage = mongoose.model('meal_packages', mealPackageSchema);
+const MealPackage = mongoose.model('FoodMenus', mealPackageSchema);
 
 export default MealPackage;

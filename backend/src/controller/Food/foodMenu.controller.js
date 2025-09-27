@@ -111,10 +111,10 @@ export const createFoodItem = async (req, res) => {
  */
 export const updateFoodItem = async (req, res) => {
     try {
-        const providerId = req.user._id;
+        const provider_id = req.user._id;
 
         const updatedFoodItem = await FoodMenu.findOneAndUpdate(
-            { _id: req.params.id, provider_id: providerId },
+            { _id: req.params.id, provider_id: provider_id },
             req.body,
             { new: true, runValidators: true }
         );
@@ -146,11 +146,11 @@ export const updateFoodItem = async (req, res) => {
  */
 export const deleteFoodItem = async (req, res) => {
     try {
-        const providerId = req.user._id;
+        const provider_id = req.user._id;
 
         const deletedFoodItem = await FoodMenu.findOneAndDelete({
             _id: req.params.id,
-            provider_id: providerId
+            provider_id: provider_id
         });
 
         if (!deletedFoodItem) {

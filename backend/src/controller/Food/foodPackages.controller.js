@@ -40,7 +40,7 @@ export const getMealPackageById = async (req, res) => {
  */
 export const createMealPackage = async (req, res) => {
   try {
-    const provider_id = req.user.provider_id;
+    const provider_id = req.user._id;
     const newPackage = new MealPackage({ ...req.body, provider_id: provider_id });
 
     const savedPackage = await newPackage.save();
@@ -55,7 +55,7 @@ export const createMealPackage = async (req, res) => {
  */
 export const updateMealPackage = async (req, res) => {
   try {
-    const packageId = req.params._id;
+    const packageId = req.params.id;
     if (!mongoose.Types.ObjectId.isValid(packageId)) {
       return res.status(400).json({ success: false, message: "Invalid package ID" });
     }
@@ -80,7 +80,7 @@ export const updateMealPackage = async (req, res) => {
  */
 export const deleteMealPackage = async (req, res) => {
   try {
-    const packageId = req.params._id;
+    const packageId = req.params.id;
     if (!mongoose.Types.ObjectId.isValid(packageId)) {
       return res.status(400).json({ success: false, message: "Invalid package ID" });
     }
