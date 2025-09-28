@@ -78,6 +78,22 @@ export async function deleteRooms (req, res) {
   }
 };
 
+export const checkAvailableRooms = async (req, res) => {
+  try {
+    // Find all rooms where is_available is true
+    const rooms = await Room.find({ is_available: true });
+
+    if (rooms.length === 0) {
+      return res.status(404).json({ message: "No available rooms found" });
+    }
+
+    res.status(200).json({ availableRooms: rooms });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error", error: err.message });
+  }
+};
+
 // Function to book a room
 // // Method to book a room
 // export async function bookRoom(req, res) {
