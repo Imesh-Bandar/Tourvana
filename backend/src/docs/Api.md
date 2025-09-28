@@ -1,533 +1,777 @@
 # Tourvana API Documentation
 
-This document provides details about all API endpoints available in the Tourvana backend system.
+[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://github.com/tourvana/api)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+A comprehensive RESTful API for the Tourvana tourism platform, providing endpoints for user management, authentication, food services, and administrative operations.
 
 ## Table of Contents
 
-1. [Authentication](#authentication)
-2. [User Profile](#user-profile)
-3. [User Management (Admin)](#user-management-admin)
+- [Overview](#overview)
+- [Authentication](#authentication)
+- [Rate Limiting](#rate-limiting)
+- [Error Handling](#error-handling)
+- [Endpoints](#endpoints)
+  - [Authentication & User Management](#authentication--user-management)
+  - [User Profile Management](#user-profile-management)
+  - [Administrative Operations](#administrative-operations)
+  - [Food Provider Services](#food-provider-services)
+- [Status Codes](#status-codes)
+- [Examples](#examples)
 
 ---
 
-## Authentication
+## Overview
+
+### Base URL
+```
+Production: https://api.tourvana.com/api/v1
+Development: http://localhost:3000/api/v1
+```
+
+### Content Type
+All requests and responses use `application/json` content type unless specified otherwise.
+
+### Authentication
+The API uses JWT (JSON Web Token) based authentication. Include the token in the `Authorization` header:
+```
+Authorization: Bearer <your-jwt-token>
+```
+
+### Versioning
+API versioning is handled through URL path (`/api/v1/`). Current version: `v1.0.0`
+
+---
+
+## Rate Limiting
+
+| Endpoint Type | Limit | Window |
+|--------------|-------|---------|
+| Authentication | 5 requests | 15 minutes |
+| General API | 100 requests | 15 minutes |
+| Admin Operations | 50 requests | 15 minutes |
+
+Rate limit headers are included in all responses:
+```
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 99
+X-RateLimit-Reset: 1640995200
+```
+
+---
+
+## Error Handling
+
+### Standard Error Response Format
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid input data provided",
+    "details": [
+      {
+        "field": "email",
+        "message": "Valid email is required"
+      }
+    ],
+    "timestamp": "2023-12-01T10:00:00Z",
+    "path": "/api/v1/auth/register"
+  }
+}
+```
+
+### Common Error Codes
+- `VALIDATION_ERROR` - Invalid request data
+- `AUTHENTICATION_REQUIRED` - Missing or invalid token
+- `AUTHORIZATION_FAILED` - Insufficient permissions
+- `RESOURCE_NOT_FOUND` - Requested resource doesn't exist
+- `RATE_LIMIT_EXCEEDED` - Too many requests
+- `INTERNAL_SERVER_ERROR` - Server error
+
+---
+
+## Endpoints
+
+## Authentication & User Management
 
 ### Register User
 
-Register a new user in the system.
+Creates a new user account with role-specific data.
 
-- **URL**: `/api/v1/auth/register`
-- **Method**: `POST`
-- **Access**: Public
-- **Request Body**:
-  ```json
-  {
-    "name": "John Doe",
-    "email": "john.doe@example.com",
-    "password": "password123",
-    "role": "tourist", // tourist, tour_guide, food_provider, event_manager, hotel_manager
-    "contact_number": "+1234567890",
-    // Role-specific data based on selected role
-    "tour_guide": { /* tour guide specific data */ },
-    "food_provider": { /* food provider specific data */ },
-    "event_manager": { /* event manager specific data */ },
-    "hotel_manager": { /* hotel manager specific data */ },
-    "tourist": { /* tourist specific data */ }
+**Endpoint:** `POST /auth/register`
+
+**Access:** Public
+
+**Request Headers:**
+```
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "name": "John Doe",
+  "email": "john.doe@example.com",
+  "password": "Password123!",
+  "role": "tourist",
+  "contact_number": "+1234567890",
+  "tourist": {
+    "preferences": ["adventure", "culture"],
+    "budget_range": "medium",
+    "travel_style": "backpacker"
   }
-  ```
-- **Response**:
-  ```json
-  {
-    "success": true,
-    "message": "Registration successful",
-    "token": "jwt-token",
+}
+```
+
+**Field Validation:**
+- `name`: Required, 2-50 characters
+- `email`: Required, valid email format, unique
+- `password`: Required, minimum 8 characters, must contain uppercase, lowercase, number, and special character
+- `role`: Required, enum: `tourist`, `tour_guide`, `food_provider`, `event_manager`, `hotel_manager`
+- `contact_number`: Required, valid phone format
+
+**Success Response:** `201 Created`
+```json
+{
+  "success": true,
+  "message": "Registration successful. Please check your email for verification.",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "user": {
-      "id": "user-id",
+      "id": "507f1f77bcf86cd799439011",
       "name": "John Doe",
       "email": "john.doe@example.com",
       "role": "tourist",
       "contact_number": "+1234567890",
-      "verification_status": "pending"
+      "verification_status": "pending",
+      "created_at": "2023-12-01T10:00:00Z"
     }
   }
-  ```
+}
+```
 
-### Login
+**Error Responses:**
 
-Authenticate user and get token.
-
-- **URL**: `/api/v1/auth/login`
-- **Method**: `POST`
-- **Access**: Public
-- **Request Body**:
-  ```json
-  {
-    "email": "john.doe@example.com",
-    "password": "password123"
+`400 Bad Request` - Validation Error
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Email already exists",
+    "timestamp": "2023-12-01T10:00:00Z"
   }
-  ```
-- **Response**:
-  ```json
-  {
-    "success": true,
-    "message": "Login successful",
-    "token": "jwt-token",
-    "user": {
-      "id": "user-id",
-      "name": "John Doe",
-      "email": "john.doe@example.com",
-      "role": "tourist"
-    }
-  }
-  ```
-
-### Logout
-
-Log out user and clear auth cookie.
-
-- **URL**: `/api/v1/auth/logout`
-- **Method**: `POST`
-- **Access**: Public
-- **Response**:
-  ```json
-  {
-    "success": true,
-    "message": "Logged out successfully"
-  }
-  ```
-
-### Forgot Password
-
-Request a password reset email.
-
-- **URL**: `/api/v1/auth/forgot-password`
-- **Method**: `POST`
-- **Access**: Public
-- **Request Body**:
-  ```json
-  {
-    "email": "john.doe@example.com"
-  }
-  ```
-- **Response**:
-  ```json
-  {
-    "success": true,
-    "message": "Password reset instructions sent to your email"
-  }
-  ```
-
-### Reset Password
-
-Reset password using token received via email.
-
-- **URL**: `/api/v1/auth/reset-password/:token`
-- **Method**: `POST`
-- **Access**: Public
-- **Request Body**:
-  ```json
-  {
-    "password": "newPassword123",
-    "confirmPassword": "newPassword123"
-  }
-  ```
-- **Response**:
-  ```json
-  {
-    "success": true,
-    "message": "Password has been reset successfully"
-  }
-  ```
+}
+```
 
 ---
 
-## User Profile
+### Login
+
+Authenticates user credentials and returns access token.
+
+**Endpoint:** `POST /auth/login`
+
+**Access:** Public
+
+**Request Body:**
+```json
+{
+  "email": "john.doe@example.com",
+  "password": "Password123!"
+}
+```
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "message": "Login successful",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user": {
+      "id": "507f1f77bcf86cd799439011",
+      "name": "John Doe",
+      "email": "john.doe@example.com",
+      "role": "tourist",
+      "verification_status": "verified",
+      "last_login": "2023-12-01T10:00:00Z"
+    }
+  }
+}
+```
+
+**Error Responses:**
+
+`401 Unauthorized` - Invalid Credentials
+```json
+{
+  "success": false,
+  "error": {
+    "code": "AUTHENTICATION_FAILED",
+    "message": "Invalid email or password"
+  }
+}
+```
+
+`403 Forbidden` - Account Not Verified
+```json
+{
+  "success": false,
+  "error": {
+    "code": "ACCOUNT_NOT_VERIFIED",
+    "message": "Please verify your email before logging in"
+  }
+}
+```
+
+---
+
+### Logout
+
+Invalidates the current session and clears authentication cookies.
+
+**Endpoint:** `POST /auth/logout`
+
+**Access:** Public
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "message": "Logged out successfully"
+}
+```
+
+---
+
+### Forgot Password
+
+Initiates password reset process by sending reset link to user's email.
+
+**Endpoint:** `POST /auth/forgot-password`
+
+**Access:** Public
+
+**Request Body:**
+```json
+{
+  "email": "john.doe@example.com"
+}
+```
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "message": "Password reset instructions sent to your email"
+}
+```
+
+**Rate Limit:** 3 requests per email per hour
+
+---
+
+### Reset Password
+
+Resets user password using the token received via email.
+
+**Endpoint:** `POST /auth/reset-password/:token`
+
+**Access:** Public
+
+**URL Parameters:**
+- `token`: Password reset token (required)
+
+**Request Body:**
+```json
+{
+  "password": "NewPassword123!",
+  "confirmPassword": "NewPassword123!"
+}
+```
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "message": "Password has been reset successfully"
+}
+```
+
+**Error Responses:**
+
+`400 Bad Request` - Invalid or Expired Token
+```json
+{
+  "success": false,
+  "error": {
+    "code": "INVALID_TOKEN",
+    "message": "Password reset token is invalid or has expired"
+  }
+}
+```
+
+---
+
+## User Profile Management
 
 ### Get Current User Profile
 
-Retrieve the profile of the currently authenticated user.
+Retrieves the complete profile of the authenticated user.
 
-- **URL**: `/api/v1/auth/me`
-- **Method**: `GET`
-- **Access**: Private (requires auth token)
-- **Headers**:
-  ```
-  Authorization: Bearer <jwt-token>
-  ```
-- **Response**:
-  ```json
-  {
-    "success": true,
+**Endpoint:** `GET /auth/me`
+
+**Access:** Private (Authentication Required)
+
+**Request Headers:**
+```
+Authorization: Bearer <jwt-token>
+```
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "data": {
     "user": {
-      "id": "user-id",
+      "id": "507f1f77bcf86cd799439011",
       "name": "John Doe",
       "email": "john.doe@example.com",
       "role": "tourist",
       "contact_number": "+1234567890",
-      "profile_picture": "url-to-profile-picture",
-      "last_login": "2023-01-01T12:00:00Z",
-      "is_active": true,
+      "profile_picture": "https://cdn.tourvana.com/profiles/user123.jpg",
       "verification_status": "verified",
-      "created_at": "2023-01-01T10:00:00Z",
+      "is_active": true,
+      "last_login": "2023-12-01T10:00:00Z",
+      "created_at": "2023-11-01T10:00:00Z",
+      "updated_at": "2023-12-01T09:30:00Z",
       "role_info": {
         "name": "tourist",
         "display_name": "Tourist",
         "description": "A traveler using the platform to find tours and experiences"
       },
-      // Role-specific data based on user's primary role
-      "tourist_data": { /* tourist specific data */ }
-    }
-  }
-  ```
-
-### Debug User Schema
-
-Debug route to check user schema details (for development purposes).
-
-- **URL**: `/api/v1/auth/debug`
-- **Method**: `GET`
-- **Access**: Private (requires auth token)
-- **Headers**:
-  ```
-  Authorization: Bearer <jwt-token>
-  ```
-- **Response**:
-  ```json
-  {
-    "success": true,
-    "debug_info": {
-      "user_id": "user-id",
-      "schema_fields": ["field1", "field2", "..."],
-      "has_primary_role_field": true,
-      "primary_role_value": "tourist",
-      "role_field_type": "string",
-      "roles_data": ["tourist", "tour_guide", "..."]
-    }
-  }
-  ```
-
----
-
-## User Management (Admin)
-
-### Get All Users
-
-Get all users with their roles (admin only).
-
-- **URL**: `/api/v1/admin/users`
-- **Method**: `GET`
-- **Access**: Private/Admin (requires admin role)
-- **Headers**:
-  ```
-  Authorization: Bearer <jwt-token>
-  ```
-- **Response**:
-  ```json
-  {
-    "success": true,
-    "count": 10,
-    "data": [
-      {
-        "_id": "user-id",
-        "name": "John Doe",
-        "email": "john.doe@example.com",
-        "primary_role": "tourist",
-        "verification_status": "verified",
-        "last_login": "2023-01-01T12:00:00Z",
-        "created_at": "2023-01-01T10:00:00Z",
-        "profile_picture": "url-to-profile-picture",
-        "is_active": true,
-        "role_details": { /* role specific details */ },
-        "all_roles": ["tourist"]
-      },
-      // More users...
-    ]
-  }
-  ```
-
-### Get User Role Count
-
-Get count of users by their roles (admin only).
-
-- **URL**: `/api/v1/admin/users/role-count`
-- **Method**: `GET`
-- **Access**: Private/Admin (requires admin role)
-- **Headers**:
-  ```
-  Authorization: Bearer <jwt-token>
-  ```
-- **Response**:
-  ```json
-  {
-    "success": true,
-    "data": {
-      "admin": 2,
-      "tourist": 50,
-      "tour_guide": 10,
-      "food_provider": 15,
-      "event_manager": 5,
-      "hotel_manager": 8,
-      "total": 90
-    }
-  }
-  ```
-
-### Get Pending Verifications by Provider Type
-
-Get service providers pending verification of a specific type.
-
-- **URL**: `/api/v1/admin/users/pending-verification/:providerType`
-- **Method**: `GET`
-- **Access**: Private/Admin (requires admin role)
-- **Headers**:
-  ```
-  Authorization: Bearer <jwt-token>
-  ```
-- **URL Parameters**:
-  - `providerType`: One of `tour_guide`, `hotel_manager`, `food_provider`, `event_manager`
-- **Query Parameters**:
-  - `full`: If `true`, returns complete user data including role details
-- **Response**:
-  ```json
-  {
-    "success": true,
-    "count": 5,
-    "data": [
-      {
-        "_id": "user-id",
-        "name": "John Doe",
-        "email": "john.doe@example.com",
-        "primary_role": "tour_guide",
-        "verification_status": "pending",
-        "created_at": "2023-01-01T10:00:00Z",
-        "profile_picture": "url-to-profile-picture",
-        // If full=true, includes additional fields:
-        "contact_number": "+1234567890",
-        "last_login": "2023-01-01T12:00:00Z",
-        "is_active": true,
-        "role_details": { /* role specific details */ }
-      },
-      // More providers...
-    ]
-  }
-  ```
-
-### Get All Pending Verifications
-
-Get all service providers pending verification (across all provider types).
-
-- **URL**: `/api/v1/admin/users/pending-verification`
-- **Method**: `GET`
-- **Access**: Private/Admin (requires admin role)
-- **Headers**:
-  ```
-  Authorization: Bearer <jwt-token>
-  ```
-- **Query Parameters**:
-  - `full`: If `true`, returns complete user data including role details
-- **Response**: Same as the endpoint for specific provider types but includes providers of all types.
-
-### Verify Service Provider
-
-Verify a service provider (tour guide, food provider, hotel manager, event manager).
-
-- **URL**: `/api/v1/admin/users/verify/:providerType`
-- **Method**: `PUT`
-- **Access**: Private/Admin (requires admin role)
-- **Headers**:
-  ```
-  Authorization: Bearer <jwt-token>
-  ```
-- **URL Parameters**:
-  - `providerType`: One of `tour_guide`, `hotel_manager`, `food_provider`, `event_manager`
-- **Request Body**:
-  ```json
-  {
-    "userId": "user-id",
-    "approved": true, // or false to reject
-    "reason": "Optional reason for rejection"
-  }
-  ```
-- **Response**:
-  ```json
-  {
-    "success": true,
-    "message": "tour guide verified successfully",
-    "data": {
-      "userId": "user-id",
-      "name": "John Doe",
-      "email": "john.doe@example.com",
-      "primary_role": "tour_guide",
-      "verification_status": "verified",
-      "approval_details": {
-        "status": "approved",
-        "date": "2023-01-02T10:00:00Z",
-        "approved_by": "admin-id"
+      "tourist_data": {
+        "preferences": ["adventure", "culture"],
+        "budget_range": "medium",
+        "travel_style": "backpacker",
+        "visited_places": 5,
+        "reviews_count": 12
       }
     }
   }
-  ```
+}
+```
 
-### Approve Specific Provider
+---
 
-Approve a specific service provider by ID.
+### Update User Profile
 
-- **URL**: `/api/v1/admin/users/approve/:providerId`
-- **Method**: `PUT`
-- **Access**: Private/Admin (requires admin role)
-- **Headers**:
-  ```
-  Authorization: Bearer <jwt-token>
-  ```
-- **URL Parameters**:
-  - `providerId`: ID of the provider to approve
-- **Request Body**:
-  ```json
-  {
-    "status": "approved", // approved, rejected, pending
-    "comments": "Optional approval or rejection comments"
+Updates user profile information.
+
+**Endpoint:** `PUT /auth/profile`
+
+**Access:** Private (Authentication Required)
+
+**Request Body:**
+```json
+{
+  "name": "John Smith",
+  "contact_number": "+1234567891",
+  "profile_picture": "https://cdn.tourvana.com/profiles/newpic.jpg",
+  "tourist_data": {
+    "preferences": ["adventure", "culture", "food"],
+    "budget_range": "high"
   }
-  ```
-- **Response**:
-  ```json
-  {
-    "success": true,
-    "message": "Provider John Doe (tour_guide) has been approved",
-    "data": {
-      "providerId": "user-id",
-      "name": "John Doe",
-      "email": "john.doe@example.com",
-      "role": "tour_guide",
-      "verification_status": "verified"
-    }
-  }
-  ```
+}
+```
 
-### Approve Multiple Providers
-
-Approve multiple service providers at once.
-
-- **URL**: `/api/v1/admin/users/approve-bulk`
-- **Method**: `PUT`
-- **Access**: Private/Admin (requires admin role)
-- **Headers**:
-  ```
-  Authorization: Bearer <jwt-token>
-  ```
-- **Request Body**:
-  ```json
-  {
-    "providerIds": ["id1", "id2", "id3"],
-    "status": "approved", // Optional, defaults to "approved"
-    "comments": "Optional approval comments"
-  }
-  ```
-- **Response**:
-  ```json
-  {
-    "success": true,
-    "processedCount": 3,
-    "errorCount": 0,
-    "successful": [
-      {
-        "providerId": "id1",
-        "success": true,
-        "message": "Provider has been approved"
-      },
-      // More successful approvals...
-    ],
-    "failed": [
-      // Any failed approvals with error messages
-    ]
-  }
-  ```
-
-
-  ## Food Item Management
-
-### Get All Food Items
-
-* **URL**: `/api/v1/food-provider/menu/all`
-* **Method**: `GET`
-* **Access**: Private (Food Provider)
-* **Response**:
-
+**Success Response:** `200 OK`
 ```json
 {
   "success": true,
-  "count": 8,
-  "data": [ /* array of food items */ ]
+  "message": "Profile updated successfully",
+  "data": {
+    "user": {
+      // Updated user object
+    }
+  }
 }
 ```
 
-### Get Food Item by ID
+---
 
-* **URL**: `/api/v1/food-provider/menu/:id`
-* **Method**: `GET`
-* **Access**: Private (Food Provider)
-* **Response**: Single food item object.
+## Administrative Operations
 
-### Create Food Item
+### Get All Users
 
-* **URL**: `/api/v1/food-provider/menu/create`
-* **Method**: `POST`
-* **Access**: Private (Food Provider)
-* **Request Body**:
+Retrieves paginated list of all users with filtering and sorting options.
 
+**Endpoint:** `GET /admin/users`
+
+**Access:** Private/Admin
+
+**Query Parameters:**
+- `page`: Page number (default: 1)
+- `limit`: Items per page (default: 10, max: 100)
+- `role`: Filter by user role
+- `status`: Filter by verification status
+- `search`: Search in name or email
+- `sort`: Sort field (default: created_at)
+- `order`: Sort order (asc/desc, default: desc)
+
+**Example Request:**
+```
+GET /admin/users?page=1&limit=20&role=tourist&status=verified&search=john&sort=name&order=asc
+```
+
+**Success Response:** `200 OK`
 ```json
 {
-  "name": "Curd with Honey",
-  "description": "Fresh homemade Sri Lankan curd...",
-  "price": 5,
-  "category": "dessert",
-  "image_url": "https://example.com/food/curd_honey.jpg",
-  "is_available": true,
-  "ingredients": ["milk", "starter culture", "honey"],
-  "dietary_info": ["vegetarian", "gluten_free"]
+  "success": true,
+  "pagination": {
+    "current_page": 1,
+    "total_pages": 5,
+    "total_count": 87,
+    "limit": 20,
+    "has_next": true,
+    "has_previous": false
+  },
+  "data": [
+    {
+      "id": "507f1f77bcf86cd799439011",
+      "name": "John Doe",
+      "email": "john.doe@example.com",
+      "role": "tourist",
+      "verification_status": "verified",
+      "is_active": true,
+      "last_login": "2023-12-01T10:00:00Z",
+      "created_at": "2023-11-01T10:00:00Z",
+      "profile_picture": "https://cdn.tourvana.com/profiles/user123.jpg"
+    }
+  ]
 }
 ```
 
-* **Response**:
+---
 
+### Get User Statistics
+
+Retrieves comprehensive user statistics by role.
+
+**Endpoint:** `GET /admin/users/statistics`
+
+**Access:** Private/Admin
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "data": {
+    "total_users": 187,
+    "by_role": {
+      "admin": 3,
+      "tourist": 125,
+      "tour_guide": 22,
+      "food_provider": 18,
+      "event_manager": 12,
+      "hotel_manager": 7
+    },
+    "by_status": {
+      "verified": 156,
+      "pending": 28,
+      "rejected": 3
+    },
+    "by_activity": {
+      "active": 167,
+      "inactive": 20
+    },
+    "recent_registrations": {
+      "today": 5,
+      "this_week": 23,
+      "this_month": 87
+    }
+  }
+}
+```
+
+---
+
+### Get Pending Verifications
+
+Retrieves service providers pending verification with filtering options.
+
+**Endpoint:** `GET /admin/users/pending-verification`
+
+**Access:** Private/Admin
+
+**Query Parameters:**
+- `provider_type`: Filter by provider type (`tour_guide`, `hotel_manager`, `food_provider`, `event_manager`)
+- `full`: Include complete user data (true/false, default: false)
+- `page`: Page number (default: 1)
+- `limit`: Items per page (default: 10)
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "pagination": {
+    "current_page": 1,
+    "total_pages": 3,
+    "total_count": 28,
+    "limit": 10
+  },
+  "data": [
+    {
+      "id": "507f1f77bcf86cd799439012",
+      "name": "Jane Smith",
+      "email": "jane.smith@example.com",
+      "role": "tour_guide",
+      "verification_status": "pending",
+      "created_at": "2023-11-25T14:30:00Z",
+      "application_date": "2023-11-25T14:30:00Z",
+      "documents_submitted": 4,
+      "role_details": {
+        "experience_years": 5,
+        "specializations": ["cultural tours", "adventure tours"],
+        "languages": ["English", "Sinhala", "Tamil"],
+        "license_number": "TG12345"
+      }
+    }
+  ]
+}
+```
+
+---
+
+### Approve/Reject Service Provider
+
+Approves or rejects service provider verification.
+
+**Endpoint:** `PUT /admin/users/verify/:providerId`
+
+**Access:** Private/Admin
+
+**URL Parameters:**
+- `providerId`: ID of the provider to verify
+
+**Request Body:**
+```json
+{
+  "status": "approved",
+  "comments": "All documents verified successfully",
+  "reviewer_notes": "License verified with tourism board"
+}
+```
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "message": "Provider Jane Smith has been approved successfully",
+  "data": {
+    "provider_id": "507f1f77bcf86cd799439012",
+    "name": "Jane Smith",
+    "role": "tour_guide",
+    "verification_status": "approved",
+    "approved_at": "2023-12-01T10:00:00Z",
+    "approved_by": "507f1f77bcf86cd799439001",
+    "reviewer_comments": "All documents verified successfully"
+  }
+}
+```
+
+---
+
+### Bulk Approve Providers
+
+Approves multiple service providers simultaneously.
+
+**Endpoint:** `PUT /admin/users/approve-bulk`
+
+**Access:** Private/Admin
+
+**Request Body:**
+```json
+{
+  "provider_ids": [
+    "507f1f77bcf86cd799439012",
+    "507f1f77bcf86cd799439013",
+    "507f1f77bcf86cd799439014"
+  ],
+  "status": "approved",
+  "comments": "Batch approval after document verification"
+}
+```
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "message": "Bulk approval completed",
+  "summary": {
+    "total_processed": 3,
+    "successful": 2,
+    "failed": 1
+  },
+  "results": [
+    {
+      "provider_id": "507f1f77bcf86cd799439012",
+      "success": true,
+      "message": "Provider approved successfully"
+    },
+    {
+      "provider_id": "507f1f77bcf86cd799439013",
+      "success": true,
+      "message": "Provider approved successfully"
+    },
+    {
+      "provider_id": "507f1f77bcf86cd799439014",
+      "success": false,
+      "error": "Provider not found or already processed"
+    }
+  ]
+}
+```
+
+---
+
+## Food Provider Services
+
+### Food Item Management
+
+#### Get All Food Items
+
+Retrieves all food items for the authenticated food provider.
+
+**Endpoint:** `GET /food-provider/menu/all`
+
+**Access:** Private (Food Provider Role Required)
+
+**Query Parameters:**
+- `page`: Page number (default: 1)
+- `limit`: Items per page (default: 20)
+- `category`: Filter by food category
+- `available`: Filter by availability (true/false)
+- `search`: Search in name or description
+- `sort`: Sort field (name, price, created_at)
+- `order`: Sort order (asc/desc)
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "pagination": {
+    "current_page": 1,
+    "total_pages": 2,
+    "total_count": 25,
+    "limit": 20
+  },
+  "data": [
+    {
+      "id": "507f1f77bcf86cd799439020",
+      "name": "Curd with Honey",
+      "description": "Fresh homemade Sri Lankan curd served with pure honey",
+      "price": 5.00,
+      "category": "dessert",
+      "image_url": "https://cdn.tourvana.com/food/curd_honey.jpg",
+      "is_available": true,
+      "ingredients": ["milk", "starter culture", "honey"],
+      "dietary_info": ["vegetarian", "gluten_free"],
+      "preparation_time": 15,
+      "calories": 180,
+      "created_at": "2023-11-15T10:00:00Z",
+      "updated_at": "2023-12-01T09:30:00Z"
+    }
+  ]
+}
+```
+
+#### Create Food Item
+
+Creates a new food item for the provider's menu.
+
+**Endpoint:** `POST /food-provider/menu/create`
+
+**Access:** Private (Food Provider Role Required)
+
+**Request Body:**
+```json
+{
+  "name": "Kottu Roti",
+  "description": "Traditional Sri Lankan dish made with chopped roti bread, vegetables, and your choice of meat or egg",
+  "price": 8.50,
+  "category": "main_course",
+  "image_url": "https://cdn.tourvana.com/food/kottu_roti.jpg",
+  "is_available": true,
+  "ingredients": ["roti bread", "cabbage", "carrots", "onions", "egg", "chicken"],
+  "dietary_info": ["non_vegetarian"],
+  "preparation_time": 20,
+  "calories": 450,
+  "spice_level": "medium"
+}
+```
+
+**Field Validation:**
+- `name`: Required, unique per provider, 3-100 characters
+- `price`: Required, positive number
+- `category`: Required, enum values
+- `preparation_time`: Minutes (1-180)
+
+**Success Response:** `201 Created`
 ```json
 {
   "success": true,
   "message": "Food item created successfully",
-  "data": { /* created food item */ }
+  "data": {
+    "id": "507f1f77bcf86cd799439021",
+    "name": "Kottu Roti",
+    // ... complete food item object
+  }
 }
 ```
 
-### Update Food Item
+#### Update Food Item
 
-* **URL**: `/api/v1/food-provider/menu/update/:id`
-* **Method**: `PUT`
-* **Access**: Private (Food Provider)
-* **Request Body** (example):
+Updates an existing food item.
 
+**Endpoint:** `PUT /food-provider/menu/update/:itemId`
+
+**Access:** Private (Food Provider Role Required)
+
+**URL Parameters:**
+- `itemId`: ID of the food item to update
+
+**Request Body:** (All fields optional)
 ```json
 {
-  "price": 300.00,
-  "is_available": false
+  "price": 9.00,
+  "is_available": false,
+  "description": "Updated description with seasonal availability note"
 }
 ```
 
-* **Response**:
-
+**Success Response:** `200 OK`
 ```json
 {
   "success": true,
   "message": "Food item updated successfully",
-  "data": { /* updated food item */ }
+  "data": {
+    // Updated food item object
+  }
 }
 ```
 
-### Delete Food Item
+#### Delete Food Item
 
-* **URL**: `/api/v1/food-provider/menu/delete/:id`
-* **Method**: `DELETE`
-* **Access**: Private (Food Provider)
-* **Response**:
+Soft deletes a food item from the menu.
 
+**Endpoint:** `DELETE /food-provider/menu/delete/:itemId`
+
+**Access:** Private (Food Provider Role Required)
+
+**Success Response:** `200 OK`
 ```json
 {
   "success": true,
@@ -537,113 +781,276 @@ Approve multiple service providers at once.
 
 ---
 
-## Food Order Management
+### Order Management
 
-### Get All Orders
+#### Get All Orders
 
-* **URL**: `/api/v1/food-provider/orders/all`
-* **Method**: `GET`
-* **Access**: Private (Food Provider)
-* **Response**:
+Retrieves all orders for the food provider with filtering and pagination.
 
+**Endpoint:** `GET /food-provider/orders/all`
+
+**Access:** Private (Food Provider Role Required)
+
+**Query Parameters:**
+- `status`: Filter by order status (`pending`, `confirmed`, `preparing`, `ready`, `completed`, `cancelled`)
+- `date_from`: Filter orders from date (YYYY-MM-DD)
+- `date_to`: Filter orders to date (YYYY-MM-DD)
+- `customer_id`: Filter by specific customer
+- `page`: Page number (default: 1)
+- `limit`: Items per page (default: 20)
+
+**Success Response:** `200 OK`
 ```json
 {
   "success": true,
-  "count": 1,
-  "data": [ /* array of orders */ ]
+  "pagination": {
+    "current_page": 1,
+    "total_pages": 3,
+    "total_count": 47,
+    "limit": 20
+  },
+  "statistics": {
+    "total_orders": 47,
+    "pending": 5,
+    "confirmed": 8,
+    "completed": 32,
+    "cancelled": 2,
+    "total_revenue": 1250.75
+  },
+  "data": [
+    {
+      "id": "507f1f77bcf86cd799439030",
+      "order_number": "ORD-2023-001234",
+      "customer": {
+        "id": "507f1f77bcf86cd799439011",
+        "name": "John Doe",
+        "contact": "+1234567890"
+      },
+      "items": [
+        {
+          "food_item_id": "507f1f77bcf86cd799439020",
+          "name": "Curd with Honey",
+          "quantity": 2,
+          "unit_price": 5.00,
+          "total_price": 10.00
+        }
+      ],
+      "total_amount": 10.00,
+      "status": "confirmed",
+      "special_instructions": "Less sweet please",
+      "delivery_address": "123 Main St, Colombo",
+      "estimated_delivery": "2023-12-01T12:30:00Z",
+      "created_at": "2023-12-01T11:00:00Z",
+      "updated_at": "2023-12-01T11:15:00Z"
+    }
+  ]
+}
+```
+
+#### Update Order Status
+
+Updates the status of a specific order.
+
+**Endpoint:** `PUT /food-provider/orders/:orderId/status`
+
+**Access:** Private (Food Provider Role Required)
+
+**Request Body:**
+```json
+{
+  "status": "preparing",
+  "estimated_completion": "2023-12-01T12:30:00Z",
+  "notes": "Started preparation, will be ready in 20 minutes"
+}
+```
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "message": "Order status updated successfully",
+  "data": {
+    "order_id": "507f1f77bcf86cd799439030",
+    "status": "preparing",
+    "updated_at": "2023-12-01T11:20:00Z"
+  }
 }
 ```
 
 ---
 
-## Food Package Management
+### Package Management
 
-### Get All Packages
+#### Get All Meal Packages
 
-* **URL**: `/api/v1/food-provider/packages/all`
-* **Method**: `GET`
-* **Access**: Private (Food Provider)
-* **Response**: Array of meal packages.
+Retrieves all meal packages created by the food provider.
 
-### Get Package by ID
+**Endpoint:** `GET /food-provider/packages/all`
 
-* **URL**: `/api/v1/food-provider/packages/:id`
-* **Method**: `GET`
-* **Access**: Private (Food Provider)
-* **Response**: Single meal package object.
+**Access:** Private (Food Provider Role Required)
 
-### Create Package
-
-* **URL**: `/api/v1/food-provider/packages/create`
-* **Method**: `POST`
-* **Access**: Private (Food Provider)
-* **Request Body** (example):
-
+**Success Response:** `200 OK`
 ```json
 {
-  "provider_id": "68b3189aa2cc055ee1689e1c",
-  "package_name": "breakfast",
-  "display_name": "Sri Lankan Traditional Breakfast",
-  "package_type": "meal_package",
-  "food_items": [
+  "success": true,
+  "count": 3,
+  "data": [
     {
-      "item_id": "68d842bda57c1021effa8576",
-      "quantity": 3,
-      "category_in_package": "main"
+      "id": "507f1f77bcf86cd799439040",
+      "package_name": "sri_lankan_breakfast",
+      "display_name": "Sri Lankan Traditional Breakfast",
+      "package_type": "meal_package",
+      "description": "A complete traditional breakfast experience",
+      "food_items": [
+        {
+          "item_id": "507f1f77bcf86cd799439020",
+          "name": "Curd with Honey",
+          "quantity": 1,
+          "category_in_package": "dessert"
+        },
+        {
+          "item_id": "507f1f77bcf86cd799439021",
+          "name": "String Hoppers",
+          "quantity": 5,
+          "category_in_package": "main"
+        }
+      ],
+      "total_price": 15.00,
+      "discounted_price": 12.50,
+      "discount_percentage": 16.67,
+      "image_url": "https://cdn.tourvana.com/packages/sri-lankan-breakfast.jpg",
+      "is_available": true,
+      "serving_size": "1-2 people",
+      "created_at": "2023-11-20T10:00:00Z"
     }
-  ],
-  "total_price": 15.00,
-  "discounted_price": 12.50,
-  "image_url": "https://example.com/packages/sri-lankan-breakfast.jpg",
-  "is_available": true
+  ]
 }
 ```
 
-* **Response**:
+#### Create Meal Package
 
+Creates a new meal package combining multiple food items.
+
+**Endpoint:** `POST /food-provider/packages/create`
+
+**Access:** Private (Food Provider Role Required)
+
+**Request Body:**
+```json
+{
+  "package_name": "lunch_special",
+  "display_name": "Sri Lankan Lunch Special",
+  "package_type": "meal_package",
+  "description": "A hearty lunch featuring traditional Sri Lankan rice and curry",
+  "food_items": [
+    {
+      "item_id": "507f1f77bcf86cd799439022",
+      "quantity": 1,
+      "category_in_package": "main"
+    },
+    {
+      "item_id": "507f1f77bcf86cd799439023",
+      "quantity": 2,
+      "category_in_package": "side"
+    }
+  ],
+  "total_price": 25.00,
+  "discounted_price": 20.00,
+  "image_url": "https://cdn.tourvana.com/packages/lunch-special.jpg",
+  "is_available": true,
+  "serving_size": "2-3 people"
+}
+```
+
+**Success Response:** `201 Created`
 ```json
 {
   "success": true,
   "message": "Meal package created successfully",
-  "data": { /* created package */ }
+  "data": {
+    "id": "507f1f77bcf86cd799439041",
+    "package_name": "lunch_special",
+    // ... complete package object
+  }
 }
 ```
 
-### Update Package
+---
 
-* **URL**: `/api/v1/food-provider/packages/update/:id`
-* **Method**: `PUT`
-* **Access**: Private (Food Provider)
-* **Request Body** (example):
+## Status Codes
 
-```json
-{
-  "total_price": "20.00",
-  "discounted_price": 15.50,
-  "is_available": "true"
-}
+| Code | Meaning | Description |
+|------|---------|-------------|
+| 200 | OK | Request successful |
+| 201 | Created | Resource created successfully |
+| 204 | No Content | Request successful, no content returned |
+| 400 | Bad Request | Invalid request data |
+| 401 | Unauthorized | Authentication required |
+| 403 | Forbidden | Insufficient permissions |
+| 404 | Not Found | Resource not found |
+| 409 | Conflict | Resource conflict (e.g., duplicate email) |
+| 422 | Unprocessable Entity | Validation failed |
+| 429 | Too Many Requests | Rate limit exceeded |
+| 500 | Internal Server Error | Server error |
+| 503 | Service Unavailable | Service temporarily unavailable |
+
+---
+
+## Examples
+
+### Authentication Flow Example
+
+```bash
+# 1. Register new user
+curl -X POST "https://api.tourvana.com/api/v1/auth/register" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe",
+    "email": "john@example.com",
+    "password": "Password123!",
+    "role": "tourist",
+    "contact_number": "+1234567890"
+  }'
+
+# 2. Login
+curl -X POST "https://api.tourvana.com/api/v1/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "john@example.com",
+    "password": "Password123!"
+  }'
+
+# 3. Access protected endpoint
+curl -X GET "https://api.tourvana.com/api/v1/auth/me" \
+  -H "Authorization: Bearer <jwt-token>"
 ```
 
-* **Response**:
+### Food Provider Example
 
-```json
-{
-  "success": true,
-  "message": "Meal package updated successfully",
-  "data": { /* updated package */ }
-}
+```bash
+# Create a food item
+curl -X POST "https://api.tourvana.com/api/v1/food-provider/menu/create" \
+  -H "Authorization: Bearer <jwt-token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Rice and Curry",
+    "description": "Traditional Sri Lankan rice with vegetable curry",
+    "price": 12.50,
+    "category": "main_course",
+    "is_available": true
+  }'
 ```
 
-### Delete Package
+---
 
-* **URL**: `/api/v1/food-provider/packages/delete/:id`
-* **Method**: `DELETE`
-* **Access**: Private (Food Provider)
-* **Response**:
+## Support
 
-```json
-{
-  "success": true,
-  "message": "Meal package deleted successfully"
-}
-```
+For API support and questions:
+- **Documentation**: [https://docs.tourvana.com](https://docs.tourvana.com)
+- **Email**: api-support@tourvana.com
+- **GitHub Issues**: [https://github.com/tourvana/api/issues](https://github.com/tourvana/api/issues)
+
+---
+
+**Last Updated**: December 1, 2023  
+**API Version**: v1.0.0
