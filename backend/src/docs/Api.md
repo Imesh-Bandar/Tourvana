@@ -7,6 +7,10 @@ This document provides details about all API endpoints available in the Tourvana
 1. [Authentication](#authentication)
 2. [User Profile](#user-profile)
 3. [User Management (Admin)](#user-management-admin)
+4. [Food Item Managment(FoodProvider)]
+5. [Food Order Managment(FoodProvider)]
+4. [Food Package Managment(FoodProvider)]
+5. [Food Review Managment(FoodProvider)]
 
 ---
 
@@ -789,3 +793,75 @@ Update the status and payment details of an order.
   "message": "Meal package deleted successfully"
 }
 ```
+
+### Food Review Management APIs
+
+#### Get All Reviews for a Service
+
+Retrieve all reviews for a specific food service.
+
+* **URL**: `/api/v1/food-provider/reviews/service/:service_id`
+* **Method**: `GET`
+* **Access**: Private (Food Provider)
+* **URL Parameters**:
+
+  * `service_id` (string, required) – ID of the food service.
+
+**Response**:
+
+```json
+{
+  "success": true,
+  "count": 1,
+  "data": [
+    {
+      "_id": "68ae34f8622c4a6a2e8d283b",
+      "tourist_id": "68ae34f5622c4a6a2e8d2824",
+      "service_type": "food",
+      "service_id": "68b3189aa2cc055ee1689e1c",
+      "rating": 4,
+      "comment": "Great authentic Sri Lankan food. The rice and curry was delicious and delivery was prompt.",
+      "created_at": "2025-08-26T22:28:08.779Z",
+      "is_verified": true,
+      "images": [],
+      "tourist_name": "David Lee",
+      "service_title": "Spice Garden Restaurant"
+    }
+  ]
+}
+```
+
+---
+
+#### Get Review by ID
+
+Retrieve a single review by its ID.
+
+* **URL**: `/api/v1/food-provider/reviews/:id`
+* **Method**: `GET`
+* **Access**: Private (Food Provider)
+* **URL Parameters**:
+
+  * `id` (string, required) – ID of the review.
+
+**Response**:
+
+```json
+{
+  "success": true,
+  "data": {
+    "_id": "68ae34f8622c4a6a2e8d283b",
+    "tourist_id": "68ae34f5622c4a6a2e8d2824",
+    "service_type": "food",
+    "service_id": "68b3189aa2cc055ee1689e1c",
+    "rating": 4,
+    "comment": "Great authentic Sri Lankan food. The rice and curry was delicious and delivery was prompt.",
+    "created_at": "2025-08-26T22:28:08.779Z",
+    "is_verified": true,
+    "images": [],
+    "tourist_name": "David Lee",
+    "service_title": "Spice Garden Restaurant"
+  }
+}
+```
+
