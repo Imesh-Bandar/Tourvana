@@ -116,14 +116,14 @@ export const isTourGuideApproved = (req, res, next) => {
 
 // Check if event manager is approved
 export const isEventManager = (req, res, next) => {
-    if (req.user.primary_role !== 'event_manager') {
+    if (req.user.primary_role!== 'event_manager') {
         return res.status(403).json({
             success: false,
             message: 'This resource is only for event manager'
         });
     }
 
-    if (req.user.roles.tour_guide.approval_status !== 'approved') {
+    if (req.user.roles.event_manager.approval_status !== 'approved') {
         return res.status(403).json({
             success: false,
             message: 'Your event manager account needs approval before accessing this resource'
