@@ -1,6 +1,6 @@
 # Local Tour Guide Platform - Complete API Documentation
 ### Role-Based Access Matrix
-
+test
 | Resource      | Tourist         | Tour Guide      | Food Provider   | Event Manager    | Hotel Manager    | Admin      |
 |---------------|----------------|-----------------|-----------------|------------------|------------------|------------|
 | **Users**         | Read own profile | Read own profile | Read own profile | Read own profile | Read own profile | Full CRUD  |
