@@ -1,5 +1,5 @@
 // API service utilities for backend communication
-const API_BASE_URL = 'http://localhost:3000/api/v1';
+const API_BASE_URL = 'http://localhost:8085/api/v1';
 
 class ApiService {
   constructor() {

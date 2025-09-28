@@ -1,9 +1,33 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import {
+  Container,
+  Paper,
+  Typography,
+  Box,
+  TextField,
+  InputAdornment,
+  IconButton,
+  Alert,
+  Fade,
+  Divider,
+  Chip,
+  Avatar
+} from '@mui/material';
+import {
+  Visibility,
+  VisibilityOff,
+  Email,
+  Lock,
+  Person,
+  Language,
+  Notifications,
+  Message
+} from '@mui/icons-material';
 import { useAuth } from '../../../contexts/AuthContext';
-import { FaEye, FaEyeSlash, FaUser, FaLock } from 'react-icons/fa';
+import CustomButton from '../../common/Forms/CustomButton';
 
-function SignInPage() {
+const SignInPage = () => {
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -39,135 +63,219 @@ function SignInPage() {
           navigate('/dashboard');
         }
       } else {
-        setError(result.message || 'Login failed');
+        setError(result.message || 'Login failed. Please check your credentials.');
       }
     } catch (error) {
-      setError('An error occurred during login');
+      console.error('Login error:', error);
+      setError('An error occurred during login. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <div className="mx-auto h-12 w-12 flex items-center justify-center rounded-full bg-indigo-600">
-            <FaUser className="h-6 w-6 text-white" />
-          </div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            Welcome Back to Tourvana
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Don't have an account?{' '}
-            <Link
-              to="/signup"
-              className="font-medium text-indigo-600 hover:text-indigo-500 transition-colors"
-            >
-              Sign up here
-            </Link>
-          </p>
-        </div>
+    <Box
+      sx={{
+        minHeight: '100vh',
+        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        display: 'flex',
+        alignItems: 'center',
+        py: 4
+      }}
+    >
+      <Container maxWidth="sm">
+        <Fade in timeout={500}>
+          <Paper
+            elevation={24}
+            sx={{
+              p: 4,
+              borderRadius: 3,
+              background: 'rgba(255, 255, 255, 0.95)',
+              backdropFilter: 'blur(10px)'
+            }}
+          >
+            {/* Header */}
+            <Box sx={{ textAlign: 'center', mb: 4 }}>
+              <Typography
+                variant="h4"
+                component="h1"
+                gutterBottom
+                sx={{
+                  fontWeight: 700,
+                  background: 'linear-gradient(45deg, #667eea 30%, #764ba2 90%)',
+                  backgroundClip: 'text',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent'
+                }}
+              >
+                Welcome Back to Tovana
+              </Typography>
+              <Typography variant="body1" color="text.secondary">
+                Sign in to your account to continue
+              </Typography>
+            </Box>
 
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div className="bg-white rounded-lg shadow-md p-8">
+            {/* Error Message */}
             {error && (
-              <div className="mb-4 p-4 text-sm text-red-700 bg-red-100 rounded-lg border border-red-300">
+              <Alert severity="error" sx={{ mb: 3 }}>
                 {error}
-              </div>
+              </Alert>
             )}
 
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <FaUser className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    className="pl-10 appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
-                    placeholder="Enter your email"
-                    value={formData.email}
-                    onChange={handleChange}
-                  />
-                </div>
-              </div>
+            {/* Login Form */}
+            <form onSubmit={handleSubmit}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <TextField
+                  fullWidth
+                  label="Email Address"
+                  name="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  required
+                  variant="outlined"
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <Email color="action" />
+                      </InputAdornment>
+                    ),
+                  }}
+                  sx={{
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                    }
+                  }}
+                />
 
-              <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                  Password
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <FaLock className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <input
-                    id="password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    required
-                    className="pl-10 pr-10 appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
-                    placeholder="Enter your password"
-                    value={formData.password}
-                    onChange={handleChange}
-                  />
-                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
-                    <button
-                      type="button"
-                      className="text-gray-400 hover:text-gray-600 focus:outline-none"
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? (
-                        <FaEyeSlash className="h-5 w-5" />
-                      ) : (
-                        <FaEye className="h-5 w-5" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
+                <TextField
+                  fullWidth
+                  label="Password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={formData.password}
+                  onChange={handleChange}
+                  required
+                  variant="outlined"
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <Lock color="action" />
+                      </InputAdornment>
+                    ),
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          onClick={() => setShowPassword(!showPassword)}
+                          edge="end"
+                        >
+                          {showPassword ? <VisibilityOff /> : <Visibility />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  }}
+                  sx={{
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                    }
+                  }}
+                />
 
-            <div className="flex items-center justify-between mt-6">
-              <div className="text-sm">
-                <Link
-                  to="/forgot-password"
-                  className="font-medium text-indigo-600 hover:text-indigo-500 transition-colors"
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <Link
+                    to="/forgot-password"
+                    style={{
+                      color: '#667eea',
+                      textDecoration: 'none',
+                      fontSize: '0.875rem',
+                      fontWeight: 500
+                    }}
+                  >
+                    Forgot your password?
+                  </Link>
+                </Box>
+
+                <CustomButton
+                  type="submit"
+                  loading={loading}
+                  variant="contained"
+                  size="large"
                 >
-                  Forgot your password?
-                </Link>
-              </div>
-            </div>
+                  Sign In
+                </CustomButton>
+              </Box>
+            </form>
 
-            <div className="mt-6">
-              <button
-                type="submit"
-                disabled={loading}
-                className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                {loading ? (
-                  <div className="flex items-center">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Signing in...
-                  </div>
-                ) : (
-                  'Sign In'
-                )}
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
+            <Divider sx={{ my: 3 }}>
+              <Chip label="or" size="small" />
+            </Divider>
+
+            {/* Demo Accounts */}
+            <Box sx={{ mb: 3 }}>
+              <Typography variant="body2" color="text.secondary" align="center" gutterBottom>
+                Try demo accounts:
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center', flexWrap: 'wrap' }}>
+                <Chip
+                  label="Admin"
+                  size="small"
+                  color="primary"
+                  variant="outlined"
+                  onClick={() => {
+                    setFormData({
+                      email: 'admin@tovana.com',
+                      password: 'admin123'
+                    });
+                  }}
+                />
+                <Chip
+                  label="Tourist"
+                  size="small"
+                  color="secondary"
+                  variant="outlined"
+                  onClick={() => {
+                    setFormData({
+                      email: 'tourist@tovana.com',
+                      password: 'tourist123'
+                    });
+                  }}
+                />
+                <Chip
+                  label="Guide"
+                  size="small"
+                  color="success"
+                  variant="outlined"
+                  onClick={() => {
+                    setFormData({
+                      email: 'guide@tovana.com',
+                      password: 'guide123'
+                    });
+                  }}
+                />
+              </Box>
+            </Box>
+
+            {/* Sign Up Link */}
+            <Box sx={{ textAlign: 'center' }}>
+              <Typography variant="body2" color="text.secondary">
+                Don't have an account?{' '}
+                <Link
+                  to="/signup"
+                  style={{
+                    color: '#667eea',
+                    textDecoration: 'none',
+                    fontWeight: 600
+                  }}
+                >
+                  Sign up here
+                </Link>
+              </Typography>
+            </Box>
+          </Paper>
+        </Fade>
+      </Container>
+    </Box>
   );
-}
+};
 
 export default SignInPage;

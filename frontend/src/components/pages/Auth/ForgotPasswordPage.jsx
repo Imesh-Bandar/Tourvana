@@ -1,9 +1,27 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  Container,
+  Paper,
+  Typography,
+  Box,
+  TextField,
+  InputAdornment,
+  Alert,
+  Fade,
+  Divider,
+  Chip
+} from '@mui/material';
+import {
+  Email,
+  ArrowBack,
+  CheckCircle,
+  Send
+} from '@mui/icons-material';
 import { useAuth } from '../../../contexts/AuthContext';
-import { FaEnvelope, FaArrowLeft, FaCheckCircle } from 'react-icons/fa';
+import CustomButton from '../../common/Forms/CustomButton';
 
-function ForgotPasswordPage() {
+const ForgotPasswordPage = () => {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -22,137 +40,245 @@ function ForgotPasswordPage() {
       if (result.success) {
         setSuccess(true);
       } else {
-        setError(result.message || 'Failed to send reset email');
+        setError(result.message || 'Failed to send reset email. Please try again.');
       }
     } catch (error) {
-      setError('An error occurred while sending reset email');
+      console.error('Forgot password error:', error);
+      setError('An error occurred while sending reset email. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
+  const handleResendEmail = () => {
+    setSuccess(false);
+    setEmail('');
+    setError('');
+  };
+
   if (success) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-md w-full space-y-8">
-          <div className="text-center">
-            <div className="mx-auto h-16 w-16 flex items-center justify-center rounded-full bg-green-100">
-              <FaCheckCircle className="h-8 w-8 text-green-600" />
-            </div>
-            <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-              Check Your Email
-            </h2>
-            <div className="mt-4 bg-white rounded-lg shadow-md p-8">
-              <p className="text-gray-600 mb-4">
-                We've sent a password reset link to:
-              </p>
-              <p className="font-medium text-indigo-600 mb-6">{email}</p>
-              <p className="text-sm text-gray-500 mb-6">
-                Click the link in the email to reset your password. If you don't see the email, check your spam folder.
-              </p>
-              <div className="space-y-4">
-                <Link
+      <Box
+        sx={{
+          minHeight: '100vh',
+          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+          display: 'flex',
+          alignItems: 'center',
+          py: 4
+        }}
+      >
+        <Container maxWidth="sm">
+          <Fade in timeout={500}>
+            <Paper
+              elevation={24}
+              sx={{
+                p: 4,
+                borderRadius: 3,
+                background: 'rgba(255, 255, 255, 0.95)',
+                backdropFilter: 'blur(10px)',
+                textAlign: 'center'
+              }}
+            >
+              <Box sx={{ mb: 4 }}>
+                <Box
+                  sx={{
+                    width: 80,
+                    height: 80,
+                    borderRadius: '50%',
+                    bgcolor: 'success.light',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    mx: 'auto',
+                    mb: 3
+                  }}
+                >
+                  <CheckCircle sx={{ fontSize: 40, color: 'success.main' }} />
+                </Box>
+                
+                <Typography
+                  variant="h4"
+                  component="h1"
+                  gutterBottom
+                  sx={{
+                    fontWeight: 700,
+                    background: 'linear-gradient(45deg, #667eea 30%, #764ba2 90%)',
+                    backgroundClip: 'text',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent'
+                  }}
+                >
+                  Check Your Email
+                </Typography>
+                
+                <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
+                  We've sent a password reset link to:
+                </Typography>
+                
+                <Chip
+                  label={email}
+                  color="primary"
+                  variant="outlined"
+                  sx={{ mb: 3, fontWeight: 600 }}
+                />
+                
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
+                  Click the link in the email to reset your password. If you don't see the email, 
+                  check your spam folder or try again.
+                </Typography>
+              </Box>
+
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <CustomButton
+                  component={Link}
                   to="/signin"
-                  className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
+                  variant="contained"
+                  startIcon={<ArrowBack />}
                 >
                   Back to Sign In
-                </Link>
-                <button
-                  onClick={() => {
-                    setSuccess(false);
-                    setEmail('');
-                  }}
-                  className="w-full flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
+                </CustomButton>
+                
+                <CustomButton
+                  onClick={handleResendEmail}
+                  variant="outlined"
+                  startIcon={<Send />}
                 >
                   Send Another Email
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+                </CustomButton>
+              </Box>
+            </Paper>
+          </Fade>
+        </Container>
+      </Box>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <div className="mx-auto h-12 w-12 flex items-center justify-center rounded-full bg-indigo-600">
-            <FaEnvelope className="h-6 w-6 text-white" />
-          </div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            Forgot Your Password?
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Enter your email address and we'll send you a link to reset your password.
-          </p>
-        </div>
+    <Box
+      sx={{
+        minHeight: '100vh',
+        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        display: 'flex',
+        alignItems: 'center',
+        py: 4
+      }}
+    >
+      <Container maxWidth="sm">
+        <Fade in timeout={500}>
+          <Paper
+            elevation={24}
+            sx={{
+              p: 4,
+              borderRadius: 3,
+              background: 'rgba(255, 255, 255, 0.95)',
+              backdropFilter: 'blur(10px)'
+            }}
+          >
+            {/* Header */}
+            <Box sx={{ textAlign: 'center', mb: 4 }}>
+              <Box
+                sx={{
+                  width: 60,
+                  height: 60,
+                  borderRadius: '50%',
+                  bgcolor: 'primary.main',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  mx: 'auto',
+                  mb: 3
+                }}
+              >
+                <Email sx={{ fontSize: 30, color: 'white' }} />
+              </Box>
+              
+              <Typography
+                variant="h4"
+                component="h1"
+                gutterBottom
+                sx={{
+                  fontWeight: 700,
+                  background: 'linear-gradient(45deg, #667eea 30%, #764ba2 90%)',
+                  backgroundClip: 'text',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent'
+                }}
+              >
+                Forgot your password?
+              </Typography>
+              
+              <Typography variant="body1" color="text.secondary">
+                Enter the email address associated with your account
+              </Typography>
+            </Box>
 
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div className="bg-white rounded-lg shadow-md p-8">
+            {/* Error Message */}
             {error && (
-              <div className="mb-4 p-4 text-sm text-red-700 bg-red-100 rounded-lg border border-red-300">
+              <Alert severity="error" sx={{ mb: 3 }}>
                 {error}
-              </div>
+              </Alert>
             )}
 
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                Email Address
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <FaEnvelope className="h-5 w-5 text-gray-400" />
-                </div>
-                <input
-                  id="email"
+            {/* Reset Form */}
+            <form onSubmit={handleSubmit}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <TextField
+                  fullWidth
+                  label="Email Address"
                   name="email"
                   type="email"
-                  autoComplete="email"
-                  required
-                  className="pl-10 appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
-                  placeholder="Enter your email address"
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
                     setError('');
                   }}
+                  required
+                  variant="outlined"
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <Email color="action" />
+                      </InputAdornment>
+                    ),
+                  }}
+                  sx={{
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                    }
+                  }}
                 />
-              </div>
-            </div>
 
-            <div className="mt-6">
-              <button
-                type="submit"
-                disabled={loading}
-                className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                {loading ? (
-                  <div className="flex items-center">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Sending Reset Link...
-                  </div>
-                ) : (
-                  'Send Reset Link'
-                )}
-              </button>
-            </div>
+                <CustomButton
+                  type="submit"
+                  loading={loading}
+                  variant="contained"
+                  size="large"
+                  startIcon={<Send />}
+                >
+                  Send Reset Link
+                </CustomButton>
+              </Box>
+            </form>
 
-            <div className="mt-6">
-              <Link
-                to="/signin"
-                className="group relative w-full flex justify-center py-2 px-4 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
-              >
-                <FaArrowLeft className="h-4 w-4 mr-2" />
-                Back to Sign In
-              </Link>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
+            <Divider sx={{ my: 3 }}>
+              <Chip label="or" size="small" />
+            </Divider>
+
+            {/* Back to Sign In */}
+            <CustomButton
+              component={Link}
+              to="/signin"
+              variant="outlined"
+              startIcon={<ArrowBack />}
+              fullWidth
+            >
+              Remember your password? Sign in
+            </CustomButton>
+          </Paper>
+        </Fade>
+      </Container>
+    </Box>
   );
-}
+};
 
 export default ForgotPasswordPage;

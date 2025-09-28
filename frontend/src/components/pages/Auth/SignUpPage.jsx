@@ -1,90 +1,63 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import {
+  Container,
+  Paper,
+  Typography,
+  Box,
+  Stepper,
+  Step,
+  StepLabel,
+  Alert,
+  Fade,
+  Divider
+} from '@mui/material';
 import { useAuth } from '../../../contexts/AuthContext';
-import { FaEye, FaEyeSlash, FaUser, FaLock, FaEnvelope, FaPhone, FaUserPlus } from 'react-icons/fa';
+import RoleSelector from '../../common/Forms/RoleSelector';
+import VendorFormFields from '../../common/Forms/VendorFormFields';
+import CustomButton from '../../common/Forms/CustomButton';
+import { validateForm } from '../../../utils/validation';
+import apiService from '../../../services/api';
 
-function SignUpPage() {
-  const [step, setStep] = useState(1);
+const steps = ['Select Role', 'Personal Information', 'Complete Registration'];
+
+const SignUpPage = () => {
+  const [activeStep, setActiveStep] = useState(0);
+  const [selectedRole, setSelectedRole] = useState('');
   const [formData, setFormData] = useState({
-    name: '',
+    fullName: '',
     email: '',
     password: '',
     confirmPassword: '',
-    role: '',
-    contact_number: '',
-    // Role-specific fields
-    tour_guide: {
-      experience_level: 'beginner',
-      bio: '',
-      languages_spoken: ['English'],
-      license_number: '',
-      specializations: [],
-      hourly_rate: 0
-    },
-    food_provider: {
-      business_name: '',
-      description: '',
-      cuisine_type: [],
-      license_number: '',
-      delivery_areas: []
-    },
-    event_manager: {
-      organization_name: '',
-      description: '',
-      license_number: '',
-      event_categories: []
-    },
-    hotel_manager: {
-      hotel_name: '',
-      description: '',
-      license_number: '',
-      facilities: []
-    },
-    tourist: {
-      nationality: '',
-      preferred_language: '',
-      interests: []
-    }
+    phone: '',
+    // Role-specific fields will be added dynamically
   });
-
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
   const { register } = useAuth();
   const navigate = useNavigate();
 
-  const roles = [
-    { value: 'tourist', label: 'Tourist', description: 'Explore and book tours' },
-    { value: 'tour_guide', label: 'Tour Guide', description: 'Offer guided tours' },
-    { value: 'food_provider', label: 'Food Provider', description: 'Provide food services' },
-    { value: 'event_manager', label: 'Event Manager', description: 'Organize events' },
-    { value: 'hotel_manager', label: 'Hotel Manager', description: 'Manage accommodations' }
-  ];
-
-  const experienceLevels = ['beginner', 'intermediate', 'advanced', 'expert'];
-  const languages = ['English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Chinese', 'Japanese', 'Arabic'];
-  const cuisineTypes = ['Local', 'International', 'Asian', 'European', 'Mediterranean', 'Fast Food', 'Fine Dining'];
-  const eventCategories = ['Cultural', 'Adventure', 'Corporate', 'Wedding', 'Festival', 'Sports', 'Educational'];
-  const hotelFacilities = ['WiFi', 'Pool', 'Gym', 'Spa', 'Restaurant', 'Bar', 'Parking', 'Pet Friendly'];
-  const interests = ['Adventure', 'Culture', 'Food', 'Nature', 'History', 'Art', 'Sports', 'Photography'];
+  const handleRoleSelect = (role) => {
+    setSelectedRole(role);
+    setErrors({});
+    setError('');
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     
-    if (name.includes('.')) {
-      const [roleType, field] = name.split('.');
+    if (type === 'checkbox') {
       setFormData(prev => ({
         ...prev,
-        [roleType]: {
-          ...prev[roleType],
-          [field]: type === 'checkbox' 
-            ? checked 
-              ? [...(prev[roleType][field] || []), value]
-              : (prev[roleType][field] || []).filter(item => item !== value)
-            : value
-        }
+        [name]: checked
+      }));
+    } else if (type === 'date') {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
       }));
     } else {
       setFormData(prev => ({
@@ -92,51 +65,42 @@ function SignUpPage() {
         [name]: value
       }));
     }
+    
+    // Clear error for this field
+    if (errors[name]) {
+      setErrors(prev => ({
+        ...prev,
+        [name]: ''
+      }));
+    }
     setError('');
   };
 
-  const handleArrayChange = (roleType, field, value, checked) => {
-    setFormData(prev => ({
-      ...prev,
-      [roleType]: {
-        ...prev[roleType],
-        [field]: checked
-          ? [...(prev[roleType][field] || []), value]
-          : (prev[roleType][field] || []).filter(item => item !== value)
-      }
-    }));
-  };
-
-  const validateStep1 = () => {
-    if (!formData.name || !formData.email || !formData.password || !formData.confirmPassword) {
-      setError('Please fill in all required fields');
-      return false;
-    }
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters');
-      return false;
-    }
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
-      return false;
-    }
-    return true;
-  };
-
-  const validateStep2 = () => {
-    if (!formData.role) {
-      setError('Please select a role');
-      return false;
-    }
-    return true;
-  };
-
   const handleNext = () => {
-    if (step === 1 && validateStep1()) {
-      setStep(2);
-    } else if (step === 2 && validateStep2()) {
-      setStep(3);
+    if (activeStep === 0) {
+      if (!selectedRole) {
+        setError('Please select a role to continue');
+        return;
+      }
+      setError('');
+      setActiveStep(1);
+    } else if (activeStep === 1) {
+      const validation = validateForm(formData, selectedRole);
+      if (!validation.isValid) {
+        setErrors(validation.errors);
+        setError('Please fix the errors below');
+        return;
+      }
+      setErrors({});
+      setError('');
+      setActiveStep(2);
     }
+  };
+
+  const handleBack = () => {
+    setActiveStep(prev => prev - 1);
+    setError('');
+    setErrors({});
   };
 
   const handleSubmit = async (e) => {
@@ -145,375 +109,95 @@ function SignUpPage() {
     setError('');
 
     try {
+      const validation = validateForm(formData, selectedRole);
+      if (!validation.isValid) {
+        setErrors(validation.errors);
+        setError('Please fix the errors below');
+        setLoading(false);
+        return;
+      }
+
+      // Prepare registration data
       const registrationData = {
-        name: formData.name,
+        name: formData.fullName,
         email: formData.email,
         password: formData.password,
-        role: formData.role,
-        contact_number: formData.contact_number,
-        [formData.role]: formData[formData.role]
+        role: selectedRole,
+        contact_number: formData.phone,
+        ...formData
       };
+
+      // Remove confirmPassword from the data
+      delete registrationData.confirmPassword;
 
       const result = await register(registrationData);
       
       if (result.success) {
-        navigate('/dashboard');
+        setSuccess('Account created successfully! Redirecting...');
+        setTimeout(() => {
+          navigate('/dashboard');
+        }, 2000);
       } else {
-        setError(result.message || 'Registration failed');
+        setError(result.message || 'Registration failed. Please try again.');
       }
     } catch (error) {
-      setError('An error occurred during registration');
+      console.error('Registration error:', error);
+      setError('An error occurred during registration. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const renderRoleSpecificFields = () => {
-    const role = formData.role;
-    if (!role) return null;
-
-    switch (role) {
-      case 'tour_guide':
+  const renderStepContent = (step) => {
+    switch (step) {
+      case 0:
         return (
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Experience Level
-              </label>
-              <select
-                name="tour_guide.experience_level"
-                value={formData.tour_guide.experience_level}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-              >
-                {experienceLevels.map(level => (
-                  <option key={level} value={level}>
-                    {level.charAt(0).toUpperCase() + level.slice(1)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Bio
-              </label>
-              <textarea
-                name="tour_guide.bio"
-                value={formData.tour_guide.bio}
-                onChange={handleChange}
-                rows={3}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="Tell us about yourself..."
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Languages Spoken
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {languages.map(lang => (
-                  <label key={lang} className="flex items-center">
-                    <input
-                      type="checkbox"
-                      value={lang}
-                      checked={formData.tour_guide.languages_spoken.includes(lang)}
-                      onChange={(e) => handleArrayChange('tour_guide', 'languages_spoken', lang, e.target.checked)}
-                      className="mr-2"
-                    />
-                    {lang}
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                License Number
-              </label>
-              <input
-                type="text"
-                name="tour_guide.license_number"
-                value={formData.tour_guide.license_number}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="Your license number"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Hourly Rate ($)
-              </label>
-              <input
-                type="number"
-                name="tour_guide.hourly_rate"
-                value={formData.tour_guide.hourly_rate}
-                onChange={handleChange}
-                min="0"
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="Your hourly rate"
-              />
-            </div>
-          </div>
+          <Box sx={{ mt: 3 }}>
+            <RoleSelector
+              selectedRole={selectedRole}
+              onRoleSelect={handleRoleSelect}
+              error={error}
+            />
+          </Box>
         );
 
-      case 'food_provider':
+      case 1:
         return (
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Business Name
-              </label>
-              <input
-                type="text"
-                name="food_provider.business_name"
-                value={formData.food_provider.business_name}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="Your business name"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Description
-              </label>
-              <textarea
-                name="food_provider.description"
-                value={formData.food_provider.description}
-                onChange={handleChange}
-                rows={3}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="Describe your food business..."
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Cuisine Types
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {cuisineTypes.map(cuisine => (
-                  <label key={cuisine} className="flex items-center">
-                    <input
-                      type="checkbox"
-                      value={cuisine}
-                      checked={formData.food_provider.cuisine_type.includes(cuisine)}
-                      onChange={(e) => handleArrayChange('food_provider', 'cuisine_type', cuisine, e.target.checked)}
-                      className="mr-2"
-                    />
-                    {cuisine}
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                License Number
-              </label>
-              <input
-                type="text"
-                name="food_provider.license_number"
-                value={formData.food_provider.license_number}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="Your food service license number"
-              />
-            </div>
-          </div>
+          <Box sx={{ mt: 3 }}>
+            <Typography variant="h6" gutterBottom>
+              Personal Information
+            </Typography>
+            <VendorFormFields
+              role={selectedRole}
+              formData={formData}
+              handleChange={handleChange}
+              errors={errors}
+            />
+          </Box>
         );
 
-      case 'event_manager':
+      case 2:
         return (
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Organization Name
-              </label>
-              <input
-                type="text"
-                name="event_manager.organization_name"
-                value={formData.event_manager.organization_name}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="Your organization name"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Description
-              </label>
-              <textarea
-                name="event_manager.description"
-                value={formData.event_manager.description}
-                onChange={handleChange}
-                rows={3}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="Describe your event management services..."
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Event Categories
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {eventCategories.map(category => (
-                  <label key={category} className="flex items-center">
-                    <input
-                      type="checkbox"
-                      value={category}
-                      checked={formData.event_manager.event_categories.includes(category)}
-                      onChange={(e) => handleArrayChange('event_manager', 'event_categories', category, e.target.checked)}
-                      className="mr-2"
-                    />
-                    {category}
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                License Number
-              </label>
-              <input
-                type="text"
-                name="event_manager.license_number"
-                value={formData.event_manager.license_number}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="Your event management license number"
-              />
-            </div>
-          </div>
-        );
-
-      case 'hotel_manager':
-        return (
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Hotel Name
-              </label>
-              <input
-                type="text"
-                name="hotel_manager.hotel_name"
-                value={formData.hotel_manager.hotel_name}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="Your hotel name"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Description
-              </label>
-              <textarea
-                name="hotel_manager.description"
-                value={formData.hotel_manager.description}
-                onChange={handleChange}
-                rows={3}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="Describe your hotel..."
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Facilities
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {hotelFacilities.map(facility => (
-                  <label key={facility} className="flex items-center">
-                    <input
-                      type="checkbox"
-                      value={facility}
-                      checked={formData.hotel_manager.facilities.includes(facility)}
-                      onChange={(e) => handleArrayChange('hotel_manager', 'facilities', facility, e.target.checked)}
-                      className="mr-2"
-                    />
-                    {facility}
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                License Number
-              </label>
-              <input
-                type="text"
-                name="hotel_manager.license_number"
-                value={formData.hotel_manager.license_number}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="Your hotel license number"
-              />
-            </div>
-          </div>
-        );
-
-      case 'tourist':
-        return (
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Nationality
-              </label>
-              <input
-                type="text"
-                name="tourist.nationality"
-                value={formData.tourist.nationality}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                placeholder="Your nationality"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Preferred Language
-              </label>
-              <select
-                name="tourist.preferred_language"
-                value={formData.tourist.preferred_language}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-              >
-                <option value="">Select a language</option>
-                {languages.map(lang => (
-                  <option key={lang} value={lang}>{lang}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Interests
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {interests.map(interest => (
-                  <label key={interest} className="flex items-center">
-                    <input
-                      type="checkbox"
-                      value={interest}
-                      checked={formData.tourist.interests.includes(interest)}
-                      onChange={(e) => handleArrayChange('tourist', 'interests', interest, e.target.checked)}
-                      className="mr-2"
-                    />
-                    {interest}
-                  </label>
-                ))}
-              </div>
-            </div>
-          </div>
+          <Box sx={{ mt: 3 }}>
+            <Typography variant="h6" gutterBottom>
+              Account Security
+            </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <Box>
+                <Typography variant="body2" color="text.secondary" gutterBottom>
+                  Email: {formData.email}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" gutterBottom>
+                  Role: {selectedRole.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                </Typography>
+              </Box>
+              <Divider />
+              <Typography variant="body2" color="text.secondary">
+                By creating an account, you agree to our Terms of Service and Privacy Policy.
+                Your account will be reviewed and approved by our team before you can start using the platform.
+              </Typography>
+            </Box>
+          </Box>
         );
 
       default:
@@ -522,302 +206,126 @@ function SignUpPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-2xl w-full space-y-8">
-        <div>
-          <div className="mx-auto h-12 w-12 flex items-center justify-center rounded-full bg-indigo-600">
-            <FaUserPlus className="h-6 w-6 text-white" />
-          </div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            Join Tourvana Today
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Already have an account?{' '}
-            <Link
-              to="/signin"
-              className="font-medium text-indigo-600 hover:text-indigo-500 transition-colors"
-            >
-              Sign in here
-            </Link>
-          </p>
-        </div>
-
-        {/* Progress Steps */}
-        <div className="flex items-center justify-center space-x-4">
-          {[1, 2, 3].map((stepNumber) => (
-            <div key={stepNumber} className="flex items-center">
-              <div
-                className={`flex items-center justify-center w-8 h-8 rounded-full ${
-                  step >= stepNumber
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-gray-200 text-gray-600'
-                }`}
+    <Box
+      sx={{
+        minHeight: '100vh',
+        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        display: 'flex',
+        alignItems: 'center',
+        py: 4
+      }}
+    >
+      <Container maxWidth="md">
+        <Fade in timeout={500}>
+          <Paper
+            elevation={24}
+            sx={{
+              p: 4,
+              borderRadius: 3,
+              background: 'rgba(255, 255, 255, 0.95)',
+              backdropFilter: 'blur(10px)'
+            }}
+          >
+            {/* Header */}
+            <Box sx={{ textAlign: 'center', mb: 4 }}>
+              <Typography
+                variant="h4"
+                component="h1"
+                gutterBottom
+                sx={{
+                  fontWeight: 700,
+                  background: 'linear-gradient(45deg, #667eea 30%, #764ba2 90%)',
+                  backgroundClip: 'text',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent'
+                }}
               >
-                {stepNumber}
-              </div>
-              {stepNumber < 3 && (
-                <div
-                  className={`w-12 h-0.5 ${
-                    step > stepNumber ? 'bg-indigo-600' : 'bg-gray-200'
-                  }`}
-                />
-              )}
-            </div>
-          ))}
-        </div>
+                Create your account
+              </Typography>
+              <Typography variant="body1" color="text.secondary">
+                Join Tovana and start your journey
+              </Typography>
+            </Box>
 
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div className="bg-white rounded-lg shadow-md p-8">
+            {/* Progress Stepper */}
+            <Stepper activeStep={activeStep} sx={{ mb: 4 }}>
+              {steps.map((label) => (
+                <Step key={label}>
+                  <StepLabel>{label}</StepLabel>
+                </Step>
+              ))}
+            </Stepper>
+
+            {/* Error/Success Messages */}
             {error && (
-              <div className="mb-4 p-4 text-sm text-red-700 bg-red-100 rounded-lg border border-red-300">
+              <Alert severity="error" sx={{ mb: 3 }}>
                 {error}
-              </div>
+              </Alert>
+            )}
+            {success && (
+              <Alert severity="success" sx={{ mb: 3 }}>
+                {success}
+              </Alert>
             )}
 
-            {/* Step 1: Basic Information */}
-            {step === 1 && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900 mb-4">Basic Information</h3>
-                
-                <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
-                    Full Name *
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <FaUser className="h-5 w-5 text-gray-400" />
-                    </div>
-                    <input
-                      id="name"
-                      name="name"
-                      type="text"
-                      required
-                      className="pl-10 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                      placeholder="Enter your full name"
-                      value={formData.name}
-                      onChange={handleChange}
-                    />
-                  </div>
-                </div>
+            {/* Form Content */}
+            <form onSubmit={handleSubmit}>
+              {renderStepContent(activeStep)}
 
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                    Email Address *
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <FaEnvelope className="h-5 w-5 text-gray-400" />
-                    </div>
-                    <input
-                      id="email"
-                      name="email"
-                      type="email"
-                      required
-                      className="pl-10 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                      placeholder="Enter your email"
-                      value={formData.email}
-                      onChange={handleChange}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="contact_number" className="block text-sm font-medium text-gray-700 mb-2">
-                    Contact Number
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <FaPhone className="h-5 w-5 text-gray-400" />
-                    </div>
-                    <input
-                      id="contact_number"
-                      name="contact_number"
-                      type="tel"
-                      className="pl-10 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                      placeholder="Enter your phone number"
-                      value={formData.contact_number}
-                      onChange={handleChange}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                    Password *
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <FaLock className="h-5 w-5 text-gray-400" />
-                    </div>
-                    <input
-                      id="password"
-                      name="password"
-                      type={showPassword ? 'text' : 'password'}
-                      required
-                      className="pl-10 pr-10 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                      placeholder="Create a password"
-                      value={formData.password}
-                      onChange={handleChange}
-                    />
-                    <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
-                      <button
-                        type="button"
-                        className="text-gray-400 hover:text-gray-600 focus:outline-none"
-                        onClick={() => setShowPassword(!showPassword)}
-                      >
-                        {showPassword ? (
-                          <FaEyeSlash className="h-5 w-5" />
-                        ) : (
-                          <FaEye className="h-5 w-5" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
-                    Confirm Password *
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <FaLock className="h-5 w-5 text-gray-400" />
-                    </div>
-                    <input
-                      id="confirmPassword"
-                      name="confirmPassword"
-                      type={showConfirmPassword ? 'text' : 'password'}
-                      required
-                      className="pl-10 pr-10 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                      placeholder="Confirm your password"
-                      value={formData.confirmPassword}
-                      onChange={handleChange}
-                    />
-                    <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
-                      <button
-                        type="button"
-                        className="text-gray-400 hover:text-gray-600 focus:outline-none"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      >
-                        {showConfirmPassword ? (
-                          <FaEyeSlash className="h-5 w-5" />
-                        ) : (
-                          <FaEye className="h-5 w-5" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Step 2: Role Selection */}
-            {step === 2 && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900 mb-4">Choose Your Role</h3>
-                
-                <div className="grid grid-cols-1 gap-4">
-                  {roles.map((role) => (
-                    <label key={role.value} className="relative">
-                      <input
-                        type="radio"
-                        name="role"
-                        value={role.value}
-                        checked={formData.role === role.value}
-                        onChange={handleChange}
-                        className="sr-only"
-                      />
-                      <div
-                        className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
-                          formData.role === role.value
-                            ? 'border-indigo-600 bg-indigo-50'
-                            : 'border-gray-200 hover:border-gray-300'
-                        }`}
-                      >
-                        <div className="flex items-center">
-                          <div
-                            className={`w-4 h-4 rounded-full border-2 mr-3 ${
-                              formData.role === role.value
-                                ? 'border-indigo-600 bg-indigo-600'
-                                : 'border-gray-300'
-                            }`}
-                          >
-                            {formData.role === role.value && (
-                              <div className="w-2 h-2 bg-white rounded-full mx-auto mt-1"></div>
-                            )}
-                          </div>
-                          <div>
-                            <h4 className="font-medium text-gray-900">{role.label}</h4>
-                            <p className="text-sm text-gray-600">{role.description}</p>
-                          </div>
-                        </div>
-                      </div>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Step 3: Role-specific Information */}
-            {step === 3 && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900 mb-4">
-                  Additional Information
-                  {formData.role && (
-                    <span className="text-indigo-600 ml-2">
-                      ({roles.find(r => r.value === formData.role)?.label})
-                    </span>
-                  )}
-                </h3>
-                
-                {renderRoleSpecificFields()}
-              </div>
-            )}
-
-            {/* Navigation Buttons */}
-            <div className="flex justify-between mt-8">
-              {step > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setStep(step - 1)}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors"
+              {/* Navigation Buttons */}
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
+                <CustomButton
+                  variant="outlined"
+                  onClick={handleBack}
+                  disabled={activeStep === 0}
+                  fullWidth={false}
+                  sx={{ minWidth: 120 }}
                 >
-                  Previous
-                </button>
-              )}
-              
-              <div className="ml-auto">
-                {step < 3 ? (
-                  <button
-                    type="button"
+                  Back
+                </CustomButton>
+
+                {activeStep === steps.length - 1 ? (
+                  <CustomButton
+                    type="submit"
+                    loading={loading}
+                    fullWidth={false}
+                    sx={{ minWidth: 120 }}
+                  >
+                    Create Account
+                  </CustomButton>
+                ) : (
+                  <CustomButton
                     onClick={handleNext}
-                    className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
+                    fullWidth={false}
+                    sx={{ minWidth: 120 }}
                   >
                     Next
-                  </button>
-                ) : (
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="px-6 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                    {loading ? (
-                      <div className="flex items-center">
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                        Creating Account...
-                      </div>
-                    ) : (
-                      'Create Account'
-                    )}
-                  </button>
+                  </CustomButton>
                 )}
-              </div>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
+              </Box>
+            </form>
+
+            {/* Sign In Link */}
+            <Box sx={{ textAlign: 'center', mt: 3 }}>
+              <Typography variant="body2" color="text.secondary">
+                Already have an account?{' '}
+                <Link
+                  to="/signin"
+                  style={{
+                    color: '#667eea',
+                    textDecoration: 'none',
+                    fontWeight: 600
+                  }}
+                >
+                  Sign in here
+                </Link>
+              </Typography>
+            </Box>
+          </Paper>
+        </Fade>
+      </Container>
+    </Box>
   );
-}
+};
 
 export default SignUpPage;

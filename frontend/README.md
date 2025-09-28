@@ -1,46 +1,35 @@
-# Tourvana Frontend
+# Tovana Frontend
 
-A comprehensive React frontend for the Tourvana tourism platform with authentication, user management, and role-based access control.
+A modern, responsive frontend application for the Tovana tourism platform built with React, Material-UI, and Tailwind CSS.
 
 ## Features
 
-### Authentication System
-- **Sign In/Sign Up**: Complete authentication flow with form validation
-- **Role-based Registration**: Multi-step signup with role-specific fields for:
-  - Tourists (nationality, interests, preferred language)
-  - Tour Guides (experience level, bio, languages, license, hourly rate)
-  - Food Providers (business name, cuisine types, license, delivery areas)
-  - Event Managers (organization name, event categories, license)
-  - Hotel Managers (hotel name, facilities, license)
-- **Password Recovery**: Forgot password and reset password functionality
-- **Protected Routes**: Role-based route protection and access control
+### 🎨 Modern UI/UX
+- **Material-UI Components**: Professional, accessible components
+- **Tailwind CSS**: Utility-first styling for rapid development
+- **Custom Theme**: Consistent design system with gradient backgrounds
+- **Responsive Design**: Mobile-first approach with breakpoint optimization
 
-### User Dashboard
-- **Personal Dashboard**: Role-specific welcome messages and status information
-- **Profile Management**: User profile display with verification status
-- **Account Status**: Visual indicators for account verification status
+### 🔐 Authentication System
+- **Multi-step Registration**: Role-based registration with different vendor types
+- **Dynamic Forms**: Vendor-specific input fields based on selected role
+- **Form Validation**: Comprehensive client-side validation with real-time feedback
+- **Password Security**: Strong password requirements with visual indicators
 
-### Admin Dashboard
-- **User Management**: Complete CRUD operations for user management
-- **Analytics Dashboard**: User statistics and role distribution
-- **Pending Approvals**: Quick approval/rejection of service providers
-- **Advanced Filtering**: Search, filter, and sort users by various criteria
-- **Bulk Operations**: Bulk approval of multiple service providers
+### 👥 Vendor Types
+- **Tourist**: Basic profile with travel preferences
+- **Food Provider**: Restaurant/business information with cuisine types
+- **Hotel Manager**: Hotel details with facilities and room information
+- **Event Provider**: Event company details with service offerings
+- **Tour Guide**: Professional guide information with specializations
 
-### UI/UX Features
-- **Modern Design**: Clean, professional interface using Tailwind CSS
-- **Responsive Layout**: Mobile-first responsive design
-- **Loading States**: Proper loading indicators and error handling
-- **Form Validation**: Client-side validation with user-friendly error messages
-- **Interactive Elements**: Hover effects, transitions, and micro-interactions
-
-## Technology Stack
-
-- **React 19.1.1**: Latest React with hooks and context
-- **React Router Dom 7.8.2**: Client-side routing with protected routes
-- **Tailwind CSS 4.1.12**: Utility-first CSS framework
-- **React Icons 5.5.0**: Comprehensive icon library
-- **Vite 7.1.2**: Fast build tool and development server
+### 🛠️ Technical Features
+- **React 19**: Latest React features and performance optimizations
+- **React Router**: Client-side routing with protected routes
+- **Context API**: Global state management for authentication
+- **Custom Hooks**: Reusable form validation and error handling
+- **Error Handling**: Comprehensive error management with user-friendly messages
+- **Notification System**: Toast notifications for user feedback
 
 ## Project Structure
 
@@ -48,125 +37,160 @@ A comprehensive React frontend for the Tourvana tourism platform with authentica
 src/
 ├── components/
 │   ├── common/
+│   │   ├── Forms/
+│   │   │   ├── CustomButton.jsx
+│   │   │   ├── RoleSelector.jsx
+│   │   │   ├── VendorFormFields.jsx
+│   │   │   └── VendorRegistrationForm.jsx
 │   │   ├── Header/
-│   │   │   └── HeaderComponent.jsx
 │   │   ├── Footer/
-│   │   │   └── FooterComponent.jsx
-│   │   └── ProtectedRoute.jsx
+│   │   └── NotificationSystem.jsx
 │   └── pages/
 │       ├── Auth/
 │       │   ├── SignInPage.jsx
 │       │   ├── SignUpPage.jsx
-│       │   ├── ForgotPasswordPage.jsx
-│       │   └── ResetPasswordPage.jsx
-│       ├── Dashboard/
-│       │   └── Dashboard.jsx
-│       ├── Admin/
-│       │   ├── AdminDashboard.jsx
-│       │   └── UserManagement.jsx
+│       │   └── ForgotPasswordPage.jsx
 │       ├── Home/
-│       │   └── HomePage.jsx
-│       └── About/
-│           └── AboutPage.jsx
+│       ├── Dashboard/
+│       └── Admin/
 ├── contexts/
 │   └── AuthContext.jsx
+├── hooks/
+│   └── useFormValidation.js
 ├── services/
 │   └── api.js
-├── App.jsx
-├── main.jsx
-└── index.css
+├── theme/
+│   └── theme.js
+├── utils/
+│   ├── validation.js
+│   └── errorHandler.js
+└── App.jsx
 ```
-
-## Key Components
-
-### AuthContext
-- Centralized authentication state management
-- Login, logout, register, and password recovery functions
-- Automatic token validation and user session management
-
-### ProtectedRoute
-- Route-level access control
-- Role-based permissions (admin-only routes)
-- Automatic redirects for unauthorized access
-
-### SignUpPage
-- Multi-step registration process
-- Dynamic form fields based on selected role
-- Comprehensive validation and error handling
-
-### AdminDashboard
-- Real-time user statistics
-- Quick approval actions
-- Recent activity overview
-
-### UserManagement
-- Advanced user table with sorting and filtering
-- Pagination for large datasets
-- Bulk operations and individual user actions
-
-## API Integration
-
-The frontend integrates with the backend API through:
-- RESTful API calls using fetch
-- JWT token-based authentication
-- Automatic token refresh and error handling
-- Centralized API service for consistent error handling
 
 ## Getting Started
 
-1. **Install Dependencies**:
+### Prerequisites
+- Node.js 18+ 
+- npm or yarn
+- Backend running on port 8085
+
+### Installation
+
+1. **Install Dependencies**
    ```bash
    npm install
    ```
 
-2. **Start Development Server**:
+2. **Start Development Server**
    ```bash
    npm run dev
    ```
 
-3. **Build for Production**:
+3. **Build for Production**
    ```bash
    npm run build
    ```
 
-4. **Preview Production Build**:
-   ```bash
-   npm run preview
-   ```
+### Environment Setup
 
-## Environment Configuration
+The frontend is configured to connect to the backend on `http://localhost:8085`. Update the API base URL in `src/services/api.js` if your backend runs on a different port.
 
-The frontend expects the backend API to be running on `http://localhost:3000/api/v1`. Update the `API_BASE_URL` in `src/services/api.js` if your backend runs on a different URL.
+## Key Components
 
-## Authentication Flow
+### VendorFormFields
+Dynamic form component that renders different input fields based on the selected vendor role:
 
-1. **Registration**: Users select their role and fill role-specific information
-2. **Verification**: Service providers require admin approval (tourists are auto-verified)
-3. **Login**: JWT token-based authentication with automatic session management
-4. **Protected Access**: Role-based access to different parts of the application
+```jsx
+<VendorFormFields
+  role={selectedRole}
+  formData={formData}
+  handleChange={handleChange}
+  errors={errors}
+/>
+```
 
-## Admin Features
+### RoleSelector
+Interactive role selection component with visual cards:
 
-Administrators have access to:
-- Complete user management system
-- Approval/rejection of service provider applications
-- User analytics and statistics
-- Bulk operations for efficient management
+```jsx
+<RoleSelector
+  selectedRole={selectedRole}
+  onRoleSelect={handleRoleSelect}
+  error={error}
+/>
+```
 
-## Mobile Responsiveness
+### CustomButton
+Reusable button component with loading states:
 
-The application is fully responsive with:
-- Mobile-optimized navigation menu
-- Touch-friendly interface elements
-- Responsive tables and forms
-- Optimized layouts for all screen sizes
+```jsx
+<CustomButton
+  type="submit"
+  loading={loading}
+  variant="contained"
+  size="large"
+>
+  Submit
+</CustomButton>
+```
 
-## Security Features
+## Form Validation
 
-- JWT token-based authentication
-- Protected routes with role validation
-- Secure password handling (hashed on backend)
-- CSRF protection through proper token management
-- Input validation and sanitization
+The application includes comprehensive form validation:
 
-This frontend provides a complete, production-ready interface for the Tourvana tourism platform with modern React patterns and best practices.
+- **Email Validation**: Proper email format checking
+- **Password Strength**: Minimum 8 characters with uppercase, lowercase, numbers, and special characters
+- **Phone Validation**: International phone number format
+- **Required Fields**: Role-specific required field validation
+- **Real-time Feedback**: Immediate validation feedback as users type
+
+## Styling
+
+### Material-UI Theme
+Custom theme with:
+- Primary colors: Blue gradient (#667eea to #764ba2)
+- Consistent typography using Inter font
+- Custom component styling
+- Rounded corners and modern shadows
+
+### Tailwind CSS
+Utility classes for:
+- Layout and spacing
+- Responsive design
+- Custom animations
+- Background gradients
+
+## API Integration
+
+The frontend communicates with the backend through:
+
+- **Base URL**: `http://localhost:8085/api/v1`
+- **Authentication**: JWT token-based authentication
+- **Error Handling**: Comprehensive error management
+- **Loading States**: Visual feedback during API calls
+
+## Available Scripts
+
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run preview` - Preview production build
+- `npm run lint` - Run ESLint
+
+## Browser Support
+
+- Chrome 90+
+- Firefox 88+
+- Safari 14+
+- Edge 90+
+
+## Contributing
+
+1. Follow the existing code style
+2. Use TypeScript for new components
+3. Add proper error handling
+4. Include form validation
+5. Test on multiple screen sizes
+
+## License
+
+This project is part of the Tovana tourism platform.

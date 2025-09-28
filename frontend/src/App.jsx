@@ -1,6 +1,10 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { ThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
 import { AuthProvider } from './contexts/AuthContext';
+import { NotificationProvider } from './components/common/NotificationSystem';
+import theme from './theme/theme';
 import HomePage from './components/pages/Home/HomePage';
 import AboutPage from './components/pages/About/AboutPage';
 import SignInPage from './components/pages/Auth/SignInPage';
@@ -16,12 +20,15 @@ import ProtectedRoute from './components/common/ProtectedRoute';
 
 function App() {
   return (
-    <AuthProvider>
-      <Router>
-        {/* Header Component */}
-        <HeaderComponent />
-        {/* Define routes */}
-        <Routes>
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <NotificationProvider>
+        <AuthProvider>
+          <Router>
+          {/* Header Component */}
+          <HeaderComponent />
+          {/* Define routes */}
+          <Routes>
           {/* Public Routes */}
           <Route path="/" element={<HomePage />} />
           <Route path="/about" element={<AboutPage />} />
@@ -58,10 +65,12 @@ function App() {
             } 
           />
         </Routes>
-        {/* Footer Component */}
-        <FooterComponent />
-      </Router>
-    </AuthProvider>
+            {/* Footer Component */}
+            <FooterComponent />
+          </Router>
+        </AuthProvider>
+      </NotificationProvider>
+    </ThemeProvider>
   );
 }
 
