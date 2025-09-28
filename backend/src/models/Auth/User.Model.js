@@ -71,6 +71,21 @@ const userSchema = new mongoose.Schema({
       verification_documents: [String],
       specializations: [String],
       hourly_rate: Number,
+      location: {
+        address: String,
+        city: String,
+        state: String,
+        country: String,
+        postal_code: String,
+        coordinates: {
+          latitude: Number,
+          longitude: Number
+        }
+      },
+      service_radius: {
+        type: Number,
+        default: 25 // in kilometers
+      },
       approval_status: {
         type: String,
         enum: ['pending', 'approved', 'rejected'],
@@ -91,6 +106,30 @@ const userSchema = new mongoose.Schema({
       cuisine_type: [String],
       license_number: String,
       delivery_areas: [String],
+      location: {
+        address: String,
+        city: String,
+        state: String,
+        country: String,
+        postal_code: String,
+        coordinates: {
+          latitude: Number,
+          longitude: Number
+        }
+      },
+      service_radius: {
+        type: Number,
+        default: 10 // in kilometers
+      },
+      operating_hours: {
+        monday: { open: String, close: String, isOpen: { type: Boolean, default: true } },
+        tuesday: { open: String, close: String, isOpen: { type: Boolean, default: true } },
+        wednesday: { open: String, close: String, isOpen: { type: Boolean, default: true } },
+        thursday: { open: String, close: String, isOpen: { type: Boolean, default: true } },
+        friday: { open: String, close: String, isOpen: { type: Boolean, default: true } },
+        saturday: { open: String, close: String, isOpen: { type: Boolean, default: true } },
+        sunday: { open: String, close: String, isOpen: { type: Boolean, default: true } }
+      },
       approval_status: {
         type: String,
         enum: ['pending', 'approved', 'rejected'],
@@ -110,6 +149,21 @@ const userSchema = new mongoose.Schema({
       description: String,
       license_number: String,
       event_categories: [String],
+      location: {
+        address: String,
+        city: String,
+        state: String,
+        country: String,
+        postal_code: String,
+        coordinates: {
+          latitude: Number,
+          longitude: Number
+        }
+      },
+      service_radius: {
+        type: Number,
+        default: 50 // in kilometers
+      },
       approval_status: {
         type: String,
         enum: ['pending', 'approved', 'rejected'],
@@ -129,6 +183,21 @@ const userSchema = new mongoose.Schema({
       description: String,
       license_number: String,
       facilities: [String],
+      location: {
+        address: String,
+        city: String,
+        state: String,
+        country: String,
+        postal_code: String,
+        coordinates: {
+          latitude: Number,
+          longitude: Number
+        }
+      },
+      service_radius: {
+        type: Number,
+        default: 5 // in kilometers
+      },
       approval_status: {
         type: String,
         enum: ['pending', 'approved', 'rejected'],
