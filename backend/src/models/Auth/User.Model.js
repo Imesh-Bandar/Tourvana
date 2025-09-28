@@ -160,6 +160,32 @@ const userSchema = new mongoose.Schema({
   timestamps: true // This creates createdAt and updatedAt fields, but we still need created_at for compatibility
 });
 
+// -----------------------------------------------------------------------------
+// Geospatial Location (applies to all user roles)
+// -----------------------------------------------------------------------------
+// Adding a GeoJSON Point schema definition allows us to perform geospatial
+// queries (e.g., find providers within a radius). The coordinates array must
+// follow the order [longitude, latitude].
+
+userSchema.add({
+  location: {
+    type: {
+      type: String,
+      enum: ['Point'],
+      default: 'Point'
+    },
+    // [lng, lat]
+    coordinates: {
+      type: [Number],
+      index: '2dsphere',
+      default: [0, 0]
+    },
+    address: String,
+    city: String,
+    country: String
+  }
+});
+
 // Pre-save hook to hash password before saving
 userSchema.pre('save', async function (next) {
   // Only hash the password if it's modified
