@@ -60,3 +60,45 @@ export const bookRoom = async (req, res) => {
     return res.status(500).json({ message: "Server error", error: err.message });
   }
 };
+
+//////////////////////////////////////////////////////////////////////////////////
+// View all bookings
+export const viewBookings = async (req, res) => {
+  try {
+    const bookings = await RoomBooking.find()
+      .populate("room_id")  // Populate room details
+      .populate("user_id")  // Populate user details
+      .exec();
+
+    if (bookings.length === 0) {
+      return res.status(404).json({ message: "No bookings found" });
+    }
+
+    return res.status(200).json(bookings);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: "Server error", error: err.message });
+  }
+};
+
+// View bookings for a specific user
+export const viewUserBookings = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    const bookings = await RoomBooking.find({ user_id: userId })
+      .populate("room_id")
+      .populate("user_id")
+      .exec();
+
+    if (bookings.length === 0) {
+      return res.status(404).json({ message: "No bookings found for this user" });
+    }
+
+    return res.status(200).json(bookings);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: "Server error", error: err.message });
+  }
+};
+
