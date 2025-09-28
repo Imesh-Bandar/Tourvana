@@ -1,3 +1,6 @@
+
+
+
 # Tourvana API Documentation
 
 [![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://github.com/tourvana/api)
@@ -7,6 +10,13 @@ A comprehensive RESTful API for the Tourvana tourism platform, providing endpoin
 
 ## Table of Contents
 
+1. [Authentication](#authentication)
+2. [User Profile](#user-profile)
+3. [User Management (Admin)](#user-management-admin)
+4. [Food Item Managment(FoodProvider)]
+5. [Food Order Managment(FoodProvider)]
+4. [Food Package Managment(FoodProvider)]
+5. [Food Review Managment(FoodProvider)]
 - [Overview](#overview)
 - [Authentication](#authentication)
 - [Rate Limiting](#rate-limiting)
@@ -588,6 +598,97 @@ Approves or rejects service provider verification.
 
 Approves multiple service providers simultaneously.
 
+
+
+### Search Food Items by Category
+
+Retrieve all food items that belong to a specific category.
+
+* **URL**: `/api/v1/food-provider/menu/category/search/?category=<category>`
+* **Method**: `GET`
+* **Access**: Private (Food Provider)
+
+**Query Parameters**:
+
+* `category` (string, required) – Category name to filter food items (e.g., `breakfast`, `lunch`, `dinner`, `dessert`).
+
+**Response**:
+
+```json
+{
+  "success": true,
+  "count": 3,
+  "data": [
+    {
+      "_id": "68d842bda57c1021effa8576",
+      "provider_id": "68b3189aa2cc055ee1689e1c",
+      "name": "String Hoppers",
+      "description": "Steamed rice flour noodles, served with coconut milk gravy or curry",
+      "price": {
+        "$numberDecimal": "10.50"
+      },
+      "category": "breakfast",
+      "image_url": "https://example.com/food/string_hoppers.jpg",
+      "is_available": true,
+      "ingredients": [
+        "rice flour",
+        "coconut milk"
+      ],
+      "dietary_info": [
+        "gluten_free"
+      ],
+      "__v": 0
+    },
+    {
+      "_id": "68d8437ca57c1021effa8579",
+      "provider_id": "68b3189aa2cc055ee1689e1c",
+      "name": "Hoppers (Appa)",
+      "description": "Bowl-shaped pancakes made from fermented rice flour, often served with egg or coconut sambol",
+      "price": {
+        "$numberDecimal": "5.00"
+      },
+      "category": "breakfast",
+      "image_url": "https://example.com/food/hoppers.jpg",
+      "is_available": true,
+      "ingredients": [
+        "rice flour",
+        "coconut milk",
+        "yeast",
+        "egg"
+      ],
+      "dietary_info": [
+        "gluten_free"
+      ],
+      "__v": 0
+    },
+    {
+      "_id": "68d84390a57c1021effa857c",
+      "provider_id": "68b3189aa2cc055ee1689e1c",
+      "name": "Kiribath",
+      "description": "Sri Lankan milk rice, traditionally eaten with lunu miris (spicy onion sambol)",
+      "price": {
+        "$numberDecimal": "4.00"
+      },
+      "category": "breakfast",
+      "image_url": "https://example.com/food/kiribath.jpg",
+      "is_available": true,
+      "ingredients": [
+        "rice",
+        "coconut milk",
+        "salt"
+      ],
+      "dietary_info": [
+        "gluten_free",
+        "vegetarian"
+      ],
+      "__v": 0
+    }
+  ]
+}
+```
+
+
+### Create Food Item
 **Endpoint:** `PUT /admin/users/approve-bulk`
 
 **Access:** Private/Admin
@@ -776,6 +877,58 @@ Soft deletes a food item from the menu.
 {
   "success": true,
   "message": "Food item deleted successfully"
+}
+```
+
+### Update Order Status
+
+Update the status and payment details of an order.
+
+* **URL**: `/api/v1/food-provider/orders/update/:id`
+* **Method**: `PUT`
+* **Access**: Private (Food Provider)
+
+**Request Body**:
+
+```json
+{
+  "status": "delivered",
+  "payment_status": "completed"
+}
+```
+
+**Response**:
+
+```json
+{
+  "success": true,
+  "message": "Order status updated successfully",
+  "data": {
+    "order_id": "68ae34f8622c4a6a2e8d2839",
+    "tourist_id": "68ae34f5622c4a6a2e8d2824",
+    "provider_id": "68b3189aa2cc055ee1689e1c",
+    "order_date": "2025-08-26T22:28:08.646Z",
+    "total_amount": 35,
+    "status": "delivered",
+    "delivery_address": "123 Galle Road, Colombo 03",
+    "special_instructions": "Extra spicy please",
+    "payment_status": "completed",
+    "created_at": "2025-08-26T22:28:08.646Z",
+    "items": [
+      {
+        "name": "Rice and Curry",
+        "quantity": 2,
+        "unit_price": 0,
+        "total_price": 0
+      },
+      {
+        "name": "King Coconut Water",
+        "quantity": 1,
+        "unit_price": 0,
+        "total_price": 0
+      }
+    ]
+  }
 }
 ```
 

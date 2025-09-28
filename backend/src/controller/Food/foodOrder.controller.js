@@ -105,11 +105,18 @@ export const getOrderById = async (req, res) => {
 
 
 /**
- * Update order status (Provider only)
+ * Update an order status (Provider only)
  */
 export const updateOrderStatus = async (req, res) => {
   try {
-    const providerId = req.user._id;
+    const providerId = req.user?._id;
+
+    if (!providerId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized: Provider ID missing"
+      });
+    }
 
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(400).json({
@@ -118,15 +125,17 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
+    // Update order status
     const updatedOrder = await FoodOrder.findOneAndUpdate(
       { _id: req.params.id, provider_id: providerId },
       { status: req.body.status },
       { new: true, runValidators: true }
-    ).populate({
-      path: "items.item_id",
-      model: FoodMenu,
-      select: "name price"
-    });
+    )
+      .populate({
+        path: "items.item_id",
+        model: "food_items",
+        select: "name price"
+      });
 
     if (!updatedOrder) {
       return res.status(404).json({
@@ -135,20 +144,49 @@ export const updateOrderStatus = async (req, res) => {
       });
     }
 
+    // Format updated order safely
+    const formattedOrder = {
+      order_id: updatedOrder._id,
+      tourist_id: updatedOrder.tourist_id,
+      provider_id: updatedOrder.provider_id,
+      order_date: updatedOrder.order_date,
+      total_amount: updatedOrder.total_amount
+        ? parseFloat(updatedOrder.total_amount.toString())
+        : 0,
+      status: updatedOrder.status,
+      delivery_address: updatedOrder.delivery_address,
+      special_instructions: updatedOrder.special_instructions,
+      payment_status: updatedOrder.payment_status,
+      created_at: updatedOrder.created_at,
+      items: updatedOrder.items.map(it => ({
+        food_item_id: it.item_id?._id,
+        name: it.item_id?.name || it.name,
+        quantity: it.quantity,
+        unit_price: it.item_id?.price
+          ? parseFloat(it.item_id.price.toString())
+          : 0,
+        total_price:
+          it.quantity *
+          (it.item_id?.price ? parseFloat(it.item_id.price.toString()) : 0)
+      }))
+    };
+
     return res.status(200).json({
       success: true,
       message: "Order status updated successfully",
-      data: updatedOrder
+      data: formattedOrder
     });
   } catch (error) {
     console.error("Error updating order status:", error);
-    return res.status(400).json({
+    return res.status(500).json({
       success: false,
       message: "Failed to update order status",
       error: error.message
     });
   }
 };
+
+
 
 /**
  * Delete/cancel an order (Provider side)

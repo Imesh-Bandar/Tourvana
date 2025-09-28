@@ -8,6 +8,7 @@ import express from "express";
 import {
   getAllFoodItems,
   getFoodItemById,
+  getFoodItemsByCategory,
   createFoodItem,
   updateFoodItem,
   deleteFoodItem,
@@ -27,6 +28,9 @@ router.get("/all", verifyToken, isFoodProviderApproved, getAllFoodItems);
 
 // Get a single food item by ID
 router.get("/:id", verifyToken, isFoodProviderApproved, getFoodItemById);
+
+// Get food items by Category
+router.get("/category/search", verifyToken, isFoodProviderApproved, getFoodItemsByCategory);
 
 // Create a new food item
 router.post("/create", verifyToken, isFoodProviderApproved, createFoodItem);
