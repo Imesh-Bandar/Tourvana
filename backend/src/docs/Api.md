@@ -441,3 +441,209 @@ Approve multiple service providers at once.
     ]
   }
   ```
+
+
+  ## Food Item Management
+
+### Get All Food Items
+
+* **URL**: `/api/v1/food-provider/menu/all`
+* **Method**: `GET`
+* **Access**: Private (Food Provider)
+* **Response**:
+
+```json
+{
+  "success": true,
+  "count": 8,
+  "data": [ /* array of food items */ ]
+}
+```
+
+### Get Food Item by ID
+
+* **URL**: `/api/v1/food-provider/menu/:id`
+* **Method**: `GET`
+* **Access**: Private (Food Provider)
+* **Response**: Single food item object.
+
+### Create Food Item
+
+* **URL**: `/api/v1/food-provider/menu/create`
+* **Method**: `POST`
+* **Access**: Private (Food Provider)
+* **Request Body**:
+
+```json
+{
+  "name": "Curd with Honey",
+  "description": "Fresh homemade Sri Lankan curd...",
+  "price": 5,
+  "category": "dessert",
+  "image_url": "https://example.com/food/curd_honey.jpg",
+  "is_available": true,
+  "ingredients": ["milk", "starter culture", "honey"],
+  "dietary_info": ["vegetarian", "gluten_free"]
+}
+```
+
+* **Response**:
+
+```json
+{
+  "success": true,
+  "message": "Food item created successfully",
+  "data": { /* created food item */ }
+}
+```
+
+### Update Food Item
+
+* **URL**: `/api/v1/food-provider/menu/update/:id`
+* **Method**: `PUT`
+* **Access**: Private (Food Provider)
+* **Request Body** (example):
+
+```json
+{
+  "price": 300.00,
+  "is_available": false
+}
+```
+
+* **Response**:
+
+```json
+{
+  "success": true,
+  "message": "Food item updated successfully",
+  "data": { /* updated food item */ }
+}
+```
+
+### Delete Food Item
+
+* **URL**: `/api/v1/food-provider/menu/delete/:id`
+* **Method**: `DELETE`
+* **Access**: Private (Food Provider)
+* **Response**:
+
+```json
+{
+  "success": true,
+  "message": "Food item deleted successfully"
+}
+```
+
+---
+
+## Food Order Management
+
+### Get All Orders
+
+* **URL**: `/api/v1/food-provider/orders/all`
+* **Method**: `GET`
+* **Access**: Private (Food Provider)
+* **Response**:
+
+```json
+{
+  "success": true,
+  "count": 1,
+  "data": [ /* array of orders */ ]
+}
+```
+
+---
+
+## Food Package Management
+
+### Get All Packages
+
+* **URL**: `/api/v1/food-provider/packages/all`
+* **Method**: `GET`
+* **Access**: Private (Food Provider)
+* **Response**: Array of meal packages.
+
+### Get Package by ID
+
+* **URL**: `/api/v1/food-provider/packages/:id`
+* **Method**: `GET`
+* **Access**: Private (Food Provider)
+* **Response**: Single meal package object.
+
+### Create Package
+
+* **URL**: `/api/v1/food-provider/packages/create`
+* **Method**: `POST`
+* **Access**: Private (Food Provider)
+* **Request Body** (example):
+
+```json
+{
+  "provider_id": "68b3189aa2cc055ee1689e1c",
+  "package_name": "breakfast",
+  "display_name": "Sri Lankan Traditional Breakfast",
+  "package_type": "meal_package",
+  "food_items": [
+    {
+      "item_id": "68d842bda57c1021effa8576",
+      "quantity": 3,
+      "category_in_package": "main"
+    }
+  ],
+  "total_price": 15.00,
+  "discounted_price": 12.50,
+  "image_url": "https://example.com/packages/sri-lankan-breakfast.jpg",
+  "is_available": true
+}
+```
+
+* **Response**:
+
+```json
+{
+  "success": true,
+  "message": "Meal package created successfully",
+  "data": { /* created package */ }
+}
+```
+
+### Update Package
+
+* **URL**: `/api/v1/food-provider/packages/update/:id`
+* **Method**: `PUT`
+* **Access**: Private (Food Provider)
+* **Request Body** (example):
+
+```json
+{
+  "total_price": "20.00",
+  "discounted_price": 15.50,
+  "is_available": "true"
+}
+```
+
+* **Response**:
+
+```json
+{
+  "success": true,
+  "message": "Meal package updated successfully",
+  "data": { /* updated package */ }
+}
+```
+
+### Delete Package
+
+* **URL**: `/api/v1/food-provider/packages/delete/:id`
+* **Method**: `DELETE`
+* **Access**: Private (Food Provider)
+* **Response**:
+
+```json
+{
+  "success": true,
+  "message": "Meal package deleted successfully"
+}
+```
