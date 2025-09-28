@@ -19,7 +19,7 @@ export const getAllMealPackages = async (req, res) => {
  */
 export const getMealPackageById = async (req, res) => {
   try {
-    const packageId = req.params._id;
+    const packageId = req.params.id;
     if (!mongoose.Types.ObjectId.isValid(packageId)) {
       return res.status(400).json({ success: false, message: "Invalid package ID" });
     }
@@ -44,7 +44,7 @@ export const createMealPackage = async (req, res) => {
     const newPackage = new MealPackage({ ...req.body, provider_id: provider_id });
 
     const savedPackage = await newPackage.save();
-    res.status(201).json({ success: true, data: savedPackage });
+    res.status(201).json({ success: true, message: "Meal package created successfully", data: savedPackage });
   } catch (error) {
     res.status(400).json({ success: false, message: "Failed to create meal package", error: error.message });
   }
@@ -68,8 +68,8 @@ export const updateMealPackage = async (req, res) => {
     if (!updatedPackage) {
       return res.status(404).json({ success: false, message: "Meal package not found" });
     }
-
-    res.status(200).json({ success: true, data: updatedPackage });
+    
+    res.status(200).json({ success: true, message: "Meal package updated successfully", data: updatedPackage });
   } catch (error) {
     res.status(400).json({ success: false, message: "Failed to update meal package", error: error.message });
   }
