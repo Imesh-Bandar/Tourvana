@@ -10,13 +10,15 @@ import {
     getCurrentUser,
     forgotPassword,
     resetPassword,
-    logout
+    logout,
+    editProfile
 } from '../../controller/auth/auth.controller.js';
 import {
     registerValidation,
     loginValidation,
     forgotPasswordValidation,
     resetPasswordValidation,
+    editProfileValidation,
     validate
 } from '../../utils/validator.js';
 import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
@@ -87,6 +89,13 @@ router.get('/debug', verifyToken, async (req, res) => {
  */
 router.post('/logout', logout);
 
+/**
+ * @route PUT /api/auth/profile
+ * @desc Update user profile
+ * @access Private
+ */
+router.put('/edit/profile', verifyToken, editProfileValidation, validate, editProfile);
+
 // ======== Password Management Routes ========
 
 /**
@@ -110,5 +119,5 @@ router.post('/reset-password/:token', resetPasswordValidation, validate, resetPa
  */
 // router.get('/users', verifyToken, getAllUsers);
 
- 
+
 export default router;
