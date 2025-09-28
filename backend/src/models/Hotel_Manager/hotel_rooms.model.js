@@ -10,10 +10,10 @@ const roomSchema = new mongoose.Schema(
       ref: "User", // The manager is a User (Hotel Manager)
       required: true,
     },
-    location_id: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Location", // Assuming you have a Location model (optional)
+    location: {
+      type: String,
       required: true,
+      trim:true
     },
     room_type: {
       type: String,

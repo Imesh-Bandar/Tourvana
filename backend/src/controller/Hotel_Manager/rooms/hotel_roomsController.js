@@ -16,7 +16,7 @@ export async function createRooms (req, res) {
   try {
     const {
       manager_id,
-      location_id,
+      location,
       room_type,
       description,
       price_per_night,
@@ -30,7 +30,7 @@ export async function createRooms (req, res) {
     // Create a new room instance
     const room = new Room({
       manager_id,
-      location_id,
+      location,
       room_type,
       description,
       price_per_night,

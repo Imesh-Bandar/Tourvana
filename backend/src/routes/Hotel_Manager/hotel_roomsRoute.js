@@ -1,7 +1,9 @@
 import express from "express";
 import { getAllRooms, createRooms, updateRooms, deleteRooms , checkAvailableRooms} from "../../controller/Hotel_Manager/rooms/hotel_roomsController.js";
 import { bookRoom , viewBookings , viewUserBookings  ,updateBooking ,deleteBooking} from "../../controller/Hotel_Manager/rooms/room_bookingController.js";
-import { verifyToken, isHotelManager } from "../../middleware/Auth/Verfiytoken.js"; // Import middleware
+import { verifyToken, isHotelManager } from "../../middleware/Auth/Verfiytoken.js";
+import {searchRooms} from "../../controller/Hotel_Manager/Search/searchRoomController.js";
+// Import middleware
 
 const router = express.Router();
 
@@ -38,5 +40,8 @@ router.put("/bookings/:id", updateBooking);
 
 // Delete a booking
 router.delete("/bookings/:id", deleteBooking);
+
+// Search rooms
+router.get("/search", searchRooms);
 
 export default router;
