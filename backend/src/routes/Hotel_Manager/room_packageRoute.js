@@ -6,14 +6,15 @@ import {
   updatePackage, 
   deletePackage 
 } from "../../controller/Hotel_Manager/rooms/room_packageController.js";
+import { verifyToken, isHotelManager } from "../../middleware/Auth/Verfiytoken.js";
 
 const router = express.Router();
 
 // CRUD routes
-router.post("/", createPackage);            // Create package
-router.get("/", getAllPackages);           // Get all packages
-router.get("/:id", getPackageById);        // Get package by ID
-router.put("/:id", updatePackage);         // Update package
-router.delete("/:id", deletePackage);      // Delete package
+router.post("/",verifyToken , isHotelManager , createPackage);            // Create package
+router.get("/",verifyToken , isHotelManager , getAllPackages);           // Get all packages
+router.get("/:id",verifyToken , isHotelManager , getPackageById);        // Get package by ID
+router.put("/:id",verifyToken , isHotelManager , updatePackage);         // Update package
+router.delete("/:id", verifyToken , isHotelManager , deletePackage);      // Delete package
 
 export default router;

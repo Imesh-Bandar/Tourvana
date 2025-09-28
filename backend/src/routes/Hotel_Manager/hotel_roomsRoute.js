@@ -20,15 +20,15 @@ router.put("/:id", verifyToken, isHotelManager, updateRooms);
 router.delete("/:id", verifyToken, isHotelManager, deleteRooms);
 
 // API to book a room
-router.post("/book/:id", bookRoom);  // Accepts roomId in the route params
+router.post("/book/:id",verifyToken,isHotelManager, bookRoom);  // Accepts roomId in the route params
 
 // View all bookings
-router.get("/bookings", viewBookings);
+router.get("/bookings",verifyToken,isHotelManager, viewBookings);
 
 // View bookings for a specific user
-router.get("/bookings/user/:userId", viewUserBookings);
+router.get("/bookings/user/:userId",verifyToken,isHotelManager, viewUserBookings);
 
 // Check available rooms
-router.get("/available", checkAvailableRooms);
+router.get("/available",verifyToken,isHotelManager, checkAvailableRooms);
 
 export default router;
