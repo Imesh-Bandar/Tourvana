@@ -467,6 +467,96 @@ Approve multiple service providers at once.
 * **Access**: Private (Food Provider)
 * **Response**: Single food item object.
 
+
+
+### Search Food Items by Category
+
+Retrieve all food items that belong to a specific category.
+
+* **URL**: `/api/v1/food-provider/menu/category/search/?category=<category>`
+* **Method**: `GET`
+* **Access**: Private (Food Provider)
+
+**Query Parameters**:
+
+* `category` (string, required) – Category name to filter food items (e.g., `breakfast`, `lunch`, `dinner`, `dessert`).
+
+**Response**:
+
+```json
+{
+  "success": true,
+  "count": 3,
+  "data": [
+    {
+      "_id": "68d842bda57c1021effa8576",
+      "provider_id": "68b3189aa2cc055ee1689e1c",
+      "name": "String Hoppers",
+      "description": "Steamed rice flour noodles, served with coconut milk gravy or curry",
+      "price": {
+        "$numberDecimal": "10.50"
+      },
+      "category": "breakfast",
+      "image_url": "https://example.com/food/string_hoppers.jpg",
+      "is_available": true,
+      "ingredients": [
+        "rice flour",
+        "coconut milk"
+      ],
+      "dietary_info": [
+        "gluten_free"
+      ],
+      "__v": 0
+    },
+    {
+      "_id": "68d8437ca57c1021effa8579",
+      "provider_id": "68b3189aa2cc055ee1689e1c",
+      "name": "Hoppers (Appa)",
+      "description": "Bowl-shaped pancakes made from fermented rice flour, often served with egg or coconut sambol",
+      "price": {
+        "$numberDecimal": "5.00"
+      },
+      "category": "breakfast",
+      "image_url": "https://example.com/food/hoppers.jpg",
+      "is_available": true,
+      "ingredients": [
+        "rice flour",
+        "coconut milk",
+        "yeast",
+        "egg"
+      ],
+      "dietary_info": [
+        "gluten_free"
+      ],
+      "__v": 0
+    },
+    {
+      "_id": "68d84390a57c1021effa857c",
+      "provider_id": "68b3189aa2cc055ee1689e1c",
+      "name": "Kiribath",
+      "description": "Sri Lankan milk rice, traditionally eaten with lunu miris (spicy onion sambol)",
+      "price": {
+        "$numberDecimal": "4.00"
+      },
+      "category": "breakfast",
+      "image_url": "https://example.com/food/kiribath.jpg",
+      "is_available": true,
+      "ingredients": [
+        "rice",
+        "coconut milk",
+        "salt"
+      ],
+      "dietary_info": [
+        "gluten_free",
+        "vegetarian"
+      ],
+      "__v": 0
+    }
+  ]
+}
+```
+
+
 ### Create Food Item
 
 * **URL**: `/api/v1/food-provider/menu/create`

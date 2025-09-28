@@ -80,7 +80,7 @@ export const createReview = async (req, res) => {
 
         return res.status(201).json({
             success: true,
-            message: "Review created successfully",
+            message: "Comment added successfully",
             data: newReview
         });
     } catch (error) {

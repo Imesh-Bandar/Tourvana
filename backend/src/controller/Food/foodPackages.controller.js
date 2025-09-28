@@ -95,3 +95,4 @@ export const deleteMealPackage = async (req, res) => {
     res.status(500).json({ success: false, message: "Failed to delete meal package", error: error.message });
   }
 };
+
