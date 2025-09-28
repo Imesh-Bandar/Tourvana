@@ -20,7 +20,7 @@ const router = express.Router();
 
 
 // Get all orders for the logged-in food provider
-router.get("/orders", verifyToken, isFoodProviderApproved, getAllOrders);
+router.get("/all", verifyToken, isFoodProviderApproved, getAllOrders);
 
 // Get single order by Id for the logged-in food provider
 router.get("/:id", verifyToken, isFoodProviderApproved, getOrderById); 

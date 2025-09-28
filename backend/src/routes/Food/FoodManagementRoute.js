@@ -23,7 +23,7 @@ import {
 const router = express.Router();
 
 // Get all food items for the logged-in provider
-router.get("/menu", verifyToken, isFoodProviderApproved, getAllFoodItems);
+router.get("/all", verifyToken, isFoodProviderApproved, getAllFoodItems);
 
 // Get a single food item by ID
 router.get("/:id", verifyToken, isFoodProviderApproved, getFoodItemById);

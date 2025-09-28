@@ -17,14 +17,14 @@ const foodMenuSchema = new mongoose.Schema({
     trim: true
   },
   price: {
-    type: mongoose.Schema.Types.Decimal128, // allows 10.30 exact
+    type: mongoose.Schema.Types.Decimal128,
     required: true,
-    get: (v) => parseFloat(v.toString()), // converts to normal number when reading
-    set: (v) => parseFloat(v).toFixed(2)   // ensures two decimal places
+    get: v => parseFloat(v.toString()),
+    set: v => mongoose.Types.Decimal128.fromString(parseFloat(v).toFixed(2))
   },
-  category: {
-    type: String,
-    required: [true, 'Category is required'],
+  category: { 
+    type: String, 
+    required: [true, 'Category is required'], 
     trim: true
   },
   image_url: {
