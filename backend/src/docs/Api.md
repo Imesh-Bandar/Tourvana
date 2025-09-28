@@ -554,6 +554,58 @@ Approve multiple service providers at once.
 }
 ```
 
+### Update Order Status
+
+Update the status and payment details of an order.
+
+* **URL**: `/api/v1/food-provider/orders/update/:id`
+* **Method**: `PUT`
+* **Access**: Private (Food Provider)
+
+**Request Body**:
+
+```json
+{
+  "status": "delivered",
+  "payment_status": "completed"
+}
+```
+
+**Response**:
+
+```json
+{
+  "success": true,
+  "message": "Order status updated successfully",
+  "data": {
+    "order_id": "68ae34f8622c4a6a2e8d2839",
+    "tourist_id": "68ae34f5622c4a6a2e8d2824",
+    "provider_id": "68b3189aa2cc055ee1689e1c",
+    "order_date": "2025-08-26T22:28:08.646Z",
+    "total_amount": 35,
+    "status": "delivered",
+    "delivery_address": "123 Galle Road, Colombo 03",
+    "special_instructions": "Extra spicy please",
+    "payment_status": "completed",
+    "created_at": "2025-08-26T22:28:08.646Z",
+    "items": [
+      {
+        "name": "Rice and Curry",
+        "quantity": 2,
+        "unit_price": 0,
+        "total_price": 0
+      },
+      {
+        "name": "King Coconut Water",
+        "quantity": 1,
+        "unit_price": 0,
+        "total_price": 0
+      }
+    ]
+  }
+}
+```
+
 ---
 
 ## Food Package Management
