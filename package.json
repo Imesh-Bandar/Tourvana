@@ -21,6 +21,7 @@
   },
   "homepage": "https://github.com/Imesh-Bandar/Tourvana#readme",
   "dependencies": {
+    "@googlemaps/google-maps-services-js": "^3.4.2",
     "@upstash/ratelimit": "^2.0.6",
     "@upstash/redis": "^1.35.3",
     "bcrypt": "^6.0.0",
@@ -32,12 +33,15 @@
     "express": "^5.1.0",
     "express-rate-limit": "^8.0.1",
     "express-validator": "^7.2.1",
+    "geolib": "^3.3.4",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "mailtrap": "^4.2.0",
     "mongoose": "^8.18.0",
+    "mongoose-geojson-schema": "^3.0.0",
     "morgan": "^1.10.1",
-    "nodemailer": "^6.10.1"
+    "nodemailer": "^6.10.1",
+    "stripe": "^18.5.0"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
