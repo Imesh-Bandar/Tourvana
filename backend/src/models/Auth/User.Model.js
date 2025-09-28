@@ -75,26 +75,73 @@ const userSchema = new mongoose.Schema({
         type: String,
         enum: ['pending', 'approved', 'rejected'],
         default: 'pending'
-      }
+      },
+      approval_date: Date,
+      approved_by: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+      },
+      rejection_reason: String,
+      rejection_date: Date,
+      approval_comments: String
     },
     food_provider: {
       business_name: String,
       description: String,
       cuisine_type: [String],
       license_number: String,
-      delivery_areas: [String]
+      delivery_areas: [String],
+      approval_status: {
+        type: String,
+        enum: ['pending', 'approved', 'rejected'],
+        default: 'pending'
+      },
+      approval_date: Date,
+      approved_by: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+      },
+      rejection_reason: String,
+      rejection_date: Date,
+      approval_comments: String
     },
     event_manager: {
       organization_name: String,
       description: String,
       license_number: String,
-      event_categories: [String]
+      event_categories: [String],
+      approval_status: {
+        type: String,
+        enum: ['pending', 'approved', 'rejected'],
+        default: 'pending'
+      },
+      approval_date: Date,
+      approved_by: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+      },
+      rejection_reason: String,
+      rejection_date: Date,
+      approval_comments: String
     },
     hotel_manager: {
       hotel_name: String,
       description: String,
       license_number: String,
-      facilities: [String]
+      facilities: [String],
+      approval_status: {
+        type: String,
+        enum: ['pending', 'approved', 'rejected'],
+        default: 'pending'
+      },
+      approval_date: Date,
+      approved_by: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+      },
+      rejection_reason: String,
+      rejection_date: Date,
+      approval_comments: String
     },
     admin: {
       admin_level: {

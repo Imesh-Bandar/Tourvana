@@ -97,3 +97,39 @@ export const tourGuideApprovalValidation = [
     body('rejectionReason').if(body('status').equals('rejected'))
         .notEmpty().withMessage('Rejection reason is required when rejecting an application'),
 ];
+
+// Food provider approval/rejection validation
+export const foodProviderApprovalValidation = [
+    body('status').notEmpty().withMessage('Status is required')
+        .isIn(['approved', 'rejected']).withMessage('Status must be either approved or rejected'),
+
+    body('rejectionReason').if(body('status').equals('rejected'))
+        .notEmpty().withMessage('Rejection reason is required when rejecting an application'),
+];
+/**
+ * Validation rules for editing user profile
+ */
+export const editProfileValidation = [
+    body('name')
+        .optional()
+        .trim()
+        .isLength({ min: 2, max: 50 })
+        .withMessage('Name must be between 2 and 50 characters'),
+
+    body('phone')
+        .optional()
+        .trim()
+        .matches(/^\+?[0-9]{10,15}$/)
+        .withMessage('Please provide a valid phone number'),
+
+    body('address')
+        .optional()
+        .trim()
+        .isLength({ min: 5, max: 200 })
+        .withMessage('Address must be between 5 and 200 characters'),
+
+    body('profile_picture')
+        .optional()
+        .isURL()
+        .withMessage('Profile picture must be a valid URL')
+];

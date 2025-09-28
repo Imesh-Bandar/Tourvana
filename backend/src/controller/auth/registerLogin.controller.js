@@ -106,6 +106,8 @@ export const register = async (req, res) => {
  * Authenticate and login a user
  * @param {Object} req - Express request object
  * @param {Object} res - Express response object
+ * 
+ * 
  */
 export const login = async (req, res) => {
     try {
