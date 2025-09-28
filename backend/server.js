@@ -15,6 +15,8 @@ import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js";
 import foodOrderRoutes from "./src/routes/Food/FoodOrderRoute.js";
 import foodPackageRoutes from "./src/routes/Food/FoodPackagesRoute.js";
 import foodReviewRoutes from "./src/routes/Food/FoodReviewRoute.js";
+import paymentRoutes from "./src/routes/Payment/paymentRoutes.js";
+import locationRoutes from "./src/routes/Location/locationRoutes.js";
 
 // Load environment variables
 dotenv.config();
@@ -55,6 +57,8 @@ app.use('/api/v1/food-provider/menu', foodManagementRoutes);
 app.use('/api/v1/food-provider/orders', foodOrderRoutes);
 app.use('/api/v1/food-provider/packages', foodPackageRoutes);
 app.use('/api/v1/food-provider/reviews', foodReviewRoutes);
+app.use('/api/v1/payments', paymentRoutes);
+app.use('/api/v1/location', locationRoutes);
 
 
 // Root route

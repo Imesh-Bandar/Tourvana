@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { locationSchema } from '../Location/Location.model.js';
 
 const userSchema = new mongoose.Schema({
   name: {
@@ -152,6 +153,17 @@ const userSchema = new mongoose.Schema({
       assigned_at: Date
     }
   },
+  
+  // Location Information
+  location: locationSchema,
+  
+  // Service provider specific location data
+  business_location: locationSchema,
+  service_areas: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'service_areas'
+  }],
+  
   email_verification_token: String,
   email_verification_expires: Date,
   reset_password_token: String,

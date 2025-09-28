@@ -10,10 +10,12 @@ A comprehensive RESTful API for the Tourvana tourism platform, providing endpoin
 1. [Authentication](#authentication)
 2. [User Profile](#user-profile)
 3. [User Management (Admin)](#user-management-admin)
-4. [Food Item Managment(FoodProvider)]
-5. [Food Order Managment(FoodProvider)]
-4. [Food Package Managment(FoodProvider)]
-5. [Food Review Managment(FoodProvider)]
+4. [Food Item Managment(FoodProvider)](#food-item-managment-foodprovider)
+5. [Food Order Managment(FoodProvider)](#food-order-managment-foodprovider)
+6. [Food Package Managment(FoodProvider)](#food-package-managment-foodprovider)
+7. [Food Review Managment(FoodProvider)](#food-review-managment-foodprovider)
+8. [Payment Gateway Integration](#payment-gateway-integration)
+9. [Google Maps & Location Services](#google-maps--location-services)
 - [Overview](#overview)
 - [Authentication](#authentication)
 - [Rate Limiting](#rate-limiting)
@@ -1046,41 +1048,286 @@ For API support and questions:
 
 ---
 
-**Last Updated**: December 1, 2023  
-**API Version**: v1.0.0
+---
+
+## Payment Gateway Integration
+
+The Tourvana API integrates with Stripe for secure payment processing across all booking types including food orders, hotel bookings, and event bookings.
+
+### Payment Flow Overview
+
+1. **Create Payment Intent** - Initialize payment with booking details
+2. **Process Payment** - Handle payment on frontend using Stripe Elements
+3. **Confirm Payment** - Verify payment status and update booking
+4. **Handle Webhooks** - Process real-time payment updates from Stripe
+
+### Create Payment Intent
+
+Creates a Stripe Payment Intent for processing payments.
+
+**Endpoint:** `POST /api/v1/payments/create-intent`
+
+**Access:** Private (Authentication Required)
+
+**Request Body:**
+```json
+{
+  "amount": 25.50,
+  "currency": "usd",
+  "booking_type": "food_order",
+  "booking_id": "507f1f77bcf86cd799439020",
+  "payment_method_types": ["card"]
+}
+```
+
+**Field Validation:**
+- `amount`: Required, positive number, minimum $0.50
+- `currency`: Optional, default "usd", supports: usd, lkr, eur, gbp
+- `booking_type`: Required, enum: food_order, event_booking, hotel_booking
+- `booking_id`: Required, valid ObjectId of existing booking
+
+**Success Response:** `201 Created`
+```json
+{
   "success": true,
-  "count": 3,
+  "message": "Payment intent created successfully",
+  "data": {
+    "payment_intent_id": "pi_1234567890",
+    "client_secret": "pi_1234567890_secret_abcd",
+    "amount": 25.50,
+    "currency": "USD",
+    "platform_fee": 0.64,
+    "net_amount": 24.86,
+    "payment_id": "507f1f77bcf86cd799439030"
+  }
+}
+```
+
+### Confirm Payment
+
+Updates payment status after Stripe processing.
+
+**Endpoint:** `PUT /api/v1/payments/confirm/:payment_intent_id`
+
+**Access:** Private (Authentication Required)
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "message": "Payment status updated successfully",
+  "data": {
+    "payment_id": "507f1f77bcf86cd799439030",
+    "status": "succeeded",
+    "amount": 25.50,
+    "currency": "USD"
+  }
+}
+```
+
+### Get Payment History
+
+Retrieves user's payment history with filtering options.
+
+**Endpoint:** `GET /api/v1/payments/history/user`
+
+**Access:** Private (Authentication Required)
+
+**Query Parameters:**
+- `page`: Page number (default: 1)
+- `limit`: Items per page (default: 10, max: 50)
+- `status`: Filter by payment status
+- `booking_type`: Filter by booking type
+- `start_date`: Start date filter (ISO format)
+- `end_date`: End date filter (ISO format)
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "pagination": {
+    "current_page": 1,
+    "total_pages": 3,
+    "total_count": 25,
+    "limit": 10,
+    "has_next": true,
+    "has_previous": false
+  },
   "data": [
     {
-      "id": "507f1f77bcf86cd799439040",
-      "package_name": "sri_lankan_breakfast",
-      "display_name": "Sri Lankan Traditional Breakfast",
-      "package_type": "meal_package",
-      "description": "A complete traditional breakfast experience",
-      "food_items": [
-        {
-          "item_id": "507f1f77bcf86cd799439020",
-          "name": "Curd with Honey",
-          "quantity": 1,
-          "category_in_package": "dessert"
-        },
-        {
-          "item_id": "507f1f77bcf86cd799439021",
-          "name": "String Hoppers",
-          "quantity": 5,
-          "category_in_package": "main"
+      "_id": "507f1f77bcf86cd799439030",
+      "stripe_payment_intent_id": "pi_1234567890",
+      "booking_type": "food_order",
+      "amount": 25.50,
+      "currency": "USD",
+      "status": "succeeded",
+      "payment_method": "card",
+      "payment_method_details": {
+        "card": {
+          "brand": "visa",
+          "last4": "4242",
+          "exp_month": 12,
+          "exp_year": 2025
         }
-      ],
-      "total_price": 15.00,
-      "discounted_price": 12.50,
-      "discount_percentage": 16.67,
-      "image_url": "https://cdn.tourvana.com/packages/sri-lankan-breakfast.jpg",
-      "is_available": true,
-      "serving_size": "1-2 people",
-      "created_at": "2023-11-20T10:00:00Z"
+      },
+      "created_at": "2023-12-01T10:00:00Z"
     }
   ]
 }
+```
+
+### Process Refund
+
+Processes a refund for a successful payment.
+
+**Endpoint:** `POST /api/v1/payments/refund/:payment_id`
+
+**Access:** Private (Authentication Required)
+
+**Request Body:**
+```json
+{
+  "amount": 25.50,
+  "reason": "Customer requested cancellation"
+}
+```
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "message": "Payment refunded successfully",
+  "data": {
+    "refund_id": "re_1234567890",
+    "amount": 25.50,
+    "status": "succeeded",
+    "payment_id": "507f1f77bcf86cd799439030"
+  }
+}
+```
+
+### Stripe Webhook
+
+Handles real-time payment updates from Stripe.
+
+**Endpoint:** `POST /api/v1/payments/webhook/stripe`
+
+**Access:** Public (Webhook signature verification)
+
+**Note:** This endpoint is automatically called by Stripe. Configure webhook URL in Stripe Dashboard.
+
+---
+
+## Google Maps & Location Services
+
+The Tourvana API integrates with Google Maps API to provide comprehensive location services including geocoding, place search, directions, and distance calculations.
+
+### Location Services Overview
+
+- **Geocoding** - Convert addresses to coordinates
+- **Reverse Geocoding** - Convert coordinates to addresses
+- **Places Search** - Find tourist attractions, restaurants, hotels
+- **Place Details** - Get detailed information about specific places
+- **Distance Matrix** - Calculate distances between multiple points
+- **Directions** - Get turn-by-turn navigation
+- **Nearby Providers** - Find service providers near a location
+
+### Geocode Address
+
+Converts an address string to geographic coordinates.
+
+**Endpoint:** `POST /api/v1/location/geocode`
+
+**Access:** Public
+
+**Request Body:**
+```json
+{
+  "address": "Galle Face Green, Colombo, Sri Lanka",
+  "region": "LK"
+}
+```
+
+**Success Response:** `200 OK`
+```json
+{
+  "success": true,
+  "message": "Address geocoded successfully",
+  "data": {
+    "results": [
+      {
+        "formatted_address": "Galle Face Green, Colombo 00300, Sri Lanka",
+        "coordinates": {
+          "latitude": 6.9271,
+          "longitude": 79.8612
+        },
+        "place_id": "ChIJX8rZkZ1T4joRQOzVXhQqZ0A",
+        "types": ["park", "point_of_interest", "establishment"],
+        "location_type": "GEOMETRIC_CENTER"
+      }
+    ],
+    "status": "OK"
+  }
+}
+```
+
+### Reverse Geocode
+
+Converts geographic coordinates to human-readable address.
+
+**Endpoint:** `POST /api/v1/location/reverse-geocode`
+
+**Access:** Public
+
+**Request Body:**
+```json
+{
+  "latitude": 6.9271,
+  "longitude": 79.8612,
+  "result_type": ["street_address", "route"]
+}
+```
+
+### Search Places
+
+Search for places using text query or location-based search.
+
+**Endpoint:** `POST /api/v1/location/search-places`
+
+**Access:** Public
+
+**Request Body:**
+```json
+{
+  "query": "restaurants in Colombo",
+  "location": {
+    "latitude": 6.9271,
+    "longitude": 79.8612
+  },
+  "radius": 5000,
+  "type": "restaurant"
+}
+```
+
+### Find Nearby Service Providers
+
+Find service providers near a specific location.
+
+**Endpoint:** `GET /api/v1/location/nearby-providers`
+
+**Access:** Public
+
+**Query Parameters:**
+- `latitude`: Latitude coordinate (required)
+- `longitude`: Longitude coordinate (required)
+- `radius`: Search radius in kilometers (default: 10)
+- `service_type`: Filter by provider type
+- `limit`: Maximum results (default: 20)
+
+---
+
+**Last Updated**: September 28, 2025  
+**API Version**: v1.0.0
 ```
 
 #### Create Meal Package

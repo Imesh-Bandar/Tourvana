@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { locationSchema } from '../Location/Location.model.js';
 
 const orderItemSchema = new mongoose.Schema({
   item_id: {
@@ -55,14 +56,24 @@ const foodOrderSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+  delivery_location: locationSchema,
   special_instructions: {
     type: String,
     default: ""
   },
   payment_status: {
     type: String,
-    enum: ["pending", "completed", "failed", "refunded"],
+    enum: ["pending", "processing", "completed", "failed", "refunded", "partially_refunded"],
     default: "pending"
+  },
+  payment_id: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "payments",
+    index: true
+  },
+  stripe_payment_intent_id: {
+    type: String,
+    index: true
   },
   created_at: {
     type: Date,

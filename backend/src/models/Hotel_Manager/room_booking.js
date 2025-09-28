@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { locationSchema } from '../Location/Location.model.js';
 
 // RoomBooking Schema
 const roomBookingSchema = new mongoose.Schema(
@@ -48,8 +49,10 @@ const roomBookingSchema = new mongoose.Schema(
       required: true,  // Check-out date
     },
     total_amount: {
-      type: Number,
+      type: mongoose.Schema.Types.Decimal128,
       required: true,
+      get: (v) => parseFloat(v.toString()),
+      set: (v) => parseFloat(v).toFixed(2)
     },
     status: {
       type: String,
@@ -58,11 +61,41 @@ const roomBookingSchema = new mongoose.Schema(
     },
     payment_status: {
       type: String,
-      enum: ["completed", "pending", "failed"],
+      enum: ["pending", "processing", "completed", "failed", "refunded", "partially_refunded"],
       default: "pending",
     },
+    
+    // Payment Integration
+    payment_id: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "payments",
+      index: true
+    },
+    stripe_payment_intent_id: {
+      type: String,
+      index: true
+    },
+    
+    // Guest Information
+    guest_details: {
+      name: String,
+      email: String,
+      phone: String,
+      id_number: String,
+      nationality: String
+    },
+    
+    // Special Requests
+    special_requests: {
+      type: String,
+      trim: true
+    },
   },
-  { timestamps: true }
+  { 
+    timestamps: true,
+    toJSON: { getters: true },
+    toObject: { getters: true }
+  }
 );
 
 const RoomBooking = mongoose.model("RoomBooking", roomBookingSchema);
