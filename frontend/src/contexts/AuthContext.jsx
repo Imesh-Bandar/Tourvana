@@ -1,4 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import axios from 'axios';
+
+// Configure axios defaults
+axios.defaults.baseURL = 'http://localhost:8085';
+axios.defaults.withCredentials = true;
 
 const AuthContext = createContext();
 
@@ -21,26 +26,25 @@ export const AuthProvider = ({ children }) => {
       const storedToken = localStorage.getItem('token');
       if (storedToken) {
         try {
-          const response = await fetch('/api/v1/auth/me', {
-            headers: {
-              'Authorization': `Bearer ${storedToken}`,
-              'Content-Type': 'application/json'
-            }
-          });
+          // Set axios authorization header
+          axios.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
           
-          if (response.ok) {
-            const data = await response.json();
-            setUser(data.user);
+          const response = await axios.get('/api/v1/auth/me');
+          
+          if (response.data && response.data.success) {
+            setUser(response.data.user);
             setToken(storedToken);
           } else {
             // Token is invalid, remove it
             localStorage.removeItem('token');
             setToken(null);
+            delete axios.defaults.headers.common['Authorization'];
           }
         } catch (error) {
           console.error('Auth check failed:', error);
           localStorage.removeItem('token');
           setToken(null);
+          delete axios.defaults.headers.common['Authorization'];
         }
       }
       setLoading(false);
@@ -51,63 +55,47 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     try {
-      const response = await fetch('/api/v1/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ email, password })
-      });
+      const response = await axios.post('/api/v1/auth/login', { email, password });
 
-      const data = await response.json();
-
-      if (response.ok) {
-        setUser(data.user);
-        setToken(data.token);
-        localStorage.setItem('token', data.token);
-        return { success: true, user: data.user };
+      if (response.data && response.data.success) {
+        const { user, token } = response.data;
+        setUser(user);
+        setToken(token);
+        localStorage.setItem('token', token);
+        axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+        return { success: true, user };
       } else {
-        return { success: false, message: data.message };
+        return { success: false, message: response.data.message || 'Login failed' };
       }
     } catch (error) {
-      return { success: false, message: 'Network error occurred' };
+      const message = error.response?.data?.message || 'Network error occurred';
+      return { success: false, message };
     }
   };
 
   const register = async (userData) => {
     try {
-      const response = await fetch('/api/v1/auth/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(userData)
-      });
+      const response = await axios.post('/api/v1/auth/register', userData);
 
-      const data = await response.json();
-
-      if (response.ok) {
-        setUser(data.user);
-        setToken(data.token);
-        localStorage.setItem('token', data.token);
-        return { success: true, user: data.user };
+      if (response.data && response.data.success) {
+        const { user, token } = response.data;
+        setUser(user);
+        setToken(token);
+        localStorage.setItem('token', token);
+        axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+        return { success: true, user };
       } else {
-        return { success: false, message: data.message };
+        return { success: false, message: response.data.message || 'Registration failed' };
       }
     } catch (error) {
-      return { success: false, message: 'Network error occurred' };
+      const message = error.response?.data?.message || 'Network error occurred';
+      return { success: false, message };
     }
   };
 
   const logout = async () => {
     try {
-      await fetch('/api/v1/auth/logout', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      await axios.post('/api/v1/auth/logout');
     } catch (error) {
       console.error('Logout error:', error);
     }
@@ -115,39 +103,26 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
     setToken(null);
     localStorage.removeItem('token');
+    delete axios.defaults.headers.common['Authorization'];
   };
 
   const forgotPassword = async (email) => {
     try {
-      const response = await fetch('/api/v1/auth/forgot-password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ email })
-      });
-
-      const data = await response.json();
-      return { success: response.ok, message: data.message };
+      const response = await axios.post('/api/v1/auth/forgot-password', { email });
+      return { success: true, message: response.data.message || 'Reset email sent successfully' };
     } catch (error) {
-      return { success: false, message: 'Network error occurred' };
+      const message = error.response?.data?.message || 'Network error occurred';
+      return { success: false, message };
     }
   };
 
   const resetPassword = async (token, password) => {
     try {
-      const response = await fetch(`/api/v1/auth/reset-password/${token}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ password })
-      });
-
-      const data = await response.json();
-      return { success: response.ok, message: data.message };
+      const response = await axios.post(`/api/v1/auth/reset-password/${token}`, { password });
+      return { success: true, message: response.data.message || 'Password reset successfully' };
     } catch (error) {
-      return { success: false, message: 'Network error occurred' };
+      const message = error.response?.data?.message || 'Network error occurred';
+      return { success: false, message };
     }
   };
 
@@ -161,7 +136,7 @@ export const AuthProvider = ({ children }) => {
     forgotPassword,
     resetPassword,
     isAuthenticated: !!user,
-    isAdmin: user?.role === 'admin'
+    isAdmin: user?.primary_role === 'admin'
   };
 
   return (
