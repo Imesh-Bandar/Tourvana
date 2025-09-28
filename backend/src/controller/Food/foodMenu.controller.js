@@ -32,6 +32,8 @@ export const getAllFoodItems = async (req, res) => {
     }
 };
 
+
+
 /**
  * Get a single food item by ID (only if it belongs to the provider)
  */
@@ -65,6 +67,47 @@ export const getFoodItemById = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Server error while fetching food item",
+            error: error.message
+        });
+    }
+};
+
+/**
+ * Get all food items for a provider with optional category filter
+ * Supports search for Breakfast, Lunch, Dinner (case-insensitive, partial match)
+ */
+export const getFoodItemsByCategory = async (req, res) => {
+    try {
+        if (!req.user) {
+            return res.status(401).json({
+                success: false,
+                message: "Unauthorized: user not found in request"
+            });
+        }
+
+        const provider_id = req.user._id; 
+        const { category } = req.query; // e.g., Breakfast, Lunch, Dinner
+
+        // Build filter
+        let filter = { provider_id: provider_id };
+        if (category) {
+            filter.category = { $regex: new RegExp(category, "i") }; 
+            // "i" makes it case-insensitive
+        }
+
+        const foodItems = await FoodMenu.find(filter);
+
+        return res.status(200).json({
+            success: true,
+            message:"Food items fetched successfully",
+            count: foodItems.length,
+            data: foodItems
+        });
+    } catch (error) {
+        console.error("Error fetching food items:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Server error while fetching food items",
             error: error.message
         });
     }
@@ -213,4 +256,7 @@ export const getFoodCategoryCount = async (req, res) => {
         });
     }
 };
+
+
+
 
