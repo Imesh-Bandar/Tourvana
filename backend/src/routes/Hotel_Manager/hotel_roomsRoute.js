@@ -1,5 +1,6 @@
 import express from "express";
-import { getAllRooms, createRooms, updateRooms, deleteRooms ,bookRoom} from "../../controller/Hotel_Manager/rooms/hotel_roomsController.js";
+import { getAllRooms, createRooms, updateRooms, deleteRooms ,} from "../../controller/Hotel_Manager/rooms/hotel_roomsController.js";
+import { bookRoom } from "../../controller/Hotel_Manager/rooms/room_bookingController.js";
 import { verifyToken, isHotelManager } from "../../middleware/Auth/Verfiytoken.js"; // Import middleware
 
 const router = express.Router();

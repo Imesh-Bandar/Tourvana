@@ -79,41 +79,41 @@ export async function deleteRooms (req, res) {
 };
 
 // Function to book a room
-// Method to book a room
-export async function bookRoom(req, res) {
-  try {
-    const { id } = req.params; // Get room ID from URL params
-    const { date } = req.body; // Get booking date from request body
+// // Method to book a room
+// export async function bookRoom(req, res) {
+//   try {
+//     const { id } = req.params; // Get room ID from URL params
+//     const { date } = req.body; // Get booking date from request body
 
-    // Find the room by ID
-    const room = await Room.findById(id);
+//     // Find the room by ID
+//     const room = await Room.findById(id);
 
-    if (!room) {
-      return res.status(404).json({
-        success: false,
-        message: "Room not found",
-      });
-    }
+//     if (!room) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "Room not found",
+//       });
+//     }
 
-    // Call the bookRoom method to book the room for the given date
-    const bookingSuccess = await room.bookRoom(new Date(date));
+//     // Call the bookRoom method to book the room for the given date
+//     const bookingSuccess = await room.bookRoom(new Date(date));
 
-    if (bookingSuccess) {
-      return res.status(200).json({
-        success: true,
-        message: "Room booked successfully",
-      });
-    } else {
-      return res.status(400).json({
-        success: false,
-        message: "Room is already booked for this date",
-      });
-    }
-  } catch (error) {
-    console.error("Error in booking room:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-    });
-  }
-}
+//     if (bookingSuccess) {
+//       return res.status(200).json({
+//         success: true,
+//         message: "Room booked successfully",
+//       });
+//     } else {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Room is already booked for this date",
+//       });
+//     }
+//   } catch (error) {
+//     console.error("Error in booking room:", error);
+//     return res.status(500).json({
+//       success: false,
+//       message: "Internal server error",
+//     });
+//   }
+// }
