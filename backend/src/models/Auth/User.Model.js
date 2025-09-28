@@ -29,6 +29,74 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  // Location data for users
+  location: {
+    address: {
+      type: String,
+      default: ''
+    },
+    city: {
+      type: String,
+      default: ''
+    },
+    country: {
+      type: String,
+      default: 'Sri Lanka'
+    },
+    coordinates: {
+      latitude: {
+        type: Number,
+        min: -90,
+        max: 90
+      },
+      longitude: {
+        type: Number,
+        min: -180,
+        max: 180
+      }
+    },
+    place_id: String, // Google Maps place ID
+    formatted_address: String,
+    timezone: {
+      type: String,
+      default: 'Asia/Colombo'
+    }
+  },
+  // Payment information
+  payment_info: {
+    stripe_customer_id: {
+      type: String,
+      index: true
+    },
+    default_payment_method: String,
+    payment_methods: [{
+      id: String,
+      type: {
+        type: String,
+        enum: ['card', 'bank_account', 'digital_wallet']
+      },
+      last4: String,
+      brand: String,
+      exp_month: Number,
+      exp_year: Number,
+      is_default: {
+        type: Boolean,
+        default: false
+      },
+      created_at: {
+        type: Date,
+        default: Date.now
+      }
+    }],
+    billing_address: {
+      line1: String,
+      line2: String,
+      city: String,
+      state: String,
+      postal_code: String,
+      country: String
+    }
+  },
   // Explicitly define primary_role field with index for faster lookups
   primary_role: {
     type: String,
