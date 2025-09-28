@@ -155,7 +155,38 @@ const userSchema = new mongoose.Schema({
   email_verification_token: String,
   email_verification_expires: Date,
   reset_password_token: String,
-  reset_password_expires: Date
+  reset_password_expires: Date,
+  // Location information for Google Maps
+  location: {
+    coordinates: {
+      latitude: {
+        type: Number,
+        min: -90,
+        max: 90
+      },
+      longitude: {
+        type: Number,
+        min: -180,
+        max: 180
+      }
+    },
+    address: {
+      street: String,
+      city: String,
+      state: String,
+      country: String,
+      postal_code: String,
+      formatted_address: String
+    },
+    is_location_public: {
+      type: Boolean,
+      default: false
+    },
+    last_location_update: {
+      type: Date,
+      default: Date.now
+    }
+  }
 }, {
   timestamps: true // This creates createdAt and updatedAt fields, but we still need created_at for compatibility
 });

@@ -64,6 +64,10 @@ const foodOrderSchema = new mongoose.Schema({
     enum: ["pending", "completed", "failed", "refunded"],
     default: "pending"
   },
+  payment_id: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Payment"
+  },
   created_at: {
     type: Date,
     default: Date.now
