@@ -128,7 +128,9 @@ export const isEventManager = (req, res, next) => {
             success: false,
             message: 'Your event manager account needs approval before accessing this resource'
         });
-    }     
+    }
+    next();
+};
 // Check if food provider is approved
 export const isFoodProviderApproved = (req, res, next) => {
     if (req.user.primary_role !== 'food_provider') {
