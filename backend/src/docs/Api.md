@@ -1,6 +1,3 @@
-
-
-
 # Tourvana API Documentation
 
 [![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://github.com/tourvana/api)
@@ -914,6 +911,12 @@ Update the status and payment details of an order.
     "special_instructions": "Extra spicy please",
     "payment_status": "completed",
     "created_at": "2025-08-26T22:28:08.646Z",
+    "tourist": {
+      "id": "68ae34f5622c4a6a2e8d2824",
+      "name": "Tourist Name",
+      "email": "tourist@email.com",
+      "contact_number": "+1234567890"
+    },
     "items": [
       {
         "name": "Rice and Curry",
@@ -934,117 +937,117 @@ Update the status and payment details of an order.
 
 ---
 
-### Order Management
+### Booking as Customer
 
-#### Get All Orders
+When you create a booking (tour guide, food package, event, hotel room, or food order), you can send tourist details in the request. The response will also include the tourist details.
 
-Retrieves all orders for the food provider with filtering and pagination.
-
-**Endpoint:** `GET /food-provider/orders/all`
-
-**Access:** Private (Food Provider Role Required)
-
-**Query Parameters:**
-- `status`: Filter by order status (`pending`, `confirmed`, `preparing`, `ready`, `completed`, `cancelled`)
-- `date_from`: Filter orders from date (YYYY-MM-DD)
-- `date_to`: Filter orders to date (YYYY-MM-DD)
-- `customer_id`: Filter by specific customer
-- `page`: Page number (default: 1)
-- `limit`: Items per page (default: 20)
-
-**Success Response:** `200 OK`
+**Example Request Body for Booking:**
 ```json
 {
-  "success": true,
-  "pagination": {
-    "current_page": 1,
-    "total_pages": 3,
-    "total_count": 47,
-    "limit": 20
-  },
-  "statistics": {
-    "total_orders": 47,
-    "pending": 5,
-    "confirmed": 8,
-    "completed": 32,
-    "cancelled": 2,
-    "total_revenue": 1250.75
-  },
-  "data": [
-    {
-      "id": "507f1f77bcf86cd799439030",
-      "order_number": "ORD-2023-001234",
-      "customer": {
-        "id": "507f1f77bcf86cd799439011",
-        "name": "John Doe",
-        "contact": "+1234567890"
-      },
-      "items": [
-        {
-          "food_item_id": "507f1f77bcf86cd799439020",
-          "name": "Curd with Honey",
-          "quantity": 2,
-          "unit_price": 5.00,
-          "total_price": 10.00
-        }
-      ],
-      "total_amount": 10.00,
-      "status": "confirmed",
-      "special_instructions": "Less sweet please",
-      "delivery_address": "123 Main St, Colombo",
-      "estimated_delivery": "2023-12-01T12:30:00Z",
-      "created_at": "2023-12-01T11:00:00Z",
-      "updated_at": "2023-12-01T11:15:00Z"
-    }
-  ]
+  // ...other booking fields...
+  "tourist": {
+    "id": "tourist-id",
+    "name": "Tourist Name",
+    "email": "tourist@email.com",
+    "contact_number": "+1234567890"
+  }
 }
 ```
 
-#### Update Order Status
-
-Updates the status of a specific order.
-
-**Endpoint:** `PUT /food-provider/orders/:orderId/status`
-
-**Access:** Private (Food Provider Role Required)
-
-**Request Body:**
-```json
-{
-  "status": "preparing",
-  "estimated_completion": "2023-12-01T12:30:00Z",
-  "notes": "Started preparation, will be ready in 20 minutes"
-}
-```
-
-**Success Response:** `200 OK`
+**Example Response:**
 ```json
 {
   "success": true,
-  "message": "Order status updated successfully",
-  "data": {
-    "order_id": "507f1f77bcf86cd799439030",
-    "status": "preparing",
-    "updated_at": "2023-12-01T11:20:00Z"
+  "message": "Booking created successfully",
+  "booking_id": "booking-id",
+  "tourist": {
+    "id": "tourist-id",
+    "name": "Tourist Name",
+    "email": "tourist@email.com",
+    "contact_number": "+1234567890"
   }
 }
 ```
 
 ---
 
-### Package Management
+## Status Codes
 
-#### Get All Meal Packages
+| Code | Meaning | Description |
+|------|---------|-------------|
+| 200 | OK | Request successful |
+| 201 | Created | Resource created successfully |
+| 204 | No Content | Request successful, no content returned |
+| 400 | Bad Request | Invalid request data |
+| 401 | Unauthorized | Authentication required |
+| 403 | Forbidden | Insufficient permissions |
+| 404 | Not Found | Resource not found |
+| 409 | Conflict | Resource conflict (e.g., duplicate email) |
+| 422 | Unprocessable Entity | Validation failed |
+| 429 | Too Many Requests | Rate limit exceeded |
+| 500 | Internal Server Error | Server error |
+| 503 | Service Unavailable | Service temporarily unavailable |
 
-Retrieves all meal packages created by the food provider.
+---
 
-**Endpoint:** `GET /food-provider/packages/all`
+## Examples
 
-**Access:** Private (Food Provider Role Required)
+### Authentication Flow Example
 
-**Success Response:** `200 OK`
-```json
-{
+```bash
+# 1. Register new user
+curl -X POST "https://api.tourvana.com/api/v1/auth/register" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe",
+    "email": "john@example.com",
+    "password": "Password123!",
+    "role": "tourist",
+    "contact_number": "+1234567890"
+  }'
+
+# 2. Login
+curl -X POST "https://api.tourvana.com/api/v1/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "john@example.com",
+    "password": "Password123!"
+  }'
+
+# 3. Access protected endpoint
+curl -X GET "https://api.tourvana.com/api/v1/auth/me" \
+  -H "Authorization: Bearer <jwt-token>"
+```
+
+### Food Provider Example
+
+```bash
+# Create a food item
+curl -X POST "https://api.tourvana.com/api/v1/food-provider/menu/create" \
+  -H "Authorization: Bearer <jwt-token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Rice and Curry",
+    "description": "Traditional Sri Lankan rice with vegetable curry",
+    "price": 12.50,
+    "category": "main_course",
+    "is_available": true
+  }'
+```
+
+---
+
+## Support
+
+For API support and questions:
+- **Documentation**: [https://docs.tourvana.com](https://docs.tourvana.com)
+- **Email**: api-support@tourvana.com
+- **GitHub Issues**: [https://github.com/tourvana/api/issues](https://github.com/tourvana/api/issues)
+
+---
+
+**Last Updated**: December 1, 2023  
+**API Version**: v1.0.0
   "success": true,
   "count": 3,
   "data": [
