@@ -1,6 +1,6 @@
 import express from "express";
 import { getAllRooms, createRooms, updateRooms, deleteRooms ,} from "../../controller/Hotel_Manager/rooms/hotel_roomsController.js";
-import { bookRoom , viewBookings , viewUserBookings} from "../../controller/Hotel_Manager/rooms/room_bookingController.js";
+import { bookRoom , viewBookings , viewUserBookings , checkAvailableRooms} from "../../controller/Hotel_Manager/rooms/room_bookingController.js";
 import { verifyToken, isHotelManager } from "../../middleware/Auth/Verfiytoken.js"; // Import middleware
 
 const router = express.Router();
@@ -26,6 +26,9 @@ router.post("/book/:id", bookRoom);  // Accepts roomId in the route params
 router.get("/bookings", viewBookings);
 
 // View bookings for a specific user
-router.get("/bookings/user/:userId", viewUserBookings)
+router.get("/bookings/user/:userId", viewUserBookings);
+
+// Check available rooms
+router.get("/available", checkAvailableRooms);
 
 export default router;

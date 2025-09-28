@@ -102,3 +102,47 @@ export const viewUserBookings = async (req, res) => {
   }
 };
 
+//////////////////////////////////////////////////////////////////////////////////////
+// Check available rooms for a date range
+export const checkAvailableRooms = async (req, res) => {
+  try {
+    const { start_date, end_date } = req.query; // Use query parameters for GET
+
+    if (!start_date || !end_date) {
+      return res.status(400).json({ message: "start_date and end_date are required" });
+    }
+
+    const start = new Date(start_date);
+    const end = new Date(end_date);
+
+    // Fetch all rooms
+    const rooms = await Room.find();
+
+    // Filter rooms by availability
+    const availableRooms = rooms.filter((room) => {
+      // Check if all dates in the range are available
+      let isAvailable = true;
+      let currentDate = new Date(start);
+
+      while (currentDate <= end) {
+        const day = room.availability.find(
+          (item) => item.date.toISOString().split("T")[0] === currentDate.toISOString().split("T")[0]
+        );
+
+        if (!day || day.isBooked) {
+          isAvailable = false;
+          break;
+        }
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+
+      return isAvailable;
+    });
+
+    return res.status(200).json({ availableRooms });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: "Server error", error: err.message });
+  }
+};
+
