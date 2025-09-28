@@ -7,6 +7,8 @@ import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import authRoutes from "./src/routes/Auth/UserRoute.js";
 import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
+import eventRoutes from "./src/routes/EventManager/EventRoutes.js";
+import bookingRoutes from "./src/routes/Booking/EventBooking.Routes.js";
 import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js"; 
 import foodOrderRoutes from "./src/routes/Food/FoodOrderRoute.js";
 import foodPackageRoutes from "./src/routes/Food/FoodPackagesRoute.js";
@@ -15,6 +17,7 @@ import foodReviewRoutes from "./src/routes/Food/FoodReviewRoute.js";
 // Load environment variables
 dotenv.config();
 const app = express();
+
 
 // Middleware
 app.use(express.json());
@@ -42,6 +45,8 @@ app.use('/api/v1/auth/', authLimiter);
 // Routes
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/admin/users', userManagementRoutes);
+app.use('/api/v1/Event-Manager', eventRoutes);
+app.use('/api/v1/bookings', bookingRoutes);
 app.use('/api/v1/food-provider/menu', foodManagementRoutes);
 app.use('/api/v1/food-provider/orders', foodOrderRoutes);
 app.use('/api/v1/food-provider/packages', foodPackageRoutes);
