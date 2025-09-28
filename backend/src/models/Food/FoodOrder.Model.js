@@ -55,6 +55,23 @@ const foodOrderSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+  delivery_location: {
+    coordinates: {
+      latitude: {
+        type: Number,
+        min: -90,
+        max: 90
+      },
+      longitude: {
+        type: Number,
+        min: -180,
+        max: 180
+      }
+    },
+    place_id: String,
+    formatted_address: String,
+    delivery_instructions: String
+  },
   special_instructions: {
     type: String,
     default: ""
@@ -64,6 +81,18 @@ const foodOrderSchema = new mongoose.Schema({
     enum: ["pending", "completed", "failed", "refunded"],
     default: "pending"
   },
+  payment_id: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Payment",
+    index: true
+  },
+  payment_method: {
+    type: String,
+    enum: ["card", "cash", "digital_wallet"],
+    required: true,
+    default: "card"
+  },
+  stripe_payment_intent_id: String,
   created_at: {
     type: Date,
     default: Date.now

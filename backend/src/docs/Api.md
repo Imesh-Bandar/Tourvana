@@ -10,10 +10,12 @@ A comprehensive RESTful API for the Tourvana tourism platform, providing endpoin
 1. [Authentication](#authentication)
 2. [User Profile](#user-profile)
 3. [User Management (Admin)](#user-management-admin)
-4. [Food Item Managment(FoodProvider)]
-5. [Food Order Managment(FoodProvider)]
-4. [Food Package Managment(FoodProvider)]
-5. [Food Review Managment(FoodProvider)]
+4. [Food Item Management (FoodProvider)](#food-item-management)
+5. [Food Order Management (FoodProvider)](#food-order-management)
+6. [Food Package Management (FoodProvider)](#food-package-management)
+7. [Food Review Management (FoodProvider)](#food-review-management)
+8. [Payment Gateway Integration](#payment-gateway-integration)
+9. [Location & Maps Services](#location--maps-services)
 - [Overview](#overview)
 - [Authentication](#authentication)
 - [Rate Limiting](#rate-limiting)
@@ -23,6 +25,8 @@ A comprehensive RESTful API for the Tourvana tourism platform, providing endpoin
   - [User Profile Management](#user-profile-management)
   - [Administrative Operations](#administrative-operations)
   - [Food Provider Services](#food-provider-services)
+  - [Payment Services](#payment-services)
+  - [Location Services](#location-services)
 - [Status Codes](#status-codes)
 - [Examples](#examples)
 
@@ -1046,8 +1050,67 @@ For API support and questions:
 
 ---
 
-**Last Updated**: December 1, 2023  
-**API Version**: v1.0.0
+**Last Updated**: January 2025  
+**API Version**: v1.1.0
+**New Features**: Payment Gateway (Stripe) & Google Maps Integration
+
+---
+
+## Payment Gateway Integration
+
+The platform uses **Stripe** for secure payment processing. All bookings and orders require payment through our unified payment system.
+
+### Key Features:
+- **Secure Payment Processing**: PCI-compliant payment handling through Stripe
+- **Multiple Payment Methods**: Support for cards, digital wallets, and more
+- **Refund Management**: Full and partial refund capabilities
+- **Payment History**: Complete transaction history for users
+- **Webhook Integration**: Real-time payment status updates
+
+### Payment Endpoints:
+- `POST /api/v1/payments/create-payment-intent` - Create payment intent
+- `POST /api/v1/payments/create-checkout-session` - Create Stripe checkout session
+- `POST /api/v1/payments/confirm-payment` - Confirm payment
+- `POST /api/v1/payments/refund` - Process refund
+- `GET /api/v1/payments/history` - Get payment history
+- `GET /api/v1/payments/details/:payment_id` - Get payment details
+- `POST /api/v1/payments/payment-methods/add` - Add payment method
+- `GET /api/v1/payments/payment-methods` - List payment methods
+
+**Full Documentation**: [Payment API Documentation](./PaymentAPI.md)
+
+---
+
+## Location & Maps Services
+
+The platform integrates with **Google Maps API** to provide comprehensive location services for all users, bookings, and deliveries.
+
+### Key Features:
+- **User Location Management**: Every user can set and update their location
+- **Geocoding Services**: Convert addresses to coordinates and vice versa
+- **Place Search**: Find tourist attractions, restaurants, hotels nearby
+- **Distance & Directions**: Calculate distances and get turn-by-turn directions
+- **Delivery Validation**: Validate delivery addresses within service radius
+- **Location-based Matching**: Find nearby service providers
+
+### Location Endpoints:
+- `POST /api/v1/location/geocode` - Geocode address to coordinates
+- `POST /api/v1/location/reverse-geocode` - Get address from coordinates
+- `GET /api/v1/location/search/nearby` - Search nearby places
+- `GET /api/v1/location/search/tourist-attractions` - Find tourist attractions
+- `GET /api/v1/location/search/food-places` - Find restaurants
+- `GET /api/v1/location/search/accommodation` - Find hotels
+- `GET /api/v1/location/place/:place_id` - Get place details
+- `POST /api/v1/location/distance` - Calculate distance
+- `POST /api/v1/location/directions` - Get directions
+- `PUT /api/v1/location/user/update` - Update user location
+- `GET /api/v1/location/users/nearby` - Find nearby users
+- `POST /api/v1/location/delivery/validate` - Validate delivery address
+
+**Full Documentation**: [Location API Documentation](./LocationAPI.md)
+
+---
+
   "success": true,
   "count": 3,
   "data": [
