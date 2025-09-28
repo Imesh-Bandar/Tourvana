@@ -95,6 +95,17 @@ export const isAdmin = (req, res, next) => {
     next();
 };
 
+// Hotel Manager access middleware (added to control hotel manager access)
+export const isHotelManager = (req, res, next) => {
+  if (req.user.primary_role !== 'hotel_manager') {
+    return res.status(403).json({
+      success: false,
+      message: 'Hotel Manager access required for this resource' // Specific role check for hotel managers
+    });
+  }
+  next(); // Proceed if the user is a hotel manager
+};
+
 // Check if tour guide is approved
 export const isTourGuideApproved = (req, res, next) => {
     if (req.user.primary_role !== 'tour_guide') {
