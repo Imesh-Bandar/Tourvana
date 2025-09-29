@@ -1,9 +1,9 @@
 import axios from 'axios';
-import Cookies from 'js-cookie';
 import toast from 'react-hot-toast';
 
-// API base configuration
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8085/api/v1';
+// Ensure the base URL comes from env (without trailing path) and append the API prefix.
+// Example .env: VITE_API_BASE_URL=http://localhost:8085
+const API_BASE_URL = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8085'}/api/v1`;
 
 // Create axios instance
 const api = axios.create({
@@ -17,9 +17,13 @@ const api = axios.create({
 // Request interceptor to add auth token
 api.interceptors.request.use(
   (config) => {
-    const token = Cookies.get('auth_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    const token = localStorage.getItem('auth_token') || null;
+    // Fallback to cookie (in case you decide to store httpOnly in production)
+    // eslint-disable-next-line no-undef
+    const cookieToken = typeof Cookies !== 'undefined' ? Cookies.get?.('auth_token') : null;
+    const bearer = token || cookieToken;
+    if (bearer) {
+      config.headers.Authorization = `Bearer ${bearer}`;
     }
     return config;
   },
@@ -36,7 +40,7 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       // Token expired or invalid
-      Cookies.remove('auth_token');
+      localStorage.removeItem('auth_token');
       localStorage.removeItem('user');
       window.location.href = '/signin';
     }
