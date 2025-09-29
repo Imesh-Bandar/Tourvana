@@ -1,191 +1,225 @@
 /**
- * Admin service for admin-related API communication
- * Handles all admin dashboard and user management API calls
+ * Admin service for API communication
+ * Handles all admin-related API calls
  */
 
-const API_BASE_URL = 'http://localhost:8085/api';
+const API_BASE_URL = 'http://localhost:8085/api/v1';
 
 class AdminService {
-    /**
-     * Get authorization headers
-     * @returns {Object} Headers with authorization token
-     */
-    getAuthHeaders() {
-        const token = localStorage.getItem('auth_token');
-        return {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-        };
+  /**
+   * Get authorization headers
+   */
+  getAuthHeaders() {
+    const token = localStorage.getItem('auth_token');
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    };
+  }
+
+  /**
+   * Get all users with filtering
+   * @param {Object} params - Query parameters
+   * @returns {Promise<Object>} API response
+   */
+  async getAllUsers(params = {}) {
+    try {
+      const queryString = new URLSearchParams(params).toString();
+      const response = await fetch(`${API_BASE_URL}/admin/users/all?${queryString}`, {
+        method: 'GET',
+        headers: this.getAuthHeaders(),
+        credentials: 'include'
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to fetch users');
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Get all users error:', error);
+      throw error;
     }
+  }
 
-    /**
-     * Get all users
-     * @param {Object} params - Query parameters
-     * @returns {Promise<Object>} API response
-     */
-    async getAllUsers(params = {}) {
-        try {
-            const queryString = new URLSearchParams(params).toString();
-            const url = `${API_BASE_URL}/v1/admin/users${queryString ? `?${queryString}` : ''}`;
-            
-            const response = await fetch(url, {
-                method: 'GET',
-                headers: this.getAuthHeaders(),
-                credentials: 'include'
-            });
+  /**
+   * Get user role count statistics
+   * @returns {Promise<Object>} API response
+   */
+  async getUserRoleCount() {
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/users/role-count`, {
+        method: 'GET',
+        headers: this.getAuthHeaders(),
+        credentials: 'include'
+      });
 
-            const data = await response.json();
+      const data = await response.json();
 
-            if (!response.ok) {
-                throw new Error(data.message || 'Failed to fetch users');
-            }
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to fetch user statistics');
+      }
 
-            return data;
-        } catch (error) {
-            console.error('Get all users error:', error);
-            throw error;
-        }
+      return data;
+    } catch (error) {
+      console.error('Get user role count error:', error);
+      throw error;
     }
+  }
 
-    /**
-     * Get user role count statistics
-     * @returns {Promise<Object>} API response
-     */
-    async getUserRoleCount() {
-        try {
-            const response = await fetch(`${API_BASE_URL}/v1/admin/users/role-count`, {
-                method: 'GET',
-                headers: this.getAuthHeaders(),
-                credentials: 'include'
-            });
+  /**
+   * Get pending verifications
+   * @param {String} providerType - Type of provider or 'all'
+   * @param {Boolean} full - Whether to return full details
+   * @returns {Promise<Object>} API response
+   */
+  async getPendingVerifications(providerType = 'all', full = false) {
+    try {
+      const url = providerType === 'all' 
+        ? `${API_BASE_URL}/admin/users/pending-verification?full=${full}`
+        : `${API_BASE_URL}/admin/users/pending-verification/${providerType}?full=${full}`;
+        
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: this.getAuthHeaders(),
+        credentials: 'include'
+      });
 
-            const data = await response.json();
+      const data = await response.json();
 
-            if (!response.ok) {
-                throw new Error(data.message || 'Failed to fetch user statistics');
-            }
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to fetch pending verifications');
+      }
 
-            return data;
-        } catch (error) {
-            console.error('Get user role count error:', error);
-            throw error;
-        }
+      return data;
+    } catch (error) {
+      console.error('Get pending verifications error:', error);
+      throw error;
     }
+  }
 
-    /**
-     * Get pending verifications
-     * @param {string} providerType - Provider type or 'all'
-     * @param {boolean} full - Whether to include full data
-     * @returns {Promise<Object>} API response
-     */
-    async getPendingVerifications(providerType = 'all', full = false) {
-        try {
-            const params = full ? '?full=true' : '';
-            const response = await fetch(`${API_BASE_URL}/v1/admin/users/pending-verification/${providerType}${params}`, {
-                method: 'GET',
-                headers: this.getAuthHeaders(),
-                credentials: 'include'
-            });
+  /**
+   * Verify service providers
+   * @param {String} providerType - Type of provider
+   * @param {Array} userIds - Array of user IDs to verify
+   * @param {String} action - 'verify' or 'reject'
+   * @returns {Promise<Object>} API response
+   */
+  async verifyServiceProviders(providerType, userIds, action = 'verify') {
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/users/verify/${providerType}`, {
+        method: 'PUT',
+        headers: this.getAuthHeaders(),
+        credentials: 'include',
+        body: JSON.stringify({
+          user_ids: userIds,
+          action
+        })
+      });
 
-            const data = await response.json();
+      const data = await response.json();
 
-            if (!response.ok) {
-                throw new Error(data.message || 'Failed to fetch pending verifications');
-            }
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to verify providers');
+      }
 
-            return data;
-        } catch (error) {
-            console.error('Get pending verifications error:', error);
-            throw error;
-        }
+      return data;
+    } catch (error) {
+      console.error('Verify service providers error:', error);
+      throw error;
     }
+  }
 
-    /**
-     * Approve or reject a service provider
-     * @param {string} providerId - Provider ID
-     * @param {string} status - 'approved' or 'rejected'
-     * @param {string} comments - Optional comments
-     * @returns {Promise<Object>} API response
-     */
-    async updateProviderStatus(providerId, status, comments = '') {
-        try {
-            const response = await fetch(`${API_BASE_URL}/v1/admin/users/approve/${providerId}`, {
-                method: 'PUT',
-                headers: this.getAuthHeaders(),
-                credentials: 'include',
-                body: JSON.stringify({ status, comments })
-            });
+  /**
+   * Approve or reject a provider
+   * @param {String} providerId - Provider ID
+   * @param {String} action - 'approve' or 'reject'
+   * @param {String} comments - Comments or rejection reason
+   * @returns {Promise<Object>} API response
+   */
+  async updateProviderStatus(providerId, action, comments = '') {
+    try {
+      const body = {
+        action,
+        comments: action === 'approve' ? comments : undefined,
+        rejection_reason: action === 'reject' ? comments : undefined
+      };
 
-            const data = await response.json();
+      const response = await fetch(`${API_BASE_URL}/admin/users/approve/${providerId}`, {
+        method: 'PUT',
+        headers: this.getAuthHeaders(),
+        credentials: 'include',
+        body: JSON.stringify(body)
+      });
 
-            if (!response.ok) {
-                throw new Error(data.message || 'Failed to update provider status');
-            }
+      const data = await response.json();
 
-            return data;
-        } catch (error) {
-            console.error('Update provider status error:', error);
-            throw error;
-        }
+      if (!response.ok) {
+        throw new Error(data.message || `Failed to ${action} provider`);
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Update provider status error:', error);
+      throw error;
     }
+  }
 
-    /**
-     * Bulk approve providers
-     * @param {Array} providerIds - Array of provider IDs
-     * @param {string} status - 'approved' or 'rejected'
-     * @param {string} comments - Optional comments
-     * @returns {Promise<Object>} API response
-     */
-    async bulkUpdateProviders(providerIds, status, comments = '') {
-        try {
-            const response = await fetch(`${API_BASE_URL}/v1/admin/users/approve-bulk`, {
-                method: 'PUT',
-                headers: this.getAuthHeaders(),
-                credentials: 'include',
-                body: JSON.stringify({ providerIds, status, comments })
-            });
+  /**
+   * Get user details by ID
+   * @param {String} userId - User ID
+   * @returns {Promise<Object>} API response
+   */
+  async getUserDetails(userId) {
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/users/details/${userId}`, {
+        method: 'GET',
+        headers: this.getAuthHeaders(),
+        credentials: 'include'
+      });
 
-            const data = await response.json();
+      const data = await response.json();
 
-            if (!response.ok) {
-                throw new Error(data.message || 'Failed to bulk update providers');
-            }
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to fetch user details');
+      }
 
-            return data;
-        } catch (error) {
-            console.error('Bulk update providers error:', error);
-            throw error;
-        }
+      return data;
+    } catch (error) {
+      console.error('Get user details error:', error);
+      throw error;
     }
+  }
 
-    /**
-     * Verify a service provider (alternative endpoint)
-     * @param {string} providerType - Provider type
-     * @param {string} userId - User ID
-     * @param {boolean} approved - Whether to approve or reject
-     * @param {string} reason - Optional reason for rejection
-     * @returns {Promise<Object>} API response
-     */
-    async verifyServiceProvider(providerType, userId, approved, reason = '') {
-        try {
-            const response = await fetch(`${API_BASE_URL}/v1/admin/users/verify/${providerType}`, {
-                method: 'PUT',
-                headers: this.getAuthHeaders(),
-                credentials: 'include',
-                body: JSON.stringify({ userId, approved, reason })
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.message || 'Failed to verify service provider');
-            }
-
-            return data;
-        } catch (error) {
-            console.error('Verify service provider error:', error);
-            throw error;
-        }
+  /**
+   * Bulk update providers
+   * @param {Array} providerIds - Array of provider IDs
+   * @param {String} action - 'approve' or 'reject'
+   * @param {String} comments - Comments or rejection reason
+   * @returns {Promise<Object>} API response
+   */
+  async bulkUpdateProviders(providerIds, action, comments = '') {
+    try {
+      const promises = providerIds.map(id => 
+        this.updateProviderStatus(id, action, comments)
+      );
+      
+      const results = await Promise.allSettled(promises);
+      
+      const successful = results.filter(r => r.status === 'fulfilled').length;
+      const failed = results.filter(r => r.status === 'rejected').length;
+      
+      return {
+        success: true,
+        message: `Successfully ${action}ed ${successful} providers${failed > 0 ? `, ${failed} failed` : ''}`,
+        successful,
+        failed
+      };
+    } catch (error) {
+      console.error('Bulk update providers error:', error);
+      throw error;
     }
 
     /**
