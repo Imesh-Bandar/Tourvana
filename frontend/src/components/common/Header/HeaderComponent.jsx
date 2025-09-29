@@ -3,10 +3,17 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 
 function HeaderComponent() {
-  const { user, isAuthenticated, isAdmin, logout, loading } = useAuth();
+  const { user, isAuthenticated, isAdmin, logout, loading, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+
+  // Refresh user data on component mount to get latest profile picture
+  React.useEffect(() => {
+    if (isAuthenticated && user) {
+      refreshUser();
+    }
+  }, [isAuthenticated]);
 
   const handleLogout = async () => {
     try {
@@ -29,6 +36,27 @@ function HeaderComponent() {
     return roleIcons[role] || '👤';
   };
 
+  const ProfileImage = ({ user, className = "w-8 h-8" }) => {
+    if (user?.profile_picture) {
+      return (
+        <img
+          src={user.profile_picture}
+          alt={user.name}
+          className={`${className} rounded-full object-cover border-2 border-gray-300`}
+          onError={(e) => {
+            e.target.style.display = 'none';
+            e.target.nextSibling.style.display = 'inline-flex';
+          }}
+        />
+      );
+    }
+    return (
+      <div className={`${className} rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center text-white font-semibold text-sm`}>
+        {user?.name?.charAt(0)?.toUpperCase() || getRoleIcon(user?.role)}
+      </div>
+    );
+  };
+
   return (
     <nav className="bg-white shadow-lg">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -48,6 +76,14 @@ function HeaderComponent() {
             >
               Home
             </Link>
+            {isAuthenticated && (
+              <Link
+                to="/dashboard"
+                className="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors"
+              >
+                Dashboard
+              </Link>
+            )}
             <Link
               to="/about"
               className="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors"
@@ -73,15 +109,7 @@ function HeaderComponent() {
                     onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                     className="flex items-center space-x-2 text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors"
                   >
-                    {user?.profile_picture ? (
-                      <img
-                        src={user.profile_picture}
-                        alt="Profile"
-                        className="w-8 h-8 rounded-full object-cover border-2 border-gray-200"
-                      />
-                    ) : (
-                      <span className="text-lg">{getRoleIcon(user?.role)}</span>
-                    )}
+                    <ProfileImage user={user} className="w-8 h-8" />
                     <span>{user?.name}</span>
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -172,6 +200,15 @@ function HeaderComponent() {
               >
                 Home
               </Link>
+              {isAuthenticated && (
+                <Link
+                  to="/dashboard"
+                  className="text-gray-700 hover:text-blue-600 block px-3 py-2 rounded-md text-base font-medium"
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  Dashboard
+                </Link>
+              )}
               <Link
                 to="/about"
                 className="text-gray-700 hover:text-blue-600 block px-3 py-2 rounded-md text-base font-medium"
@@ -194,15 +231,7 @@ function HeaderComponent() {
                   
                   <div className="px-3 py-2 text-sm text-gray-500 border-t border-gray-200">
                     <div className="flex items-center space-x-2">
-                      {user?.profile_picture ? (
-                        <img
-                          src={user.profile_picture}
-                          alt="Profile"
-                          className="w-8 h-8 rounded-full object-cover border-2 border-gray-200"
-                        />
-                      ) : (
-                        <span className="text-lg">{getRoleIcon(user?.role)}</span>
-                      )}
+                      <ProfileImage user={user} className="w-10 h-10" />
                       <div>
                         <p className="font-medium text-gray-900">{user?.name}</p>
                         <p className="text-xs">{user?.email}</p>

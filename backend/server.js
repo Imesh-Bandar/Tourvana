@@ -34,29 +34,31 @@ app.use(helmet({
 // CORS configuration
 const corsOptions = {
   origin: function (origin, callback) {
-    // Allow requests with no origin (like mobile apps or curl requests)
+    // Allow requests with no origin (mobile apps, postman, etc.)
     if (!origin) return callback(null, true);
     
     const allowedOrigins = [
-      'http://localhost:3000',
       'http://localhost:5173',
-      'http://localhost:4173',
-      'http://127.0.0.1:3000',
+      'http://localhost:3000',
       'http://127.0.0.1:5173',
-      'http://127.0.0.1:4173',
-      process.env.CORS_ORIGIN
-    ].filter(Boolean);
+      'http://127.0.0.1:3000'
+    ];
     
-    if (allowedOrigins.includes(origin)) {
+    // Add environment CORS_ORIGIN if provided
+    if (process.env.CORS_ORIGIN) {
+      allowedOrigins.push(process.env.CORS_ORIGIN);
+    }
+    
+    if (allowedOrigins.indexOf(origin) !== -1) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
     }
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
-  credentials: true,
-  optionsSuccessStatus: 200
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  credentials: true, // Important for cookies to work with CORS
+  optionsSuccessStatus: 200 // For legacy browser support
 };
 
 app.use(cors(corsOptions));

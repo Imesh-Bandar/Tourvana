@@ -3,7 +3,7 @@
  * Handles all authentication-related API calls
  */
 
-const API_BASE_URL = '/api/v1';
+const API_BASE_URL = 'http://localhost:8085/api/v1';
 
 class AuthService {
     /**
@@ -241,23 +241,26 @@ class AuthService {
      */
     async editProfile(profileData) {
         try {
-            const response = await fetch(`${API_BASE_URL}/auth/edit/profile`, {
+            const token = localStorage.getItem('auth_token');
+            
+            const response = await fetch(`${API_BASE_URL}/v1/auth/edit/profile`, {
                 method: 'PUT',
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
                 },
-                credentials: 'include', // This will send the cookie
+                credentials: 'include',
                 body: JSON.stringify(profileData)
             });
 
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || 'Failed to update profile');
+                throw new Error(data.message || 'Profile update failed');
             }
 
-            // Update stored user data if successful
-            if (data.data) {
+            // Update stored user data if profile update is successful
+            if (data.success && data.data) {
                 localStorage.setItem('user', JSON.stringify(data.data));
             }
 
