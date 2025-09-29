@@ -9,7 +9,11 @@ import ForgotPasswordPage from './pages/Auth/ForgotPasswordPage';
 import ResetPasswordPage from './pages/Auth/ResetPasswordPage';
 import AdminDashboard from './pages/Admin/AdminDashboard';
 import EventsDashboard from './pages/EventManager/EventsDashboard';
+import HotelLayout from './pages/HotelManager/HotelLayout';
 import HotelDashboard from './pages/HotelManager/HotelDashboard';
+import HotelBookingsPage from './pages/HotelManager/HotelBookingsPage';
+import HotelPackagesPage from './pages/HotelManager/HotelPackagesPage';
+import HotelReportsPage from './pages/HotelManager/HotelReportsPage';
 import SearchPage from './pages/Search/SearchPage';
 import ProviderDetailsPage from './pages/Search/ProviderDetailsPage';
 import BookingHistoryPage from './pages/Booking/BookingHistoryPage';
@@ -50,10 +54,16 @@ export default function App() {
             path="/hotel"
             element={
               <PrivateRoute allowedRoles={["hotel_manager"]}>
-                <HotelDashboard />
+                <HotelLayout />
               </PrivateRoute>
             }
-          />
+          >
+            <Route index element={<HotelDashboard />} />
+            <Route path="rooms" element={<HotelDashboard />} />
+            <Route path="bookings" element={<HotelBookingsPage />} />
+            <Route path="packages" element={<HotelPackagesPage />} />
+            <Route path="reports" element={<HotelReportsPage />} />
+          </Route>
 
           <Route path="/search" element={<SearchPage />} />
           <Route path="/provider/:id" element={<ProviderDetailsPage />} />

@@ -4,6 +4,7 @@ import Spinner from '../../components/common/Spinner';
 import Pagination from '../../components/common/Pagination';
 import { Event } from '../../types';
 import toast from 'react-hot-toast';
+import EventBookingsModal from './EventBookingsModal';
 
 export default function EventsDashboard() {
   const [items, setItems] = useState<Event[]>([]);
@@ -12,6 +13,7 @@ export default function EventsDashboard() {
   const [totalPages, setTotalPages] = useState(1);
   const [editing, setEditing] = useState<Event | null>(null);
   const [image, setImage] = useState<File | null>(null);
+  const [bookingsEventId, setBookingsEventId] = useState<string | undefined>();
 
   const load = async () => {
     setLoading(true);
@@ -68,6 +70,7 @@ export default function EventsDashboard() {
               <div className="flex gap-2">
                 <button className="px-3 py-1 border rounded" onClick={() => setEditing(ev)}>Edit</button>
                 <button className="px-3 py-1 border rounded" onClick={() => onDelete(ev)}>Delete</button>
+                <button className="px-3 py-1 border rounded" onClick={() => setBookingsEventId(ev._id)}>Bookings</button>
               </div>
             </li>
           ))}
@@ -93,6 +96,7 @@ export default function EventsDashboard() {
           </div>
         </form>
       )}
+      <EventBookingsModal eventId={bookingsEventId} open={!!bookingsEventId} onClose={() => setBookingsEventId(undefined)} />
     </div>
   );
 }
