@@ -5,6 +5,7 @@ import AboutPage from './components/pages/About/AboutPage';
 import SignInPage from './components/pages/Auth/SignInPage';
 import SignUpPage from './components/pages/Auth/SignUpPage';
 import HeaderComponent from './components/common/Header/HeaderComponent';
+import ProtectedRoute from './router/ProtectedRoute.jsx';
 import FooterComponent from './components/common/Footer/FooterComponent';
 function App() {
   return (
@@ -13,7 +14,7 @@ function App() {
       <HeaderComponent />
       {/* Define routes */}
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/signin" element={<SignInPage />} />
         <Route path="/signup" element={<SignUpPage />} />
