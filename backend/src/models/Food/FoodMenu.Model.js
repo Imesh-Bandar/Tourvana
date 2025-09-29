@@ -4,7 +4,7 @@ const foodMenuSchema = new mongoose.Schema({
   provider_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
+    required: false
   },
   name: {
     type: String,

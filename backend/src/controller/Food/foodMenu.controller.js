@@ -118,10 +118,11 @@ export const getFoodItemsByCategory = async (req, res) => {
  */
 export const createFoodItem = async (req, res) => {
     try {
-        const providerId = req.user._id;
+        // const providerId = req.user._id;
+        const provider_id = '68b3189aa2cc055ee1689e1c';
 
         const newFoodItem = new FoodMenu({
-            provider_id: providerId,
+            provider_id: provider_id,
             name: req.body.name,
             description: req.body.description,
             price: req.body.price,  
