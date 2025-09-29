@@ -28,10 +28,21 @@ app.use(cookieParser()); // Add cookie parser middleware
 
 // Security middleware
 app.use(helmet());
+// CORS configuration with dynamic origin to support credentials
+const allowedOrigins = (process.env.FRONTEND_URL || '').split(',').map(o => o.trim()).filter(Boolean);
+
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || '*',
+  origin: function (origin, callback) {
+    // allow requests with no origin (like mobile apps, curl, postman)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Not allowed by CORS'));
+  },
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  credentials: true // Important for cookies to work with CORS
+  credentials: true, // Allow cookies to be sent
+  exposedHeaders: ['set-cookie']
 }));
 
 // Rate limiting

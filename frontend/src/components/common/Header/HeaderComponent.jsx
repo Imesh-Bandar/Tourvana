@@ -73,7 +73,11 @@ function HeaderComponent() {
                     onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                     className="flex items-center space-x-2 text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors"
                   >
-                    <span className="text-lg">{getRoleIcon(user?.role)}</span>
+                    {user?.profile_picture ? (
+                      <img src={user.profile_picture} alt="avatar" className="w-6 h-6 rounded-full" />
+                    ) : (
+                      <span className="text-lg">{getRoleIcon(user?.role)}</span>
+                    )}
                     <span>{user?.name}</span>
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />

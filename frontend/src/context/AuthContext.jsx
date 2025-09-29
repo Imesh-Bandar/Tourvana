@@ -139,6 +139,26 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    const updateProfile = async (profileData) => {
+        try {
+            setLoading(true);
+            const response = await authService.editProfile(profileData);
+
+            if (response.success) {
+                // Update user state with latest data
+                setUser(response.data.user || response.user || profileData);
+                return response;
+            } else {
+                throw new Error(response.message || 'Profile update failed');
+            }
+        } catch (error) {
+            console.error('Profile update error:', error);
+            throw error;
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const isAdmin = () => {
         return user && user.role === 'admin';
     };
@@ -159,6 +179,7 @@ export const AuthProvider = ({ children }) => {
         logout,
         forgotPassword,
         resetPassword,
+        updateProfile,
         
         // Utility methods
         isAdmin,
