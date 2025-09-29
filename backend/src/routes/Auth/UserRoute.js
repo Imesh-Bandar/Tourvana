@@ -22,6 +22,7 @@ import {
     validate
 } from '../../utils/validator.js';
 import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
+import { uploadProfilePicture } from '../../utils/imageUpload.js';
 import User from '../../models/Auth/User.Model.js';
 import profileRoutes from './ProfileRoute.js';
 import registerRoutes from './RegisterRoute.js';
@@ -37,7 +38,7 @@ const router = express.Router();
  */
 
 
-router.post('/register', registerValidation, validate, register);
+router.post('/register', uploadProfilePicture, registerValidation, validate, register);
 
 /**
  * @route POST /api/auth/login

@@ -1,42 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { Link } from 'react-router-dom';
-import authService from '../../../services/authService';
 import { 
-  UserIcon, 
+  UserCircleIcon, 
   CameraIcon, 
   PencilIcon, 
-  CheckIcon, 
+  CheckIcon,
   XMarkIcon,
-  MapPinIcon,
-  PhoneIcon,
   EnvelopeIcon,
-  ShieldCheckIcon
+  PhoneIcon,
+  MapPinIcon,
+  CalendarIcon,
+  ShieldCheckIcon,
+  PhotoIcon
 } from '@heroicons/react/24/outline';
+import profileService from '../../../services/profileService';
 
 function ProfilePage() {
-  const { user, editProfile, loading } = useAuth();
+  const { user, loading, refreshUser } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: user?.name || '',
     contact_number: user?.contact_number || '',
-    profile_picture: user?.profile_picture || ''
+    address: user?.address || ''
   });
+  const [profilePicture, setProfilePicture] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
   const [updateLoading, setUpdateLoading] = useState(false);
   const [uploadLoading, setUploadLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState(null);
-
-  useEffect(() => {
-    if (user) {
-      setFormData({
-        name: user.name || '',
-        contact_number: user.contact_number || '',
-        profile_picture: user.profile_picture || ''
-      });
-    }
-  }, [user]);
+  const fileInputRef = useRef(null);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -46,39 +39,26 @@ function ProfilePage() {
     }));
   };
 
-  const handleFileSelect = (e) => {
+  const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      setSelectedFile(file);
-      const url = URL.createObjectURL(file);
-      setPreviewUrl(url);
-    }
-  };
-
-  const handleImageUpload = async () => {
-    if (!selectedFile) return;
-
-    try {
-      setUploadLoading(true);
-      const formData = new FormData();
-      formData.append('profilePicture', selectedFile);
-
-      const response = await authService.uploadProfilePicture(formData);
-      
-      if (response.success) {
-        setFormData(prev => ({
-          ...prev,
-          profile_picture: response.data.profile_picture
-        }));
-        setMessage({ type: 'success', text: 'Profile picture uploaded successfully!' });
-        setSelectedFile(null);
-        setPreviewUrl(null);
+      if (file.size > 5 * 1024 * 1024) {
+        setMessage({ type: 'error', text: 'File size must be less than 5MB' });
+        return;
       }
-    } catch (error) {
-      console.error('Error uploading image:', error);
-      setMessage({ type: 'error', text: 'Failed to upload profile picture' });
-    } finally {
-      setUploadLoading(false);
+
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        setMessage({ type: 'error', text: 'Only image files are allowed (jpeg, jpg, png, gif, webp)' });
+        return;
+      }
+
+      setProfilePicture(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreviewUrl(reader.result);
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -88,23 +68,36 @@ function ProfilePage() {
     setMessage({ type: '', text: '' });
 
     try {
-      // Only send fields that have changed
-      const updatedFields = {};
+      const formDataToSend = new FormData();
+      
+      // Add text fields
       Object.keys(formData).forEach(key => {
         if (formData[key] !== (user[key] || '')) {
-          updatedFields[key] = formData[key];
+          formDataToSend.append(key, formData[key]);
         }
       });
 
-      if (Object.keys(updatedFields).length === 0) {
+      // Add profile picture if selected
+      if (profilePicture) {
+        formDataToSend.append('profile_picture', profilePicture);
+      }
+
+      // Check if there are any changes
+      if (formDataToSend.entries().next().done && !profilePicture) {
         setMessage({ type: 'info', text: 'No changes to save.' });
         setIsEditing(false);
         return;
       }
 
-      await editProfile(updatedFields);
+      await profileService.updateProfile(formDataToSend);
+      
+      // Refresh user data
+      await refreshUser();
+      
       setMessage({ type: 'success', text: 'Profile updated successfully!' });
       setIsEditing(false);
+      setProfilePicture(null);
+      setPreviewUrl(null);
     } catch (error) {
       setMessage({ type: 'error', text: error.message || 'Failed to update profile' });
     } finally {
@@ -116,19 +109,40 @@ function ProfilePage() {
     setFormData({
       name: user?.name || '',
       contact_number: user?.contact_number || '',
-      profile_picture: user?.profile_picture || ''
+      address: user?.address || ''
     });
+    setProfilePicture(null);
+    setPreviewUrl(null);
     setIsEditing(false);
     setMessage({ type: '', text: '' });
     setSelectedFile(null);
     setPreviewUrl(null);
   };
 
+  const formatRole = (role) => {
+    if (!role) return 'User';
+    return role.split('_').map(word => 
+      word.charAt(0).toUpperCase() + word.slice(1)
+    ).join(' ');
+  };
+
+  const getRoleBadgeColor = (role) => {
+    const colors = {
+      tourist: 'bg-blue-100 text-blue-800',
+      tour_guide: 'bg-green-100 text-green-800',
+      food_provider: 'bg-orange-100 text-orange-800',
+      event_manager: 'bg-purple-100 text-purple-800',
+      hotel_manager: 'bg-indigo-100 text-indigo-800',
+      admin: 'bg-red-100 text-red-800'
+    };
+    return colors[role] || 'bg-gray-100 text-gray-800';
+  };
+
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
           <p className="mt-4 text-gray-600">Loading profile...</p>
         </div>
       </div>
@@ -136,26 +150,26 @@ function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 py-8">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50 py-8">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mb-8">
-          <nav className="flex items-center space-x-2 text-sm text-gray-600 mb-6">
-            <Link to="/" className="hover:text-blue-600 transition-colors">Home</Link>
-            <span>→</span>
-            <span className="text-gray-900 font-medium">Profile</span>
-          </nav>
-          <div className="text-center">
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent mb-2">
-              My Profile
-            </h1>
-            <p className="text-xl text-gray-600">Manage your account information and preferences</p>
+        {/* Breadcrumb */}
+        <nav className="flex items-center space-x-2 text-sm text-gray-600 mb-6">
+          <Link to="/" className="hover:text-indigo-600 transition-colors">Home</Link>
+          <span className="text-gray-400">/</span>
+          <span className="text-gray-900 font-medium">Profile</span>
+        </nav>
+
+        {/* Page Header */}
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-6">
+          <div className="bg-gradient-to-r from-indigo-600 to-purple-600 px-8 py-10">
+            <h1 className="text-3xl font-bold text-white">My Profile</h1>
+            <p className="text-indigo-100 mt-2">Manage your account information and preferences</p>
           </div>
         </div>
 
-        {/* Message */}
+        {/* Message Alert */}
         {message.text && (
-          <div className={`mb-8 p-6 rounded-2xl shadow-lg ${
+          <div className={`mb-6 rounded-xl p-4 flex items-center justify-between ${
             message.type === 'success' 
               ? 'bg-green-50/80 backdrop-blur-sm text-green-800 border border-green-200' 
               : message.type === 'error'
@@ -163,71 +177,85 @@ function ProfilePage() {
               : 'bg-blue-50/80 backdrop-blur-sm text-blue-800 border border-blue-200'
           }`}>
             <div className="flex items-center">
-              <div className="flex-shrink-0">
-                {message.type === 'success' ? (
-                  <CheckIcon className="h-6 w-6 text-green-500" />
-                ) : message.type === 'error' ? (
-                  <XMarkIcon className="h-6 w-6 text-red-500" />
-                ) : (
-                  <UserIcon className="h-6 w-6 text-blue-500" />
-                )}
-              </div>
-              <div className="ml-3">
-                <p className="font-medium">{message.text}</p>
-              </div>
+              {message.type === 'success' && <CheckIcon className="w-5 h-5 mr-2" />}
+              {message.type === 'error' && <XMarkIcon className="w-5 h-5 mr-2" />}
+              <span>{message.text}</span>
             </div>
+            <button onClick={() => setMessage({ type: '', text: '' })} className="hover:opacity-75">
+              <XMarkIcon className="w-5 h-5" />
+            </button>
           </div>
         )}
 
         {/* Profile Card */}
-        <div className="bg-white/80 backdrop-blur-sm shadow-xl rounded-2xl border border-white/20 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           {/* Profile Header */}
-          <div className="bg-gradient-to-r from-blue-500 to-purple-600 px-8 py-8 text-white">
-            <div className="flex items-center space-x-6">
-              <div className="relative">
-                {(previewUrl || user?.profile_picture) ? (
-                  <img
-                    src={previewUrl || user.profile_picture}
-                    alt={user.name}
-                    className="w-32 h-32 rounded-full object-cover border-4 border-white/20 shadow-2xl"
-                  />
-                ) : (
-                  <div className="w-32 h-32 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center border-4 border-white/20 shadow-2xl">
-                    <UserIcon className="h-16 w-16 text-white" />
-                  </div>
-                )}
-                {isEditing && (
-                  <label className="absolute bottom-0 right-0 bg-white/20 backdrop-blur-sm text-white rounded-full p-3 shadow-lg hover:bg-white/30 transition-colors cursor-pointer">
-                    <CameraIcon className="h-6 w-6" />
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileSelect}
-                      className="hidden"
+          <div className="relative bg-gradient-to-r from-indigo-500/10 to-purple-500/10 px-8 py-8">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-6">
+                {/* Profile Picture */}
+                <div className="relative">
+                  {previewUrl || user?.profile_picture ? (
+                    <img
+                      src={previewUrl || user.profile_picture}
+                      alt={user?.name}
+                      className="w-28 h-28 rounded-2xl object-cover border-4 border-white shadow-lg"
                     />
-                  </label>
-                )}
-              </div>
-              <div className="flex-1">
-                <h2 className="text-3xl font-bold mb-2">{user?.name}</h2>
-                <div className="flex items-center space-x-2 mb-3">
-                  <EnvelopeIcon className="h-5 w-5 text-blue-100" />
-                  <p className="text-blue-100">{user?.email}</p>
+                  ) : (
+                    <div className="w-28 h-28 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center border-4 border-white shadow-lg">
+                      <span className="text-white text-3xl font-bold">
+                        {user?.name?.charAt(0)?.toUpperCase() || <UserCircleIcon className="w-16 h-16 text-white" />}
+                      </span>
+                    </div>
+                  )}
+                  {isEditing && (
+                    <>
+                      <button
+                        onClick={() => fileInputRef.current?.click()}
+                        className="absolute bottom-0 right-0 bg-indigo-600 text-white rounded-full p-2 shadow-lg hover:bg-indigo-700 transform translate-x-1 translate-y-1 transition-all"
+                      >
+                        <CameraIcon className="w-4 h-4" />
+                      </button>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileChange}
+                        className="hidden"
+                      />
+                    </>
+                  )}
                 </div>
-                <div className="flex items-center space-x-2">
-                  <ShieldCheckIcon className="h-5 w-5 text-blue-100" />
-                  <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-white/20 backdrop-blur-sm capitalize">
-                    {user?.role?.replace('_', ' ')}
-                  </span>
+
+                {/* User Info */}
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">{user?.name}</h2>
+                  <p className="text-gray-600 flex items-center mt-1">
+                    <EnvelopeIcon className="w-4 h-4 mr-2" />
+                    {user?.email}
+                  </p>
+                  <div className="flex items-center space-x-3 mt-3">
+                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${getRoleBadgeColor(user?.role)}`}>
+                      {formatRole(user?.role)}
+                    </span>
+                    {user?.verification_status === 'verified' && (
+                      <span className="inline-flex items-center text-green-600">
+                        <ShieldCheckIcon className="w-5 h-5 mr-1" />
+                        <span className="text-xs font-medium">Verified</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
+
+              {/* Edit Button */}
               <div>
                 {!isEditing ? (
                   <button
                     onClick={() => setIsEditing(true)}
-                    className="inline-flex items-center px-6 py-3 bg-white/20 backdrop-blur-sm text-white rounded-xl font-medium hover:bg-white/30 transition-all duration-200 shadow-lg hover:shadow-xl"
+                    className="inline-flex items-center px-4 py-2.5 bg-white border border-gray-200 rounded-xl shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all"
                   >
-                    <PencilIcon className="h-5 w-5 mr-2" />
+                    <PencilIcon className="w-4 h-4 mr-2" />
                     Edit Profile
                   </button>
                 ) : (
@@ -235,15 +263,15 @@ function ProfilePage() {
                     <button
                       onClick={handleCancel}
                       disabled={updateLoading}
-                      className="inline-flex items-center px-6 py-3 bg-white/20 backdrop-blur-sm text-white rounded-xl font-medium hover:bg-white/30 transition-all duration-200 disabled:opacity-50"
+                      className="inline-flex items-center px-4 py-2.5 bg-white border border-gray-200 rounded-xl shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-all"
                     >
-                      <XMarkIcon className="h-5 w-5 mr-2" />
+                      <XMarkIcon className="w-4 h-4 mr-2" />
                       Cancel
                     </button>
                     <button
                       onClick={handleSubmit}
                       disabled={updateLoading}
-                      className="inline-flex items-center px-6 py-3 bg-white text-blue-600 rounded-xl font-medium hover:bg-blue-50 transition-all duration-200 disabled:opacity-50 shadow-lg hover:shadow-xl"
+                      className="inline-flex items-center px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl shadow-sm text-sm font-medium hover:from-indigo-700 hover:to-purple-700 disabled:opacity-50 transition-all"
                     >
                       {updateLoading ? (
                         <>
@@ -252,7 +280,7 @@ function ProfilePage() {
                         </>
                       ) : (
                         <>
-                          <CheckIcon className="h-5 w-5 mr-2" />
+                          <CheckIcon className="w-4 h-4 mr-2" />
                           Save Changes
                         </>
                       )}
@@ -264,11 +292,12 @@ function ProfilePage() {
           </div>
 
           {/* Profile Form */}
-          <div className="px-8 py-8">
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-              {/* Name */}
-              <div className="space-y-2">
-                <label htmlFor="name" className="block text-sm font-semibold text-gray-700">
+          <form onSubmit={handleSubmit} className="p-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Full Name */}
+              <div>
+                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+                  <UserCircleIcon className="w-4 h-4 inline mr-2" />
                   Full Name
                 </label>
                 {isEditing ? (
@@ -278,32 +307,32 @@ function ProfilePage() {
                     name="name"
                     value={formData.name}
                     onChange={handleInputChange}
-                    className="block w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                     required
                   />
                 ) : (
-                  <div className="flex items-center space-x-3 p-4 bg-gray-50 rounded-xl">
-                    <UserIcon className="h-5 w-5 text-gray-400" />
-                    <p className="text-gray-900 font-medium">{user?.name || 'Not provided'}</p>
-                  </div>
+                  <p className="px-4 py-2.5 bg-gray-50 rounded-xl text-gray-900">
+                    {user?.name || 'Not provided'}
+                  </p>
                 )}
               </div>
 
               {/* Email (Read-only) */}
-              <div className="space-y-2">
-                <label htmlFor="email" className="block text-sm font-semibold text-gray-700">
+              <div>
+                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                  <EnvelopeIcon className="w-4 h-4 inline mr-2" />
                   Email Address
                 </label>
-                <div className="flex items-center space-x-3 p-4 bg-gray-50 rounded-xl">
-                  <EnvelopeIcon className="h-5 w-5 text-gray-400" />
-                  <p className="text-gray-900 font-medium">{user?.email}</p>
-                </div>
-                <p className="text-xs text-gray-500">Email cannot be changed</p>
+                <p className="px-4 py-2.5 bg-gray-50 rounded-xl text-gray-900">
+                  {user?.email}
+                </p>
+                <p className="text-xs text-gray-500 mt-1">Email cannot be changed</p>
               </div>
 
               {/* Phone */}
-              <div className="space-y-2">
-                <label htmlFor="contact_number" className="block text-sm font-semibold text-gray-700">
+              <div>
+                <label htmlFor="contact_number" className="block text-sm font-medium text-gray-700 mb-2">
+                  <PhoneIcon className="w-4 h-4 inline mr-2" />
                   Phone Number
                 </label>
                 {isEditing ? (
@@ -313,65 +342,81 @@ function ProfilePage() {
                     name="contact_number"
                     value={formData.contact_number}
                     onChange={handleInputChange}
-                    className="block w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
                     placeholder="+1 (555) 123-4567"
                   />
                 ) : (
-                  <div className="flex items-center space-x-3 p-4 bg-gray-50 rounded-xl">
-                    <PhoneIcon className="h-5 w-5 text-gray-400" />
-                    <p className="text-gray-900 font-medium">{user?.contact_number || 'Not provided'}</p>
-                  </div>
+                  <p className="px-4 py-2.5 bg-gray-50 rounded-xl text-gray-900">
+                    {user?.contact_number || 'Not provided'}
+                  </p>
                 )}
               </div>
 
               {/* Role (Read-only) */}
-              <div className="space-y-2">
-                <label htmlFor="role" className="block text-sm font-semibold text-gray-700">
+              <div>
+                <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">
+                  <ShieldCheckIcon className="w-4 h-4 inline mr-2" />
                   Account Type
                 </label>
-                <div className="flex items-center space-x-3 p-4 bg-gray-50 rounded-xl">
-                  <ShieldCheckIcon className="h-5 w-5 text-gray-400" />
-                  <p className="text-gray-900 font-medium capitalize">
-                    {user?.role?.replace('_', ' ')}
+                <p className="px-4 py-2.5 bg-gray-50 rounded-xl text-gray-900">
+                  {formatRole(user?.role)}
+                </p>
+              </div>
+
+              {/* Address */}
+              <div className="md:col-span-2">
+                <label htmlFor="address" className="block text-sm font-medium text-gray-700 mb-2">
+                  <MapPinIcon className="w-4 h-4 inline mr-2" />
+                  Address
+                </label>
+                {isEditing ? (
+                  <textarea
+                    id="address"
+                    name="address"
+                    rows={3}
+                    value={formData.address}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                    placeholder="Enter your address"
+                  />
+                ) : (
+                  <p className="px-4 py-2.5 bg-gray-50 rounded-xl text-gray-900 min-h-[80px]">
+                    {user?.address || 'Not provided'}
                   </p>
-                </div>
+                )}
               </div>
             </div>
 
-            {/* Image Upload Section */}
-            {isEditing && selectedFile && (
-              <div className="mt-8 p-6 bg-blue-50 rounded-xl border border-blue-200">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Upload New Profile Picture</h3>
-                <div className="flex items-center space-x-4">
-                  <img
-                    src={previewUrl}
-                    alt="Preview"
-                    className="w-20 h-20 rounded-full object-cover border-2 border-blue-200"
-                  />
-                  <div className="flex-1">
-                    <p className="text-sm text-gray-600 mb-2">
-                      Selected: {selectedFile.name}
-                    </p>
-                    <div className="flex space-x-3">
-                      <button
-                        type="button"
-                        onClick={handleImageUpload}
-                        disabled={uploadLoading}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
-                      >
-                        {uploadLoading ? 'Uploading...' : 'Upload Image'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedFile(null);
-                          setPreviewUrl(null);
-                        }}
-                        className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-                      >
-                        Cancel
-                      </button>
+              {/* Account Information */}
+              <div className="md:col-span-2 border-t pt-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Account Information</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="bg-gray-50 rounded-xl p-4">
+                    <div className="flex items-center text-gray-600 mb-1">
+                      <CalendarIcon className="w-4 h-4 mr-2" />
+                      <span className="text-sm">Member Since</span>
                     </div>
+                    <p className="text-gray-900 font-medium">
+                      {user?.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}
+                    </p>
+                  </div>
+                  <div className="bg-gray-50 rounded-xl p-4">
+                    <div className="flex items-center text-gray-600 mb-1">
+                      <ShieldCheckIcon className="w-4 h-4 mr-2" />
+                      <span className="text-sm">Verification Status</span>
+                    </div>
+                    <p className="text-gray-900 font-medium capitalize">
+                      {user?.verification_status || 'Pending'}
+                    </p>
+                  </div>
+                  <div className="bg-gray-50 rounded-xl p-4">
+                    <div className="flex items-center text-gray-600 mb-1">
+                      <CalendarIcon className="w-4 h-4 mr-2" />
+                      <span className="text-sm">Last Login</span>
+                    </div>
+                    <p className="text-gray-900 font-medium">
+                      {user?.last_login ? new Date(user.last_login).toLocaleDateString() : 'N/A'}
+                    </p>
                   </div>
                 </div>
               </div>

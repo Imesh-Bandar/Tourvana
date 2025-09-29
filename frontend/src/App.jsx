@@ -5,11 +5,14 @@ import HomePage from './components/pages/Home/HomePage';
 import AboutPage from './components/pages/About/AboutPage';
 import SignInPage from './components/pages/Auth/SignInPage';
 import SignUpPage from './components/pages/Auth/SignUpPage';
+import SignUpPageNew from './components/pages/Auth/SignUpPageNew';
 import ForgotPasswordPage from './components/pages/Auth/ForgotPasswordPage';
 import AdminDashboard from './components/pages/Admin/AdminDashboard';
+import AdminDashboardNew from './components/pages/Admin/AdminDashboardNew';
 import DashboardPage from './components/pages/Dashboard/DashboardPage';
+import TouristDashboardNew from './components/pages/Dashboard/TouristDashboardNew';
 import ProfilePage from './components/pages/Profile/ProfilePage';
-import TouristSearchPage from './components/pages/Tourist/TouristSearchPage';
+import ProfilePageNew from './components/pages/Profile/ProfilePageNew';
 import HeaderComponent from './components/common/Header/HeaderComponent';
 import FooterComponent from './components/common/Footer/FooterComponent';
 import SettingsPage from './components/pages/Settings/SettingsPage';
@@ -91,6 +94,14 @@ function AppContent() {
           } 
         />
         <Route 
+          path="/signup/new" 
+          element={
+            <PublicRoute>
+              <SignUpPageNew />
+            </PublicRoute>
+          } 
+        />
+        <Route 
           path="/forgot-password" 
           element={
             <PublicRoute>
@@ -134,6 +145,14 @@ function AppContent() {
             </ProtectedRoute>
           } 
         />
+        <Route 
+          path="/admin/new" 
+          element={
+            <ProtectedRoute requireAdmin={true}>
+              <AdminDashboardNew />
+            </ProtectedRoute>
+          } 
+        />
 
         {/* Protected Profile Routes */}
         <Route 
@@ -141,6 +160,24 @@ function AppContent() {
           element={
             <ProtectedRoute>
               <ProfilePage />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/profile/new" 
+          element={
+            <ProtectedRoute>
+              <ProfilePageNew />
+            </ProtectedRoute>
+          } 
+        />
+
+        {/* Protected Tourist Routes */}
+        <Route 
+          path="/tourist" 
+          element={
+            <ProtectedRoute>
+              <TouristDashboardNew />
             </ProtectedRoute>
           } 
         />
