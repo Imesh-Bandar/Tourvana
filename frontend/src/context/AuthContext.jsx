@@ -38,8 +38,11 @@ export const AuthProvider = ({ children }) => {
                 // Verify token is still valid by fetching current user
                 try {
                     const response = await authService.getCurrentUser();
+                    
                     if (response.success) {
-                        setUser(response.data.user || storedUser);
+                        // Handle both response structures: response.data.user and response.user
+                        const userData = response.data?.user || response.user || storedUser;
+                        setUser(userData);
                         setIsAuthenticated(true);
                     } else {
                         // Token is invalid, clear stored data
@@ -73,9 +76,16 @@ export const AuthProvider = ({ children }) => {
             const response = await authService.login(credentials);
             
             if (response.success) {
-                setUser(response.user);
-                setIsAuthenticated(true);
-                return response;
+                // Handle both response structures: response.data.user and response.user
+                const userData = response.data?.user || response.user;
+                
+                if (userData) {
+                    setUser(userData);
+                    setIsAuthenticated(true);
+                    return response;
+                } else {
+                    throw new Error('User data not found in response');
+                }
             } else {
                 throw new Error(response.message || 'Login failed');
             }
@@ -93,9 +103,15 @@ export const AuthProvider = ({ children }) => {
             const response = await authService.register(userData);
             
             if (response.success) {
-                setUser(response.user);
-                setIsAuthenticated(true);
-                return response;
+                // Handle both response structures: response.data.user and response.user
+                const userData = response.data?.user || response.user;
+                if (userData) {
+                    setUser(userData);
+                    setIsAuthenticated(true);
+                    return response;
+                } else {
+                    throw new Error('User data not found in response');
+                }
             } else {
                 throw new Error(response.message || 'Registration failed');
             }
@@ -144,9 +160,15 @@ export const AuthProvider = ({ children }) => {
             setLoading(true);
             const response = await authService.editProfile(profileData);
             
-            if (response.success && response.data) {
-                setUser(response.data);
-                return response;
+            if (response.success) {
+                // Handle both response structures: response.data and response.data.user
+                const userData = response.data?.user || response.data;
+                if (userData) {
+                    setUser(userData);
+                    return response;
+                } else {
+                    throw new Error('User data not found in response');
+                }
             } else {
                 throw new Error(response.message || 'Profile update failed');
             }

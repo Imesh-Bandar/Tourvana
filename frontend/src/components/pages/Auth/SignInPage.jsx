@@ -62,6 +62,7 @@ function SignInPage() {
       // Redirect to intended page or home
       navigate(from, { replace: true });
     } catch (error) {
+      console.error('Login error in SignInPage:', error);
       setErrors({
         general: error.message || 'Login failed. Please try again.'
       });
