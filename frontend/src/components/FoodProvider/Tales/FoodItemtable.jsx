@@ -7,17 +7,26 @@ function FoodItemTable() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // Search state
+  const [searchCategory, setSearchCategory] = useState("");
+
   // For modals
   const [selectedItem, setSelectedItem] = useState(null);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
-  // Fetch all food items
-  const fetchFoodItems = async () => {
+  const fetchFoodItems = async (category = "") => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("http://localhost:8085/api/v1/food-provider/menu/all");
+      let url = "http://localhost:8085/api/v1/food-provider/menu/all";
+      if (category.trim() !== "") {
+        url = `http://localhost:8085/api/v1/food-provider/menu/category/search/?category=${encodeURIComponent(
+          category
+        )}`;
+      }
+
+      const res = await fetch(url);
 
       if (!res.ok) {
         const text = await res.text();
@@ -47,12 +56,44 @@ function FoodItemTable() {
     fetchFoodItems();
   }, []);
 
+  const handleSearch = (e) => {
+    e.preventDefault();
+    fetchFoodItems(searchCategory);
+  };
+
   if (loading) return <div className="p-6">Loading food items...</div>;
   if (error) return <div className="p-6 text-red-600">{error}</div>;
 
   return (
     <div className="p-6 bg-gray-100 min-h-screen">
       <h1 className="text-2xl font-bold mb-4">Your Food Items</h1>
+
+      {/* 🔎 Search bar */}
+      <form onSubmit={handleSearch} className="mb-4 flex space-x-2">
+        <input
+          type="text"
+          placeholder="Search by category (e.g. breakfast)"
+          value={searchCategory}
+          onChange={(e) => setSearchCategory(e.target.value)}
+          className="border p-2 rounded w-64"
+        />
+        <button
+          type="submit"
+          className="bg-blue-600 text-white px-4 rounded hover:bg-blue-700"
+        >
+          Search
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setSearchCategory("");
+            fetchFoodItems();
+          }}
+          className="bg-gray-500 text-white px-4 rounded hover:bg-gray-600"
+        >
+          Reset
+        </button>
+      </form>
 
       <div className="overflow-x-auto">
         <table className="min-w-full bg-white rounded-lg shadow-md">
@@ -71,9 +112,9 @@ function FoodItemTable() {
                 <tr key={item?._id} className="border-b">
                   <td className="py-2 px-4">{item?.name || "-"}</td>
                   <td className="py-2 px-4">{item?.category || "-"}</td>
-                   <td className="py-2 px-4">
-    ${item?.price ? parseFloat(item.price.toString()).toFixed(2) : "-"}
-  </td>
+                  <td className="py-2 px-4">
+                    ${item?.price ? parseFloat(item.price.toString()).toFixed(2) : "-"}
+                  </td>
                   <td className="py-2 px-4">{item?.is_available ? "Yes" : "No"}</td>
                   <td className="py-2 px-4 space-x-2">
                     <button

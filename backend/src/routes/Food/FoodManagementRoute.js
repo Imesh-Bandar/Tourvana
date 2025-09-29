@@ -31,7 +31,7 @@ router.get("/all", getAllFoodItems);
 router.get("/:id", verifyToken, isFoodProviderApproved, getFoodItemById);
 
 // Get food items by Category
-router.get("/category/search", verifyToken, isFoodProviderApproved, getFoodItemsByCategory);
+router.get("/category/search", getFoodItemsByCategory);
 
 // Create a new food item
 router.post("/create", createFoodItem);
@@ -43,7 +43,7 @@ router.put("/update/:id", updateFoodItem);
 router.delete("/delete/:id", deleteFoodItem);
 
 // Get category-wise food item count (plus total)
-router.get("/stats/categories", verifyToken, isFoodProviderApproved, getFoodCategoryCount);
+router.get("/stats/categories", getFoodCategoryCount);
 
 
 export default router;
