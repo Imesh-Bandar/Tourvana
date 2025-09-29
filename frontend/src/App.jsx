@@ -126,6 +126,26 @@ function AppContent() {
           } 
         />
 
+        {/* Protected Profile Routes */}
+        <Route 
+          path="/profile" 
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
+            </ProtectedRoute>
+          } 
+        />
+
+        {/* Protected Settings Routes */}
+        <Route 
+          path="/settings" 
+          element={
+            <ProtectedRoute>
+              <SettingsPage />
+            </ProtectedRoute>
+          } 
+        />
+
         {/* Catch-all route for 404 */}
         <Route 
           path="*" 

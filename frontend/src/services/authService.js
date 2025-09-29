@@ -172,15 +172,12 @@ class AuthService {
      */
     async getCurrentUser() {
         try {
-            const token = localStorage.getItem('auth_token');
-            
             const response = await fetch(`${API_BASE_URL}/auth/me`, {
                 method: 'GET',
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
+                    'Content-Type': 'application/json'
                 },
-                credentials: 'include'
+                credentials: 'include' // This will send the cookie
             });
 
             const data = await response.json();
