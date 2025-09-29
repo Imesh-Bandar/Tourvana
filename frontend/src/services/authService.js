@@ -3,7 +3,7 @@
  * Handles all authentication-related API calls
  */
 
-const API_BASE_URL = 'http://localhost:8085/api';
+const API_BASE_URL = '/api/v1';
 
 class AuthService {
     /**
@@ -235,6 +235,43 @@ class AuthService {
     isAdmin() {
         const user = this.getStoredUser();
         return user && user.role === 'admin';
+    }
+
+    /**
+     * Edit user profile
+     * @param {Object} profileData - Profile data to update
+     * @returns {Promise<Object>} API response
+     */
+    async editProfile(profileData) {
+        try {
+            const token = localStorage.getItem('auth_token');
+            
+            const response = await fetch(`${API_BASE_URL}/auth/edit/profile`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                credentials: 'include',
+                body: JSON.stringify(profileData)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to update profile');
+            }
+
+            // Update stored user data if successful
+            if (data.data) {
+                localStorage.setItem('user', JSON.stringify(data.data));
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Edit profile error:', error);
+            throw error;
+        }
     }
 }
 

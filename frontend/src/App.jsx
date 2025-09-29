@@ -7,6 +7,8 @@ import SignInPage from './components/pages/Auth/SignInPage';
 import SignUpPage from './components/pages/Auth/SignUpPage';
 import ForgotPasswordPage from './components/pages/Auth/ForgotPasswordPage';
 import AdminDashboard from './components/pages/Admin/AdminDashboard';
+import ProfilePage from './components/pages/Profile/ProfilePage';
+import SettingsPage from './components/pages/Settings/SettingsPage';
 import HeaderComponent from './components/common/Header/HeaderComponent';
 import FooterComponent from './components/common/Footer/FooterComponent';
 
@@ -102,6 +104,26 @@ function AppContent() {
           element={
             <ProtectedRoute requireAdmin={true}>
               <AdminDashboard />
+            </ProtectedRoute>
+          } 
+        />
+
+        {/* Protected Profile Routes */}
+        <Route 
+          path="/profile" 
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
+            </ProtectedRoute>
+          } 
+        />
+
+        {/* Protected Settings Routes */}
+        <Route 
+          path="/settings" 
+          element={
+            <ProtectedRoute>
+              <SettingsPage />
             </ProtectedRoute>
           } 
         />
