@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import UpdateItemModal from "../ItemModals/UpdateItemModal";
 import DeleteItemModal from "../ItemModals/DeleteItemModal";
-import ViewItemDetails from "../ItemModals/ViewItemDetails"; // ✅ import
+import ViewItemDetails from "../ItemModals/ViewItemDetails"; 
 
 function FoodItemTable() {
   const [foodItems, setFoodItems] = useState([]);
@@ -15,7 +15,7 @@ function FoodItemTable() {
   const [selectedItem, setSelectedItem] = useState(null);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [isViewModalOpen, setIsViewModalOpen] = useState(false); // ✅ new state
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false); 
 
   const fetchFoodItems = async (category = "") => {
     setLoading(true);

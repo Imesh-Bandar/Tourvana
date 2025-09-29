@@ -6,7 +6,7 @@ function AddItemModal({ isOpen, onClose }) {
     description: "",
     price: "",
     category: "",
-    image_url: "",
+    image: null, // changed from image_url to image
     is_available: true,
     ingredients: "",
     dietary_info: "",
@@ -28,8 +28,8 @@ function AddItemModal({ isOpen, onClose }) {
       newErrors.category = "Category is required";
     }
 
-    if (formData.image_url && !/^https?:\/\/.+\.(jpg|jpeg|png|gif|webp)$/i.test(formData.image_url)) {
-      newErrors.image_url = "Enter a valid image URL ending with jpg, jpeg, png, gif, or webp";
+    if (formData.image && !["image/jpeg", "image/png", "image/gif", "image/webp"].includes(formData.image.type)) {
+      newErrors.image = "Only jpg, jpeg, png, gif, webp images are allowed";
     }
 
     setErrors(newErrors);
@@ -37,10 +37,10 @@ function AddItemModal({ isOpen, onClose }) {
   };
 
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+    const { name, value, type, checked, files } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: type === "checkbox" ? checked : type === "file" ? files[0] : value,
     }));
   };
 
@@ -48,24 +48,22 @@ function AddItemModal({ isOpen, onClose }) {
     e.preventDefault();
     if (!validate()) return;
 
-    const payload = {
-      ...formData,
-      price: Number(formData.price) || 0,
-      ingredients: formData.ingredients
-        ? formData.ingredients.split(",").map((i) => i.trim()).filter(Boolean)
-        : [],
-      dietary_info: formData.dietary_info
-        ? formData.dietary_info.split(",").map((d) => d.trim()).filter(Boolean)
-        : [],
-    };
+    const payload = new FormData();
+    payload.append("name", formData.name);
+    payload.append("description", formData.description);
+    payload.append("price", Number(formData.price));
+    payload.append("category", formData.category);
+    payload.append("is_available", formData.is_available);
+    payload.append("ingredients", formData.ingredients);
+    payload.append("dietary_info", formData.dietary_info);
+    if (formData.image) payload.append("image", formData.image);
 
     try {
       const res = await fetch(
         "http://localhost:8085/api/v1/food-provider/menu/create",
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: payload, // FormData automatically sets correct Content-Type
         }
       );
 
@@ -109,6 +107,7 @@ function AddItemModal({ isOpen, onClose }) {
         {/* body */}
         <div className="p-6">
           <form className="space-y-4" onSubmit={handleSubmit}>
+            {/* Name */}
             <div>
               <label className="block mb-1 font-medium" htmlFor="name">
                 Food Name
@@ -124,6 +123,7 @@ function AddItemModal({ isOpen, onClose }) {
               {errors.name && <p className="text-red-600 text-sm">{errors.name}</p>}
             </div>
 
+            {/* Description */}
             <div>
               <label className="block mb-1 font-medium" htmlFor="description">
                 Description
@@ -138,6 +138,7 @@ function AddItemModal({ isOpen, onClose }) {
               {errors.description && <p className="text-red-600 text-sm">{errors.description}</p>}
             </div>
 
+            {/* Price */}
             <div>
               <label className="block mb-1 font-medium" htmlFor="price">
                 Price
@@ -155,6 +156,7 @@ function AddItemModal({ isOpen, onClose }) {
               {errors.price && <p className="text-red-600 text-sm">{errors.price}</p>}
             </div>
 
+            {/* Category */}
             <div>
               <label className="block mb-1 font-medium" htmlFor="category">
                 Category (e.g., dessert)
@@ -170,21 +172,22 @@ function AddItemModal({ isOpen, onClose }) {
               {errors.category && <p className="text-red-600 text-sm">{errors.category}</p>}
             </div>
 
+            {/* Image upload */}
             <div>
-              <label className="block mb-1 font-medium" htmlFor="image_url">
-                Image URL
+              <label className="block mb-1 font-medium" htmlFor="image">
+                Upload Image
               </label>
               <input
-                id="image_url"
-                type="text"
-                name="image_url"
-                className="w-full border p-2 rounded"
-                value={formData.image_url}
+                id="image"
+                type="file"
+                name="image"
+                accept="image/*"
                 onChange={handleChange}
               />
-              {errors.image_url && <p className="text-red-600 text-sm">{errors.image_url}</p>}
+              {errors.image && <p className="text-red-600 text-sm">{errors.image}</p>}
             </div>
 
+            {/* Ingredients */}
             <div>
               <label className="block mb-1 font-medium" htmlFor="ingredients">
                 Ingredients (comma separated)
@@ -199,6 +202,7 @@ function AddItemModal({ isOpen, onClose }) {
               />
             </div>
 
+            {/* Dietary Info */}
             <div>
               <label className="block mb-1 font-medium" htmlFor="dietary_info">
                 Dietary Info (comma separated)
@@ -213,6 +217,7 @@ function AddItemModal({ isOpen, onClose }) {
               />
             </div>
 
+            {/* Availability */}
             <div className="flex items-center space-x-2">
               <input
                 id="is_available"
@@ -238,4 +243,3 @@ function AddItemModal({ isOpen, onClose }) {
 }
 
 export default AddItemModal;
-
