@@ -6,21 +6,29 @@ import SignInPage from './components/pages/Auth/SignInPage';
 import SignUpPage from './components/pages/Auth/SignUpPage';
 import HeaderComponent from './components/common/Header/HeaderComponent';
 import FooterComponent from './components/common/Footer/FooterComponent';
+import { AuthProvider } from './context/AuthContext.jsx';
+import ProtectedRoute from './components/routing/ProtectedRoute.jsx';
+import AdminDashboardPage from './components/pages/Admin/AdminDashboardPage.jsx';
 function App() {
   return (
-    <Router>
-      {/* Header Component */}
-      <HeaderComponent />
-      {/* Define routes */}
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/signin" element={<SignInPage />} />
-        <Route path="/signup" element={<SignUpPage />} />
-      </Routes>
-      {/* Footer Component */}
-      <FooterComponent />
-    </Router>
+    <AuthProvider>
+      <Router>
+        {/* Header Component */}
+        <HeaderComponent />
+        {/* Define routes */}
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/signin" element={<SignInPage />} />
+          <Route path="/signup" element={<SignUpPage />} />
+          <Route element={<ProtectedRoute roles={["admin"]} />}> 
+            <Route path="/admin" element={<AdminDashboardPage />} />
+          </Route>
+        </Routes>
+        {/* Footer Component */}
+        <FooterComponent />
+      </Router>
+    </AuthProvider>
   );
 }
 
