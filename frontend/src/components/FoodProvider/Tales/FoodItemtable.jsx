@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import UpdateItemModal from "../ItemModals/UpdateItemModal";
 import DeleteItemModal from "../ItemModals/DeleteItemModal";
+import ViewItemDetails from "../ItemModals/ViewItemDetails"; // ✅ import
 
 function FoodItemTable() {
   const [foodItems, setFoodItems] = useState([]);
@@ -14,6 +15,7 @@ function FoodItemTable() {
   const [selectedItem, setSelectedItem] = useState(null);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false); // ✅ new state
 
   const fetchFoodItems = async (category = "") => {
     setLoading(true);
@@ -118,6 +120,15 @@ function FoodItemTable() {
                   <td className="py-2 px-4">{item?.is_available ? "Yes" : "No"}</td>
                   <td className="py-2 px-4 space-x-2">
                     <button
+                      className="bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700"
+                      onClick={() => {
+                        setSelectedItem(item);
+                        setIsViewModalOpen(true);
+                      }}
+                    >
+                      View
+                    </button>
+                    <button
                       className="bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700"
                       onClick={() => {
                         setSelectedItem(item);
@@ -150,6 +161,13 @@ function FoodItemTable() {
       </div>
 
       {/* Modals */}
+      {isViewModalOpen && selectedItem && (
+        <ViewItemDetails
+          item={selectedItem}
+          onClose={() => setIsViewModalOpen(false)}
+        />
+      )}
+
       {isUpdateModalOpen && selectedItem && (
         <UpdateItemModal
           isOpen={isUpdateModalOpen}

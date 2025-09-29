@@ -12,6 +12,30 @@ function AddItemModal({ isOpen, onClose }) {
     dietary_info: "",
   });
 
+  const [errors, setErrors] = useState({});
+
+  const validate = () => {
+    const newErrors = {};
+
+    if (!formData.name.trim()) newErrors.name = "Food name is required";
+    if (!formData.description.trim()) newErrors.description = "Description is required";
+
+    if (!formData.price || Number(formData.price) <= 0) {
+      newErrors.price = "Price must be greater than 0";
+    }
+
+    if (!formData.category.trim()) {
+      newErrors.category = "Category is required";
+    }
+
+    if (formData.image_url && !/^https?:\/\/.+\.(jpg|jpeg|png|gif|webp)$/i.test(formData.image_url)) {
+      newErrors.image_url = "Enter a valid image URL ending with jpg, jpeg, png, gif, or webp";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
@@ -22,6 +46,7 @@ function AddItemModal({ isOpen, onClose }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!validate()) return;
 
     const payload = {
       ...formData,
@@ -57,7 +82,6 @@ function AddItemModal({ isOpen, onClose }) {
         console.log("Item created:", data);
         onClose();
         window.location.reload();
-
       } else {
         console.error("Server error:", data);
       }
@@ -96,8 +120,8 @@ function AddItemModal({ isOpen, onClose }) {
                 className="w-full border p-2 rounded"
                 value={formData.name}
                 onChange={handleChange}
-                required
               />
+              {errors.name && <p className="text-red-600 text-sm">{errors.name}</p>}
             </div>
 
             <div>
@@ -110,8 +134,8 @@ function AddItemModal({ isOpen, onClose }) {
                 className="w-full border p-2 rounded"
                 value={formData.description}
                 onChange={handleChange}
-                required
               />
+              {errors.description && <p className="text-red-600 text-sm">{errors.description}</p>}
             </div>
 
             <div>
@@ -122,11 +146,13 @@ function AddItemModal({ isOpen, onClose }) {
                 id="price"
                 type="number"
                 name="price"
+                min="0.01"
+                step="0.01"
                 className="w-full border p-2 rounded"
                 value={formData.price}
                 onChange={handleChange}
-                required
               />
+              {errors.price && <p className="text-red-600 text-sm">{errors.price}</p>}
             </div>
 
             <div>
@@ -140,8 +166,8 @@ function AddItemModal({ isOpen, onClose }) {
                 className="w-full border p-2 rounded"
                 value={formData.category}
                 onChange={handleChange}
-                required
               />
+              {errors.category && <p className="text-red-600 text-sm">{errors.category}</p>}
             </div>
 
             <div>
@@ -156,6 +182,7 @@ function AddItemModal({ isOpen, onClose }) {
                 value={formData.image_url}
                 onChange={handleChange}
               />
+              {errors.image_url && <p className="text-red-600 text-sm">{errors.image_url}</p>}
             </div>
 
             <div>
@@ -211,3 +238,4 @@ function AddItemModal({ isOpen, onClose }) {
 }
 
 export default AddItemModal;
+
