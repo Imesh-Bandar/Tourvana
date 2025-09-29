@@ -5,7 +5,11 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
-import authRoutes from "./src/routes/Auth/UserRoute.js";
+import path from 'path';
+import { fileURLToPath } from 'url';
+import authRoutes from "./src/routes/Auth/authRoutes.js";
+import adminRoutes from "./src/routes/Admin/adminRoutes.js";
+import touristRoutes from "./src/routes/Tourist/touristRoutes.js";
 import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
 import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
 import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute.js";
@@ -15,6 +19,10 @@ import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js";
 import foodOrderRoutes from "./src/routes/Food/FoodOrderRoute.js";
 import foodPackageRoutes from "./src/routes/Food/FoodPackagesRoute.js";
 import foodReviewRoutes from "./src/routes/Food/FoodReviewRoute.js";
+
+// Get __dirname equivalent in ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Load environment variables
 dotenv.config();
@@ -73,10 +81,15 @@ const authLimiter = rateLimit({
 // Apply rate limiting to auth routes
 app.use('/api/v1/auth/', authLimiter);
 
+// Serve uploaded files statically
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
 // Routes
 app.use('/api/v1/auth', authRoutes);
-app.use('/api/v1/admin/users', userManagementRoutes);
-app.use("/api/rooms", roomRoutes); // hotel-room booking rou
+app.use('/api/v1/admin/users', adminRoutes);
+app.use('/api/v1/tourist', touristRoutes);
+app.use('/api/v1/users', userManagementRoutes); // Legacy user management routes
+app.use("/api/rooms", roomRoutes); // hotel-room booking routes
 app.use("/api/packages", packageRoutes);
 app.use('/api/v1/Event-Manager', eventRoutes);
 app.use('/api/v1/bookings', bookingRoutes);

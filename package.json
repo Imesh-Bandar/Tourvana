@@ -37,7 +37,10 @@
     "mailtrap": "^4.2.0",
     "mongoose": "^8.18.0",
     "morgan": "^1.10.1",
-    "nodemailer": "^6.10.1"
+    "multer": "^2.0.2",
+    "nodemailer": "^6.10.1",
+    "sharp": "^0.34.4",
+    "uuid": "^13.0.0"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
