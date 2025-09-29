@@ -5,6 +5,8 @@
 
 import User from '../../models/Auth/User.Model.js';
 import crypto from 'crypto';
+import sendEmail from '../../mail/email.js';
+import { resetPasswordTemplate } from '../../mail/mailTemplate.js';
 
 /**
  * Process forgot password request and generate reset token
@@ -32,9 +34,15 @@ export const forgotPassword = async (req, res) => {
 
         await user.save();
 
-        // TODO: Send password reset email with token
-        // const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
-        // await sendResetEmail(user.email, resetUrl);
+        // Send password reset email with token
+        try {
+            const resetBase = process.env.FRONTEND_URL || 'http://localhost:5173';
+            const resetUrl = `${resetBase}/reset-password/${resetToken}`;
+            const tpl = resetPasswordTemplate(resetUrl, user.name);
+            await sendEmail({ to: user.email, subject: tpl.subject, html: tpl.html, text: tpl.text });
+        } catch (mailErr) {
+            console.error('Reset email send error:', mailErr.message);
+        }
 
         res.status(200).json({
             success: true,

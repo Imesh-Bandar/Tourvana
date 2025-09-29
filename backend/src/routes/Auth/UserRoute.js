@@ -13,6 +13,7 @@ import {
     logout,
     editProfile
 } from '../../controller/auth/auth.controller.js';
+import User from '../../models/Auth/User.Model.js';
 import {
     registerValidation,
     loginValidation,
@@ -22,7 +23,7 @@ import {
     validate
 } from '../../utils/validator.js';
 import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
-import User from '../../models/Auth/User.Model.js';
+
 
 const router = express.Router();
 
@@ -111,6 +112,37 @@ router.post('/forgot-password', forgotPasswordValidation, validate, forgotPasswo
  * @access Public
  */
 router.post('/reset-password/:token', resetPasswordValidation, validate, resetPassword);
+
+/**
+ * @route GET /api/auth/verify-email/:token
+ * @desc Verify email using token
+ * @access Public
+ */
+router.get('/verify-email/:token', async (req, res) => {
+    try {
+        const { token } = req.params;
+        if (!token) return res.status(400).json({ success: false, message: 'Token required' });
+
+        const user = await User.findOne({
+            email_verification_token: token,
+            email_verification_expires: { $gt: Date.now() }
+        });
+
+        if (!user) {
+            return res.status(400).json({ success: false, message: 'Invalid or expired token' });
+        }
+
+        user.email_verification_token = undefined;
+        user.email_verification_expires = undefined;
+        user.verification_status = 'verified';
+        await user.save();
+
+        return res.status(200).json({ success: true, message: 'Email verified successfully' });
+    } catch (error) {
+        console.error('Email verification error:', error);
+        return res.status(500).json({ success: false, message: 'Server error' });
+    }
+});
 
 /**
  * @route GET /api/auth/admin/users

@@ -5,6 +5,8 @@
 
 import User from '../../models/Auth/User.Model.js';
 import crypto from 'crypto';
+import sendEmail from '../../mail/email.js';
+import { verificationEmailTemplate } from '../../mail/mailTemplate.js';
 
 /**
  * Register a new user
@@ -67,6 +69,16 @@ export const register = async (req, res) => {
         // Verify role was saved correctly by retrieving the user from DB
         const savedUser = await User.findById(newUser._id);
         console.log(`User after save - primary_role: ${savedUser.primary_role}`);
+
+        // Send verification email (non-blocking)
+        try {
+            const verifyBase = process.env.FRONTEND_URL || 'http://localhost:5173';
+            const verifyUrl = `${verifyBase}/verify-email?token=${verificationToken}`;
+            const tpl = verificationEmailTemplate(verifyUrl, name);
+            await sendEmail({ to: normalizedEmail, subject: tpl.subject, html: tpl.html, text: tpl.text });
+        } catch (mailErr) {
+            console.error('Verification email send error:', mailErr.message);
+        }
 
         // Generate JWT token for authentication
         const token = newUser.generateAuthToken();
