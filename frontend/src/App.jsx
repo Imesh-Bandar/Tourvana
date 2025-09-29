@@ -173,6 +173,14 @@ function AppContent() {
             </ProtectedRoute>
           } 
         />
+        <Route 
+          path="/tourist/:userId" 
+          element={
+            <ProtectedRoute requireAdmin={true}>
+              <TouristDashboardNew />
+            </ProtectedRoute>
+          } 
+        />
 
         {/* Protected Settings Routes */}
         <Route 

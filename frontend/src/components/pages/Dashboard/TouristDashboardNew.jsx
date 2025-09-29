@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../../context/AuthContext';
+import { useParams } from 'react-router-dom';
 import touristService from '../../../services/touristService';
+import adminService from '../../../services/adminService';
 import {
   MagnifyingGlassIcon,
   MapPinIcon,
@@ -23,10 +25,13 @@ import {
 import { HeartIcon as HeartSolidIcon } from '@heroicons/react/24/solid';
 
 function TouristDashboardNew() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const { userId } = useParams();
   const [activeTab, setActiveTab] = useState('search');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [touristUser, setTouristUser] = useState(null);
+  const [isViewingAsTourist, setIsViewingAsTourist] = useState(false);
 
   // Search state
   const [searchFilters, setSearchFilters] = useState({
@@ -48,10 +53,34 @@ function TouristDashboardNew() {
   const [selectedProvider, setSelectedProvider] = useState(null);
 
   useEffect(() => {
+    // Check if admin is viewing a specific tourist's dashboard
+    if (userId && isAdmin()) {
+      setIsViewingAsTourist(true);
+      loadTouristData();
+    } else {
+      setIsViewingAsTourist(false);
+      setTouristUser(user);
+    }
+  }, [userId, user, isAdmin]);
+
+  useEffect(() => {
     if (activeTab === 'bookings') {
       loadBookings();
     }
-  }, [activeTab]);
+  }, [activeTab, touristUser]);
+
+  const loadTouristData = async () => {
+    try {
+      setLoading(true);
+      const response = await adminService.getUserDetails(userId);
+      setTouristUser(response.data);
+    } catch (error) {
+      console.error('Error loading tourist data:', error);
+      setError('Failed to load tourist data');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSearch = async () => {
     try {
@@ -77,7 +106,16 @@ function TouristDashboardNew() {
   const loadBookings = async () => {
     try {
       setLoading(true);
-      const response = await touristService.getUserBookings();
+      let response;
+      
+      if (isViewingAsTourist && touristUser?._id) {
+        // Use admin service to fetch bookings for specific user
+        response = await adminService.getUserBookings(touristUser._id);
+      } else {
+        // Use tourist service for regular user bookings
+        response = await touristService.getUserBookings();
+      }
+      
       setBookings(response.data);
     } catch (error) {
       console.error('Load bookings error:', error);
@@ -121,10 +159,21 @@ function TouristDashboardNew() {
         <div className="bg-gradient-to-r from-blue-600 to-purple-700 rounded-2xl shadow-xl p-8 mb-8">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-white">
-                Welcome back, {user?.name}! 🌴
-              </h1>
-              <p className="text-blue-100 mt-2">Ready for your next adventure?</p>
+              {isViewingAsTourist ? (
+                <>
+                  <h1 className="text-3xl font-bold text-white">
+                    {touristUser?.name}'s Dashboard 🌴
+                  </h1>
+                  <p className="text-blue-100 mt-2">Viewing as Admin - Tourist Activity Overview</p>
+                </>
+              ) : (
+                <>
+                  <h1 className="text-3xl font-bold text-white">
+                    Welcome back, {user?.name}! 🌴
+                  </h1>
+                  <p className="text-blue-100 mt-2">Ready for your next adventure?</p>
+                </>
+              )}
             </div>
             <div className="hidden md:flex items-center space-x-6 text-white">
               <div className="text-center">
@@ -142,6 +191,16 @@ function TouristDashboardNew() {
             </div>
           </div>
         </div>
+
+        {/* Admin Notice */}
+        {isViewingAsTourist && (
+          <div className="bg-purple-50 border border-purple-200 text-purple-700 px-4 py-3 rounded-xl mb-6 flex items-center">
+            <div className="flex-1">
+              <div className="font-medium">Admin View Mode</div>
+              <div className="text-sm">You are viewing {touristUser?.name}'s dashboard. Booking functionality is disabled in this mode.</div>
+            </div>
+          </div>
+        )}
 
         {/* Error Alert */}
         {error && (
@@ -195,6 +254,7 @@ function TouristDashboardNew() {
               onToggleFavorite={toggleFavorite}
               favorites={favorites}
               providerTypes={providerTypes}
+              isViewingAsTourist={isViewingAsTourist}
             />
           )}
 
@@ -231,7 +291,7 @@ function TouristDashboardNew() {
 }
 
 // Search Tab Component
-function SearchTab({ searchFilters, setSearchFilters, searchResults, loading, onSearch, onBook, onToggleFavorite, favorites, providerTypes }) {
+function SearchTab({ searchFilters, setSearchFilters, searchResults, loading, onSearch, onBook, onToggleFavorite, favorites, providerTypes, isViewingAsTourist }) {
   return (
     <div className="space-y-6">
       {/* Search Filters */}
@@ -377,6 +437,7 @@ function SearchTab({ searchFilters, setSearchFilters, searchResults, loading, on
           onBook={onBook}
           onToggleFavorite={onToggleFavorite}
           favorites={favorites}
+          isViewingAsTourist={isViewingAsTourist}
         />
       )}
     </div>
@@ -384,7 +445,7 @@ function SearchTab({ searchFilters, setSearchFilters, searchResults, loading, on
 }
 
 // Search Results Component
-function SearchResults({ results, onBook, onToggleFavorite, favorites }) {
+function SearchResults({ results, onBook, onToggleFavorite, favorites, isViewingAsTourist }) {
   const renderProviderCard = (provider, type) => (
     <div key={provider._id} className="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow">
       <div className="relative">
@@ -447,9 +508,14 @@ function SearchResults({ results, onBook, onToggleFavorite, favorites }) {
 
         <button
           onClick={() => onBook(provider, type)}
-          className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
+          disabled={isViewingAsTourist}
+          className={`w-full py-2 px-4 rounded-lg transition-colors ${
+            isViewingAsTourist 
+              ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+              : 'bg-blue-600 text-white hover:bg-blue-700'
+          }`}
         >
-          Book Now
+          {isViewingAsTourist ? 'Booking Disabled (Admin View)' : 'Book Now'}
         </button>
       </div>
     </div>

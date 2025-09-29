@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 const UsersTable = ({ users, loading, onProviderAction }) => {
+  const navigate = useNavigate();
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [actionLoading, setActionLoading] = useState({});
 
@@ -212,6 +214,15 @@ const UsersTable = ({ users, loading, onProviderAction }) => {
                           {actionLoading[user._id] === 'rejected' ? '...' : '❌'}
                         </button>
                       </>
+                    )}
+                    {user.primary_role === 'tourist' && (
+                      <button
+                        onClick={() => navigate(`/tourist/${user._id}`)}
+                        className="text-purple-600 hover:text-purple-900"
+                        title="View Tourist Dashboard"
+                      >
+                        🏖️
+                      </button>
                     )}
                     <button className="text-blue-600 hover:text-blue-900">
                       👁️

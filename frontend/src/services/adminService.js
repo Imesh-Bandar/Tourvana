@@ -277,6 +277,34 @@ class AdminService {
       throw error;
     }
   }
+
+  /**
+   * Get user bookings (admin view)
+   * @param {String} userId - User ID
+   * @param {Object} filters - Optional filters
+   * @returns {Promise<Object>} API response
+   */
+  async getUserBookings(userId, filters = {}) {
+    try {
+      const queryString = new URLSearchParams(filters).toString();
+      const response = await fetch(`${API_BASE_URL}/admin/users/${userId}/bookings?${queryString}`, {
+        method: 'GET',
+        headers: this.getAuthHeaders(),
+        credentials: 'include'
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to fetch user bookings');
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Get user bookings error:', error);
+      throw error;
+    }
+  }
 }
 
 export default new AdminService();

@@ -10,7 +10,8 @@ import {
   getPendingVerifications,
   verifyServiceProvider,
   approveProvider,
-  getUserDetails
+  getUserDetails,
+  getUserBookings
 } from '../../controller/admin/admin.controller.js';
 import { verifyToken, isAdmin } from '../../middleware/Auth/Verfiytoken.js';
 
@@ -22,6 +23,7 @@ router.get('/role-count', verifyToken, isAdmin, getUserRoleCount);
 // User management
 router.get('/all', verifyToken, isAdmin, getAllUsers);
 router.get('/details/:user_id', verifyToken, isAdmin, getUserDetails);
+router.get('/:user_id/bookings', verifyToken, isAdmin, getUserBookings);
 
 // Pending verifications
 router.get('/pending-verification', verifyToken, isAdmin, (req, res) => {

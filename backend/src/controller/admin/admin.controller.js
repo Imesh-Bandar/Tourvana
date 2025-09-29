@@ -4,6 +4,10 @@
  */
 
 import User from '../../models/Auth/User.Model.js';
+import RoomBooking from '../../models/Hotel_Manager/RoomBooking.Model.js';
+import Booking from '../../models/Booking/Booking.Model.js';
+import FoodOrder from '../../models/Food/FoodOrder.Model.js';
+import EventBooking from '../../models/EventBookings/EventBookings.Model.js';
 
 /**
  * Get all pending verifications
@@ -486,6 +490,106 @@ export const getUserDetails = async (req, res) => {
       success: false,
       message: 'Failed to fetch user details',
       error: process.env.NODE_ENV === 'development' ? error.message : 'An error occurred'
+    });
+  }
+};
+
+/**
+ * Get user bookings (admin view)
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+export const getUserBookings = async (req, res) => {
+  try {
+    const { user_id } = req.params;
+    const { type, status, page = 1, limit = 10 } = req.query;
+
+    // Verify user exists
+    const user = await User.findById(user_id);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    const skip = (page - 1) * limit;
+    const bookings = {};
+
+    // Get hotel bookings
+    if (!type || type === 'hotel') {
+      const hotelBookings = await RoomBooking.find({
+        guest: user_id,
+        ...(status && { status })
+      })
+      .populate('room hotel_manager')
+      .skip(skip)
+      .limit(parseInt(limit))
+      .sort({ booking_date: -1 });
+
+      bookings.hotelBookings = hotelBookings;
+    }
+
+    // Get tour guide bookings
+    if (!type || type === 'tour') {
+      const tourBookings = await Booking.find({
+        customer: user_id,
+        service_type: 'tour_guide',
+        ...(status && { status })
+      })
+      .populate('provider')
+      .skip(skip)
+      .limit(parseInt(limit))
+      .sort({ booking_date: -1 });
+
+      bookings.tourBookings = tourBookings;
+    }
+
+    // Get food orders
+    if (!type || type === 'food') {
+      const foodOrders = await FoodOrder.find({
+        tourist_id: user_id,
+        ...(status && { status })
+      })
+      .populate('provider_id')
+      .skip(skip)
+      .limit(parseInt(limit))
+      .sort({ order_date: -1 });
+
+      bookings.foodOrders = foodOrders;
+    }
+
+    // Get event bookings
+    if (!type || type === 'event') {
+      const eventBookings = await EventBooking.find({
+        tourist_id: user_id,
+        ...(status && { status })
+      })
+      .populate('event_id')
+      .skip(skip)
+      .limit(parseInt(limit))
+      .sort({ booking_date: -1 });
+
+      bookings.eventBookings = eventBookings;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'User bookings retrieved successfully',
+      data: bookings,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email
+      }
+    });
+
+  } catch (error) {
+    console.error('Get user bookings error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to retrieve user bookings',
+      error: error.message
     });
   }
 };
