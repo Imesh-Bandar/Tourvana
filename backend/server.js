@@ -7,45 +7,46 @@ import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import authRoutes from "./src/routes/Auth/UserRoute.js";
 import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
+import bookingRoutes from "./src/routes/Tour_guid/Booking/BookingRoutes.js";
 
-// Load environment variables
+
 dotenv.config();
 const app = express();
 
-// Middleware
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(cookieParser()); // Add cookie parser middleware
+app.use(cookieParser()); 
 
-// Security middleware
+
 app.use(helmet());
 app.use(cors({
   origin: process.env.CORS_ORIGIN || '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  credentials: true // Important for cookies to work with CORS
+  credentials: true 
 }));
 
 // Rate limiting
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 60, // 10 requests per IP
+  windowMs: 15 * 60 * 1000, 
+  max: 60, 
   message: 'Too many requests from this IP, please try again later.'
 });
 
-// Apply rate limiting to auth routes
+
 app.use('/api/v1/auth/', authLimiter);
 
-// Routes
+
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/admin/users', userManagementRoutes);
+app.use("/api/v1/bookings", bookingRoutes);
 
 
-// Root route
 app.get("/", (req, res) => {
   res.send("Welcome to the Tourvana backend API!");
 });
 
-// Handle 404
+
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -56,7 +57,7 @@ app.use((req, res) => {
 const PORT = process.env.PORT || 8085;
 
 app.listen(PORT, async () => {
-  //database connection
+  
   await dbconnection();
   console.log(`Tourvana backend server is running at http://localhost:${PORT}`);
 });

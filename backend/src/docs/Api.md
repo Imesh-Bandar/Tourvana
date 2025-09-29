@@ -7,6 +7,8 @@ This document provides details about all API endpoints available in the Tourvana
 1. [Authentication](#authentication)
 2. [User Profile](#user-profile)
 3. [User Management (Admin)](#user-management-admin)
+4. [Tour Guide Booking API](#tour-guide-booking-api)
+5. [Testing with Postman](#testing-with-postman)
 
 ---
 
@@ -25,14 +27,31 @@ Register a new user in the system.
     "name": "John Doe",
     "email": "john.doe@example.com",
     "password": "password123",
-    "role": "tourist", // tourist, tour_guide, food_provider, event_manager, hotel_manager
+    "role": "tourist",  // tourist, tour_guide, food_provider, event_manager, hotel_manager
     "contact_number": "+1234567890",
-    // Role-specific data based on selected role
-    "tour_guide": { /* tour guide specific data */ },
-    "food_provider": { /* food provider specific data */ },
-    "event_manager": { /* event manager specific data */ },
-    "hotel_manager": { /* hotel manager specific data */ },
-    "tourist": { /* tourist specific data */ }
+    // For tour_guide role
+    "tour_guide": {
+      "specialization": "Historical Tours",
+      "experience": 5,
+      "languages": ["English", "French"],
+      "certifications": ["Licensed Tour Guide", "First Aid Certified"],
+      "availability": {
+        "weekdays": true,
+        "weekends": true
+      },
+      "hourlyRate": 50
+    },
+    // For tourist role
+    "tourist": {
+      "preferences": ["Historical", "Adventure", "Cultural"],
+      "nationality": "USA",
+      "passportNumber": "AB123456",
+      "emergencyContact": {
+        "name": "Jane Doe",
+        "relationship": "Spouse",
+        "phone": "+1234567891"
+      }
+    }
   }
   ```
 - **Response**:
@@ -441,3 +460,198 @@ Approve multiple service providers at once.
     ]
   }
   ```
+
+---
+
+## Tour Guide Booking API
+
+### Create Booking
+
+Create a new tour guide booking.
+
+- **URL**: `/api/v1/bookings`
+- **Method**: `POST`
+- **Access**: Private (requires auth token)
+- **Headers**:
+  ```
+  Authorization: Bearer <jwt-token>
+  ```
+- **Request Body**:
+  ```json
+  {
+    "tourGuideId": "tour-guide-id",
+    "tourDate": "2024-03-15T10:00:00Z"
+  }
+  ```
+- **Response**:
+  ```json
+  {
+    "message": "Booking created",
+    "booking": {
+      "tourGuide": "tour-guide-id",
+      "tourist": "user-id",
+      "tourDate": "2024-03-15T10:00:00Z",
+      "status": "pending",
+      "paymentStatus": "unpaid",
+      "createdAt": "2024-03-10T08:30:00Z"
+    }
+  }
+  ```
+
+### Get Guide Bookings
+
+Get all bookings for a specific tour guide.
+
+- **URL**: `/api/v1/bookings/guide/:id`
+- **Method**: `GET`
+- **Access**: Private (requires auth token)
+- **Headers**:
+  ```
+  Authorization: Bearer <jwt-token>
+  ```
+- **URL Parameters**:
+  - `id`: Tour guide ID
+- **Response**:
+  ```json
+  [
+    {
+      "tourGuide": {
+        "name": "John Guide",
+        "email": "john.guide@example.com"
+      },
+      "tourist": {
+        "name": "Jane Tourist",
+        "email": "jane.tourist@example.com"
+      },
+      "tourDate": "2024-03-15T10:00:00Z",
+      "status": "pending",
+      "paymentStatus": "unpaid",
+      "createdAt": "2024-03-10T08:30:00Z"
+    }
+  ]
+  ```
+
+### Update Booking Status
+
+Update the status of a booking.
+
+- **URL**: `/api/v1/bookings/:id/status`
+- **Method**: `PATCH`
+- **Access**: Private (requires auth token)
+- **Headers**:
+  ```
+  Authorization: Bearer <jwt-token>
+  ```
+- **URL Parameters**:
+  - `id`: Booking ID
+- **Request Body**:
+  ```json
+  {
+    "status": "confirmed" // pending, confirmed, cancelled
+  }
+  ```
+- **Response**:
+  ```json
+  {
+    "message": "Booking status updated",
+    "booking": {
+      "tourGuide": "tour-guide-id",
+      "tourist": "user-id",
+      "tourDate": "2024-03-15T10:00:00Z",
+      "status": "confirmed",
+      "paymentStatus": "unpaid",
+      "createdAt": "2024-03-10T08:30:00Z"
+    }
+  }
+  ```
+
+---
+
+## Testing with Postman
+
+### Setup Environment
+
+1. Create a new environment in Postman:
+   - Name: `Tourvana-Local`
+   - Add variables:
+     ```
+     BASE_URL: http://localhost:8085
+     TOKEN: <empty> (will be filled after login)
+     ```
+
+### Authentication Steps
+
+1. Login to get token:
+   - Method: `POST`
+   - URL: `{{BASE_URL}}/api/v1/auth/login`
+   - Body (raw JSON):
+     ```json
+     {
+       "email": "your.email@example.com",
+       "password": "yourpassword"
+     }
+     ```
+   - After successful login, copy the token from response and set it to the `TOKEN` environment variable
+
+2. Set up Authorization:
+   - In the Headers tab of each request, add:
+     ```
+     Authorization: Bearer {{TOKEN}}
+     ```
+
+### Testing Tour Guide Booking Endpoints
+
+1. Create Booking:
+   - Method: `POST`
+   - URL: `{{BASE_URL}}/api/v1/bookings`
+   - Headers:
+     ```
+     Content-Type: application/json
+     Authorization: Bearer {{TOKEN}}
+     ```
+   - Body:
+     ```json
+     {
+       "tourGuideId": "<tour-guide-id>",
+       "tourDate": "2024-03-15T10:00:00Z"
+     }
+     ```
+
+2. Get Guide Bookings:
+   - Method: `GET`
+   - URL: `{{BASE_URL}}/api/v1/bookings/guide/<guide-id>`
+   - Headers:
+     ```
+     Authorization: Bearer {{TOKEN}}
+     ```
+
+3. Update Booking Status:
+   - Method: `PATCH`
+   - URL: `{{BASE_URL}}/api/v1/bookings/<booking-id>/status`
+   - Headers:
+     ```
+     Content-Type: application/json
+     Authorization: Bearer {{TOKEN}}
+     ```
+   - Body:
+     ```json
+     {
+       "status": "confirmed"
+     }
+     ```
+
+### Common Issues and Solutions
+
+1. Authentication Errors (401):
+   - Check if token is properly set in environment
+   - Token might be expired - login again
+   - Ensure Bearer prefix is included
+
+2. Not Found Errors (404):
+   - Verify the IDs used in URLs are correct
+   - Check if the resource exists
+
+3. Validation Errors (400):
+   - Ensure all required fields are included
+   - Check date format for tourDate
+   - Verify status values are valid (pending/confirmed/cancelled)
