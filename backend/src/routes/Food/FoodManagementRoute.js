@@ -37,10 +37,10 @@ router.get("/category/search", verifyToken, isFoodProviderApproved, getFoodItems
 router.post("/create", createFoodItem);
 
 // Update a food item by ID
-router.put("/update/:id", verifyToken, isFoodProviderApproved, updateFoodItem);
+router.put("/update/:id", updateFoodItem);
 
 // Delete a food item by ID
-router.delete("/delete/:id", verifyToken, isFoodProviderApproved, deleteFoodItem);
+router.delete("/delete/:id", deleteFoodItem);
 
 // Get category-wise food item count (plus total)
 router.get("/stats/categories", verifyToken, isFoodProviderApproved, getFoodCategoryCount);

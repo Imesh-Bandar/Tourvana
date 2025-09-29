@@ -224,7 +224,9 @@ export const updateFoodItem = async (req, res) => {
  */
 export const deleteFoodItem = async (req, res) => {
     try {
-        const provider_id = req.user._id;
+        // const provider_id = req.user._id;
+        const provider_id = '68b3189aa2cc055ee1689e1c';
+
 
         const deletedFoodItem = await FoodMenu.findOneAndDelete({
             _id: req.params.id,
