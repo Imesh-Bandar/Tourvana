@@ -39,8 +39,11 @@ export const AuthProvider = ({ children }) => {
                 try {
                     const response = await authService.getCurrentUser();
                     if (response.success) {
-                        setUser(response.data.user || storedUser);
+                        const userData = response.data || response.user || storedUser;
+                        setUser(userData);
                         setIsAuthenticated(true);
+                        // Update stored user with latest data including profile picture
+                        localStorage.setItem('user', JSON.stringify(userData));
                     } else {
                         // Token is invalid, clear stored data
                         clearAuthState();
@@ -147,6 +150,36 @@ export const AuthProvider = ({ children }) => {
         return user && user.role === role;
     };
 
+    const updateProfile = async (profileData) => {
+        try {
+            const response = await authService.updateProfile(profileData);
+            if (response.success) {
+                setUser(response.data);
+                localStorage.setItem('user', JSON.stringify(response.data));
+                return response;
+            }
+            throw new Error(response.message || 'Failed to update profile');
+        } catch (error) {
+            console.error('Update profile error:', error);
+            throw error;
+        }
+    };
+
+    const refreshUserData = async () => {
+        try {
+            const response = await authService.getCurrentUser();
+            if (response.success) {
+                const userData = response.data || response.user;
+                setUser(userData);
+                localStorage.setItem('user', JSON.stringify(userData));
+                return userData;
+            }
+        } catch (error) {
+            console.error('Refresh user data error:', error);
+            throw error;
+        }
+    };
+
     const value = {
         // State
         user,
@@ -159,6 +192,8 @@ export const AuthProvider = ({ children }) => {
         logout,
         forgotPassword,
         resetPassword,
+        updateProfile,
+        refreshUserData,
         
         // Utility methods
         isAdmin,

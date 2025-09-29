@@ -3,7 +3,8 @@
  * Handles all authentication-related API calls
  */
 
-const API_BASE_URL = 'http://localhost:8085/api';
+const API_BASE_URL = 'http://localhost:8085/api/v1';
+const BACKEND_URL = 'http://localhost:8085';
 
 class AuthService {
     /**
@@ -28,6 +29,11 @@ class AuthService {
 
             if (!response.ok) {
                 throw new Error(data.message || 'Login failed');
+            }
+
+            // Process profile picture URL if exists
+            if (data.user && data.user.profile_picture) {
+                data.user.profile_picture = this.getFullImageUrl(data.user.profile_picture);
             }
 
             // Store token in localStorage for client-side access if provided
@@ -189,6 +195,13 @@ class AuthService {
                 throw new Error(data.message || 'Failed to get user data');
             }
 
+            // Process profile picture URL if exists
+            if (data.data && data.data.profile_picture) {
+                data.data.profile_picture = this.getFullImageUrl(data.data.profile_picture);
+            } else if (data.user && data.user.profile_picture) {
+                data.user.profile_picture = this.getFullImageUrl(data.user.profile_picture);
+            }
+
             return data;
         } catch (error) {
             console.error('Get current user error:', error);
@@ -235,6 +248,93 @@ class AuthService {
     isAdmin() {
         const user = this.getStoredUser();
         return user && user.role === 'admin';
+    }
+
+    /**
+     * Update user profile
+     * @param {Object} profileData - User profile data to update
+     * @returns {Promise<Object>} API response
+     */
+    async updateProfile(profileData) {
+        try {
+            const token = localStorage.getItem('auth_token');
+            
+            const response = await fetch(`${API_BASE_URL}/auth/edit/profile`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                credentials: 'include',
+                body: JSON.stringify(profileData)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to update profile');
+            }
+
+            // Update stored user data if successful
+            if (data.data) {
+                localStorage.setItem('user', JSON.stringify(data.data));
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Update profile error:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Upload profile picture
+     * @param {File} file - Image file to upload
+     * @returns {Promise<Object>} API response with image URL
+     */
+    async uploadProfilePicture(file) {
+        try {
+            const token = localStorage.getItem('auth_token');
+            const formData = new FormData();
+            formData.append('profile_picture', file);
+
+            const response = await fetch(`${API_BASE_URL}/auth/upload-profile-picture`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
+                credentials: 'include',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to upload profile picture');
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Upload profile picture error:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Get full image URL
+     * @param {string} url - Image URL or path
+     * @returns {string} Full image URL
+     */
+    getFullImageUrl(url) {
+        if (!url) return null;
+        
+        // If it's already a full URL, return as is
+        if (url.startsWith('http://') || url.startsWith('https://')) {
+            return url;
+        }
+        
+        // Otherwise, prepend backend URL
+        return `${BACKEND_URL}${url.startsWith('/') ? '' : '/'}${url}`;
     }
 }
 

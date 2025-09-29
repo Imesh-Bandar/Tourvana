@@ -11,7 +11,8 @@ import {
     forgotPassword,
     resetPassword,
     logout,
-    editProfile
+    editProfile,
+    uploadProfilePicture
 } from '../../controller/auth/auth.controller.js';
 import {
     registerValidation,
@@ -22,6 +23,7 @@ import {
     validate
 } from '../../utils/validator.js';
 import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
+import { uploadProfilePicture as upload } from '../../utils/fileupload.js';
 import User from '../../models/Auth/User.Model.js';
 
 const router = express.Router();
@@ -95,6 +97,13 @@ router.post('/logout', logout);
  * @access Private
  */
 router.put('/edit/profile', verifyToken, editProfileValidation, validate, editProfile);
+
+/**
+ * @route POST /api/auth/upload-profile-picture
+ * @desc Upload user profile picture
+ * @access Private
+ */
+router.post('/upload-profile-picture', verifyToken, upload.single('profile_picture'), uploadProfilePicture);
 
 // ======== Password Management Routes ========
 

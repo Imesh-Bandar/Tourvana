@@ -1,17 +1,26 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
+import authService from '../../../services/authService';
 
 function HeaderComponent() {
-  const { user, isAuthenticated, isAdmin, logout, loading } = useAuth();
+  const { user, isAuthenticated, isAdmin, logout, loading, refreshUserData } = useAuth();
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+
+  // Refresh user data on mount to get latest profile picture
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      refreshUserData().catch(console.error);
+    }
+  }, [isAuthenticated]);
 
   const handleLogout = async () => {
     try {
       await logout();
       navigate('/');
+      setIsUserMenuOpen(false);
     } catch (error) {
       console.error('Logout error:', error);
     }
@@ -73,7 +82,17 @@ function HeaderComponent() {
                     onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                     className="flex items-center space-x-2 text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors"
                   >
-                    <span className="text-lg">{getRoleIcon(user?.role)}</span>
+                    {user?.profile_picture ? (
+                      <img 
+                        src={authService.getFullImageUrl(user.profile_picture)} 
+                        alt={user?.name} 
+                        className="w-8 h-8 rounded-full object-cover border-2 border-gray-300"
+                      />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white font-semibold">
+                        {user?.name?.charAt(0)?.toUpperCase() || getRoleIcon(user?.role)}
+                      </div>
+                    )}
                     <span>{user?.name}</span>
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -186,7 +205,17 @@ function HeaderComponent() {
                   
                   <div className="px-3 py-2 text-sm text-gray-500 border-t border-gray-200">
                     <div className="flex items-center space-x-2">
-                      <span className="text-lg">{getRoleIcon(user?.role)}</span>
+                      {user?.profile_picture ? (
+                        <img 
+                          src={authService.getFullImageUrl(user.profile_picture)} 
+                          alt={user?.name} 
+                          className="w-10 h-10 rounded-full object-cover border-2 border-gray-300"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white font-semibold">
+                          {user?.name?.charAt(0)?.toUpperCase() || getRoleIcon(user?.role)}
+                        </div>
+                      )}
                       <div>
                         <p className="font-medium text-gray-900">{user?.name}</p>
                         <p className="text-xs">{user?.email}</p>

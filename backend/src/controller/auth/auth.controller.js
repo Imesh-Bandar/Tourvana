@@ -8,6 +8,9 @@ import { register, login, logout } from './registerLogin.controller.js';
 import { getCurrentUser } from './user.controller.js';
 import { forgotPassword, resetPassword } from './password.controller.js';
 import User from '../../models/Auth/User.Model.js';
+import { deleteOldProfilePicture } from '../../utils/fileupload.js';
+import fs from 'fs';
+import path from 'path';
 
 // Re-export all auth-related controller functions
 export {
@@ -83,6 +86,68 @@ export const editProfile = async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Server error while updating profile',
+            error: error.message
+        });
+    }
+};
+
+/**
+ * @desc    Upload user profile picture
+ * @route   POST /api/v1/auth/upload-profile-picture
+ * @access  Private
+ */
+export const uploadProfilePicture = async (req, res) => {
+    try {
+        // Check if file was uploaded
+        if (!req.file) {
+            return res.status(400).json({
+                success: false,
+                message: 'No file uploaded'
+            });
+        }
+
+        const userId = req.user._id;
+
+        // Get the user to check for old profile picture
+        const user = await User.findById(userId);
+        
+        // Delete old profile picture if it exists
+        if (user.profile_picture) {
+            const oldPicturePath = user.profile_picture.replace(/^\//, '');
+            if (fs.existsSync(oldPicturePath)) {
+                deleteOldProfilePicture(oldPicturePath);
+            }
+        }
+
+        // Update user with new profile picture path
+        const profilePictureUrl = `/${req.file.path.replace(/\\/g, '/')}`;
+        
+        const updatedUser = await User.findByIdAndUpdate(
+            userId,
+            { profile_picture: profilePictureUrl },
+            { new: true, runValidators: true }
+        ).select('-password');
+
+        res.status(200).json({
+            success: true,
+            message: 'Profile picture uploaded successfully',
+            data: {
+                url: profilePictureUrl,
+                user: updatedUser
+            }
+        });
+
+    } catch (error) {
+        console.error('Upload profile picture error:', error);
+        
+        // Delete uploaded file if there was an error
+        if (req.file && fs.existsSync(req.file.path)) {
+            fs.unlinkSync(req.file.path);
+        }
+        
+        res.status(500).json({
+            success: false,
+            message: 'Server error while uploading profile picture',
             error: error.message
         });
     }
