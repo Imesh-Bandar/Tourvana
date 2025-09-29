@@ -1,5 +1,5 @@
 /**
- * Admin service for API communication
+ * Admin Service for API Communication
  * Handles all admin-related API calls
  */
 
@@ -8,6 +8,7 @@ const API_BASE_URL = 'http://localhost:8085/api/v1';
 class AdminService {
   /**
    * Get authorization headers
+   * @returns {Object} Headers object with authorization token
    */
   getAuthHeaders() {
     const token = localStorage.getItem('auth_token');
@@ -221,86 +222,61 @@ class AdminService {
       console.error('Bulk update providers error:', error);
       throw error;
     }
+  }
 
-    /**
-     * Get detailed user information
-     * @param {string} userId - User ID
-     * @returns {Promise<Object>} API response
-     */
-    async getUserDetails(userId) {
-        try {
-            const response = await fetch(`${API_BASE_URL}/v1/admin/users/details/${userId}`, {
-                method: 'GET',
-                headers: this.getAuthHeaders(),
-                credentials: 'include'
-            });
+  /**
+   * Update user status (activate/deactivate)
+   * @param {String} userId - User ID
+   * @param {Boolean} is_active - Active status
+   * @param {String} reason - Optional reason
+   * @returns {Promise<Object>} API response
+   */
+  async updateUserStatus(userId, is_active, reason = '') {
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/users/status/${userId}`, {
+        method: 'PUT',
+        headers: this.getAuthHeaders(),
+        credentials: 'include',
+        body: JSON.stringify({ is_active, reason })
+      });
 
-            const data = await response.json();
+      const data = await response.json();
 
-            if (!response.ok) {
-                throw new Error(data.message || 'Failed to fetch user details');
-            }
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to update user status');
+      }
 
-            return data;
-        } catch (error) {
-            console.error('Get user details error:', error);
-            throw error;
-        }
+      return data;
+    } catch (error) {
+      console.error('Update user status error:', error);
+      throw error;
     }
+  }
 
-    /**
-     * Update user status (activate/deactivate)
-     * @param {string} userId - User ID
-     * @param {boolean} is_active - Active status
-     * @param {string} reason - Optional reason
-     * @returns {Promise<Object>} API response
-     */
-    async updateUserStatus(userId, is_active, reason = '') {
-        try {
-            const response = await fetch(`${API_BASE_URL}/v1/admin/users/status/${userId}`, {
-                method: 'PUT',
-                headers: this.getAuthHeaders(),
-                credentials: 'include',
-                body: JSON.stringify({ is_active, reason })
-            });
+  /**
+   * Get verification statistics
+   * @returns {Promise<Object>} API response
+   */
+  async getVerificationStats() {
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/users/verification-stats`, {
+        method: 'GET',
+        headers: this.getAuthHeaders(),
+        credentials: 'include'
+      });
 
-            const data = await response.json();
+      const data = await response.json();
 
-            if (!response.ok) {
-                throw new Error(data.message || 'Failed to update user status');
-            }
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to fetch verification stats');
+      }
 
-            return data;
-        } catch (error) {
-            console.error('Update user status error:', error);
-            throw error;
-        }
+      return data;
+    } catch (error) {
+      console.error('Get verification stats error:', error);
+      throw error;
     }
-
-    /**
-     * Get verification statistics
-     * @returns {Promise<Object>} API response
-     */
-    async getVerificationStats() {
-        try {
-            const response = await fetch(`${API_BASE_URL}/v1/admin/users/verification-stats`, {
-                method: 'GET',
-                headers: this.getAuthHeaders(),
-                credentials: 'include'
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.message || 'Failed to fetch verification stats');
-            }
-
-            return data;
-        } catch (error) {
-            console.error('Get verification stats error:', error);
-            throw error;
-        }
-    }
+  }
 }
 
 export default new AdminService();

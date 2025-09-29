@@ -153,7 +153,7 @@ export const isFoodProviderApproved = (req, res, next) => {
 };
 
 // Check if hotel manager is approved
-export const isHotelManagerApproved = (req, res, next) => {
+export const isHotelManager = (req, res, next) => {
     if (req.user.primary_role !== 'hotel_manager') {
         return res.status(403).json({
             success: false,

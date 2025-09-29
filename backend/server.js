@@ -17,7 +17,8 @@ import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js";
 import foodOrderRoutes from "./src/routes/Food/FoodOrderRoute.js";
 import foodPackageRoutes from "./src/routes/Food/FoodPackagesRoute.js";
 import foodReviewRoutes from "./src/routes/Food/FoodReviewRoute.js";
-
+import path from 'path';
+import { fileURLToPath } from 'url';
 // Get __dirname equivalent in ES modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
