@@ -95,6 +95,8 @@ export const isAdmin = (req, res, next) => {
     next();
 };
 
+ 
+
 // Check if tour guide is approved
 export const isTourGuideApproved = (req, res, next) => {
     if (req.user.primary_role !== 'tour_guide') {
@@ -111,5 +113,58 @@ export const isTourGuideApproved = (req, res, next) => {
         });
     }
 
+    next();
+};
+
+// Check if event manager is approved
+export const isEventManager = (req, res, next) => {
+    if (req.user.primary_role !== 'event_manager') {
+        return res.status(403).json({
+            success: false,
+            message: 'This resource is only for event manager'
+        });
+    }
+
+    if (req.user.roles.tour_guide.approval_status !== 'approved') {
+        return res.status(403).json({
+            success: false,
+            message: 'Your event manager account needs approval before accessing this resource'
+        });
+    }
+    next();
+};
+// Check if food provider is approved
+export const isFoodProviderApproved = (req, res, next) => {
+    if (req.user.primary_role !== 'food_provider') {
+        return res.status(403).json({
+            success: false,
+            message: 'This resource is only for food provider'
+        });
+    }
+
+    if (req.user.roles.food_provider.approval_status !== 'approved') {
+        return res.status(403).json({
+            success: false,
+            message: 'Your food provider account needs approval before accessing this resource'
+        });
+    }
+
+    next();
+};
+
+// Check if hotel manager is approved
+export const isHotelManager = (req, res, next) => {
+    if (req.user.primary_role !== 'hotel_manager') {
+        return res.status(403).json({
+            success: false,
+            message: 'This resource is only for hotel manager'
+        });
+    }   
+    if (req.user.roles.hotel_manager.approval_status !== 'approved') {
+        return res.status(403).json({
+            success: false,
+            message: 'Your hotel manager account needs approval before accessing this resource'
+        });
+    }
     next();
 };
