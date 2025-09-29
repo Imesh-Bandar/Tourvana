@@ -189,7 +189,9 @@ export const createFoodItem = async (req, res) => {
  */
 export const updateFoodItem = async (req, res) => {
     try {
-        const provider_id = req.user._id;
+        // const provider_id = req.user._id;
+                const provider_id = '68b3189aa2cc055ee1689e1c';
+
 
         const updatedFoodItem = await FoodMenu.findOneAndUpdate(
             { _id: req.params.id, provider_id: provider_id },
