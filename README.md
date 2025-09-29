@@ -1,6 +1,6 @@
-# Tourvana Frontend
+# Tourvana - Complete Tourism Platform
 
-A comprehensive tourism platform built with React, featuring multi-role authentication, provider management, booking systems, and admin controls.
+A comprehensive full-stack tourism platform built with React frontend and Node.js/Express backend, featuring multi-role authentication, provider management, booking systems, and admin controls.
 
 ## 🚀 Features
 
@@ -43,6 +43,7 @@ A comprehensive tourism platform built with React, featuring multi-role authenti
 
 ## 🛠 Tech Stack
 
+### Frontend
 - **Framework**: React 18 with Hooks
 - **Styling**: Tailwind CSS
 - **Routing**: React Router v6
@@ -54,42 +55,106 @@ A comprehensive tourism platform built with React, featuring multi-role authenti
 - **Build Tool**: Vite
 - **Language**: JavaScript (JSX)
 
-## 📦 Installation
+### Backend
+- **Runtime**: Node.js
+- **Framework**: Express.js
+- **Database**: MongoDB with Mongoose ODM
+- **Authentication**: JWT (jsonwebtoken)
+- **File Upload**: Multer + Cloudinary
+- **Validation**: express-validator
+- **Security**: Helmet, CORS, bcryptjs
 
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd tourvana-frontend
-   ```
+## 📦 Quick Start
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
+### Option 1: One-Command Setup (Recommended)
+```bash
+# Clone the repository
+git clone <repository-url>
+cd tourvana
 
-3. **Environment Setup**
-   ```bash
-   cp .env.example .env
-   ```
-   
-   Update `.env` with your configuration:
-   ```env
-   VITE_API_BASE_URL=http://localhost:8085
-   ```
+# Start both frontend and backend
+./start-dev.sh
+```
 
-4. **Start development server**
-   ```bash
-   npm run dev
-   ```
+This will:
+- Install all dependencies
+- Set up environment files
+- Start MongoDB (if available)
+- Launch both frontend and backend servers
+- Seed sample data
 
-5. **Build for production**
-   ```bash
-   npm run build
-   ```
+### Option 2: Manual Setup
+
+#### Prerequisites
+- Node.js 18+ and npm
+- MongoDB (local or Docker)
+- Git
+
+#### Backend Setup
+```bash
+cd backend
+
+# Install dependencies
+npm install
+
+# Set up environment
+cp .env.example .env
+# Update .env with your MongoDB URI and other configs
+
+# Start MongoDB (choose one)
+sudo systemctl start mongod
+# OR
+docker run -d -p 27017:27017 --name mongodb mongo:latest
+
+# Seed sample data (optional)
+npm run seed
+
+# Start backend server
+npm run dev
+```
+
+#### Frontend Setup
+```bash
+# In project root
+npm install
+
+# Set up environment
+cp .env.example .env
+
+# Start frontend server
+npm run dev
+```
+
+### Access Points
+- **Frontend**: http://localhost:5173
+- **Backend API**: http://localhost:8085
+- **Health Check**: http://localhost:8085/health
 
 ## 🏗 Project Structure
 
 ```
+tourvana/
+├── frontend/                # React frontend application
+│   ├── src/
+│   │   ├── components/     # Reusable UI components
+│   │   ├── contexts/       # React contexts (Auth, etc.)
+│   │   ├── lib/           # API client and utilities
+│   │   ├── pages/         # Page components
+│   │   ├── types/         # TypeScript type definitions
+│   │   └── App.jsx        # Main app component
+│   ├── public/
+│   └── package.json
+├── backend/                # Node.js/Express backend API
+│   ├── models/            # Mongoose models
+│   ├── routes/            # Express routes
+│   ├── middleware/        # Custom middleware
+│   ├── utils/             # Utility functions
+│   ├── scripts/           # Database scripts
+│   └── server.js          # Main server file
+├── start-dev.sh           # Development startup script
+└── README.md
+
+Frontend Structure:
 src/
 ├── components/
 │   ├── ui/                    # Reusable UI components
