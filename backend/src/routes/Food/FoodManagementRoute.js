@@ -25,7 +25,7 @@ const router = express.Router();
 
 // Get all food items for the logged-in provider
 //router.get("/all", verifyToken, isFoodProviderApproved, getAllFoodItems);
-router.get("/all", verifyToken, isFoodProviderApproved, getAllFoodItems);
+router.get("/all", getAllFoodItems);
 
 // Get a single food item by ID
 router.get("/:id", verifyToken, isFoodProviderApproved, getFoodItemById);

@@ -13,11 +13,9 @@ import {
 import { Link, useLocation } from "react-router-dom";
 
 const menuItems = [
-  { name: "Dashboard", icon: LayoutDashboard, path: "/" },
-  { name: "Food Items", icon: Utensils, path: "/food" },
+  { name: "Food Provider Dashboard", icon: LayoutDashboard, path: "/food-provider-dashboard" },
+  { name: "Food Items", icon: Utensils, path: "/food-item-management" },
   { name: "Packages", icon: Package, path: "/packages" },
-  { name: "Analytics", icon: BarChart, path: "/analytics" },
-  { name: "Settings", icon: Settings, path: "/settings" },
 ];
 
 export default function Sidebar() {

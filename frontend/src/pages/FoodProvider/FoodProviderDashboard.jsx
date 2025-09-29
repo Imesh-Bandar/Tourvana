@@ -12,12 +12,7 @@ function FoodProviderDashboard() {
       <div className="flex-1 ml-64 p-6">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-bold">Food Provider Dashboard</h1>
-          <button
-            className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
-            onClick={() => setIsModalOpen(true)}
-          >
-            Add Item
-          </button>
+         
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

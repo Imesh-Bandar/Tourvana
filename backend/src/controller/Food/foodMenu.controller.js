@@ -4,23 +4,59 @@ import FoodMenu from "../../models/Food/FoodMenu.Model.js";
  * Get all food items for a provider
  * Only returns items owned by the logged-in provider
  */
+// export const getAllFoodItems = async (req, res) => {
+//     try {
+//         // if (!req.user) {
+//         //     return res.status(401).json({
+//         //         success: false,
+//         //         message: "Unauthorized: user not found in request"
+//         //     });
+//         // }
+//         // const providerId = req.user._id; // from verifyToken middleware
+//         const provider_id = '68b3189aa2cc055ee1689e1c';
+
+//         console.log(provider_id);
+//         const foodItems = await FoodMenu.find({ provider_id: provider_id });
+//         console.log(foodItems);
+
+//         return res.status(200).json({
+//             success: true,
+//             count: foodItems.length,
+//             data: foodItems
+//         });
+//     } catch (error) {
+//         console.error("Error fetching food items:", error);
+//         return res.status(500).json({
+//             success: false,
+//             message: "Server error while fetching food items",
+//             error: error.message
+//         });
+//     }
+// };
+
+
 export const getAllFoodItems = async (req, res) => {
     try {
-        if (!req.user) {
-            return res.status(401).json({
-                success: false,
-                message: "Unauthorized: user not found in request"
-            });
-        }
-        const providerId = req.user._id; // from verifyToken middleware
-        console.log(providerId);
-        const foodItems = await FoodMenu.find({ provider_id: providerId });
-        console.log(foodItems);
+        // TEMP: bypass authentication
+        const provider_id = '68b3189aa2cc055ee1689e1c';
+
+        console.log(provider_id);
+
+        // Use lean() to get plain JS objects
+        const foodItems = await FoodMenu.find({ provider_id }).lean();
+
+        // Convert Decimal128 price to number
+        const formattedItems = foodItems.map(item => ({
+            ...item,
+            price: item.price ? parseFloat(item.price.toString()) : 0
+        }));
+
+        console.log(formattedItems);
 
         return res.status(200).json({
             success: true,
-            count: foodItems.length,
-            data: foodItems
+            count: formattedItems.length,
+            data: formattedItems
         });
     } catch (error) {
         console.error("Error fetching food items:", error);
@@ -31,8 +67,6 @@ export const getAllFoodItems = async (req, res) => {
         });
     }
 };
-
-
 
 /**
  * Get a single food item by ID (only if it belongs to the provider)

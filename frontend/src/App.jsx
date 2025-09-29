@@ -7,6 +7,7 @@ import AboutPage from './pages/About/AboutPage';
 import SignInPage from './pages/Auth/SignInPage';
 import SignUpPage from './pages/Auth/SignUpPage';
 import FoodProviderDashboard from './pages/FoodProvider/FoodProviderDashboard';
+import FoodItemMnagement from './pages/FoodProvider/FoodItemMnagement';
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
         <Route path="/signin" element={<SignInPage />} />
         <Route path="/signup" element={<SignUpPage />} />
         <Route path="/food-provider-dashboard" element={<FoodProviderDashboard />} />
+        <Route path="/food-item-management" element={<FoodItemMnagement />} />
 
       </Routes>
       {/* Footer Component */}
