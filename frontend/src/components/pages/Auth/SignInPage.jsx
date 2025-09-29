@@ -5,7 +5,7 @@ import { useAuth } from '../../../context/AuthContext';
 function SignInPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, loading } = useAuth();
+  const { login, loading, hasRole, isAdmin } = useAuth();
   
   const [formData, setFormData] = useState({
     email: '',
@@ -59,8 +59,15 @@ function SignInPage() {
 
     try {
       await login(formData);
-      // Redirect to intended page or home
-      navigate(from, { replace: true });
+      // Role-based redirection
+      if (hasRole && hasRole('tourist')) {
+        navigate('/tourist', { replace: true });
+      } else if (isAdmin && isAdmin()) {
+        navigate('/admin', { replace: true });
+      } else {
+        // Redirect to intended page or home
+        navigate(from, { replace: true });
+      }
     } catch (error) {
       console.error('Login error in SignInPage:', error);
       setErrors({
