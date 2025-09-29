@@ -125,7 +125,7 @@ export const isEventManager = (req, res, next) => {
         });
     }
 
-    if (req.user.roles.tour_guide.approval_status !== 'approved') {
+    if (req.user.roles.event_manager.approval_status !== 'approved') {
         return res.status(403).json({
             success: false,
             message: 'Your event manager account needs approval before accessing this resource'

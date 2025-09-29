@@ -32,9 +32,15 @@ export const forgotPassword = async (req, res) => {
 
         await user.save();
 
-        // TODO: Send password reset email with token
-        // const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
-        // await sendResetEmail(user.email, resetUrl);
+        // Send password reset email with token
+        const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
+        try {
+            const { sendPasswordResetEmail } = await import('../../mail/email.js');
+            await sendPasswordResetEmail(user.email, resetUrl, user.name);
+        } catch (emailError) {
+            console.error('Failed to send password reset email:', emailError);
+            // Continue with the process even if email fails
+        }
 
         res.status(200).json({
             success: true,
@@ -81,8 +87,14 @@ export const resetPassword = async (req, res) => {
 
         await user.save();
 
-        // TODO: Send password changed confirmation email
-        // await sendPasswordChangedEmail(user.email);
+        // Send password changed confirmation email
+        try {
+            const { sendPasswordChangedEmail } = await import('../../mail/email.js');
+            await sendPasswordChangedEmail(user.email, user.name);
+        } catch (emailError) {
+            console.error('Failed to send password changed email:', emailError);
+            // Continue with the process even if email fails
+        }
 
         res.status(200).json({
             success: true,
