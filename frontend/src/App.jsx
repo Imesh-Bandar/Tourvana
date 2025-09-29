@@ -11,7 +11,7 @@ import DashboardPage from './components/pages/Dashboard/DashboardPage';
 import ProfilePage from './components/pages/Profile/ProfilePage';
 import HeaderComponent from './components/common/Header/HeaderComponent';
 import FooterComponent from './components/common/Footer/FooterComponent';
-
+import SettingsPage from './components/pages/Settings/SettingsPage';
 // Protected Route Component
 const ProtectedRoute = ({ children, requireAdmin = false }) => {
   const { isAuthenticated, isAdmin, loading } = useAuth();
