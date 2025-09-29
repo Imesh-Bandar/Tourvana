@@ -228,3 +228,54 @@ export const deleteOrder = async (req, res) => {
   }
 };
 
+
+// /**
+//  * Get income report for the logged-in provider
+//  */
+// export const getIncomeReport = async (req, res) => {
+//   try {
+//     const provider_id = req.user._id;
+
+//     // Aggregate income from completed & delivered orders
+//     const income = await FoodOrder.aggregate([
+//       {
+//         $match: {
+//           provider_id: new mongoose.Types.ObjectId(provider_id),
+//           status: "delivered",
+//           payment_status: "completed"
+//         }
+//       },
+//       {
+//         $group: {
+//           _id: "$provider_id",
+//           totalIncome: { $sum: "$total_amount" },
+//           orderCount: { $sum: 1 }
+//         }
+//       }
+//     ]);
+
+//     if (!income.length) {
+//       return res.status(200).json({
+//         success: true,
+//         message: "No completed income records found",
+//         data: { totalIncome: 0, orderCount: 0 }
+//       });
+//     }
+
+//     return res.status(200).json({
+//       success: true,
+//       data: {
+//         totalIncome: parseFloat(income[0].totalIncome.toString()),
+//         orderCount: income[0].orderCount
+//       }
+//     });
+//   } catch (error) {
+//     console.error("Error generating income report:", error);
+//     return res.status(500).json({
+//       success: false,
+//       message: "Failed to generate income report",
+//       error: error.message
+//     });
+//   }
+// };
+

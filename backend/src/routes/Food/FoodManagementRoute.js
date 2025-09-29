@@ -44,4 +44,5 @@ router.delete("/delete/:id", verifyToken, isFoodProviderApproved, deleteFoodItem
 // Get category-wise food item count (plus total)
 router.get("/stats/categories", verifyToken, isFoodProviderApproved, getFoodCategoryCount);
 
+
 export default router;
