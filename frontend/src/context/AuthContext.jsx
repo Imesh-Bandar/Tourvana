@@ -188,24 +188,6 @@ export const AuthProvider = ({ children }) => {
         return user && user.role === role;
     };
 
-    const editProfile = async (profileData) => {
-        try {
-            setLoading(true);
-            const response = await authService.editProfile(profileData);
-            
-            if (response.success) {
-                setUser(response.data);
-                return response;
-            } else {
-                throw new Error(response.message || 'Profile update failed');
-            }
-        } catch (error) {
-            console.error('Edit profile error:', error);
-            throw error;
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const refreshUser = async () => {
         try {
