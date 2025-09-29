@@ -1,11 +1,52 @@
-/**
- * Profile management controller
- * Handles user profile updates including image uploads
- */
-
 import User from '../../models/Auth/User.Model.js';
-import fs from 'fs';
-import path from 'path';
+import { getFileUrl, deleteFile } from '../../utils/imageUpload.js';
+
+/**
+ * Get user profile
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+export const getProfile = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    
+    const user = await User.findById(userId).select('-password_hash');
+    
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    // Format response
+    const userProfile = {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      contact_number: user.contact_number,
+      profile_picture: user.profile_picture,
+      primary_role: user.primary_role,
+      verification_status: user.verification_status,
+      is_active: user.is_active,
+      created_at: user.created_at,
+      last_login: user.last_login,
+      roles: user.roles
+    };
+
+    return res.status(200).json({
+      success: true,
+      data: userProfile
+    });
+  } catch (error) {
+    console.error('Error fetching profile:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Server error while fetching profile',
+      error: error.message
+    });
+  }
+};
 
 /**
  * Update user profile
@@ -17,38 +58,49 @@ export const updateProfile = async (req, res) => {
     const userId = req.user._id;
     const updates = req.body;
     
-    // Fields that cannot be updated through this endpoint
-    const restrictedFields = ['email', 'password_hash', 'primary_role', 'verification_status', 'is_active', 'roles', '_id'];
+    // Fields that can be updated
+    const allowedUpdates = [
+      'name', 
+      'contact_number', 
+      'profile_picture'
+    ];
     
-    // Remove restricted fields
-    restrictedFields.forEach(field => {
-      delete updates[field];
+    // Filter out non-allowed fields
+    const filteredUpdates = {};
+    Object.keys(updates).forEach(key => {
+      if (allowedUpdates.includes(key) && updates[key] !== undefined) {
+        filteredUpdates[key] = updates[key];
+      }
     });
 
-    // Handle profile picture upload if present
+    // If profile picture is uploaded via file
     if (req.file) {
-      // Get the old profile picture path to delete it later
       const user = await User.findById(userId);
-      const oldPicturePath = user.profile_picture;
       
-      // Set the new profile picture URL
-      updates.profile_picture = `/uploads/profiles/${req.file.filename}`;
-      
-      // Delete old profile picture if it exists and is not a URL
-      if (oldPicturePath && !oldPicturePath.startsWith('http') && oldPicturePath.startsWith('/uploads/')) {
-        const fullPath = path.join(process.cwd(), 'backend', oldPicturePath.replace(/^\//, ''));
-        if (fs.existsSync(fullPath)) {
-          fs.unlinkSync(fullPath);
-        }
+      // Delete old profile picture if exists
+      if (user.profile_picture) {
+        await deleteFile(user.profile_picture);
       }
+      
+      // Set new profile picture URL
+      filteredUpdates.profile_picture = process.env.USE_CLOUDINARY === 'true' 
+        ? req.file.path 
+        : getFileUrl(req.file.filename);
     }
 
-    // Update user profile
+    if (Object.keys(filteredUpdates).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No valid fields to update'
+      });
+    }
+
+    // Update user
     const updatedUser = await User.findByIdAndUpdate(
       userId,
-      { $set: updates },
+      { $set: filteredUpdates },
       { new: true, runValidators: true }
-    );
+    ).select('-password_hash');
 
     if (!updatedUser) {
       return res.status(404).json({
@@ -57,52 +109,40 @@ export const updateProfile = async (req, res) => {
       });
     }
 
-    // Prepare response
-    const userResponse = {
-      id: updatedUser._id,
-      name: updatedUser.name,
-      email: updatedUser.email,
-      role: updatedUser.primary_role,
-      contact_number: updatedUser.contact_number,
-      profile_picture: updatedUser.profile_picture,
-      address: updatedUser.address
-    };
-
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: 'Profile updated successfully',
-      data: userResponse
-    });
-
-  } catch (error) {
-    console.error('Update profile error:', error);
-    
-    // Clean up uploaded file if update fails
-    if (req.file) {
-      const filePath = path.join(process.cwd(), 'backend', 'uploads', 'profiles', req.file.filename);
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
+      data: {
+        _id: updatedUser._id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        contact_number: updatedUser.contact_number,
+        profile_picture: updatedUser.profile_picture,
+        primary_role: updatedUser.primary_role,
+        verification_status: updatedUser.verification_status
       }
-    }
-    
-    res.status(500).json({
+    });
+  } catch (error) {
+    console.error('Error updating profile:', error);
+    return res.status(500).json({
       success: false,
-      message: 'Failed to update profile',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'An error occurred'
+      message: 'Server error while updating profile',
+      error: error.message
     });
   }
 };
 
 /**
- * Update role-specific information
+ * Update role-specific profile information
  * @param {Object} req - Express request object
  * @param {Object} res - Express response object
  */
-export const updateRoleInfo = async (req, res) => {
+export const updateRoleProfile = async (req, res) => {
   try {
     const userId = req.user._id;
-    const user = await User.findById(userId);
+    const { roleData } = req.body;
     
+    const user = await User.findById(userId);
     if (!user) {
       return res.status(404).json({
         success: false,
@@ -110,104 +150,98 @@ export const updateRoleInfo = async (req, res) => {
       });
     }
 
-    const role = user.primary_role;
-    const roleData = req.body;
-
-    // Handle document uploads for service providers
-    let documentUrls = [];
-    if (req.files && req.files.length > 0) {
-      documentUrls = req.files.map(file => `/uploads/documents/${file.filename}`);
-    }
-
-    // Update role-specific data based on primary role
-    switch (role) {
+    const userRole = user.primary_role;
+    
+    // Validate role-specific fields based on user's primary role
+    let allowedFields = [];
+    switch (userRole) {
       case 'tourist':
-        user.roles.tourist = {
-          ...user.roles.tourist.toObject(),
-          ...roleData
-        };
+        allowedFields = ['nationality', 'preferred_language', 'interests'];
         break;
-
       case 'tour_guide':
-        user.roles.tour_guide = {
-          ...user.roles.tour_guide.toObject(),
-          ...roleData
-        };
-        if (documentUrls.length > 0) {
-          user.roles.tour_guide.verification_documents = [
-            ...(user.roles.tour_guide.verification_documents || []),
-            ...documentUrls
-          ];
-        }
+        allowedFields = ['experience_level', 'bio', 'languages_spoken', 'specializations', 'hourly_rate'];
         break;
-
       case 'food_provider':
-        user.roles.food_provider = {
-          ...user.roles.food_provider.toObject(),
-          ...roleData
-        };
+        allowedFields = ['business_name', 'description', 'cuisine_type', 'delivery_areas'];
         break;
-
       case 'event_manager':
-        user.roles.event_manager = {
-          ...user.roles.event_manager.toObject(),
-          ...roleData
-        };
+        allowedFields = ['organization_name', 'description', 'event_categories'];
         break;
-
       case 'hotel_manager':
-        user.roles.hotel_manager = {
-          ...user.roles.hotel_manager.toObject(),
-          ...roleData
-        };
+        allowedFields = ['hotel_name', 'description', 'facilities'];
         break;
-
       default:
         return res.status(400).json({
           success: false,
-          message: 'Invalid role for update'
+          message: 'Invalid user role for profile update'
         });
     }
 
-    await user.save();
-
-    res.status(200).json({
-      success: true,
-      message: 'Role information updated successfully',
-      data: user.roles[role]
+    // Filter role data
+    const filteredRoleData = {};
+    Object.keys(roleData).forEach(key => {
+      if (allowedFields.includes(key) && roleData[key] !== undefined) {
+        filteredRoleData[key] = roleData[key];
+      }
     });
 
-  } catch (error) {
-    console.error('Update role info error:', error);
-    
-    // Clean up uploaded files if update fails
-    if (req.files) {
-      req.files.forEach(file => {
-        const filePath = path.join(process.cwd(), 'backend', 'uploads', 'documents', file.filename);
-        if (fs.existsSync(filePath)) {
-          fs.unlinkSync(filePath);
-        }
+    if (Object.keys(filteredRoleData).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No valid role-specific fields to update'
       });
     }
-    
-    res.status(500).json({
+
+    // Ensure roles structure exists
+    if (!user.roles) {
+      user.roles = {};
+    }
+    if (!user.roles[userRole]) {
+      user.roles[userRole] = {};
+    }
+
+    // Update role-specific data
+    Object.keys(filteredRoleData).forEach(key => {
+      user.roles[userRole][key] = filteredRoleData[key];
+    });
+
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Role profile updated successfully',
+      data: {
+        role: userRole,
+        roleData: user.roles[userRole]
+      }
+    });
+  } catch (error) {
+    console.error('Error updating role profile:', error);
+    return res.status(500).json({
       success: false,
-      message: 'Failed to update role information',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'An error occurred'
+      message: 'Server error while updating role profile',
+      error: error.message
     });
   }
 };
 
 /**
- * Delete user profile picture
+ * Upload profile picture
  * @param {Object} req - Express request object
  * @param {Object} res - Express response object
  */
-export const deleteProfilePicture = async (req, res) => {
+export const uploadProfilePicture = async (req, res) => {
   try {
     const userId = req.user._id;
-    const user = await User.findById(userId);
     
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: 'No file uploaded'
+      });
+    }
+
+    const user = await User.findById(userId);
     if (!user) {
       return res.status(404).json({
         success: false,
@@ -215,29 +249,32 @@ export const deleteProfilePicture = async (req, res) => {
       });
     }
 
-    // Delete the file if it exists locally
-    if (user.profile_picture && !user.profile_picture.startsWith('http') && user.profile_picture.startsWith('/uploads/')) {
-      const fullPath = path.join(process.cwd(), 'backend', user.profile_picture.replace(/^\//, ''));
-      if (fs.existsSync(fullPath)) {
-        fs.unlinkSync(fullPath);
-      }
+    // Delete old profile picture if exists
+    if (user.profile_picture) {
+      await deleteFile(user.profile_picture);
     }
 
-    // Update user profile picture to empty
-    user.profile_picture = '';
+    // Update user with new profile picture
+    const profilePictureUrl = process.env.USE_CLOUDINARY === 'true' 
+      ? req.file.path 
+      : getFileUrl(req.file.filename);
+
+    user.profile_picture = profilePictureUrl;
     await user.save();
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: 'Profile picture deleted successfully'
+      message: 'Profile picture uploaded successfully',
+      data: {
+        profile_picture: profilePictureUrl
+      }
     });
-
   } catch (error) {
-    console.error('Delete profile picture error:', error);
-    res.status(500).json({
+    console.error('Error uploading profile picture:', error);
+    return res.status(500).json({
       success: false,
-      message: 'Failed to delete profile picture',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'An error occurred'
+      message: 'Server error while uploading profile picture',
+      error: error.message
     });
   }
 };

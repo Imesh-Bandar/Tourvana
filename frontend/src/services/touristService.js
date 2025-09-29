@@ -1,296 +1,240 @@
 /**
- * Tourist service for searching providers and making bookings
- * Handles all tourist-related API calls
+ * Tourist service for tourist-related API communication
+ * Handles search, booking, and tourist dashboard functionality
  */
 
 const API_BASE_URL = 'http://localhost:8085/api/v1';
 
 class TouristService {
-  /**
-   * Get authorization headers
-   */
-  getAuthHeaders() {
-    const token = localStorage.getItem('auth_token');
-    return {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    };
-  }
+    /**
+     * Get authorization headers
+     * @returns {Object} Headers with authorization token
+     */
+    getAuthHeaders() {
+        const token = localStorage.getItem('auth_token');
+        return {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        };
+    }
 
-  /**
-   * Search all providers
-   * @param {Object} params - Search parameters
-   * @returns {Promise<Object>} API response
-   */
-  async searchProviders(params = {}) {
-    try {
-      const queryString = new URLSearchParams(params).toString();
-      const response = await fetch(`${API_BASE_URL}/tourist/search/providers?${queryString}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
+    /**
+     * Search providers by type, location, and filters
+     * @param {Object} filters - Search filters
+     * @returns {Promise<Object>} API response
+     */
+    async searchProviders(filters = {}) {
+        try {
+            const queryString = new URLSearchParams(filters).toString();
+            const response = await fetch(`${API_BASE_URL}/tourist/search?${queryString}`, {
+                method: 'GET',
+                headers: this.getAuthHeaders(),
+                credentials: 'include'
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to search providers');
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Search providers error:', error);
+            throw error;
         }
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to search providers');
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Search providers error:', error);
-      throw error;
     }
-  }
 
-  /**
-   * Filter hotels
-   * @param {Object} params - Filter parameters
-   * @returns {Promise<Object>} API response
-   */
-  async filterHotels(params = {}) {
-    try {
-      const queryString = new URLSearchParams(params).toString();
-      const response = await fetch(`${API_BASE_URL}/tourist/filter/hotels?${queryString}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
+    /**
+     * Get provider details by type and ID
+     * @param {string} type - Provider type
+     * @param {string} providerId - Provider ID
+     * @returns {Promise<Object>} API response
+     */
+    async getProviderDetails(type, providerId) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/tourist/provider/${type}/${providerId}`, {
+                method: 'GET',
+                headers: this.getAuthHeaders(),
+                credentials: 'include'
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to fetch provider details');
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Get provider details error:', error);
+            throw error;
         }
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to filter hotels');
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Filter hotels error:', error);
-      throw error;
     }
-  }
 
-  /**
-   * Filter food providers
-   * @param {Object} params - Filter parameters
-   * @returns {Promise<Object>} API response
-   */
-  async filterFoodProviders(params = {}) {
-    try {
-      const queryString = new URLSearchParams(params).toString();
-      const response = await fetch(`${API_BASE_URL}/tourist/filter/food-providers?${queryString}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
+    /**
+     * Create a food order
+     * @param {Object} orderData - Order information
+     * @returns {Promise<Object>} API response
+     */
+    async createFoodOrder(orderData) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/tourist/book/food`, {
+                method: 'POST',
+                headers: this.getAuthHeaders(),
+                credentials: 'include',
+                body: JSON.stringify(orderData)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to create food order');
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Create food order error:', error);
+            throw error;
         }
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to filter food providers');
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Filter food providers error:', error);
-      throw error;
     }
-  }
 
-  /**
-   * Filter events
-   * @param {Object} params - Filter parameters
-   * @returns {Promise<Object>} API response
-   */
-  async filterEvents(params = {}) {
-    try {
-      const queryString = new URLSearchParams(params).toString();
-      const response = await fetch(`${API_BASE_URL}/tourist/filter/events?${queryString}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
+    /**
+     * Create an event booking
+     * @param {Object} bookingData - Booking information
+     * @returns {Promise<Object>} API response
+     */
+    async createEventBooking(bookingData) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/tourist/book/event`, {
+                method: 'POST',
+                headers: this.getAuthHeaders(),
+                credentials: 'include',
+                body: JSON.stringify(bookingData)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to create event booking');
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Create event booking error:', error);
+            throw error;
         }
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to filter events');
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Filter events error:', error);
-      throw error;
     }
-  }
 
-  /**
-   * Filter tour guides
-   * @param {Object} params - Filter parameters
-   * @returns {Promise<Object>} API response
-   */
-  async filterTourGuides(params = {}) {
-    try {
-      const queryString = new URLSearchParams(params).toString();
-      const response = await fetch(`${API_BASE_URL}/tourist/filter/tour-guides?${queryString}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
+    /**
+     * Create a hotel booking
+     * @param {Object} bookingData - Booking information
+     * @returns {Promise<Object>} API response
+     */
+    async createHotelBooking(bookingData) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/tourist/book/hotel`, {
+                method: 'POST',
+                headers: this.getAuthHeaders(),
+                credentials: 'include',
+                body: JSON.stringify(bookingData)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to create hotel booking');
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Create hotel booking error:', error);
+            throw error;
         }
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to filter tour guides');
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Filter tour guides error:', error);
-      throw error;
     }
-  }
 
-  /**
-   * Book a hotel room
-   * @param {Object} bookingData - Booking details
-   * @returns {Promise<Object>} API response
-   */
-  async bookHotelRoom(bookingData) {
-    try {
-      const response = await fetch(`${API_BASE_URL}/tourist/book/hotel`, {
-        method: 'POST',
-        headers: this.getAuthHeaders(),
-        credentials: 'include',
-        body: JSON.stringify(bookingData)
-      });
+    /**
+     * Create a tour guide booking
+     * @param {Object} bookingData - Booking information
+     * @returns {Promise<Object>} API response
+     */
+    async createTourGuideBooking(bookingData) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/tourist/book/tour`, {
+                method: 'POST',
+                headers: this.getAuthHeaders(),
+                credentials: 'include',
+                body: JSON.stringify(bookingData)
+            });
 
-      const data = await response.json();
+            const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to book hotel room');
-      }
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to create tour guide booking');
+            }
 
-      return data;
-    } catch (error) {
-      console.error('Book hotel room error:', error);
-      throw error;
+            return data;
+        } catch (error) {
+            console.error('Create tour guide booking error:', error);
+            throw error;
+        }
     }
-  }
 
-  /**
-   * Book a tour guide
-   * @param {Object} bookingData - Booking details
-   * @returns {Promise<Object>} API response
-   */
-  async bookTourGuide(bookingData) {
-    try {
-      const response = await fetch(`${API_BASE_URL}/tourist/book/tour`, {
-        method: 'POST',
-        headers: this.getAuthHeaders(),
-        credentials: 'include',
-        body: JSON.stringify(bookingData)
-      });
+    /**
+     * Get user's bookings
+     * @param {Object} filters - Filters for bookings
+     * @returns {Promise<Object>} API response
+     */
+    async getUserBookings(filters = {}) {
+        try {
+            const queryString = new URLSearchParams(filters).toString();
+            const response = await fetch(`${API_BASE_URL}/tourist/bookings?${queryString}`, {
+                method: 'GET',
+                headers: this.getAuthHeaders(),
+                credentials: 'include'
+            });
 
-      const data = await response.json();
+            const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to book tour guide');
-      }
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to fetch bookings');
+            }
 
-      return data;
-    } catch (error) {
-      console.error('Book tour guide error:', error);
-      throw error;
+            return data;
+        } catch (error) {
+            console.error('Get user bookings error:', error);
+            throw error;
+        }
     }
-  }
 
-  /**
-   * Order food
-   * @param {Object} orderData - Order details
-   * @returns {Promise<Object>} API response
-   */
-  async orderFood(orderData) {
-    try {
-      const response = await fetch(`${API_BASE_URL}/tourist/order/food`, {
-        method: 'POST',
-        headers: this.getAuthHeaders(),
-        credentials: 'include',
-        body: JSON.stringify(orderData)
-      });
+    /**
+     * Cancel a booking
+     * @param {string} type - Booking type
+     * @param {string} bookingId - Booking ID
+     * @param {string} reason - Cancellation reason
+     * @returns {Promise<Object>} API response
+     */
+    async cancelBooking(type, bookingId, reason = '') {
+        try {
+            const response = await fetch(`${API_BASE_URL}/tourist/bookings/${type}/${bookingId}/cancel`, {
+                method: 'PUT',
+                headers: this.getAuthHeaders(),
+                credentials: 'include',
+                body: JSON.stringify({ cancellation_reason: reason })
+            });
 
-      const data = await response.json();
+            const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to place food order');
-      }
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to cancel booking');
+            }
 
-      return data;
-    } catch (error) {
-      console.error('Order food error:', error);
-      throw error;
+            return data;
+        } catch (error) {
+            console.error('Cancel booking error:', error);
+            throw error;
+        }
     }
-  }
-
-  /**
-   * Book an event
-   * @param {Object} bookingData - Booking details
-   * @returns {Promise<Object>} API response
-   */
-  async bookEvent(bookingData) {
-    try {
-      const response = await fetch(`${API_BASE_URL}/tourist/book/event`, {
-        method: 'POST',
-        headers: this.getAuthHeaders(),
-        credentials: 'include',
-        body: JSON.stringify(bookingData)
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to book event');
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Book event error:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Get user bookings
-   * @param {Object} params - Query parameters
-   * @returns {Promise<Object>} API response
-   */
-  async getUserBookings(params = {}) {
-    try {
-      const queryString = new URLSearchParams(params).toString();
-      const response = await fetch(`${API_BASE_URL}/tourist/bookings?${queryString}`, {
-        method: 'GET',
-        headers: this.getAuthHeaders(),
-        credentials: 'include'
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to fetch bookings');
-      }
-
-      return data;
-    } catch (error) {
-      console.error('Get user bookings error:', error);
-      throw error;
-    }
-  }
 }
 
 export default new TouristService();

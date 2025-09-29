@@ -5,12 +5,10 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
-import path from 'path';
-import { fileURLToPath } from 'url';
-import authRoutes from "./src/routes/Auth/authRoutes.js";
-import adminRoutes from "./src/routes/Admin/adminRoutes.js";
-import touristRoutes from "./src/routes/Tourist/touristRoutes.js";
+import authRoutes from "./src/routes/Auth/UserRoute.js";
+import profileRoutes from "./src/routes/Auth/ProfileRoute.js";
 import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
+import touristRoutes from "./src/routes/tourist/touristRoutes.js";
 import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
 import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute.js";
 import eventRoutes from "./src/routes/EventManager/EventRoutes.js";
@@ -33,6 +31,9 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser()); // Add cookie parser middleware
+
+// Serve static files for uploads
+app.use('/uploads', express.static('uploads'));
 
 // Security middleware
 app.use(helmet({
@@ -86,10 +87,10 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Routes
 app.use('/api/v1/auth', authRoutes);
-app.use('/api/v1/admin/users', adminRoutes);
+app.use('/api/v1/auth/profile', profileRoutes);
+app.use('/api/v1/admin/users', userManagementRoutes);
 app.use('/api/v1/tourist', touristRoutes);
-app.use('/api/v1/users', userManagementRoutes); // Legacy user management routes
-app.use("/api/rooms", roomRoutes); // hotel-room booking routes
+app.use("/api/rooms", roomRoutes); // hotel-room booking rou
 app.use("/api/packages", packageRoutes);
 app.use('/api/v1/Event-Manager', eventRoutes);
 app.use('/api/v1/bookings', bookingRoutes);
