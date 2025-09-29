@@ -7,6 +7,8 @@ import SignInPage from './components/pages/Auth/SignInPage';
 import SignUpPage from './components/pages/Auth/SignUpPage';
 import ForgotPasswordPage from './components/pages/Auth/ForgotPasswordPage';
 import AdminDashboard from './components/pages/Admin/AdminDashboard';
+import DashboardPage from './components/pages/Dashboard/DashboardPage';
+import ProfilePage from './components/pages/Profile/ProfilePage';
 import HeaderComponent from './components/common/Header/HeaderComponent';
 import FooterComponent from './components/common/Footer/FooterComponent';
 
@@ -93,6 +95,24 @@ function AppContent() {
             <PublicRoute>
               <ForgotPasswordPage />
             </PublicRoute>
+          } 
+        />
+
+        {/* Protected Routes */}
+        <Route 
+          path="/dashboard" 
+          element={
+            <ProtectedRoute>
+              <DashboardPage />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/profile" 
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
+            </ProtectedRoute>
           } 
         />
 

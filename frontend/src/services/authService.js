@@ -236,6 +236,43 @@ class AuthService {
         const user = this.getStoredUser();
         return user && user.role === 'admin';
     }
+
+    /**
+     * Edit user profile
+     * @param {Object} profileData - Profile data to update
+     * @returns {Promise<Object>} API response
+     */
+    async editProfile(profileData) {
+        try {
+            const token = localStorage.getItem('auth_token');
+            
+            const response = await fetch(`${API_BASE_URL}/v1/auth/edit/profile`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                credentials: 'include',
+                body: JSON.stringify(profileData)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Profile update failed');
+            }
+
+            // Update stored user data if profile update is successful
+            if (data.success && data.data) {
+                localStorage.setItem('user', JSON.stringify(data.data));
+            }
+
+            return data;
+        } catch (error) {
+            console.error('Edit profile error:', error);
+            throw error;
+        }
+    }
 }
 
 export default new AuthService();
