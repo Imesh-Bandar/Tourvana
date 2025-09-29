@@ -5,6 +5,7 @@
 
 import User from '../../models/Auth/User.Model.js';
 import crypto from 'crypto';
+import { sendVerificationEmail, sendWelcomeEmail } from '../../mail/email.js';
 
 /**
  * Register a new user
@@ -67,6 +68,25 @@ export const register = async (req, res) => {
         // Verify role was saved correctly by retrieving the user from DB
         const savedUser = await User.findById(newUser._id);
         console.log(`User after save - primary_role: ${savedUser.primary_role}`);
+
+        // Send verification email (only if not a tourist - tourists are auto-verified)
+        if (role !== 'tourist') {
+            try {
+                await sendVerificationEmail(normalizedEmail, name, verificationToken);
+                console.log('Verification email sent successfully');
+            } catch (emailError) {
+                console.error('Failed to send verification email:', emailError);
+                // Don't fail registration if email fails
+            }
+        } else {
+            // Send welcome email for tourists (since they're auto-verified)
+            try {
+                await sendWelcomeEmail(normalizedEmail, name, role);
+                console.log('Welcome email sent successfully');
+            } catch (emailError) {
+                console.error('Failed to send welcome email:', emailError);
+            }
+        }
 
         // Generate JWT token for authentication
         const token = newUser.generateAuthToken();

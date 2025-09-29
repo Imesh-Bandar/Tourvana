@@ -117,15 +117,15 @@ export const isTourGuideApproved = (req, res, next) => {
 };
 
 // Check if event manager is approved
-export const isEventManager = (req, res, next) => {
+export const isEventManagerApproved = (req, res, next) => {
     if (req.user.primary_role !== 'event_manager') {
         return res.status(403).json({
             success: false,
-            message: 'This resource is only for event manager'
+            message: 'This resource is only for event managers'
         });
     }
 
-    if (req.user.roles.tour_guide.approval_status !== 'approved') {
+    if (req.user.roles.event_manager.approval_status !== 'approved') {
         return res.status(403).json({
             success: false,
             message: 'Your event manager account needs approval before accessing this resource'
@@ -153,11 +153,11 @@ export const isFoodProviderApproved = (req, res, next) => {
 };
 
 // Check if hotel manager is approved
-export const isHotelManager = (req, res, next) => {
+export const isHotelManagerApproved = (req, res, next) => {
     if (req.user.primary_role !== 'hotel_manager') {
         return res.status(403).json({
             success: false,
-            message: 'This resource is only for hotel manager'
+            message: 'This resource is only for hotel managers'
         });
     }   
     if (req.user.roles.hotel_manager.approval_status !== 'approved') {
