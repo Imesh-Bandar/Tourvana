@@ -5,7 +5,7 @@
 
 import User from '../../models/Auth/User.Model.js';
 import crypto from 'crypto';
-import { sendVerificationEmail, sendWelcomeEmail } from '../../mail/email.js';
+import { getFileUrl } from '../../utils/imageUpload.js';
 
 /**
  * Register a new user
@@ -34,6 +34,14 @@ export const register = async (req, res) => {
             });
         }
 
+        // Handle profile picture upload
+        let profilePictureUrl = '';
+        if (req.file) {
+            profilePictureUrl = process.env.USE_CLOUDINARY === 'true' 
+                ? req.file.path 
+                : getFileUrl(req.file.filename);
+        }
+
         // Create new user with basic information
         const newUser = new User({
             name,
@@ -43,7 +51,7 @@ export const register = async (req, res) => {
             primary_role: role, // Explicitly set primary_role
             // Auto-verify tourists, others need verification
             verification_status: role === 'tourist' ? 'verified' : 'pending',
-            profile_picture: '',
+            profile_picture: profilePictureUrl,
             last_login: new Date(),
             created_at: new Date(), // Explicitly set created_at field
             // Initialize roles schema with default values
