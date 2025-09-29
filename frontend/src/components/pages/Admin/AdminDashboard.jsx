@@ -5,6 +5,17 @@ import UserStatsCard from './components/UserStatsCard';
 import UsersTable from './components/UsersTable';
 import PendingVerifications from './components/PendingVerifications';
 import FilterControls from './components/FilterControls';
+import { 
+  ChartBarIcon, 
+  UsersIcon, 
+  ClockIcon, 
+  CheckCircleIcon,
+  XCircleIcon,
+  ExclamationTriangleIcon,
+  EyeIcon,
+  PencilIcon,
+  TrashIcon
+} from '@heroicons/react/24/outline';
 
 function AdminDashboard() {
   const { user, isAdmin } = useAuth();
@@ -144,47 +155,62 @@ function AdminDashboard() {
   }
 
   const tabs = [
-    { id: 'overview', label: 'Overview', icon: '📊' },
-    { id: 'users', label: 'All Users', icon: '👥' },
-    { id: 'pending', label: 'Pending Verifications', icon: '⏳' }
+    { id: 'overview', label: 'Overview', icon: ChartBarIcon, color: 'blue' },
+    { id: 'users', label: 'All Users', icon: UsersIcon, color: 'green' },
+    { id: 'pending', label: 'Pending Verifications', icon: ClockIcon, color: 'yellow' }
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+      <div className="max-w-7xl mx-auto py-8 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="bg-white shadow rounded-lg mb-6">
-          <div className="px-6 py-4">
+        <div className="bg-white/80 backdrop-blur-sm shadow-xl rounded-2xl mb-8 border border-white/20">
+          <div className="px-8 py-6">
             <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">Admin Dashboard</h1>
-                <p className="text-gray-600">Welcome back, {user?.name}</p>
+              <div className="flex items-center space-x-4">
+                <div className="p-3 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl shadow-lg">
+                  <ChartBarIcon className="h-8 w-8 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
+                    Admin Dashboard
+                  </h1>
+                  <p className="text-gray-600 mt-1">Welcome back, {user?.name}</p>
+                </div>
               </div>
-              <div className="text-3xl">👑</div>
+              <div className="flex items-center space-x-3">
+                <div className="text-right">
+                  <p className="text-sm text-gray-500">Last login</p>
+                  <p className="text-sm font-medium text-gray-900">
+                    {new Date().toLocaleDateString()}
+                  </p>
+                </div>
+                <div className="h-12 w-12 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center shadow-lg">
+                  <span className="text-white font-bold text-lg">
+                    {user?.name?.charAt(0)?.toUpperCase()}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Error Alert */}
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md mb-6">
-            <div className="flex">
+          <div className="bg-red-50/80 backdrop-blur-sm border border-red-200 text-red-700 px-6 py-4 rounded-xl mb-8 shadow-lg">
+            <div className="flex items-center">
               <div className="flex-shrink-0">
-                <svg className="h-5 w-5 text-red-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                </svg>
+                <ExclamationTriangleIcon className="h-6 w-6 text-red-500" />
               </div>
-              <div className="ml-3">
-                <p>{error}</p>
+              <div className="ml-3 flex-1">
+                <p className="font-medium">{error}</p>
               </div>
               <div className="ml-auto pl-3">
                 <button
                   onClick={() => setError('')}
-                  className="text-red-400 hover:text-red-600"
+                  className="text-red-400 hover:text-red-600 transition-colors duration-200"
                 >
-                  <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                  </svg>
+                  <XCircleIcon className="h-5 w-5" />
                 </button>
               </div>
             </div>
@@ -192,64 +218,78 @@ function AdminDashboard() {
         )}
 
         {/* Tab Navigation */}
-        <div className="bg-white shadow rounded-lg mb-6">
-          <div className="border-b border-gray-200">
-            <nav className="-mb-px flex space-x-8 px-6" aria-label="Tabs">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`${
-                    activeTab === tab.id
-                      ? 'border-blue-500 text-blue-600'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                  } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center space-x-2`}
-                >
-                  <span>{tab.icon}</span>
-                  <span>{tab.label}</span>
-                </button>
-              ))}
+        <div className="bg-white/80 backdrop-blur-sm shadow-xl rounded-2xl mb-8 border border-white/20">
+          <div className="px-8 py-2">
+            <nav className="flex space-x-1" aria-label="Tabs">
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`${
+                      activeTab === tab.id
+                        ? `bg-gradient-to-r from-${tab.color}-500 to-${tab.color}-600 text-white shadow-lg transform scale-105`
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                    } group relative px-6 py-4 rounded-xl font-medium text-sm transition-all duration-200 flex items-center space-x-3`}
+                  >
+                    <Icon className={`h-5 w-5 ${activeTab === tab.id ? 'text-white' : 'text-gray-400 group-hover:text-gray-600'}`} />
+                    <span>{tab.label}</span>
+                    {activeTab === tab.id && (
+                      <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-white/10 rounded-xl"></div>
+                    )}
+                  </button>
+                );
+              })}
             </nav>
           </div>
         </div>
 
         {/* Tab Content */}
-        <div className="space-y-6">
+        <div className="space-y-8">
           {activeTab === 'overview' && (
-            <div>
+            <div className="bg-white/80 backdrop-blur-sm shadow-xl rounded-2xl border border-white/20 p-8">
               {userStats && <UserStatsCard stats={userStats} loading={loading} />}
             </div>
           )}
 
           {activeTab === 'users' && (
-            <div className="space-y-6">
-              <FilterControls
-                filters={filters}
-                onFilterChange={handleFilterChange}
-                showStatus={true}
-              />
-              <UsersTable
-                users={users}
-                loading={loading}
-                onProviderAction={handleProviderAction}
-              />
+            <div className="space-y-8">
+              <div className="bg-white/80 backdrop-blur-sm shadow-xl rounded-2xl border border-white/20 p-6">
+                <FilterControls
+                  filters={filters}
+                  onFilterChange={handleFilterChange}
+                  showStatus={true}
+                />
+              </div>
+              <div className="bg-white/80 backdrop-blur-sm shadow-xl rounded-2xl border border-white/20 overflow-hidden">
+                <UsersTable
+                  users={users}
+                  loading={loading}
+                  onProviderAction={handleProviderAction}
+                />
+              </div>
             </div>
           )}
 
           {activeTab === 'pending' && (
-            <div className="space-y-6">
-              <FilterControls
-                filters={filters}
-                onFilterChange={handleFilterChange}
-                showStatus={false}
-                providerTypesOnly={true}
-              />
-              <PendingVerifications
-                verifications={pendingVerifications}
-                loading={loading}
-                onProviderAction={handleProviderAction}
-                onBulkAction={handleBulkAction}
-              />
+            <div className="space-y-8">
+              <div className="bg-white/80 backdrop-blur-sm shadow-xl rounded-2xl border border-white/20 p-6">
+                <FilterControls
+                  filters={filters}
+                  onFilterChange={handleFilterChange}
+                  showStatus={false}
+                  providerTypesOnly={true}
+                />
+              </div>
+              <div className="bg-white/80 backdrop-blur-sm shadow-xl rounded-2xl border border-white/20 overflow-hidden">
+                <PendingVerifications
+                  verifications={pendingVerifications}
+                  loading={loading}
+                  onProviderAction={handleProviderAction}
+                  onBulkAction={handleBulkAction}
+                />
+              </div>
             </div>
           )}
         </div>

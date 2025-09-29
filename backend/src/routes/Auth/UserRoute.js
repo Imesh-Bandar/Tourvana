@@ -23,6 +23,8 @@ import {
 } from '../../utils/validator.js';
 import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
 import User from '../../models/Auth/User.Model.js';
+import profileRoutes from './ProfileRoute.js';
+import registerRoutes from './RegisterRoute.js';
 
 const router = express.Router();
 
@@ -119,5 +121,10 @@ router.post('/reset-password/:token', resetPasswordValidation, validate, resetPa
  */
 // router.get('/users', verifyToken, getAllUsers);
 
+// ======== Profile Routes ========
+router.use('/', profileRoutes);
+
+// ======== Registration Routes ========
+router.use('/', registerRoutes);
 
 export default router;

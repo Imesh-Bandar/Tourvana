@@ -1,383 +1,540 @@
 import User from '../../models/Auth/User.Model.js';
-//import FoodItem from '../../models/FoodItem.Model.js';
- 
-import Event from '../../models/Event.Mode';
+import Event from '../../models/Events/Event.Model.js';
+import Room from '../../models/Hotel_Manager/hotel_rooms.model.js';
 import FoodItem from '../../models/FoodItem.Model.js';
-import Hotel from '../../models/Hotel.Model.js';
+import mongoose from 'mongoose';
 
-
-// Helper function to calculate distance between two points
-const calculateDistance = (lat1, lon1, lat2, lon2) => {
-    const R = 6371; // Earth's radius in km
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-        Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
-};
-
-// Search tour guides
-export const searchTourGuides = async (req, res) => {
-    try {
-        const { page = 1, limit = 20, specialization, language, rating_min, price_max } = req.query;
-        const { location, dateRange } = req;
-
-        let query = {
-            primary_role: 'tour_guide',
-            'roles.tour_guide.approval_status': 'approved',
-            is_active: true
-        };
-
-        // Add specialization filter
-        if (specialization) {
-            query['roles.tour_guide.specializations'] = { $in: [specialization] };
-        }
-
-        // Add language filter
-        if (language) {
-            query['roles.tour_guide.languages'] = { $in: [language] };
-        }
-
-        // Add price filter
-        if (price_max) {
-            query['roles.tour_guide.hourly_rate'] = { $lte: parseFloat(price_max) };
-        }
-
-        // Add rating filter
-        if (rating_min) {
-            query['roles.tour_guide.rating'] = { $gte: parseFloat(rating_min) };
-        }
-
-        let tourGuides = await User.find(query)
-            .select('name email contact_number profile_picture roles.tour_guide location')
-            .limit(limit * 1)
-            .skip((page - 1) * limit)
-            .sort({ 'roles.tour_guide.rating': -1 });
-
-        // Filter by location if provided
-        if (location) {
-            tourGuides = tourGuides.filter(guide => {
-                if (guide.location && guide.location.coordinates) {
-                    const distance = calculateDistance(
-                        location.latitude,
-                        location.longitude,
-                        guide.location.coordinates[1],
-                        guide.location.coordinates[0]
-                    );
-                    return distance <= location.radius;
-                }
-                return false;
-            });
-        }
-
-        // Filter by availability if date range provided
-        if (dateRange && (dateRange.start_date || dateRange.end_date)) {
-            // Add availability check logic here
-            tourGuides = tourGuides.filter(guide => {
-                // Implement availability check based on bookings
-                return true; // Placeholder
-            });
-        }
-
-        const total = await User.countDocuments(query);
-
-        res.json({
-            success: true,
-            pagination: {
-                current_page: parseInt(page),
-                total_pages: Math.ceil(total / limit),
-                total_count: total,
-                limit: parseInt(limit)
-            },
-            data: tourGuides.map(guide => ({
-                id: guide._id,
-                name: guide.name,
-                email: guide.email,
-                contact_number: guide.contact_number,
-                profile_picture: guide.profile_picture,
-                specializations: guide.roles.tour_guide.specializations,
-                languages: guide.roles.tour_guide.languages,
-                hourly_rate: guide.roles.tour_guide.hourly_rate,
-                rating: guide.roles.tour_guide.rating || 0,
-                reviews_count: guide.roles.tour_guide.reviews_count || 0,
-                experience_years: guide.roles.tour_guide.experience_years,
-                location: guide.location,
-                distance: location && guide.location ? calculateDistance(
-                    location.latitude,
-                    location.longitude,
-                    guide.location.coordinates[1],
-                    guide.location.coordinates[0]
-                ) : null
-            }))
-        });
-    } catch (error) {
-        console.error('Search tour guides error:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Error searching tour guides'
-        });
-    }
-};
-
-// Search food providers
+/**
+ * Search and filter food providers
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
 export const searchFoodProviders = async (req, res) => {
     try {
-        const { page = 1, limit = 20, cuisine_type, rating_min, price_max } = req.query;
-        const { location } = req;
+        const { 
+            location, 
+            cuisine_type, 
+            min_price, 
+            max_price, 
+            dietary_info, 
+            search_term,
+            page = 1,
+            limit = 10
+        } = req.query;
 
-        let query = {
+        // Build query for food providers
+        const query = {
             primary_role: 'food_provider',
             'roles.food_provider.approval_status': 'approved',
             is_active: true
         };
 
-        let foodProviders = await User.find(query)
-            .select('name email contact_number profile_picture roles.food_provider location')
-            .limit(limit * 1)
-            .skip((page - 1) * limit);
+        // Add location filter if provided
+        if (location) {
+            query['roles.food_provider.delivery_areas'] = { $in: [new RegExp(location, 'i')] };
+        }
 
-        // Get food items for each provider
+        // Add cuisine type filter if provided
+        if (cuisine_type) {
+            query['roles.food_provider.cuisine_type'] = { $in: [new RegExp(cuisine_type, 'i')] };
+        }
+
+        // Add search term filter
+        if (search_term) {
+            query.$or = [
+                { name: { $regex: search_term, $options: 'i' } },
+                { 'roles.food_provider.business_name': { $regex: search_term, $options: 'i' } },
+                { 'roles.food_provider.description': { $regex: search_term, $options: 'i' } }
+            ];
+        }
+
+        const skip = (page - 1) * limit;
+
+        // Get food providers
+        const foodProviders = await User.find(query)
+            .select('-password_hash')
+            .skip(skip)
+            .limit(parseInt(limit))
+            .populate('roles.food_provider');
+
+        // Get food items for each provider with filters
         const providersWithItems = await Promise.all(
             foodProviders.map(async (provider) => {
-                let itemQuery = { provider_id: provider._id, is_available: true };
+                const foodItemQuery = {
+                    provider_id: provider._id,
+                    is_available: true
+                };
 
-                if (cuisine_type) {
-                    itemQuery.category = cuisine_type;
+                // Add price filters
+                if (min_price || max_price) {
+                    foodItemQuery.price = {};
+                    if (min_price) foodItemQuery.price.$gte = parseFloat(min_price);
+                    if (max_price) foodItemQuery.price.$lte = parseFloat(max_price);
                 }
 
-                if (price_max) {
-                    itemQuery.price = { $lte: parseFloat(price_max) };
+                // Add dietary info filter
+                if (dietary_info) {
+                    foodItemQuery.dietary_info = { $in: dietary_info.split(',') };
                 }
 
-                const items = await FoodItem.find(itemQuery).limit(5);
+                const foodItems = await FoodItem.find(foodItemQuery)
+                    .select('-provider_id')
+                    .limit(20);
 
                 return {
                     ...provider.toObject(),
-                    sample_items: items,
-                    total_items: await FoodItem.countDocuments({ provider_id: provider._id, is_available: true })
+                    food_items: foodItems
                 };
             })
         );
 
-        // Filter by location
-        let filteredProviders = providersWithItems;
-        if (location) {
-            filteredProviders = providersWithItems.filter(provider => {
-                if (provider.location && provider.location.coordinates) {
-                    const distance = calculateDistance(
-                        location.latitude,
-                        location.longitude,
-                        provider.location.coordinates[1],
-                        provider.location.coordinates[0]
-                    );
-                    return distance <= location.radius;
-                }
-                return false;
-            });
-        }
+        // Get total count for pagination
+        const totalCount = await User.countDocuments(query);
 
-        res.json({
+        res.status(200).json({
             success: true,
-            pagination: {
-                current_page: parseInt(page),
-                total_pages: Math.ceil(filteredProviders.length / limit),
-                total_count: filteredProviders.length,
-                limit: parseInt(limit)
-            },
-            data: filteredProviders.map(provider => ({
-                id: provider._id,
-                name: provider.name,
-                email: provider.email,
-                contact_number: provider.contact_number,
-                profile_picture: provider.profile_picture,
-                cuisine_types: provider.roles.food_provider.cuisine_types || [],
-                rating: provider.roles.food_provider.rating || 0,
-                reviews_count: provider.roles.food_provider.reviews_count || 0,
-                location: provider.location,
-                sample_items: provider.sample_items,
-                total_items: provider.total_items,
-                distance: location && provider.location ? calculateDistance(
-                    location.latitude,
-                    location.longitude,
-                    provider.location.coordinates[1],
-                    provider.location.coordinates[0]
-                ) : null
-            }))
+            data: {
+                providers: providersWithItems,
+                pagination: {
+                    current_page: parseInt(page),
+                    total_pages: Math.ceil(totalCount / limit),
+                    total_count: totalCount,
+                    limit: parseInt(limit)
+                }
+            }
         });
+
     } catch (error) {
-        console.error('Search food providers error:', error);
+        console.error('Food provider search error:', error);
         res.status(500).json({
             success: false,
-            message: 'Error searching food providers'
+            message: 'Error searching food providers',
+            error: error.message
         });
     }
 };
 
-// Search events
+/**
+ * Search and filter events
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
 export const searchEvents = async (req, res) => {
     try {
-        const { page = 1, limit = 20, category, price_max } = req.query;
-        const { location, dateRange } = req;
+        const { 
+            location, 
+            category, 
+            min_price, 
+            max_price, 
+            event_date,
+            search_term,
+            page = 1,
+            limit = 10
+        } = req.query;
 
-        let query = { is_active: true };
+        // Build query for events
+        const query = {
+            is_active: true
+        };
 
+        // Add location filter if provided
+        if (location) {
+            // This would need to be implemented based on your location model
+            // For now, we'll search in event title and description
+            query.$or = [
+                { title: { $regex: location, $options: 'i' } },
+                { description: { $regex: location, $options: 'i' } }
+            ];
+        }
+
+        // Add category filter if provided
         if (category) {
-            query.category = category;
+            query.category = { $regex: category, $options: 'i' };
         }
 
-        if (price_max) {
-            query.price = { $lte: parseFloat(price_max) };
+        // Add price filters
+        if (min_price || max_price) {
+            query.price = {};
+            if (min_price) query.price.$gte = parseFloat(min_price);
+            if (max_price) query.price.$lte = parseFloat(max_price);
         }
 
-        if (dateRange) {
-            if (dateRange.start_date) {
-                query.event_date = { $gte: dateRange.start_date };
-            }
-            if (dateRange.end_date) {
-                query.event_date = { ...query.event_date, $lte: dateRange.end_date };
-            }
+        // Add date filter if provided
+        if (event_date) {
+            const startDate = new Date(event_date);
+            const endDate = new Date(event_date);
+            endDate.setDate(endDate.getDate() + 1);
+            
+            query.event_date = {
+                $gte: startDate,
+                $lt: endDate
+            };
         }
 
-        let events = await Event.find(query)
-            .populate('organizer_id', 'name contact_number profile_picture')
-            .limit(limit * 1)
-            .skip((page - 1) * limit)
+        // Add search term filter
+        if (search_term) {
+            query.$or = [
+                { title: { $regex: search_term, $options: 'i' } },
+                { description: { $regex: search_term, $options: 'i' } }
+            ];
+        }
+
+        const skip = (page - 1) * limit;
+
+        // Get events with manager details
+        const events = await Event.find(query)
+            .populate('manager_id', 'name email profile_picture roles.event_manager')
+            .skip(skip)
+            .limit(parseInt(limit))
             .sort({ event_date: 1 });
 
-        // Filter by location
-        if (location) {
-            events = events.filter(event => {
-                if (event.location && event.location.coordinates) {
-                    const distance = calculateDistance(
-                        location.latitude,
-                        location.longitude,
-                        event.location.coordinates[1],
-                        event.location.coordinates[0]
-                    );
-                    return distance <= location.radius;
-                }
-                return false;
-            });
-        }
+        // Get total count for pagination
+        const totalCount = await Event.countDocuments(query);
 
-        const total = await Event.countDocuments(query);
-
-        res.json({
+        res.status(200).json({
             success: true,
-            pagination: {
-                current_page: parseInt(page),
-                total_pages: Math.ceil(total / limit),
-                total_count: total,
-                limit: parseInt(limit)
-            },
-            data: events
+            data: {
+                events,
+                pagination: {
+                    current_page: parseInt(page),
+                    total_pages: Math.ceil(totalCount / limit),
+                    total_count: totalCount,
+                    limit: parseInt(limit)
+                }
+            }
         });
+
     } catch (error) {
-        console.error('Search events error:', error);
+        console.error('Event search error:', error);
         res.status(500).json({
             success: false,
-            message: 'Error searching events'
+            message: 'Error searching events',
+            error: error.message
         });
     }
 };
 
-// Search hotels
+/**
+ * Search and filter hotels
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
 export const searchHotels = async (req, res) => {
     try {
-        const { page = 1, limit = 20, rating_min, price_max, amenities } = req.query;
-        const { location, dateRange } = req;
+        const { 
+            location, 
+            room_type, 
+            min_price, 
+            max_price, 
+            check_in_date,
+            check_out_date,
+            guests,
+            amenities,
+            search_term,
+            page = 1,
+            limit = 10
+        } = req.query;
 
-        let query = {
+        // Build query for hotels (users with hotel_manager role)
+        const hotelQuery = {
             primary_role: 'hotel_manager',
             'roles.hotel_manager.approval_status': 'approved',
             is_active: true
         };
 
-        let hotels = await User.find(query)
-            .select('name email contact_number profile_picture roles.hotel_manager location')
-            .limit(limit * 1)
-            .skip((page - 1) * limit);
-
-        // Filter by location
-        if (location) {
-            hotels = hotels.filter(hotel => {
-                if (hotel.location && hotel.location.coordinates) {
-                    const distance = calculateDistance(
-                        location.latitude,
-                        location.longitude,
-                        hotel.location.coordinates[1],
-                        hotel.location.coordinates[0]
-                    );
-                    return distance <= location.radius;
-                }
-                return false;
-            });
+        // Add search term filter
+        if (search_term) {
+            hotelQuery.$or = [
+                { name: { $regex: search_term, $options: 'i' } },
+                { 'roles.hotel_manager.hotel_name': { $regex: search_term, $options: 'i' } },
+                { 'roles.hotel_manager.description': { $regex: search_term, $options: 'i' } }
+            ];
         }
 
-        const total = await User.countDocuments(query);
+        const skip = (page - 1) * limit;
 
-        res.json({
+        // Get hotel managers
+        const hotelManagers = await User.find(hotelQuery)
+            .select('-password_hash')
+            .skip(skip)
+            .limit(parseInt(limit));
+
+        // Get rooms for each hotel with filters
+        const hotelsWithRooms = await Promise.all(
+            hotelManagers.map(async (manager) => {
+                const roomQuery = {
+                    manager_id: manager._id,
+                    is_available: true
+                };
+
+                // Add room type filter
+                if (room_type) {
+                    roomQuery.room_type = room_type;
+                }
+
+                // Add price filters
+                if (min_price || max_price) {
+                    roomQuery.price_per_night = {};
+                    if (min_price) roomQuery.price_per_night.$gte = parseFloat(min_price);
+                    if (max_price) roomQuery.price_per_night.$lte = parseFloat(max_price);
+                }
+
+                // Add capacity filter
+                if (guests) {
+                    roomQuery.capacity = { $gte: parseInt(guests) };
+                }
+
+                // Add amenities filter
+                if (amenities) {
+                    roomQuery.amenities = { $in: amenities.split(',') };
+                }
+
+                // Add availability filter for date range
+                if (check_in_date && check_out_date) {
+                    const startDate = new Date(check_in_date);
+                    const endDate = new Date(check_out_date);
+                    
+                    // Find rooms available for the entire date range
+                    roomQuery.availability = {
+                        $not: {
+                            $elemMatch: {
+                                date: {
+                                    $gte: startDate,
+                                    $lt: endDate
+                                },
+                                isBooked: true
+                            }
+                        }
+                    };
+                }
+
+                const rooms = await Room.find(roomQuery)
+                    .select('-manager_id')
+                    .limit(20);
+
+                return {
+                    ...manager.toObject(),
+                    rooms
+                };
+            })
+        );
+
+        // Get total count for pagination
+        const totalCount = await User.countDocuments(hotelQuery);
+
+        res.status(200).json({
             success: true,
-            pagination: {
-                current_page: parseInt(page),
-                total_pages: Math.ceil(total / limit),
-                total_count: total,
-                limit: parseInt(limit)
-            },
-            data: hotels.map(hotel => ({
-                id: hotel._id,
-                name: hotel.name,
-                email: hotel.email,
-                contact_number: hotel.contact_number,
-                profile_picture: hotel.profile_picture,
-                hotel_name: hotel.roles.hotel_manager.hotel_name,
-                star_rating: hotel.roles.hotel_manager.star_rating,
-                amenities: hotel.roles.hotel_manager.amenities || [],
-                room_types: hotel.roles.hotel_manager.room_types || [],
-                location: hotel.location,
-                distance: location && hotel.location ? calculateDistance(
-                    location.latitude,
-                    location.longitude,
-                    hotel.location.coordinates[1],
-                    hotel.location.coordinates[0]
-                ) : null
-            }))
+            data: {
+                hotels: hotelsWithRooms,
+                pagination: {
+                    current_page: parseInt(page),
+                    total_pages: Math.ceil(totalCount / limit),
+                    total_count: totalCount,
+                    limit: parseInt(limit)
+                }
+            }
         });
+
     } catch (error) {
-        console.error('Search hotels error:', error);
+        console.error('Hotel search error:', error);
         res.status(500).json({
             success: false,
-            message: 'Error searching hotels'
+            message: 'Error searching hotels',
+            error: error.message
         });
     }
 };
 
-// Get provider details
-export const getProviderDetails = async (req, res) => {
+/**
+ * Search and filter tour guides
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+export const searchTourGuides = async (req, res) => {
     try {
-        const { providerId } = req.params;
+        const { 
+            location, 
+            languages, 
+            min_rate, 
+            max_rate, 
+            specializations,
+            experience_level,
+            search_term,
+            page = 1,
+            limit = 10
+        } = req.query;
 
-        const provider = await User.findById(providerId)
-            .select('name email contact_number profile_picture primary_role roles location');
+        // Build query for tour guides
+        const query = {
+            primary_role: 'tour_guide',
+            'roles.tour_guide.approval_status': 'approved',
+            is_active: true
+        };
 
-        if (!provider) {
-            return res.status(404).json({
-                success: false,
-                message: 'Provider not found'
-            });
+        // Add location filter if provided
+        if (location) {
+            // This would need to be implemented based on your location model
+            // For now, we'll search in tour guide bio and specializations
+            query.$or = [
+                { 'roles.tour_guide.bio': { $regex: location, $options: 'i' } },
+                { 'roles.tour_guide.specializations': { $in: [new RegExp(location, 'i')] } }
+            ];
         }
 
-        res.json({
+        // Add language filter if provided
+        if (languages) {
+            query['roles.tour_guide.languages_spoken'] = { $in: languages.split(',') };
+        }
+
+        // Add rate filters
+        if (min_rate || max_rate) {
+            query['roles.tour_guide.hourly_rate'] = {};
+            if (min_rate) query['roles.tour_guide.hourly_rate'].$gte = parseFloat(min_rate);
+            if (max_rate) query['roles.tour_guide.hourly_rate'].$lte = parseFloat(max_rate);
+        }
+
+        // Add specializations filter
+        if (specializations) {
+            query['roles.tour_guide.specializations'] = { $in: specializations.split(',') };
+        }
+
+        // Add experience level filter
+        if (experience_level) {
+            query['roles.tour_guide.experience_level'] = experience_level;
+        }
+
+        // Add search term filter
+        if (search_term) {
+            query.$or = [
+                { name: { $regex: search_term, $options: 'i' } },
+                { 'roles.tour_guide.bio': { $regex: search_term, $options: 'i' } },
+                { 'roles.tour_guide.specializations': { $in: [new RegExp(search_term, 'i')] } }
+            ];
+        }
+
+        const skip = (page - 1) * limit;
+
+        // Get tour guides
+        const tourGuides = await User.find(query)
+            .select('-password_hash')
+            .skip(skip)
+            .limit(parseInt(limit))
+            .populate('roles.tour_guide');
+
+        // Get total count for pagination
+        const totalCount = await User.countDocuments(query);
+
+        res.status(200).json({
             success: true,
-            data: provider
+            data: {
+                tour_guides: tourGuides,
+                pagination: {
+                    current_page: parseInt(page),
+                    total_pages: Math.ceil(totalCount / limit),
+                    total_count: totalCount,
+                    limit: parseInt(limit)
+                }
+            }
         });
+
     } catch (error) {
-        console.error('Get provider details error:', error);
+        console.error('Tour guide search error:', error);
         res.status(500).json({
             success: false,
-            message: 'Error fetching provider details'
+            message: 'Error searching tour guides',
+            error: error.message
+        });
+    }
+};
+
+/**
+ * Get all available filters for search
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+export const getSearchFilters = async (req, res) => {
+    try {
+        const { type } = req.params;
+
+        let filters = {};
+
+        switch (type) {
+            case 'food':
+                // Get unique cuisine types
+                const cuisineTypes = await User.distinct('roles.food_provider.cuisine_type', {
+                    primary_role: 'food_provider',
+                    'roles.food_provider.approval_status': 'approved'
+                });
+
+                // Get unique dietary info from food items
+                const dietaryInfo = await FoodItem.distinct('dietary_info');
+
+                filters = {
+                    cuisine_types: cuisineTypes.filter(Boolean),
+                    dietary_info: dietaryInfo.filter(Boolean),
+                    categories: ['appetizer', 'main_course', 'dessert', 'beverage', 'snack']
+                };
+                break;
+
+            case 'events':
+                // Get unique event categories
+                const categories = await Event.distinct('category', { is_active: true });
+                filters = {
+                    categories: categories.filter(Boolean)
+                };
+                break;
+
+            case 'hotels':
+                // Get unique room types
+                const roomTypes = await Room.distinct('room_type', { is_available: true });
+                
+                // Get unique amenities
+                const amenities = await Room.distinct('amenities', { is_available: true });
+                
+                filters = {
+                    room_types: roomTypes.filter(Boolean),
+                    amenities: amenities.filter(Boolean)
+                };
+                break;
+
+            case 'tour_guides':
+                // Get unique languages
+                const languages = await User.distinct('roles.tour_guide.languages_spoken', {
+                    primary_role: 'tour_guide',
+                    'roles.tour_guide.approval_status': 'approved'
+                });
+
+                // Get unique specializations
+                const specializations = await User.distinct('roles.tour_guide.specializations', {
+                    primary_role: 'tour_guide',
+                    'roles.tour_guide.approval_status': 'approved'
+                });
+
+                filters = {
+                    languages: languages.flat().filter(Boolean),
+                    specializations: specializations.flat().filter(Boolean),
+                    experience_levels: ['beginner', 'intermediate', 'advanced', 'expert']
+                };
+                break;
+
+            default:
+                return res.status(400).json({
+                    success: false,
+                    message: 'Invalid search type. Must be: food, events, hotels, or tour_guides'
+                });
+        }
+
+        res.status(200).json({
+            success: true,
+            data: filters
+        });
+
+    } catch (error) {
+        console.error('Get search filters error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Error getting search filters',
+            error: error.message
         });
     }
 };

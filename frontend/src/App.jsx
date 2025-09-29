@@ -9,6 +9,7 @@ import ForgotPasswordPage from './components/pages/Auth/ForgotPasswordPage';
 import AdminDashboard from './components/pages/Admin/AdminDashboard';
 import DashboardPage from './components/pages/Dashboard/DashboardPage';
 import ProfilePage from './components/pages/Profile/ProfilePage';
+import TouristSearchPage from './components/pages/Tourist/TouristSearchPage';
 import HeaderComponent from './components/common/Header/HeaderComponent';
 import FooterComponent from './components/common/Footer/FooterComponent';
 import SettingsPage from './components/pages/Settings/SettingsPage';
@@ -104,6 +105,14 @@ function AppContent() {
           element={
             <ProtectedRoute>
               <DashboardPage />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/search" 
+          element={
+            <ProtectedRoute>
+              <TouristSearchPage />
             </ProtectedRoute>
           } 
         />
