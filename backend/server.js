@@ -6,7 +6,9 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import authRoutes from "./src/routes/Auth/UserRoute.js";
+import profileRoutes from "./src/routes/Auth/ProfileRoute.js";
 import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
+import touristRoutes from "./src/routes/tourist/touristRoutes.js";
 import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
 import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute.js";
 import eventRoutes from "./src/routes/EventManager/EventRoutes.js";
@@ -26,13 +28,45 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser()); // Add cookie parser middleware
 
+// Serve static files for uploads
+app.use('/uploads', express.static('uploads'));
+
 // Security middleware
-app.use(helmet());
-app.use(cors({
-  origin: process.env.CORS_ORIGIN || '*',
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  credentials: true // Important for cookies to work with CORS
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
+
+// CORS configuration
+const corsOptions = {
+  origin: function (origin, callback) {
+    // Allow requests with no origin (mobile apps, postman, etc.)
+    if (!origin) return callback(null, true);
+    
+    const allowedOrigins = [
+      'http://localhost:5173',
+      'http://localhost:3000',
+      'http://127.0.0.1:5173',
+      'http://127.0.0.1:3000'
+    ];
+    
+    // Add environment CORS_ORIGIN if provided
+    if (process.env.CORS_ORIGIN) {
+      allowedOrigins.push(process.env.CORS_ORIGIN);
+    }
+    
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  credentials: true, // Important for cookies to work with CORS
+  optionsSuccessStatus: 200 // For legacy browser support
+};
+
+app.use(cors(corsOptions));
 
 // Rate limiting
 const authLimiter = rateLimit({
@@ -46,7 +80,9 @@ app.use('/api/v1/auth/', authLimiter);
 
 // Routes
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/auth/profile', profileRoutes);
 app.use('/api/v1/admin/users', userManagementRoutes);
+app.use('/api/v1/tourist', touristRoutes);
 app.use("/api/rooms", roomRoutes); // hotel-room booking rou
 app.use("/api/packages", packageRoutes);
 app.use('/api/v1/Event-Manager', eventRoutes);

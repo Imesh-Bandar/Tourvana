@@ -9,7 +9,10 @@ import {
     getUserRoleCount,
     getPendingVerifications,
     verifyServiceProvider,
-    approveProvider
+    approveProvider,
+    getUserDetails,
+    updateUserStatus,
+    getVerificationStats
 } from '../../controller/user/user.controller.js';
 import { verifyToken, isAdmin } from '../../middleware/Auth/Verfiytoken.js';
 
@@ -145,6 +148,25 @@ router.put('/approve-bulk', verifyToken, isAdmin, (req, res) => {
         });
 });
 
- 
+/**
+ * @route GET /api/v1/admin/users/details/:userId
+ * @desc Get detailed user information by ID
+ * @access Private/Admin
+ */
+router.get('/details/:userId', verifyToken, isAdmin, getUserDetails);
+
+/**
+ * @route PUT /api/v1/admin/users/status/:userId
+ * @desc Update user status (activate/deactivate)
+ * @access Private/Admin
+ */
+router.put('/status/:userId', verifyToken, isAdmin, updateUserStatus);
+
+/**
+ * @route GET /api/v1/admin/users/verification-stats
+ * @desc Get verification statistics
+ * @access Private/Admin
+ */
+router.get('/verification-stats', verifyToken, isAdmin, getVerificationStats);
 
 export default router;
