@@ -11,7 +11,9 @@ import {
     forgotPassword,
     resetPassword,
     logout,
-    editProfile
+    editProfile,
+    verifyEmail,
+    resendVerificationEmail
 } from '../../controller/auth/auth.controller.js';
 import {
     registerValidation,
@@ -22,6 +24,7 @@ import {
     validate
 } from '../../utils/validator.js';
 import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
+import { uploadProfilePicture } from '../../utils/imageUpload.js';
 import User from '../../models/Auth/User.Model.js';
 
 const router = express.Router();
@@ -35,7 +38,7 @@ const router = express.Router();
  */
 
 
-router.post('/register', registerValidation, validate, register);
+router.post('/register', uploadProfilePicture, registerValidation, validate, register);
 
 /**
  * @route POST /api/auth/login
@@ -111,6 +114,20 @@ router.post('/forgot-password', forgotPasswordValidation, validate, forgotPasswo
  * @access Public
  */
 router.post('/reset-password/:token', resetPasswordValidation, validate, resetPassword);
+
+/**
+ * @route GET /api/auth/verify-email/:token
+ * @desc Verify user email with token
+ * @access Public
+ */
+router.get('/verify-email/:token', verifyEmail);
+
+/**
+ * @route POST /api/auth/resend-verification
+ * @desc Resend email verification
+ * @access Private
+ */
+router.post('/resend-verification', verifyToken, resendVerificationEmail);
 
 /**
  * @route GET /api/auth/admin/users

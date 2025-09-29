@@ -407,3 +407,233 @@ export const verifyServiceProvider = async (req, res) => {
         });
     }
 };
+
+/**
+ * Get detailed user information by ID
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+export const getUserDetails = async (req, res) => {
+    try {
+        const { userId } = req.params;
+
+        if (!userId) {
+            return res.status(400).json({
+                success: false,
+                message: 'User ID is required'
+            });
+        }
+
+        // Get user with all details
+        const user = await User.findById(userId).select('-password_hash');
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: 'User not found'
+            });
+        }
+
+        // Format the response with role-specific details
+        const roleSpecificData = user.primary_role && user.roles ?
+            user.roles[user.primary_role] || {} : {};
+
+        const userDetails = {
+            _id: user._id,
+            name: user.name,
+            email: user.email,
+            contact_number: user.contact_number,
+            profile_picture: user.profile_picture,
+            primary_role: user.primary_role,
+            verification_status: user.verification_status,
+            is_active: user.is_active,
+            created_at: user.created_at,
+            last_login: user.last_login,
+            role_details: roleSpecificData,
+            all_roles: user.roles ? Object.keys(user.roles).filter(role =>
+                user.roles[role] && Object.keys(user.roles[role]).length > 0
+            ) : []
+        };
+
+        return res.status(200).json({
+            success: true,
+            data: userDetails
+        });
+    } catch (error) {
+        console.error('Error fetching user details:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Server error while fetching user details',
+            error: error.message
+        });
+    }
+};
+
+/**
+ * Update user status (activate/deactivate)
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+export const updateUserStatus = async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const { is_active, reason } = req.body;
+
+        if (!userId) {
+            return res.status(400).json({
+                success: false,
+                message: 'User ID is required'
+            });
+        }
+
+        if (typeof is_active !== 'boolean') {
+            return res.status(400).json({
+                success: false,
+                message: 'is_active must be a boolean value'
+            });
+        }
+
+        const user = await User.findById(userId);
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: 'User not found'
+            });
+        }
+
+        // Prevent admin from deactivating themselves
+        if (userId === req.user._id.toString() && !is_active) {
+            return res.status(400).json({
+                success: false,
+                message: 'You cannot deactivate your own account'
+            });
+        }
+
+        // Update user status
+        user.is_active = is_active;
+        if (reason) {
+            // Add status change log to user record
+            if (!user.status_changes) {
+                user.status_changes = [];
+            }
+            user.status_changes.push({
+                changed_by: req.user._id,
+                changed_at: new Date(),
+                previous_status: !is_active,
+                new_status: is_active,
+                reason: reason
+            });
+        }
+
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: `User ${is_active ? 'activated' : 'deactivated'} successfully`,
+            data: {
+                userId: user._id,
+                name: user.name,
+                email: user.email,
+                is_active: user.is_active
+            }
+        });
+    } catch (error) {
+        console.error('Error updating user status:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Server error while updating user status',
+            error: error.message
+        });
+    }
+};
+
+/**
+ * Get verification statistics
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+export const getVerificationStats = async (req, res) => {
+    try {
+        // Get verification stats by provider type
+        const stats = await User.aggregate([
+            {
+                $match: {
+                    primary_role: { $in: ['tour_guide', 'hotel_manager', 'food_provider', 'event_manager'] }
+                }
+            },
+            {
+                $group: {
+                    _id: {
+                        role: '$primary_role',
+                        status: '$verification_status'
+                    },
+                    count: { $sum: 1 }
+                }
+            },
+            {
+                $group: {
+                    _id: '$_id.role',
+                    statuses: {
+                        $push: {
+                            status: '$_id.status',
+                            count: '$count'
+                        }
+                    },
+                    total: { $sum: '$count' }
+                }
+            }
+        ]);
+
+        // Format the results
+        const formattedStats = {};
+        const providerTypes = ['tour_guide', 'hotel_manager', 'food_provider', 'event_manager'];
+        
+        providerTypes.forEach(type => {
+            formattedStats[type] = {
+                pending: 0,
+                verified: 0,
+                rejected: 0,
+                total: 0
+            };
+        });
+
+        stats.forEach(stat => {
+            const role = stat._id;
+            formattedStats[role].total = stat.total;
+            
+            stat.statuses.forEach(statusInfo => {
+                formattedStats[role][statusInfo.status] = statusInfo.count;
+            });
+        });
+
+        // Calculate overall totals
+        const overallStats = {
+            pending: 0,
+            verified: 0,
+            rejected: 0,
+            total: 0
+        };
+
+        Object.values(formattedStats).forEach(roleStats => {
+            overallStats.pending += roleStats.pending;
+            overallStats.verified += roleStats.verified;
+            overallStats.rejected += roleStats.rejected;
+            overallStats.total += roleStats.total;
+        });
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                byRole: formattedStats,
+                overall: overallStats
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching verification stats:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Server error while fetching verification stats',
+            error: error.message
+        });
+    }
+};
