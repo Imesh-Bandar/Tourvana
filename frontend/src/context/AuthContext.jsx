@@ -190,18 +190,18 @@ export const AuthProvider = ({ children }) => {
 
 
     const refreshUser = async () => {
-        // try {
-        //     const response = await authService.getCurrentUser();
-        //     if (response.success) {
-        //         setUser(response.data.user || response.data);
-        //         return response;
-        //     }
-        // } catch (error) {
-        //     console.error('Refresh user error:', error);
-        //     // If refresh fails, user might need to re-login
-        //     clearAuthState();
-        // }
-        console.warn('refreshUser is currently disabled.');
+        try {
+            const response = await authService.getCurrentUser();
+            if (response.success) {
+                const userData = response.data?.user || response.user || response.data;
+                setUser(userData);
+                localStorage.setItem('user', JSON.stringify(userData));
+                return userData;
+            }
+        } catch (error) {
+            console.error('Refresh user error:', error);
+            throw error;
+        }
     };
 
     const value = {
