@@ -59,8 +59,8 @@ function SignInPage() {
 
     try {
       await login(formData);
-      // Redirect to intended page or home
-      navigate(from, { replace: true });
+      // Redirect to unified dashboard
+      navigate('/dashboard', { replace: true });
     } catch (error) {
       console.error('Login error in SignInPage:', error);
       setErrors({

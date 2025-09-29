@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAuth } from '../../../context/AuthContext';
-import TouristDashboard from './TouristDashboard';
+import TouristDashboardNew from './TouristDashboardNew';
 import TourGuideDashboard from './TourGuideDashboard';
 import FoodProviderDashboard from './FoodProviderDashboard';
 import EventManagerDashboard from './EventManagerDashboard';
@@ -35,7 +35,7 @@ function DashboardPage() {
   // Route to appropriate dashboard based on user role
   switch (user.role) {
     case 'tourist':
-      return <TouristDashboard />;
+      return <TouristDashboardNew />;
     case 'tour_guide':
       return <TourGuideDashboard />;
     case 'food_provider':
