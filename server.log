@@ -19,3 +19,14 @@ Token verification error: JsonWebTokenError: jwt malformed
     at /workspace/node_modules/router/index.js:295:15
     at processParams (/workspace/node_modules/router/index.js:582:12)
     at next (/workspace/node_modules/router/index.js:291:5)
+Token verification error: JsonWebTokenError: jwt malformed
+    at module.exports [as verify] (/workspace/node_modules/jsonwebtoken/verify.js:70:17)
+    at verifyToken (file:///workspace/backend/src/middleware/Auth/Verfiytoken.js:26:29)
+    at Layer.handleRequest (/workspace/node_modules/router/lib/layer.js:152:17)
+    at next (/workspace/node_modules/router/lib/route.js:157:13)
+    at Route.dispatch (/workspace/node_modules/router/lib/route.js:117:3)
+    at handle (/workspace/node_modules/router/index.js:435:11)
+    at Layer.handleRequest (/workspace/node_modules/router/lib/layer.js:152:17)
+    at /workspace/node_modules/router/index.js:295:15
+    at processParams (/workspace/node_modules/router/index.js:582:12)
+    at next (/workspace/node_modules/router/index.js:291:5)

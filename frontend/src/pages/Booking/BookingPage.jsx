@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import axios from 'axios';
+import api from '../../services/api';
+import Alert from '../../components/common/Alert';
 import {
   CalendarIcon,
   ClockIcon,
@@ -68,76 +69,71 @@ const BookingPage = () => {
         }
       };
 
-      let endpoint = '';
-      let bookingData = {
-        provider_id: provider.id,
-        tourist_id: user.id,
-        status: 'pending',
-        contact_number: formData.contact_number,
-        special_requests: formData.special_requests
-      };
 
-      // Determine endpoint and data based on provider type
+
+      let response;
+      
+      // Use the proper API service based on provider type
       switch (provider.role) {
         case 'tour_guide':
-          endpoint = '/customer/bookings/tour';
-          bookingData = {
-            ...bookingData,
+          response = await api.tourGuideBooking.createBooking({
+            tour_guide_id: provider.id,
             booking_date: formData.booking_date,
             booking_time: formData.booking_time,
             number_of_people: formData.number_of_people,
             duration_hours: formData.duration_hours,
-            location: formData.location
-          };
+            location: formData.location,
+            contact_number: formData.contact_number,
+            special_requests: formData.special_requests
+          });
           break;
 
         case 'food_provider':
-          endpoint = '/customer/bookings/food';
-          bookingData = {
-            ...bookingData,
+          response = await api.foodBooking.createBooking({
+            food_provider_id: provider.id,
             delivery_address: formData.delivery_address,
             delivery_date: formData.booking_date,
-            delivery_time: formData.booking_time
-          };
+            delivery_time: formData.booking_time,
+            contact_number: formData.contact_number,
+            special_requests: formData.special_requests
+          });
           break;
 
         case 'hotel_manager':
-          endpoint = '/customer/bookings/hotel';
-          bookingData = {
-            ...bookingData,
+          response = await api.hotelBooking.createBooking({
+            hotel_id: provider.id,
             check_in_date: formData.check_in_date,
             check_out_date: formData.check_out_date,
             room_type: formData.room_type,
-            number_of_guests: formData.number_of_people
-          };
+            number_of_guests: formData.number_of_people,
+            contact_number: formData.contact_number,
+            special_requests: formData.special_requests
+          });
           break;
 
         case 'event_manager':
-          endpoint = '/customer/bookings/event';
-          bookingData = {
-            ...bookingData,
+          response = await api.eventBooking.createBooking({
+            event_manager_id: provider.id,
             event_date: formData.event_date,
             event_type: formData.event_type,
             expected_guests: formData.expected_guests,
-            location: formData.location
-          };
+            location: formData.location,
+            contact_number: formData.contact_number,
+            special_requests: formData.special_requests
+          });
           break;
 
         default:
           throw new Error('Invalid provider type');
       }
 
-      const response = await axios.post(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:8085/api/v1'}${endpoint}`,
-        bookingData,
-        config
-      );
-
-      if (response.data.success) {
+      if (response.success) {
         setSuccess(true);
         setTimeout(() => {
           navigate('/tourist/dashboard');
         }, 2000);
+      } else {
+        setError(response.message || 'Failed to create booking');
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create booking');
@@ -211,17 +207,25 @@ const BookingPage = () => {
           <p className="text-gray-600">Booking with {getProviderName()}</p>
         </div>
 
+        {/* Alert Messages */}
+        {error && (
+          <div className="mb-6">
+            <Alert 
+              type="error" 
+              message={error} 
+              onClose={() => setError('')}
+              autoClose={true}
+              duration={5000}
+            />
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Booking Form */}
           <div className="lg:col-span-2">
             <div className="bg-white rounded-lg shadow-lg p-6">
               <h2 className="text-xl font-semibold text-gray-900 mb-6">Booking Details</h2>
 
-              {error && (
-                <div className="mb-6 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg">
-                  {error}
-                </div>
-              )}
 
               <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Tour Guide Fields */}
