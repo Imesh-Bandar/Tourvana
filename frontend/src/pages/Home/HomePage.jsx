@@ -52,28 +52,32 @@ const HomePage = () => {
       name: 'Food & Dining',
       icon: BuildingStorefrontIcon,
       description: 'Discover local restaurants and food experiences',
-      color: 'bg-orange-500'
+      color: 'bg-orange-500',
+      browsePath: '/browse/food'
     },
     {
       key: 'tour_guide',
       name: 'Tours & Guides',
       icon: UserGroupIcon,
       description: 'Expert guides for unforgettable experiences',
-      color: 'bg-blue-500'
+      color: 'bg-blue-500',
+      browsePath: '/browse/tours'
     },
     {
       key: 'event_manager',
       name: 'Events',
       icon: CalendarDaysIcon,
       description: 'Professional event planning and management',
-      color: 'bg-green-500'
+      color: 'bg-green-500',
+      browsePath: '/browse/events'
     },
     {
       key: 'hotel_manager',
       name: 'Hotels',
       icon: BuildingOfficeIcon,
       description: 'Comfortable accommodations for your stay',
-      color: 'bg-purple-500'
+      color: 'bg-purple-500',
+      browsePath: '/browse/hotels'
     }
   ];
 
@@ -253,8 +257,7 @@ const HomePage = () => {
                 return (
                   <div
                     key={category.key}
-                    onClick={() => handleCategoryClick(category.key)}
-                    className="bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow cursor-pointer p-6 text-center group"
+                    className="bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow p-6 text-center group"
                   >
                     <div className={`${category.color} w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform`}>
                       <Icon className="w-8 h-8 text-white" />
@@ -265,8 +268,22 @@ const HomePage = () => {
                     <p className="text-gray-600 text-sm mb-4">
                       {category.description}
                     </p>
-                    <div className="text-sm text-orange-600 font-medium">
+                    <div className="text-sm text-orange-600 font-medium mb-4">
                       {featuredProviders[category.key]?.length || 0} providers
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleCategoryClick(category.key)}
+                        className="flex-1 px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                      >
+                        View Providers
+                      </button>
+                      <button
+                        onClick={() => navigate(category.browsePath)}
+                        className="flex-1 px-3 py-2 text-sm bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors"
+                      >
+                        Browse & Book
+                      </button>
                     </div>
                   </div>
                 );
