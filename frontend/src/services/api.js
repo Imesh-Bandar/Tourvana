@@ -114,8 +114,8 @@ export const authAPI = {
     });
   },
 
-  // Update user profile (Legacy)
-  updateProfile: async (profileData) => {
+  // Update user profile (Legacy - kept for backward compatibility)
+  updateProfileLegacy: async (profileData) => {
     return apiCall('/auth/edit/profile', {
       method: 'PUT',
       auth: true,
@@ -170,6 +170,15 @@ export const profileAPI = {
       throw new Error(data.message || 'Profile update failed');
     }
     return data;
+  },
+
+  // Update profile with JSON data (for simple updates without files)
+  updateProfileData: async (profileData) => {
+    return apiCall('/profile', {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(profileData),
+    });
   },
 
   // Upload profile picture only
@@ -635,6 +644,41 @@ export const foodBookingAPI = {
       body: JSON.stringify(reviewData),
     });
   },
+
+  // Create food package booking
+  createPackageBooking: async (bookingData) => {
+    return apiCall('/food/bookings/package', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(bookingData),
+    });
+  },
+};
+
+// Food Package APIs
+export const foodPackageAPI = {
+  // Get all public food packages
+  getAllPackages: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/public/food/packages?${queryString}`, {
+      method: 'GET',
+    });
+  },
+
+  // Get food package by ID
+  getPackageById: async (packageId) => {
+    return apiCall(`/public/food/packages/${packageId}`, {
+      method: 'GET',
+    });
+  },
+
+  // Get food packages by provider
+  getPackagesByProvider: async (providerId, params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/public/food/packages/provider/${providerId}?${queryString}`, {
+      method: 'GET',
+    });
+  },
 };
 
 // Event Booking APIs
@@ -1000,6 +1044,7 @@ const api = {
   profile: profileAPI,
   admin: adminAPI,
   foodProvider: foodProviderAPI,
+  foodPackage: foodPackageAPI,
   search: searchAPI,
   booking: bookingAPI,
   foodBooking: foodBookingAPI,

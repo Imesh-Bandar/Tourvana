@@ -334,6 +334,56 @@ const TouristDashboard = () => {
         </div>
       </div>
 
+      {/* Quick Actions */}
+      <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <button 
+            onClick={() => window.location.href = '/food-packages'}
+            className="flex items-center gap-3 p-4 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:from-orange-600 hover:to-red-600 transition-all duration-300 transform hover:scale-105"
+          >
+            <span className="text-2xl">🍽️</span>
+            <div className="text-left">
+              <div className="font-semibold">Food Packages</div>
+              <div className="text-sm opacity-90">Browse meal deals</div>
+            </div>
+          </button>
+          
+          <button 
+            onClick={() => window.location.href = '/browse-food'}
+            className="flex items-center gap-3 p-4 bg-gradient-to-r from-green-500 to-teal-500 text-white rounded-lg hover:from-green-600 hover:to-teal-600 transition-all duration-300 transform hover:scale-105"
+          >
+            <span className="text-2xl">🍔</span>
+            <div className="text-left">
+              <div className="font-semibold">Order Food</div>
+              <div className="text-sm opacity-90">Individual items</div>
+            </div>
+          </button>
+          
+          <button 
+            onClick={() => window.location.href = '/browse-hotels'}
+            className="flex items-center gap-3 p-4 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-lg hover:from-blue-600 hover:to-purple-600 transition-all duration-300 transform hover:scale-105"
+          >
+            <span className="text-2xl">🏨</span>
+            <div className="text-left">
+              <div className="font-semibold">Book Hotels</div>
+              <div className="text-sm opacity-90">Find accommodation</div>
+            </div>
+          </button>
+          
+          <button 
+            onClick={() => window.location.href = '/browse-events'}
+            className="flex items-center gap-3 p-4 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-lg hover:from-pink-600 hover:to-rose-600 transition-all duration-300 transform hover:scale-105"
+          >
+            <span className="text-2xl">🎉</span>
+            <div className="text-left">
+              <div className="font-semibold">Book Events</div>
+              <div className="text-sm opacity-90">Special occasions</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
       {/* Filters */}
       <div className="bg-white rounded-xl shadow-sm p-4 mb-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

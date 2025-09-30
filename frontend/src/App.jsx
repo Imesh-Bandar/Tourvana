@@ -66,6 +66,9 @@ import CreateBookingPage from './pages/Booking/CreateBookingPage';
 import FoodOrderPage from './pages/Booking/FoodOrderPage';
 import EventBookingPage from './pages/Booking/EventBookingPage';
 import HotelBookingPage from './pages/Booking/HotelBookingPage';
+
+// Food Pages
+import FoodPackagesPage from './pages/Food/FoodPackagesPage';
 import BookingRedirect from './components/Booking/BookingRedirect';
 
 // Browse Pages
@@ -110,6 +113,13 @@ function App() {
           <Route path="/browse/events" element={<EventsBrowsePage />} />
           <Route path="/browse/hotels" element={<HotelsBrowsePage />} />
           <Route path="/browse/tours" element={<ToursBrowsePage />} />
+          
+          {/* Food Routes */}
+          <Route path="/food-packages" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <FoodPackagesPage />
+            </ProtectedRoute>
+          } />
 
           {/* Booking Routes */}
           <Route 

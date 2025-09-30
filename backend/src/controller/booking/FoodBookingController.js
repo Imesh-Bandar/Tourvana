@@ -1,5 +1,6 @@
 import FoodBooking from '../../models/Booking/FoodBooking.model.js';
 import FoodMenu from '../../models/Food/FoodMenu.Model.js';
+import MealPackage from '../../models/Food/FoodPackages.Model.js';
 import User from '../../models/Auth/User.Model.js';
 import { sendEmail as sendNotificationEmail } from '../../mail/email.js';
 
@@ -435,8 +436,153 @@ export const getFoodOrderDetails = async (req, res) => {
   }
 };
 
+/**
+ * Create a food package booking
+ */
+export const createPackageBooking = async (req, res) => {
+  try {
+    const {
+      package_id,
+      booking_date,
+      delivery_time,
+      service_type,
+      delivery_address,
+      contact_name,
+      contact_email,
+      contact_phone,
+      special_requests,
+      dietary_restrictions,
+      allergies,
+      payment_method = 'cash'
+    } = req.body;
+
+    // Validate tourist
+    const tourist = await User.findById(req.user._id);
+    if (!tourist || tourist.primary_role !== 'tourist') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only tourists can create food package bookings'
+      });
+    }
+
+    // Validate package
+    const packageData = await MealPackage.findById(package_id)
+      .populate('provider_id')
+      .populate('food_items.item_id');
+    
+    if (!packageData) {
+      return res.status(404).json({
+        success: false,
+        message: 'Food package not found'
+      });
+    }
+
+    if (!packageData.is_available) {
+      return res.status(400).json({
+        success: false,
+        message: 'Food package is not available'
+      });
+    }
+
+    // Validate booking date
+    const bookingDate = new Date(booking_date);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(0, 0, 0, 0);
+
+    if (bookingDate < tomorrow) {
+      return res.status(400).json({
+        success: false,
+        message: 'Booking date must be at least 24 hours in advance'
+      });
+    }
+
+    // Calculate pricing
+    const subtotal = parseFloat(packageData.discounted_price || packageData.total_price);
+    const delivery_fee = service_type === 'delivery' ? 5.00 : 0; // Example delivery fee
+    const tax = subtotal * 0.08; // 8% tax
+    const total_amount = subtotal + delivery_fee + tax;
+
+    // Create booking
+    const booking = new FoodBooking({
+      tourist_id: req.user._id,
+      provider_id: packageData.provider_id._id,
+      package_id: package_id,
+      items: packageData.food_items.map(item => ({
+        menu_item_id: item.item_id._id,
+        name: item.item_id.name,
+        quantity: item.quantity,
+        price: item.item_id.price,
+        special_instructions: ''
+      })),
+      booking_date: bookingDate,
+      delivery_time,
+      service_type,
+      delivery_address,
+      contact_name,
+      contact_email,
+      contact_phone,
+      dietary_restrictions: dietary_restrictions || [],
+      allergies: allergies || [],
+      special_requests: special_requests || '',
+      subtotal,
+      delivery_fee,
+      tax,
+      total_amount,
+      payment_method,
+      status: 'pending'
+    });
+
+    await booking.save();
+
+    // Send notification email to provider
+    try {
+      await sendNotificationEmail({
+        to: packageData.provider_id.email,
+        subject: 'New Food Package Booking',
+        template: 'food_booking_notification',
+        data: {
+          provider_name: packageData.provider_id.name,
+          package_name: packageData.package_name,
+          customer_name: contact_name,
+          booking_date: bookingDate.toDateString(),
+          delivery_time,
+          total_amount,
+          order_number: booking.order_number
+        }
+      });
+    } catch (emailError) {
+      console.error('Failed to send booking notification:', emailError);
+    }
+
+    // Populate the response
+    const populatedBooking = await FoodBooking.findById(booking._id)
+      .populate('provider_id', 'name email contact_number')
+      .populate('package_id', 'package_name display_name image_url')
+      .populate('items.menu_item_id', 'name price image_url');
+
+    res.status(201).json({
+      success: true,
+      message: 'Food package booking created successfully',
+      data: {
+        booking: populatedBooking,
+        order_number: booking.order_number
+      }
+    });
+
+  } catch (error) {
+    console.error('Error creating package booking:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to create package booking',
+      error: error.message
+    });
+  }
+};
+
 export default {
   createFoodOrder,
+  createPackageBooking,
   getTouristFoodOrders,
   getProviderFoodOrders,
   updateFoodOrderStatus,

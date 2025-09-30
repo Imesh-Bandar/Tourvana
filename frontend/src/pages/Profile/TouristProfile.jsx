@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { authAPI, profileAPI } from '../../services/api';
+import BookingManagement from '../../components/Booking/BookingManagement';
 import UnifiedBookingDashboard from '../../components/Booking/UnifiedBookingDashboard';
+import Alert from '../../components/common/Alert';
 
 const TouristProfile = () => {
   const { user, updateUser } = useAuth();
@@ -28,46 +30,36 @@ const TouristProfile = () => {
   const fetchProfile = async () => {
     try {
       setLoading(true);
+      setError('');
       
-      // Try to fetch from API first
+      // Try the profile API first, fallback to auth API
+      let response;
       try {
-        const response = await authAPI.getCurrentUser();
-        console.log('Profile response:', response);
-        
-        if (response.success) {
-          // Handle different response structures
-          const userData = response.user || response.data?.user || response.data;
-          console.log('User data:', userData);
-          
-          if (userData) {
-            setProfile(userData);
-            updateFormData(userData);
-            setLoading(false);
-            return;
-          }
-        }
-      } catch (apiError) {
-        console.warn('API fetch failed, using context user:', apiError);
+        response = await profileAPI.getProfile();
+      } catch (profileError) {
+        console.log('Profile API failed, trying auth API:', profileError);
+        response = await authAPI.getCurrentUser();
       }
       
-      // Fallback to user from context
-      if (user) {
-        console.log('Using user from context:', user);
-        setProfile(user);
-        updateFormData(user);
+      if (response.success) {
+        // Handle both response formats
+        const userData = response.user || response.data?.user || response.data;
+        setProfile(userData);
+        
+        // Use consistent roles structure like other profiles
+        setFormData({
+          name: userData.name || '',
+          contact_number: userData.contact_number || '',
+          nationality: userData.roles?.tourist?.nationality || '',
+          preferred_language: userData.roles?.tourist?.preferred_language || '',
+          interests: userData.roles?.tourist?.interests || [],
+        });
       } else {
-        setError('No user data available. Please try logging in again.');
+        setError('Failed to load profile data');
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
-      
-      // Last resort: use context user
-      if (user) {
-        setProfile(user);
-        updateFormData(user);
-      } else {
-        setError(error.message || 'Failed to load profile. Please try refreshing the page.');
-      }
+      setError(`Failed to load profile: ${error.message}`);
     } finally {
       setLoading(false);
     }
@@ -103,24 +95,30 @@ const TouristProfile = () => {
     setSuccess('');
 
     try {
-      console.log('Saving profile with data:', formData);
-      
-      // Create FormData for the update
-      const formDataToSend = new FormData();
-      formDataToSend.append('name', formData.name);
-      formDataToSend.append('contact_number', formData.contact_number);
-      
-      // Add tourist-specific fields
-      const touristData = {
-        nationality: formData.nationality,
-        preferred_language: formData.preferred_language,
-        interests: formData.interests,
-      };
-      formDataToSend.append('tourist', JSON.stringify(touristData));
-
-      console.log('Sending profile update...');
-      const response = await profileAPI.updateProfile(formDataToSend);
-      console.log('Profile update response:', response);
+      // Try the profile API first, fallback to auth API
+      let response;
+      try {
+        response = await profileAPI.updateProfileData({
+          name: formData.name,
+          contact_number: formData.contact_number,
+          roleData: {
+            nationality: formData.nationality,
+            preferred_language: formData.preferred_language,
+            interests: formData.interests,
+          },
+        });
+      } catch (profileError) {
+        console.log('Profile API failed, trying auth API:', profileError);
+        response = await authAPI.updateProfileLegacy({
+          name: formData.name,
+          contact_number: formData.contact_number,
+          tourist: {
+            nationality: formData.nationality,
+            preferred_language: formData.preferred_language,
+            interests: formData.interests,
+          },
+        });
+      }
 
       if (response.success) {
         setSuccess('Profile updated successfully!');

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
+import Alert from '../../components/common/Alert';
 import {
   CalendarDaysIcon,
   UserGroupIcon,
@@ -202,7 +203,7 @@ const HotelBookingPage = () => {
         late_checkout_requested: bookingDetails.late_checkout_requested
       };
 
-      const response = await api.hotelBooking.createHotelBooking(bookingData);
+      const response = await api.hotelBooking.createBooking(bookingData);
 
       if (response.success) {
         setSuccess(true);
@@ -275,6 +276,19 @@ const HotelBookingPage = () => {
           </div>
         </div>
       </div>
+
+      {/* Alert Messages */}
+      {error && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+          <Alert 
+            type="error" 
+            message={error} 
+            onClose={() => setError(null)}
+            autoClose={true}
+            duration={5000}
+          />
+        </div>
+      )}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

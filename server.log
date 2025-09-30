@@ -1,0 +1,32 @@
+[dotenv@17.2.1] injecting env (35) from .env -- tip: 📡 observe env with Radar: https://dotenvx.com/radar
+[dotenv@17.2.1] injecting env (0) from .env -- tip: 📡 auto-backup env with Radar: https://dotenvx.com/radar
+(node:10221) [MONGOOSE] Warning: Duplicate schema index on {"booking_id":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10221) [MONGOOSE] Warning: Duplicate schema index on {"order_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:10221) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:10221) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:10221) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+Database connected successfully
+Tourvana backend server is running at http://localhost:8085
+Token verification error: JsonWebTokenError: jwt malformed
+    at module.exports [as verify] (/workspace/node_modules/jsonwebtoken/verify.js:70:17)
+    at verifyToken (file:///workspace/backend/src/middleware/Auth/Verfiytoken.js:26:29)
+    at Layer.handleRequest (/workspace/node_modules/router/lib/layer.js:152:17)
+    at next (/workspace/node_modules/router/lib/route.js:157:13)
+    at Route.dispatch (/workspace/node_modules/router/lib/route.js:117:3)
+    at handle (/workspace/node_modules/router/index.js:435:11)
+    at Layer.handleRequest (/workspace/node_modules/router/lib/layer.js:152:17)
+    at /workspace/node_modules/router/index.js:295:15
+    at processParams (/workspace/node_modules/router/index.js:582:12)
+    at next (/workspace/node_modules/router/index.js:291:5)
+Token verification error: JsonWebTokenError: jwt malformed
+    at module.exports [as verify] (/workspace/node_modules/jsonwebtoken/verify.js:70:17)
+    at verifyToken (file:///workspace/backend/src/middleware/Auth/Verfiytoken.js:26:29)
+    at Layer.handleRequest (/workspace/node_modules/router/lib/layer.js:152:17)
+    at next (/workspace/node_modules/router/lib/route.js:157:13)
+    at Route.dispatch (/workspace/node_modules/router/lib/route.js:117:3)
+    at handle (/workspace/node_modules/router/index.js:435:11)
+    at Layer.handleRequest (/workspace/node_modules/router/lib/layer.js:152:17)
+    at /workspace/node_modules/router/index.js:295:15
+    at processParams (/workspace/node_modules/router/index.js:582:12)
+    at next (/workspace/node_modules/router/index.js:291:5)

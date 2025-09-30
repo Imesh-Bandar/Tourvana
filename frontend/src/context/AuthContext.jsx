@@ -1,8 +1,9 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { authAPI } from '../services/api';
-export const AuthContext = createContext(null);
 
-export const AuthProvider = ({ children }) => {
+const AuthContext = createContext(null);
+
+const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -157,6 +158,9 @@ export const AuthProvider = ({ children }) => {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
+// Add display name for better debugging and Fast Refresh compatibility
+AuthProvider.displayName = 'AuthProvider';
+
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
@@ -165,4 +169,5 @@ export const useAuth = () => {
   return context;
 };
 
-export default AuthContext;
+export { AuthContext, AuthProvider };
+export default AuthProvider;
