@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { authAPI } from '../../services/api';
-import BookingManagement from '../../components/Booking/BookingManagement';
+import { authAPI, profileAPI } from '../../services/api';
 import UnifiedBookingDashboard from '../../components/Booking/UnifiedBookingDashboard';
 
 const TouristProfile = () => {
@@ -28,27 +27,60 @@ const TouristProfile = () => {
 
   const fetchProfile = async () => {
     try {
-      const response = await authAPI.getCurrentUser();
-      if (response.success) {
-        // The API returns { success: true, user: {...} }, not response.data.user
-        const userData = response.user;
-        setProfile(userData);
+      setLoading(true);
+      
+      // Try to fetch from API first
+      try {
+        const response = await authAPI.getCurrentUser();
+        console.log('Profile response:', response);
         
-        // Use consistent roles structure like other profiles
-        setFormData({
-          name: userData.name || '',
-          contact_number: userData.contact_number || '',
-          nationality: userData.roles?.tourist?.nationality || '',
-          preferred_language: userData.roles?.tourist?.preferred_language || '',
-          interests: userData.roles?.tourist?.interests || [],
-        });
+        if (response.success) {
+          // Handle different response structures
+          const userData = response.user || response.data?.user || response.data;
+          console.log('User data:', userData);
+          
+          if (userData) {
+            setProfile(userData);
+            updateFormData(userData);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch (apiError) {
+        console.warn('API fetch failed, using context user:', apiError);
+      }
+      
+      // Fallback to user from context
+      if (user) {
+        console.log('Using user from context:', user);
+        setProfile(user);
+        updateFormData(user);
+      } else {
+        setError('No user data available. Please try logging in again.');
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
-      setError('Failed to load profile');
+      
+      // Last resort: use context user
+      if (user) {
+        setProfile(user);
+        updateFormData(user);
+      } else {
+        setError(error.message || 'Failed to load profile. Please try refreshing the page.');
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const updateFormData = (userData) => {
+    setFormData({
+      name: userData.name || '',
+      contact_number: userData.contact_number || '',
+      nationality: userData.roles?.tourist?.nationality || '',
+      preferred_language: userData.roles?.tourist?.preferred_language || '',
+      interests: userData.roles?.tourist?.interests || [],
+    });
   };
 
   const handleChange = (e) => {
@@ -68,40 +100,42 @@ const TouristProfile = () => {
     setSuccess('');
 
     try {
-      const response = await authAPI.updateProfile({
-        name: formData.name,
-        contact_number: formData.contact_number,
-        tourist: {
-          nationality: formData.nationality,
-          preferred_language: formData.preferred_language,
-          interests: formData.interests,
-        },
-      });
+      // Create FormData for the update
+      const formDataToSend = new FormData();
+      formDataToSend.append('name', formData.name);
+      formDataToSend.append('contact_number', formData.contact_number);
+      
+      // Add tourist-specific fields
+      const touristData = {
+        nationality: formData.nationality,
+        preferred_language: formData.preferred_language,
+        interests: formData.interests,
+      };
+      formDataToSend.append('tourist', JSON.stringify(touristData));
+
+      const response = await profileAPI.updateProfile(formDataToSend);
 
       if (response.success) {
         setSuccess('Profile updated successfully!');
         
         // Update the AuthContext user state with the updated data from backend
-        const updatedUser = response.data;
+        const updatedUser = response.data?.user || response.user || response.data;
         if (updatedUser) {
           // Update the user in AuthContext
           updateUser(updatedUser);
           // Update local profile state
           setProfile(updatedUser);
           // Update form data to reflect changes
-          setFormData({
-            name: updatedUser.name || '',
-            contact_number: updatedUser.contact_number || '',
-            nationality: updatedUser.roles?.tourist?.nationality || '',
-            preferred_language: updatedUser.roles?.tourist?.preferred_language || '',
-            interests: updatedUser.roles?.tourist?.interests || [],
-          });
+          updateFormData(updatedUser);
         }
         
         setIsEditing(false);
         setTimeout(() => setSuccess(''), 3000);
+      } else {
+        setError(response.message || 'Failed to update profile');
       }
     } catch (error) {
+      console.error('Profile update error:', error);
       setError(error.message || 'Failed to update profile');
     } finally {
       setSaving(false);
@@ -110,19 +144,43 @@ const TouristProfile = () => {
 
   const handleCancel = () => {
     setIsEditing(false);
-    setFormData({
-      name: profile.name || '',
-      contact_number: profile.contact_number || '',
-      nationality: profile.roles?.tourist?.nationality || '',
-      preferred_language: profile.roles?.tourist?.preferred_language || '',
-      interests: profile.roles?.tourist?.interests || [],
-    });
+    if (profile) {
+      updateFormData(profile);
+    }
+    setError('');
+    setSuccess('');
   };
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500"></div>
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state with retry option
+  if (error && !profile) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center max-w-md">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-4">
+            <h2 className="text-xl font-semibold text-red-900 mb-2">Unable to Load Profile</h2>
+            <p className="text-red-700 mb-4">{error}</p>
+            <button
+              onClick={fetchProfile}
+              className="px-6 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700"
+            >
+              Try Again
+            </button>
+          </div>
+          <p className="text-gray-500 text-sm">
+            If the problem persists, please try logging out and back in.
+          </p>
+        </div>
       </div>
     );
   }
