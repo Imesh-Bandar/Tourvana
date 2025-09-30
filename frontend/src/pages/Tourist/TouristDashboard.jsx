@@ -10,8 +10,10 @@ import {
   MagnifyingGlassIcon,
   EyeIcon,
   XCircleIcon,
-  StarIcon
+  StarIcon,
+  CalendarIcon
 } from '@heroicons/react/24/outline';
+import BookingCalendar from '../../components/Calendar/BookingCalendar';
 
 const TouristDashboard = () => {
   const { user } = useContext(AuthContext);
@@ -23,6 +25,7 @@ const TouristDashboard = () => {
   const [showDetails, setShowDetails] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [reviewData, setReviewData] = useState({ rating: 5, review: '' });
+  const [viewMode, setViewMode] = useState('list'); // 'list' or 'calendar'
 
   const [stats, setStats] = useState({
     totalBookings: 0,
@@ -227,15 +230,44 @@ const TouristDashboard = () => {
             <h1 className="text-3xl font-bold text-gray-900 mb-2">My Bookings</h1>
             <p className="text-gray-600">View and manage all your bookings</p>
           </div>
-          <button
-            onClick={() => window.location.href = '/tourist/book-service'}
-            className="px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors font-semibold flex items-center gap-2 shadow-md"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-            Book New Service
-          </button>
+          <div className="flex items-center gap-3">
+            {/* View Mode Toggle */}
+            <div className="bg-white rounded-lg shadow-md p-1 flex">
+              <button
+                onClick={() => setViewMode('list')}
+                className={`px-4 py-2 rounded-md font-medium transition-colors flex items-center gap-2 ${
+                  viewMode === 'list'
+                    ? 'bg-orange-500 text-white'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                </svg>
+                List
+              </button>
+              <button
+                onClick={() => setViewMode('calendar')}
+                className={`px-4 py-2 rounded-md font-medium transition-colors flex items-center gap-2 ${
+                  viewMode === 'calendar'
+                    ? 'bg-orange-500 text-white'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
+              >
+                <CalendarIcon className="w-5 h-5" />
+                Calendar
+              </button>
+            </div>
+            <button
+              onClick={() => window.location.href = '/tourist/book-service'}
+              className="px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors font-semibold flex items-center gap-2 shadow-md"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+              Book New Service
+            </button>
+          </div>
         </div>
       </div>
 
@@ -368,13 +400,25 @@ const TouristDashboard = () => {
         </div>
       </div>
 
+      {/* Calendar View */}
+      {viewMode === 'calendar' && (
+        <BookingCalendar
+          bookings={filteredBookings}
+          onDateClick={(date, bookings) => {
+            console.log('Selected date:', date, 'Bookings:', bookings);
+          }}
+          userRole="tourist"
+        />
+      )}
+
       {/* Bookings List */}
-      <div className="space-y-4">
-        {loading ? (
-          <div className="flex items-center justify-center p-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
-          </div>
-        ) : filteredBookings.length === 0 ? (
+      {viewMode === 'list' && (
+        <div className="space-y-4">
+          {loading ? (
+            <div className="flex items-center justify-center p-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+            </div>
+          ) : filteredBookings.length === 0 ? (
           <div className="bg-white rounded-xl shadow-sm p-12 text-center">
             <p className="text-gray-500 text-lg">No bookings found</p>
             <p className="text-gray-400 text-sm mt-2">Start exploring and book your first service!</p>
@@ -477,7 +521,8 @@ const TouristDashboard = () => {
             </div>
           ))
         )}
-      </div>
+        </div>
+      )}
 
       {/* Details Modal */}
       {showDetails && selectedBooking && (
