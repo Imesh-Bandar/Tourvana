@@ -95,12 +95,12 @@ const ProviderListingPage = () => {
 
   // Handle view details
   const handleViewDetails = (provider) => {
-    navigate(`/providers/${provider.id}`);
+    navigate(`/providers/${provider.id}`, { state: { provider } });
   };
 
   // Handle book now
   const handleBookNow = (provider) => {
-    navigate(`/providers/${provider.id}/book`);
+    navigate(`/providers/${provider.id}/book`, { state: { provider } });
   };
 
   // Clear all filters
