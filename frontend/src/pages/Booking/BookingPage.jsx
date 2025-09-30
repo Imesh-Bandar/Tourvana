@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import axios from 'axios';
-import { 
+import {
   CalendarIcon,
   ClockIcon,
   UserIcon,
@@ -17,7 +17,7 @@ const BookingPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  
+
   const provider = location.state?.provider;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -80,7 +80,7 @@ const BookingPage = () => {
       // Determine endpoint and data based on provider type
       switch (provider.role) {
         case 'tour_guide':
-          endpoint = '/api/v1/customer/bookings/tour';
+          endpoint = '/customer/bookings/tour';
           bookingData = {
             ...bookingData,
             booking_date: formData.booking_date,
@@ -90,9 +90,9 @@ const BookingPage = () => {
             location: formData.location
           };
           break;
-          
+
         case 'food_provider':
-          endpoint = '/api/v1/customer/bookings/food';
+          endpoint = '/customer/bookings/food';
           bookingData = {
             ...bookingData,
             delivery_address: formData.delivery_address,
@@ -100,9 +100,9 @@ const BookingPage = () => {
             delivery_time: formData.booking_time
           };
           break;
-          
+
         case 'hotel_manager':
-          endpoint = '/api/v1/customer/bookings/hotel';
+          endpoint = '/customer/bookings/hotel';
           bookingData = {
             ...bookingData,
             check_in_date: formData.check_in_date,
@@ -111,9 +111,9 @@ const BookingPage = () => {
             number_of_guests: formData.number_of_people
           };
           break;
-          
+
         case 'event_manager':
-          endpoint = '/api/v1/customer/bookings/event';
+          endpoint = '/customer/bookings/event';
           bookingData = {
             ...bookingData,
             event_date: formData.event_date,
@@ -122,13 +122,13 @@ const BookingPage = () => {
             location: formData.location
           };
           break;
-          
+
         default:
           throw new Error('Invalid provider type');
       }
 
       const response = await axios.post(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:8085'}${endpoint}`,
+        `${import.meta.env.VITE_API_URL || 'http://localhost:8085/api/v1'}${endpoint}`,
         bookingData,
         config
       );
@@ -169,7 +169,7 @@ const BookingPage = () => {
           <CheckCircleIcon className="w-16 h-16 text-green-500 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Booking Successful!</h2>
           <p className="text-gray-600 mb-4">
-            Your booking request has been sent to the provider. 
+            Your booking request has been sent to the provider.
             You'll receive a confirmation once it's approved.
           </p>
           <button
@@ -216,7 +216,7 @@ const BookingPage = () => {
           <div className="lg:col-span-2">
             <div className="bg-white rounded-lg shadow-lg p-6">
               <h2 className="text-xl font-semibold text-gray-900 mb-6">Booking Details</h2>
-              
+
               {error && (
                 <div className="mb-6 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg">
                   {error}
@@ -558,7 +558,7 @@ const BookingPage = () => {
           <div className="lg:col-span-1">
             <div className="bg-white rounded-lg shadow-lg p-6 sticky top-4">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Booking Summary</h3>
-              
+
               <div className="space-y-4">
                 <div>
                   <p className="text-sm text-gray-600">Provider</p>

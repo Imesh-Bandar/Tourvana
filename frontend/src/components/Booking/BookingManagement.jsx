@@ -36,8 +36,8 @@ const BookingManagement = ({ userRole }) => {
     try {
       setLoading(true);
       const endpoint = userRole === 'tourist' 
-        ? '/api/v1/provider-bookings/tourist/my-bookings'
-        : '/api/v1/provider-bookings/provider/my-bookings';
+        ? '/provider-bookings/tourist/my-bookings'
+        : '/provider-bookings/provider/my-bookings';
       
       const params = filter !== 'all' ? { status: filter } : {};
       const response = await api.get(endpoint, { params });
@@ -53,7 +53,7 @@ const BookingManagement = ({ userRole }) => {
 
   const fetchStats = async () => {
     try {
-      const response = await api.get('/api/v1/provider-bookings/provider/stats');
+      const response = await api.get('/provider-bookings/provider/stats');
       setStats(response.data.data);
     } catch (err) {
       console.error('Error fetching stats:', err);
@@ -83,8 +83,8 @@ const BookingManagement = ({ userRole }) => {
   const submitResponse = async () => {
     try {
       const endpoint = responseData.action === 'approve'
-        ? `/api/v1/provider-bookings/${selectedBooking._id}/approve`
-        : `/api/v1/provider-bookings/${selectedBooking._id}/reject`;
+        ? `/provider-bookings/${selectedBooking._id}/approve`
+        : `/provider-bookings/${selectedBooking._id}/reject`;
 
       const data = {
         provider_response: responseData.provider_response
@@ -115,7 +115,7 @@ const BookingManagement = ({ userRole }) => {
     }
 
     try {
-      await api.delete(`/api/v1/provider-bookings/${bookingId}/cancel`);
+      await api.delete(`/provider-bookings/${bookingId}/cancel`);
       fetchBookings();
     } catch (err) {
       console.error('Error cancelling booking:', err);
