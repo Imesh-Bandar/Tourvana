@@ -166,6 +166,11 @@ const HomePage = () => {
     navigate(`/providers?type=${categoryKey}`);
   };
 
+  // Handle view all click
+  const handleViewAllClick = () => {
+    navigate('/providers');
+  };
+
   // Initial load
   useEffect(() => {
     fetchProviders();
@@ -319,9 +324,17 @@ const HomePage = () => {
                 ? 'Search Results' 
                 : 'All Providers'}
             </h2>
-                <div className="text-sm text-gray-600">
-                  {searchPagination.totalCount} results found
-                </div>
+            <div className="flex items-center space-x-4">
+              <div className="text-sm text-gray-600">
+                {searchPagination.totalCount} results found
+              </div>
+              <button
+                onClick={handleViewAllClick}
+                className="bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition-colors text-sm font-medium"
+              >
+                View All Providers
+              </button>
+            </div>
           </div>
 
           {/* Error Display */}

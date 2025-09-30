@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
+import NotificationSystem from '../NotificationSystem';
 
 function HeaderComponent() {
   const { user, logout, isAuthenticated } = useAuth();
@@ -55,6 +56,7 @@ function HeaderComponent() {
           <div className="flex items-center space-x-4">
             {isAuthenticated ? (
               <>
+                <NotificationSystem />
                 <div className="flex items-center space-x-3">
                   <span className="text-sm text-gray-700">Hello, {user?.name}</span>
                   <button className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">

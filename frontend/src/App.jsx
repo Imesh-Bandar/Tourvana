@@ -15,6 +15,11 @@ import ProviderListingPage from './pages/Providers/ProviderListingPage';
 import ProviderDetailsPage from './pages/Providers/ProviderDetailsPage';
 import BookingPage from './pages/Booking/BookingPage';
 
+// Provider Pages
+import ProviderListingPage from './pages/Providers/ProviderListingPage';
+import ProviderDetailsPage from './pages/Providers/ProviderDetailsPage';
+import BookingPage from './pages/Booking/BookingPage';
+
 // Admin
 import AdminDashboard from './pages/Admin/AdminDashboard';
 
@@ -44,6 +49,20 @@ function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/signin" element={<SignInPage />} />
           <Route path="/signup" element={<SignUpPage />} />
+          
+          {/* Provider Routes */}
+          <Route path="/providers" element={<ProviderListingPage />} />
+          <Route path="/providers/:providerId" element={<ProviderDetailsPage />} />
+          
+          {/* Booking Routes */}
+          <Route 
+            path="/booking/:providerId" 
+            element={
+              <ProtectedRoute allowedRoles={['tourist']}>
+                <BookingPage />
+              </ProtectedRoute>
+            } 
+          />
 
           {/* Provider Routes */}
           <Route path="/providers" element={<ProviderListingPage />} />
