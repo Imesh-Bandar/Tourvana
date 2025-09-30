@@ -917,6 +917,78 @@ export const tourGuideBookingAPI = {
   },
 };
 
+// Provider Booking APIs (Generic system)
+export const providerBookingAPI = {
+  // Create provider booking
+  createBooking: async (bookingData) => {
+    return apiCall('/provider-bookings', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(bookingData),
+    });
+  },
+
+  // Get tourist bookings
+  getTouristBookings: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/provider-bookings/tourist/my-bookings?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Get provider bookings
+  getProviderBookings: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/provider-bookings/provider/my-bookings?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Get booking details
+  getBookingDetails: async (bookingId) => {
+    return apiCall(`/provider-bookings/${bookingId}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Approve booking
+  approveBooking: async (bookingId, data) => {
+    return apiCall(`/provider-bookings/${bookingId}/approve`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Reject booking
+  rejectBooking: async (bookingId, data) => {
+    return apiCall(`/provider-bookings/${bookingId}/reject`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Cancel booking
+  cancelBooking: async (bookingId) => {
+    return apiCall(`/provider-bookings/${bookingId}/cancel`, {
+      method: 'DELETE',
+      auth: true,
+    });
+  },
+
+  // Get provider stats
+  getProviderStats: async () => {
+    return apiCall('/provider-bookings/provider/stats', {
+      method: 'GET',
+      auth: true,
+    });
+  },
+};
+
 // Generic HTTP methods for flexibility
 const api = {
   get: async (endpoint, options = {}) => {
@@ -979,6 +1051,7 @@ const api = {
   eventBooking: eventBookingAPI,
   hotelBooking: hotelBookingAPI,
   tourGuideBooking: tourGuideBookingAPI,
+  providerBooking: providerBookingAPI,
 };
 
 export default api;

@@ -1,7 +1,13 @@
 import React, { useState, useContext } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import api from '../../services/api';
+import {
+  tourGuideBookingAPI,
+  foodBookingAPI,
+  eventBookingAPI,
+  hotelBookingAPI,
+  providerBookingAPI
+} from '../../services/api';
 import {
   CalendarDaysIcon,
   ClockIcon,
@@ -18,6 +24,9 @@ const CreateBookingPage = () => {
   const location = useLocation();
   const { user } = useContext(AuthContext);
   const provider = location.state?.provider;
+  
+  // Get consistent provider type
+  const providerType = provider?.primary_role || provider?.role || provider?.provider_type;
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -103,7 +112,7 @@ const CreateBookingPage = () => {
       // Build service details based on provider type
       const serviceDetails = {};
       
-      switch (provider.primary_role) {
+      switch (providerType) {
         case 'tour_guide':
           serviceDetails.tour_type = formData.tour_type;
           serviceDetails.tour_location = formData.tour_location;
@@ -140,12 +149,18 @@ const CreateBookingPage = () => {
       }
 
       // Calculate total cost
-      const hourlyRate = provider.roles?.[provider.primary_role]?.hourly_rate || 50;
+      const hourlyRate = provider.roles?.[providerType]?.hourly_rate || 50;
       const totalCost = hourlyRate * duration;
+      
+      console.log('Creating booking with data:', {
+        provider,
+        providerType,
+        formData
+      });
 
       const bookingData = {
         provider_id: provider._id || provider.id,
-        provider_type: provider.primary_role,
+        provider_type: providerType,
         service_date: formData.booking_date,
         service_time: formData.start_time || '09:00',
         duration: duration,
@@ -157,6 +172,8 @@ const CreateBookingPage = () => {
         special_requests: formData.special_requests || '',
         additional_info: JSON.stringify(serviceDetails)
       };
+
+      console.log('Sending booking data:', bookingData);
 
       const response = await api.post('/provider-bookings', bookingData);
 
@@ -173,7 +190,7 @@ const CreateBookingPage = () => {
   };
 
   const getProviderName = () => {
-    switch (provider.primary_role) {
+    switch (providerType) {
       case 'food_provider':
         return provider.roles?.food_provider?.business_name || provider.name;
       case 'event_manager':
@@ -186,7 +203,7 @@ const CreateBookingPage = () => {
   };
 
   const renderProviderSpecificFields = () => {
-    switch (provider.primary_role) {
+    switch (providerType) {
       case 'tour_guide':
         return (
           <>
@@ -530,7 +547,7 @@ const CreateBookingPage = () => {
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                 />
               </div>
-              {provider.primary_role !== 'hotel_manager' && (
+              {providerType !== 'hotel_manager' && (
                 <>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">

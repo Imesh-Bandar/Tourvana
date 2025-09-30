@@ -92,7 +92,7 @@ const HotelManagerProfile = () => {
             contact_number: updatedUser.contact_number || '',
             hotel_name: updatedUser.roles?.hotel_manager?.hotel_name || '',
             description: updatedUser.roles?.hotel_manager?.description || '',
-            star_rating: updatedUser.roles?.hotel_manager?.star_rating || '',
+            license_number: updatedUser.roles?.hotel_manager?.license_number || '',
             facilities: updatedUser.roles?.hotel_manager?.facilities || [],
           });
         }
