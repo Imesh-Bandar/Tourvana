@@ -167,12 +167,19 @@ const AdminDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-orange-50 to-pink-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900">Admin Dashboard</h1>
-          <p className="mt-2 text-sm text-slate-600">Manage users, bookings, and generate reports</p>
+        <div className="mb-10 animate-fade-in">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-pink-500 rounded-xl flex items-center justify-center shadow-lg">
+              <span className="text-2xl">👑</span>
+            </div>
+            <div>
+              <h1 className="text-4xl font-bold text-gray-900">Admin Dashboard</h1>
+              <p className="mt-1 text-base text-gray-600">Manage users, bookings, and generate comprehensive reports</p>
+            </div>
+          </div>
         </div>
 
         {/* Main Navigation Tabs */}
@@ -216,60 +223,93 @@ const AdminDashboard = () => {
             </div>
 
         {/* Platform Metrics */}
-        <div className="mb-8">
-          <h2 className="text-xl font-semibold text-slate-900 mb-4">Platform Metrics</h2>
+        <div className="mb-10 animate-slide-up">
+          <div className="flex items-center gap-2 mb-6">
+            <span className="text-2xl">📊</span>
+            <h2 className="text-2xl font-bold text-gray-900">Platform Metrics</h2>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
-              <p className="text-sm text-slate-600">Total Users</p>
-              <p className="text-3xl font-bold text-slate-900">{stats?.totalUsers || 0}</p>
-              <div className="mt-2 text-sm text-slate-500">
-                Recent: {stats?.recentRegistrations || 0}
+            <div className="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-md">
+                  <span className="text-2xl">👥</span>
+                </div>
+              </div>
+              <p className="text-sm font-medium text-gray-600 mb-2">Total Users</p>
+              <p className="text-4xl font-bold text-gray-900 mb-2">{stats?.totalUsers || 0}</p>
+              <div className="flex items-center gap-2 mt-3 pt-3 border-t border-gray-100">
+                <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-1 rounded-full">
+                  +{stats?.recentRegistrations || 0} Recent
+                </span>
               </div>
             </div>
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
-              <p className="text-sm text-slate-600">Pending Approvals</p>
-              <p className="text-3xl font-bold text-amber-600">{stats?.pendingApprovals || 0}</p>
-              <div className="mt-2 text-sm text-slate-500">
-                Providers awaiting verification
+            <div className="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-14 h-14 bg-gradient-to-br from-amber-500 to-amber-600 rounded-xl flex items-center justify-center shadow-md">
+                  <span className="text-2xl">⏳</span>
+                </div>
+              </div>
+              <p className="text-sm font-medium text-gray-600 mb-2">Pending Approvals</p>
+              <p className="text-4xl font-bold text-amber-600 mb-2">{stats?.pendingApprovals || 0}</p>
+              <div className="flex items-center gap-2 mt-3 pt-3 border-t border-gray-100">
+                <span className="text-xs font-medium text-amber-700">
+                  Providers awaiting verification
+                </span>
               </div>
             </div>
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
-              <p className="text-sm text-slate-600">Active Users</p>
-              <p className="text-3xl font-bold text-emerald-600">{stats?.activeStatus?.active || 0}</p>
-              <div className="mt-2 text-sm text-slate-500">
-                Inactive: {stats?.activeStatus?.inactive || 0}
+            <div className="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-14 h-14 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl flex items-center justify-center shadow-md">
+                  <span className="text-2xl">✅</span>
+                </div>
+              </div>
+              <p className="text-sm font-medium text-gray-600 mb-2">Active Users</p>
+              <p className="text-4xl font-bold text-emerald-600 mb-2">{stats?.activeStatus?.active || 0}</p>
+              <div className="flex items-center gap-2 mt-3 pt-3 border-t border-gray-100">
+                <span className="text-xs font-semibold text-red-600 bg-red-50 px-2 py-1 rounded-full">
+                  {stats?.activeStatus?.inactive || 0} Inactive
+                </span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Role Counts */}
-        <div className="mb-8">
-          <h2 className="text-xl font-semibold text-slate-900 mb-4">User Roles Distribution</h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 text-center">
-              <p className="text-2xl font-bold text-violet-600">{stats?.roleCounts?.admin || 0}</p>
-              <p className="text-sm text-slate-600">Admins</p>
+        <div className="mb-10">
+          <div className="flex items-center gap-2 mb-6">
+            <span className="text-2xl">🎭</span>
+            <h2 className="text-2xl font-bold text-gray-900">User Roles Distribution</h2>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-5">
+            <div className="bg-gradient-to-br from-violet-500 to-violet-600 p-6 rounded-2xl shadow-lg text-center text-white hover:scale-105 transition-transform duration-300">
+              <span className="text-3xl mb-2 block">👑</span>
+              <p className="text-3xl font-bold mb-1">{stats?.roleCounts?.admin || 0}</p>
+              <p className="text-sm font-medium opacity-90">Admins</p>
             </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 text-center">
-              <p className="text-2xl font-bold text-blue-600">{stats?.roleCounts?.tourist || 0}</p>
-              <p className="text-sm text-slate-600">Tourists</p>
+            <div className="bg-gradient-to-br from-blue-500 to-blue-600 p-6 rounded-2xl shadow-lg text-center text-white hover:scale-105 transition-transform duration-300">
+              <span className="text-3xl mb-2 block">✈️</span>
+              <p className="text-3xl font-bold mb-1">{stats?.roleCounts?.tourist || 0}</p>
+              <p className="text-sm font-medium opacity-90">Tourists</p>
             </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 text-center">
-              <p className="text-2xl font-bold text-emerald-600">{stats?.roleCounts?.tour_guide || 0}</p>
-              <p className="text-sm text-slate-600">Tour Guides</p>
+            <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 p-6 rounded-2xl shadow-lg text-center text-white hover:scale-105 transition-transform duration-300">
+              <span className="text-3xl mb-2 block">🗺️</span>
+              <p className="text-3xl font-bold mb-1">{stats?.roleCounts?.tour_guide || 0}</p>
+              <p className="text-sm font-medium opacity-90">Tour Guides</p>
             </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 text-center">
-              <p className="text-2xl font-bold text-amber-600">{stats?.roleCounts?.food_provider || 0}</p>
-              <p className="text-sm text-slate-600">Food Providers</p>
+            <div className="bg-gradient-to-br from-amber-500 to-amber-600 p-6 rounded-2xl shadow-lg text-center text-white hover:scale-105 transition-transform duration-300">
+              <span className="text-3xl mb-2 block">🍔</span>
+              <p className="text-3xl font-bold mb-1">{stats?.roleCounts?.food_provider || 0}</p>
+              <p className="text-sm font-medium opacity-90">Food Providers</p>
             </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 text-center">
-              <p className="text-2xl font-bold text-pink-600">{stats?.roleCounts?.event_manager || 0}</p>
-              <p className="text-sm text-slate-600">Event Managers</p>
+            <div className="bg-gradient-to-br from-pink-500 to-pink-600 p-6 rounded-2xl shadow-lg text-center text-white hover:scale-105 transition-transform duration-300">
+              <span className="text-3xl mb-2 block">🎉</span>
+              <p className="text-3xl font-bold mb-1">{stats?.roleCounts?.event_manager || 0}</p>
+              <p className="text-sm font-medium opacity-90">Event Managers</p>
             </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 text-center">
-              <p className="text-2xl font-bold text-indigo-600">{stats?.roleCounts?.hotel_manager || 0}</p>
-              <p className="text-sm text-slate-600">Hotel Managers</p>
+            <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 p-6 rounded-2xl shadow-lg text-center text-white hover:scale-105 transition-transform duration-300">
+              <span className="text-3xl mb-2 block">🏨</span>
+              <p className="text-3xl font-bold mb-1">{stats?.roleCounts?.hotel_manager || 0}</p>
+              <p className="text-sm font-medium opacity-90">Hotel Managers</p>
             </div>
           </div>
         </div>
