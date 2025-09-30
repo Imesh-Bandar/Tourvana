@@ -33,6 +33,28 @@ export const createBooking = async (req, res) => {
             additional_info
         } = req.body;
 
+        // Validate required fields
+        if (!provider_id || !provider_type || !service_date || !service_time || 
+            !duration || !group_size || !total_cost || !contact_number || 
+            !contact_email || !location) {
+            return res.status(400).json({
+                success: false,
+                message: 'Missing required fields',
+                required_fields: {
+                    provider_id: !!provider_id,
+                    provider_type: !!provider_type,
+                    service_date: !!service_date,
+                    service_time: !!service_time,
+                    duration: !!duration,
+                    group_size: !!group_size,
+                    total_cost: !!total_cost,
+                    contact_number: !!contact_number,
+                    contact_email: !!contact_email,
+                    location: !!location
+                }
+            });
+        }
+
         // Validate tourist
         const tourist = await User.findById(req.user.userId);
         if (!tourist || tourist.primary_role !== 'tourist') {
@@ -51,8 +73,41 @@ export const createBooking = async (req, res) => {
             });
         }
 
+        // Parse and validate numeric fields
+        const parsedDuration = parseFloat(duration);
+        const parsedGroupSize = parseInt(group_size, 10);
+        const parsedTotalCost = parseFloat(total_cost);
+
+        if (isNaN(parsedDuration) || parsedDuration < 0.5) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid duration. Must be a number and at least 0.5 hours'
+            });
+        }
+
+        if (isNaN(parsedGroupSize) || parsedGroupSize < 1) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid group size. Must be a number and at least 1'
+            });
+        }
+
+        if (isNaN(parsedTotalCost) || parsedTotalCost < 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid total cost. Must be a number and at least 0'
+            });
+        }
+
         // Validate service date (must be in the future)
         const serviceDate = new Date(service_date);
+        if (isNaN(serviceDate.getTime())) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid service date format. Use YYYY-MM-DD or ISO date string'
+            });
+        }
+
         const tomorrow = new Date();
         tomorrow.setDate(tomorrow.getDate() + 1);
         tomorrow.setHours(0, 0, 0, 0);
@@ -64,6 +119,15 @@ export const createBooking = async (req, res) => {
             });
         }
 
+        // Validate email format
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(contact_email)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid email format'
+            });
+        }
+
         // Create booking
         const booking = new Booking({
             tourist_id: req.user.userId,
@@ -71,13 +135,13 @@ export const createBooking = async (req, res) => {
             provider_type,
             service_date: serviceDate,
             service_time,
-            duration: parseFloat(duration),
-            group_size: parseInt(group_size),
-            total_cost: parseFloat(total_cost),
+            duration: parsedDuration,
+            group_size: parsedGroupSize,
+            total_cost: parsedTotalCost,
             special_requests: special_requests || '',
             contact_number,
             contact_email,
-            location,
+            location: String(location), // Ensure location is a string (user input, not Google Maps)
             additional_info: additional_info || '',
             hourly_rate: provider.roles?.[provider_type]?.hourly_rate || 0
         });
