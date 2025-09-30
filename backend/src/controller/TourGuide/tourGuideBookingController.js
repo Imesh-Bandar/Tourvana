@@ -1,0 +1,716 @@
+import TourGuideBooking from '../../models/Booking/TourGuideBooking.model.js';
+import TripPackage from '../../models/TourGuide/TripPackage.model.js';
+import User from '../../models/Auth/User.Model.js';
+import { sendEmail } from '../../mail/email.js';
+
+/**
+ * Create a new tour guide booking
+ */
+export const createTourGuideBooking = async (req, res) => {
+  try {
+    const {
+      tour_guide_id,
+      booking_type,
+      trip_package_id,
+      destination,
+      start_date,
+      end_date,
+      number_of_people,
+      travelers,
+      contact_name,
+      contact_email,
+      contact_phone,
+      language_preference,
+      special_requests,
+      dietary_requirements,
+      accessibility_requirements,
+      accommodation_preference,
+      transportation_required,
+      accommodation_required,
+      meals_required,
+      custom_itinerary,
+      custom_activities,
+      emergency_contact
+    } = req.body;
+
+    // Validate tourist
+    const tourist = await User.findById(req.user.userId);
+    if (!tourist || tourist.primary_role !== 'tourist') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only tourists can create bookings'
+      });
+    }
+
+    // Validate tour guide
+    const tourGuide = await User.findById(tour_guide_id);
+    if (!tourGuide || tourGuide.primary_role !== 'tour_guide') {
+      return res.status(404).json({
+        success: false,
+        message: 'Tour guide not found'
+      });
+    }
+
+    // Validate dates
+    const startDate = new Date(start_date);
+    const endDate = new Date(end_date);
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+
+    if (startDate < now) {
+      return res.status(400).json({
+        success: false,
+        message: 'Start date must be today or in the future'
+      });
+    }
+
+    if (endDate <= startDate) {
+      return res.status(400).json({
+        success: false,
+        message: 'End date must be after start date'
+      });
+    }
+
+    let base_price = 0;
+    let packageData = null;
+    let tourType = null;
+
+    // Handle package booking
+    if (booking_type === 'package') {
+      if (!trip_package_id) {
+        return res.status(400).json({
+          success: false,
+          message: 'Trip package ID is required for package bookings'
+        });
+      }
+
+      const tripPackage = await TripPackage.findById(trip_package_id);
+      if (!tripPackage) {
+        return res.status(404).json({
+          success: false,
+          message: 'Trip package not found'
+        });
+      }
+
+      if (!tripPackage.is_active) {
+        return res.status(400).json({
+          success: false,
+          message: 'This package is not currently available'
+        });
+      }
+
+      // Check group size
+      if (number_of_people < tripPackage.min_group_size || number_of_people > tripPackage.max_group_size) {
+        return res.status(400).json({
+          success: false,
+          message: `Group size must be between ${tripPackage.min_group_size} and ${tripPackage.max_group_size}`
+        });
+      }
+
+      // Calculate price with discount
+      base_price = tripPackage.calculatePrice(number_of_people);
+      packageData = {
+        trip_package_id: tripPackage._id,
+        package_name: tripPackage.package_name
+      };
+      tourType = tripPackage.tour_type;
+
+      // Update package booking count
+      tripPackage.total_bookings += 1;
+      await tripPackage.save();
+    } else if (booking_type === 'custom') {
+      // For custom bookings, price will be quoted by tour guide
+      base_price = 0;
+      tourType = 'custom';
+    }
+
+    // Create booking
+    const bookingData = {
+      tourist_id: req.user.userId,
+      tour_guide_id,
+      booking_type,
+      destination,
+      tour_type: tourType,
+      start_date: startDate,
+      end_date: endDate,
+      number_of_people,
+      travelers: travelers || [],
+      contact_name,
+      contact_email,
+      contact_phone,
+      language_preference: language_preference || 'English',
+      special_requests: special_requests || '',
+      dietary_requirements: dietary_requirements || [],
+      accessibility_requirements: accessibility_requirements || [],
+      accommodation_preference: accommodation_preference || 'no_preference',
+      transportation_required: transportation_required || false,
+      accommodation_required: accommodation_required || false,
+      meals_required: meals_required || false,
+      custom_itinerary: custom_itinerary || '',
+      custom_activities: custom_activities || [],
+      base_price,
+      total_amount: base_price,
+      emergency_contact: emergency_contact || {}
+    };
+
+    if (packageData) {
+      bookingData.trip_package_id = packageData.trip_package_id;
+      bookingData.package_name = packageData.package_name;
+    }
+
+    const booking = new TourGuideBooking(bookingData);
+    await booking.save();
+
+    // Send notification email to tour guide
+    try {
+      await sendEmail({
+        to: tourGuide.email,
+        subject: 'New Tour Booking Received',
+        template: 'tour_booking_notification',
+        data: {
+          guide_name: tourGuide.name,
+          tourist_name: tourist.name,
+          booking_number: booking.booking_number,
+          destination,
+          start_date: startDate.toLocaleDateString(),
+          end_date: endDate.toLocaleDateString(),
+          number_of_people,
+          booking_type: booking_type === 'package' ? 'Package Tour' : 'Custom Tour'
+        }
+      });
+    } catch (emailError) {
+      console.error('Failed to send notification email:', emailError);
+    }
+
+    // Send confirmation email to tourist
+    try {
+      await sendEmail({
+        to: contact_email,
+        subject: 'Tour Booking Request Submitted',
+        template: 'tour_booking_confirmation',
+        data: {
+          tourist_name: contact_name,
+          guide_name: tourGuide.name,
+          booking_number: booking.booking_number,
+          destination,
+          start_date: startDate.toLocaleDateString(),
+          end_date: endDate.toLocaleDateString(),
+          number_of_people
+        }
+      });
+    } catch (emailError) {
+      console.error('Failed to send confirmation email:', emailError);
+    }
+
+    // Populate and return booking
+    const populatedBooking = await TourGuideBooking.findById(booking._id)
+      .populate('tourist_id', 'name email contact_number')
+      .populate('tour_guide_id', 'name email contact_number roles profile_picture')
+      .populate('trip_package_id');
+
+    res.status(201).json({
+      success: true,
+      message: 'Tour booking created successfully',
+      data: { booking: populatedBooking }
+    });
+
+  } catch (error) {
+    console.error('Create tour guide booking error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error creating tour booking',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Booking creation failed'
+    });
+  }
+};
+
+/**
+ * Get all tour bookings for a tourist
+ */
+export const getTouristTourBookings = async (req, res) => {
+  try {
+    const { status, page = 1, limit = 10 } = req.query;
+    const pageNum = parseInt(page);
+    const pageSize = Math.min(parseInt(limit), 50);
+    const skip = (pageNum - 1) * pageSize;
+
+    const filter = { tourist_id: req.user.userId };
+    if (status && status !== 'all') {
+      filter.status = status;
+    }
+
+    const [bookings, totalCount] = await Promise.all([
+      TourGuideBooking.find(filter)
+        .populate('tour_guide_id', 'name email contact_number profile_picture roles average_rating')
+        .populate('trip_package_id')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(pageSize),
+      TourGuideBooking.countDocuments(filter)
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        bookings,
+        pagination: {
+          currentPage: pageNum,
+          totalPages: Math.ceil(totalCount / pageSize),
+          totalCount,
+          pageSize
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Get tourist tour bookings error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching bookings',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+    });
+  }
+};
+
+/**
+ * Get all tour bookings for a tour guide
+ */
+export const getGuideTourBookings = async (req, res) => {
+  try {
+    const { status, page = 1, limit = 10 } = req.query;
+    const pageNum = parseInt(page);
+    const pageSize = Math.min(parseInt(limit), 50);
+    const skip = (pageNum - 1) * pageSize;
+
+    const filter = { tour_guide_id: req.user.userId };
+    if (status && status !== 'all') {
+      filter.status = status;
+    }
+
+    const [bookings, totalCount] = await Promise.all([
+      TourGuideBooking.find(filter)
+        .populate('tourist_id', 'name email contact_number profile_picture')
+        .populate('trip_package_id')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(pageSize),
+      TourGuideBooking.countDocuments(filter)
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        bookings,
+        pagination: {
+          currentPage: pageNum,
+          totalPages: Math.ceil(totalCount / pageSize),
+          totalCount,
+          pageSize
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Get guide tour bookings error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching bookings',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+    });
+  }
+};
+
+/**
+ * Get tour booking details by ID
+ */
+export const getTourBookingDetails = async (req, res) => {
+  try {
+    const { bookingId } = req.params;
+
+    const booking = await TourGuideBooking.findById(bookingId)
+      .populate('tourist_id', 'name email contact_number profile_picture')
+      .populate('tour_guide_id', 'name email contact_number profile_picture roles average_rating')
+      .populate('trip_package_id');
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: 'Booking not found'
+      });
+    }
+
+    // Check authorization
+    const isTourist = booking.tourist_id._id.toString() === req.user.userId;
+    const isGuide = booking.tour_guide_id._id.toString() === req.user.userId;
+
+    if (!isTourist && !isGuide) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to view this booking'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: { booking }
+    });
+
+  } catch (error) {
+    console.error('Get tour booking details error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching booking details',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+    });
+  }
+};
+
+/**
+ * Update tour booking status (Guide)
+ */
+export const updateTourBookingStatus = async (req, res) => {
+  try {
+    const { bookingId } = req.params;
+    const { 
+      status, 
+      guide_response, 
+      custom_quote,
+      custom_quote_details,
+      transportation_cost,
+      accommodation_cost,
+      meals_cost,
+      additional_charges
+    } = req.body;
+
+    const booking = await TourGuideBooking.findOne({
+      _id: bookingId,
+      tour_guide_id: req.user.userId
+    }).populate('tourist_id', 'name email');
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: 'Booking not found'
+      });
+    }
+
+    // Update status
+    booking.status = status;
+    if (guide_response) {
+      booking.guide_response = guide_response;
+      booking.response_date = new Date();
+    }
+
+    // Update costs if provided
+    if (custom_quote !== undefined) booking.custom_quote = custom_quote;
+    if (custom_quote_details) booking.custom_quote_details = custom_quote_details;
+    if (transportation_cost !== undefined) booking.transportation_cost = transportation_cost;
+    if (accommodation_cost !== undefined) booking.accommodation_cost = accommodation_cost;
+    if (meals_cost !== undefined) booking.meals_cost = meals_cost;
+    if (additional_charges !== undefined) booking.additional_charges = additional_charges;
+
+    // Recalculate total if costs updated
+    if (transportation_cost !== undefined || accommodation_cost !== undefined || 
+        meals_cost !== undefined || additional_charges !== undefined || custom_quote !== undefined) {
+      if (custom_quote !== undefined) {
+        booking.base_price = custom_quote;
+      }
+      booking.calculateTotal();
+    }
+
+    await booking.save();
+
+    // Send notification email to tourist
+    try {
+      const guide = await User.findById(req.user.userId);
+      await sendEmail({
+        to: booking.tourist_id.email,
+        subject: `Tour Booking ${status.charAt(0).toUpperCase() + status.slice(1)}`,
+        template: 'tour_booking_status_update',
+        data: {
+          tourist_name: booking.tourist_id.name,
+          guide_name: guide.name,
+          booking_number: booking.booking_number,
+          status,
+          guide_response,
+          total_amount: booking.total_amount
+        }
+      });
+    } catch (emailError) {
+      console.error('Failed to send notification email:', emailError);
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Booking status updated successfully',
+      data: { booking }
+    });
+
+  } catch (error) {
+    console.error('Update tour booking status error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error updating booking status',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Update failed'
+    });
+  }
+};
+
+/**
+ * Start trip
+ */
+export const startTrip = async (req, res) => {
+  try {
+    const { bookingId } = req.params;
+
+    const booking = await TourGuideBooking.findOne({
+      _id: bookingId,
+      tour_guide_id: req.user.userId
+    });
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: 'Booking not found'
+      });
+    }
+
+    if (booking.status !== 'confirmed') {
+      return res.status(400).json({
+        success: false,
+        message: 'Only confirmed bookings can be started'
+      });
+    }
+
+    booking.status = 'in_progress';
+    booking.trip_started = true;
+    booking.trip_start_time = new Date();
+
+    await booking.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Trip started successfully',
+      data: { booking }
+    });
+
+  } catch (error) {
+    console.error('Start trip error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error starting trip',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Start failed'
+    });
+  }
+};
+
+/**
+ * Complete trip
+ */
+export const completeTrip = async (req, res) => {
+  try {
+    const { bookingId } = req.params;
+
+    const booking = await TourGuideBooking.findOne({
+      _id: bookingId,
+      tour_guide_id: req.user.userId
+    });
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: 'Booking not found'
+      });
+    }
+
+    if (booking.status !== 'in_progress') {
+      return res.status(400).json({
+        success: false,
+        message: 'Only trips in progress can be completed'
+      });
+    }
+
+    booking.status = 'completed';
+    booking.trip_completed = true;
+    booking.trip_completion_time = new Date();
+
+    await booking.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Trip completed successfully',
+      data: { booking }
+    });
+
+  } catch (error) {
+    console.error('Complete trip error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error completing trip',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Completion failed'
+    });
+  }
+};
+
+/**
+ * Cancel tour booking
+ */
+export const cancelTourBooking = async (req, res) => {
+  try {
+    const { bookingId } = req.params;
+    const { cancellation_reason } = req.body;
+
+    const booking = await TourGuideBooking.findById(bookingId)
+      .populate('tourist_id', 'name email')
+      .populate('tour_guide_id', 'name email');
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: 'Booking not found'
+      });
+    }
+
+    // Check authorization
+    const isTourist = booking.tourist_id._id.toString() === req.user.userId;
+    const isGuide = booking.tour_guide_id._id.toString() === req.user.userId;
+
+    if (!isTourist && !isGuide) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to cancel this booking'
+      });
+    }
+
+    if (!booking.canBeCancelled()) {
+      return res.status(400).json({
+        success: false,
+        message: 'This booking cannot be cancelled (less than 24 hours until trip start)'
+      });
+    }
+
+    // Calculate cancellation charges and refund
+    const cancellationCharges = booking.calculateCancellationCharges();
+    const refundAmount = booking.calculateRefund();
+
+    booking.status = 'cancelled';
+    booking.cancellation_reason = cancellation_reason || 'Cancelled by user';
+    booking.cancelled_at = new Date();
+    booking.cancelled_by = req.user.userId;
+    booking.cancellation_charges = cancellationCharges;
+    booking.refund_amount = refundAmount;
+
+    await booking.save();
+
+    // Send notification to the other party
+    const recipient = isTourist ? booking.tour_guide_id : booking.tourist_id;
+    try {
+      await sendEmail({
+        to: recipient.email,
+        subject: 'Tour Booking Cancelled',
+        template: 'tour_booking_cancelled',
+        data: {
+          recipient_name: recipient.name,
+          booking_number: booking.booking_number,
+          destination: booking.destination,
+          cancellation_reason: booking.cancellation_reason,
+          cancellation_charges: cancellationCharges,
+          refund_amount: refundAmount
+        }
+      });
+    } catch (emailError) {
+      console.error('Failed to send cancellation email:', emailError);
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Booking cancelled successfully',
+      data: { 
+        booking, 
+        cancellation_charges: cancellationCharges,
+        refund_amount: refundAmount 
+      }
+    });
+
+  } catch (error) {
+    console.error('Cancel tour booking error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error cancelling booking',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Cancellation failed'
+    });
+  }
+};
+
+/**
+ * Add review to tour booking
+ */
+export const addTourBookingReview = async (req, res) => {
+  try {
+    const { bookingId } = req.params;
+    const { rating, review, tour_guide_rating } = req.body;
+
+    const booking = await TourGuideBooking.findOne({
+      _id: bookingId,
+      tourist_id: req.user.userId
+    });
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: 'Booking not found'
+      });
+    }
+
+    if (booking.status !== 'completed') {
+      return res.status(400).json({
+        success: false,
+        message: 'You can only review completed trips'
+      });
+    }
+
+    booking.rating = rating;
+    booking.review = review;
+    booking.tour_guide_rating = tour_guide_rating || rating;
+    booking.review_date = new Date();
+
+    await booking.save();
+
+    // Update package rating if applicable
+    if (booking.trip_package_id) {
+      const tripPackage = await TripPackage.findById(booking.trip_package_id);
+      if (tripPackage) {
+        const totalRating = (tripPackage.average_rating * tripPackage.total_reviews) + rating;
+        tripPackage.total_reviews += 1;
+        tripPackage.average_rating = totalRating / tripPackage.total_reviews;
+        await tripPackage.save();
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Review added successfully',
+      data: { booking }
+    });
+
+  } catch (error) {
+    console.error('Add tour booking review error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error adding review',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Review failed'
+    });
+  }
+};
+
+export default {
+  createTourGuideBooking,
+  getTouristTourBookings,
+  getGuideTourBookings,
+  getTourBookingDetails,
+  updateTourBookingStatus,
+  startTrip,
+  completeTrip,
+  cancelTourBooking,
+  addTourBookingReview
+};

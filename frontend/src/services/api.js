@@ -709,6 +709,87 @@ export const hotelBookingAPI = {
   },
 };
 
+// Tour Guide Booking APIs
+export const tourGuideBookingAPI = {
+  // Create tour guide booking
+  createBooking: async (bookingData) => {
+    return apiCall('/tours/bookings', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(bookingData),
+    });
+  },
+
+  // Get tourist tour bookings
+  getTouristBookings: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/tours/bookings/tourist?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Get guide tour bookings
+  getGuideBookings: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/tours/bookings/guide?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Get booking details
+  getBookingDetails: async (bookingId) => {
+    return apiCall(`/tours/bookings/${bookingId}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Update booking status (Guide)
+  updateStatus: async (bookingId, data) => {
+    return apiCall(`/tours/bookings/${bookingId}/status`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Start trip
+  startTrip: async (bookingId) => {
+    return apiCall(`/tours/bookings/${bookingId}/start`, {
+      method: 'POST',
+      auth: true,
+    });
+  },
+
+  // Complete trip
+  completeTrip: async (bookingId) => {
+    return apiCall(`/tours/bookings/${bookingId}/complete`, {
+      method: 'POST',
+      auth: true,
+    });
+  },
+
+  // Cancel booking
+  cancelBooking: async (bookingId, data = {}) => {
+    return apiCall(`/tours/bookings/${bookingId}/cancel`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Add review
+  addReview: async (bookingId, reviewData) => {
+    return apiCall(`/tours/bookings/${bookingId}/review`, {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(reviewData),
+    });
+  },
+};
+
 // Generic HTTP methods for flexibility
 const api = {
   get: async (endpoint, options = {}) => {
@@ -769,8 +850,9 @@ const api = {
   foodBooking: foodBookingAPI,
   eventBooking: eventBookingAPI,
   hotelBooking: hotelBookingAPI,
+  tourGuideBooking: tourGuideBookingAPI,
 };
 
 // Export everything
-export { api, foodBookingAPI, eventBookingAPI, hotelBookingAPI };
+export { api, foodBookingAPI, eventBookingAPI, hotelBookingAPI, tourGuideBookingAPI };
 export default api;
