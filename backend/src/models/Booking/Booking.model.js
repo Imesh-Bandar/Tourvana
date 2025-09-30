@@ -196,8 +196,8 @@ BookingSchema.virtual('provider', {
 
 // Generate unique booking ID
 BookingSchema.pre('save', async function(next) {
-  if (this.isNew) {
-    const count = await mongoose.models.Booking.countDocuments();
+  if (this.isNew && !this.booking_id) {
+    const count = await mongoose.models.GeneralBooking.countDocuments();
     this.booking_id = `BK${Date.now()}${String(count + 1).padStart(4, '0')}`;
   }
   next();
