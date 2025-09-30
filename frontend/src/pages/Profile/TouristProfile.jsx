@@ -94,12 +94,17 @@ const TouristProfile = () => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) {
+      e.preventDefault();
+    }
+    
     setSaving(true);
     setError('');
     setSuccess('');
 
     try {
+      console.log('Saving profile with data:', formData);
+      
       // Create FormData for the update
       const formDataToSend = new FormData();
       formDataToSend.append('name', formData.name);
@@ -113,13 +118,17 @@ const TouristProfile = () => {
       };
       formDataToSend.append('tourist', JSON.stringify(touristData));
 
+      console.log('Sending profile update...');
       const response = await profileAPI.updateProfile(formDataToSend);
+      console.log('Profile update response:', response);
 
       if (response.success) {
         setSuccess('Profile updated successfully!');
         
         // Update the AuthContext user state with the updated data from backend
         const updatedUser = response.data?.user || response.user || response.data;
+        console.log('Updated user data:', updatedUser);
+        
         if (updatedUser) {
           // Update the user in AuthContext
           updateUser(updatedUser);
@@ -130,13 +139,15 @@ const TouristProfile = () => {
         }
         
         setIsEditing(false);
+        
+        // Clear success message after 3 seconds
         setTimeout(() => setSuccess(''), 3000);
       } else {
         setError(response.message || 'Failed to update profile');
       }
     } catch (error) {
       console.error('Profile update error:', error);
-      setError(error.message || 'Failed to update profile');
+      setError(error.message || 'Failed to update profile. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -218,13 +229,19 @@ const TouristProfile = () => {
 
         {/* Success/Error Messages */}
         {success && (
-          <div className="mb-4 bg-green-50 border border-green-200 text-green-600 px-4 py-3 rounded-lg">
-            {success}
+          <div className="mb-4 bg-green-50 border-l-4 border-green-500 text-green-700 px-4 py-3 rounded-lg flex items-center gap-3 shadow-md animate-slide-down">
+            <svg className="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+            <span className="font-medium">{success}</span>
           </div>
         )}
         {error && (
-          <div className="mb-4 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg">
-            {error}
+          <div className="mb-4 bg-red-50 border-l-4 border-red-500 text-red-700 px-4 py-3 rounded-lg flex items-center gap-3 shadow-md animate-slide-down">
+            <svg className="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+            <span className="font-medium">{error}</span>
           </div>
         )}
 
@@ -254,16 +271,29 @@ const TouristProfile = () => {
               <div className="space-x-2">
                 <button
                   onClick={handleCancel}
-                  className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+                  disabled={saving}
+                  className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSubmit}
                   disabled={saving}
-                  className="px-6 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50"
+                  className="px-6 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
                 >
-                  {saving ? 'Saving...' : 'Save Changes'}
+                  {saving ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                      Save Changes
+                    </>
+                  )}
                 </button>
               </div>
             )}
