@@ -19,11 +19,18 @@ export const AuthProvider = ({ children }) => {
         const response = await authAPI.getCurrentUser();
         if (response.success) {
           setUser(response.data.user);
+        } else {
+          // Token is invalid, remove it
+          localStorage.removeItem('token');
+          setUser(null);
         }
       } catch (err) {
         console.error('Auth check failed:', err);
         localStorage.removeItem('token');
+        setUser(null);
       }
+    } else {
+      setUser(null);
     }
     setLoading(false);
   };

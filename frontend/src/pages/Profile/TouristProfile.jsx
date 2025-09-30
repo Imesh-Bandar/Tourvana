@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { authAPI } from '../../services/api';
 import BookingManagement from '../../components/Booking/BookingManagement';
+import UnifiedBookingDashboard from '../../components/Booking/UnifiedBookingDashboard';
 
 const TouristProfile = () => {
   const { user, updateUser } = useAuth();
@@ -311,7 +312,7 @@ const TouristProfile = () => {
           </>
         ) : (
           /* Bookings Tab */
-          <BookingManagement userRole="tourist" />
+          <UnifiedBookingDashboard />
         )}
       </div>
     </div>

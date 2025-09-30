@@ -34,6 +34,9 @@ import HotelManagerProfile from './pages/Profile/HotelManagerProfile';
 
 // Booking Pages
 import CreateBookingPage from './pages/Booking/CreateBookingPage';
+import FoodOrderPage from './pages/Booking/FoodOrderPage';
+import EventBookingPage from './pages/Booking/EventBookingPage';
+import HotelBookingPage from './pages/Booking/HotelBookingPage';
 
 function App() {
   return (
@@ -71,6 +74,30 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['tourist']}>
                 <CreateBookingPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/booking/food-order"
+            element={
+              <ProtectedRoute allowedRoles={['tourist']}>
+                <FoodOrderPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/booking/event-booking"
+            element={
+              <ProtectedRoute allowedRoles={['tourist']}>
+                <EventBookingPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/booking/hotel-booking"
+            element={
+              <ProtectedRoute allowedRoles={['tourist']}>
+                <HotelBookingPage />
               </ProtectedRoute>
             }
           />
