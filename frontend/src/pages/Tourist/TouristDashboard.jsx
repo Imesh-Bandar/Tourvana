@@ -36,8 +36,6 @@ const TouristDashboard = () => {
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedBooking, setSelectedBooking] = useState(null);
   /* Details modal has been replaced by dedicated page */
-  const [showReviewModal, setShowReviewModal] = useState(false);
-  const [reviewData, setReviewData] = useState({ rating: 5, review: '' });
   const [viewMode, setViewMode] = useState('list'); // 'list' or 'calendar'
 
   const [stats, setStats] = useState({
@@ -122,47 +120,7 @@ const TouristDashboard = () => {
   };
 
   const handleAddReview = async (booking) => {
-    setSelectedBooking(booking);
-    setShowReviewModal(true);
-  };
-
-  const submitReview = async () => {
-    if (!reviewData.review.trim()) {
-      alert('Please enter a review');
-      return;
-    }
-
-    try {
-      let response;
-
-      switch (selectedBooking.bookingType) {
-        case 'food':
-          response = await foodBookingAPI.addReview(selectedBooking._id, reviewData);
-          break;
-        case 'event':
-          response = await eventBookingAPI.addReview(selectedBooking._id, reviewData);
-          break;
-        case 'hotel':
-          response = await hotelBookingAPI.addReview(selectedBooking._id, reviewData);
-          break;
-        case 'tour':
-          response = await tourGuideBookingAPI.addReview(selectedBooking._id, {
-            ...reviewData,
-            tour_guide_rating: reviewData.rating
-          });
-          break;
-      }
-
-      if (response.success) {
-        alert('Review added successfully!');
-        setShowReviewModal(false);
-        setReviewData({ rating: 5, review: '' });
-        fetchAllBookings();
-      }
-    } catch (error) {
-      console.error('Review error:', error);
-      alert('Failed to add review');
-    }
+    navigate('/tourist/review', { state: { booking } });
   };
 
   const viewDetails = async (booking) => {
@@ -612,70 +570,7 @@ const TouristDashboard = () => {
         </div>
       )}
 
-      {/* Details Modal removed; replaced by dedicated page */}
-
-      {/* Review Modal */}
-      {showReviewModal && selectedBooking && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl max-w-md w-full p-6">
-            <h2 className="text-2xl font-bold mb-4">Add Review</h2>
-            
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Rating</label>
-                <div className="flex gap-2">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setReviewData({...reviewData, rating: star})}
-                      className="focus:outline-none"
-                    >
-                      <StarIcon
-                        className={`w-8 h-8 ${
-                          star <= reviewData.rating
-                            ? 'text-yellow-500 fill-yellow-500'
-                            : 'text-gray-300'
-                        }`}
-                      />
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Your Review</label>
-                <textarea
-                  value={reviewData.review}
-                  onChange={(e) => setReviewData({...reviewData, review: e.target.value})}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
-                  rows="4"
-                  placeholder="Share your experience..."
-                  required
-                />
-              </div>
-
-              <div className="flex gap-3">
-                <button
-                  onClick={() => {
-                    setShowReviewModal(false);
-                    setReviewData({ rating: 5, review: '' });
-                  }}
-                  className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={submitReview}
-                  className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
-                >
-                  Submit Review
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* All modals have been replaced by dedicated pages */}
     </div>
   );
 };
