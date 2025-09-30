@@ -1,9 +1,22 @@
 /**
  * Simple test script to verify backend functionality
  * Run with: node test-backend.js
+ * 
+ * Note: Make sure to install node-fetch first:
+ * npm install node-fetch
  */
 
-import fetch from 'node-fetch';
+// For Node.js environments that don't have fetch built-in
+async function fetchPolyfill(url, options) {
+  try {
+    const response = await fetch(url, options);
+    return response;
+  } catch (error) {
+    // If fetch is not available, provide a helpful message
+    console.log('❌ fetch is not available. Please install node-fetch or use a newer Node.js version (18+)');
+    throw error;
+  }
+}
 
 const BASE_URL = 'http://localhost:8085/api/v1';
 
@@ -13,7 +26,7 @@ async function testAPI(endpoint, description) {
     console.log(`\n🧪 Testing: ${description}`);
     console.log(`📡 GET ${BASE_URL}${endpoint}`);
     
-    const response = await fetch(`${BASE_URL}${endpoint}`);
+    const response = await fetchPolyfill(`${BASE_URL}${endpoint}`);
     const data = await response.json();
     
     if (response.ok) {

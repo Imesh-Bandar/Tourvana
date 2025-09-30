@@ -4,30 +4,36 @@
 
 ### Prerequisites
 - Node.js (v16 or higher)
-- MongoDB (running on localhost:27017)
+- MongoDB Atlas account (already configured)
 - Git
 
 ### 1. Environment Setup
 
-The `.env` file is already configured with default values. Update these as needed:
+The `.env` file is already configured with your MongoDB Atlas connection:
 
 ```env
-# Backend Configuration
+# Server Configuration
 PORT=8085
 NODE_ENV=development
 
-# Database
-MONGODB_URI=mongodb://localhost:27017/tourvana
+# Database Configuration
+USERNAME=imeshfsdinfo
+PASSWORD=ruM17fFQwMbxmcGZ
+MONGO_URL=mongodb+srv://imeshfsdinfo:ruM17fFQwMbxmcGZ@cluster0.wucqjwn.mongodb.net/Touvana?retryWrites=true&w=majority&appName=Cluster0
 
-# JWT
-JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
+# JWT Configuration
+JWT_EXPIRE=7d
+JWT_SECRET=localtourguide
+JWT_REFRESH_EXPIRE=30d
+JWT_REFRESH_SECRET=localtourguideRefresh
 
-# CORS
-CORS_ORIGIN=http://localhost:3000
+# API URL
+VITE_API_URL=http://localhost:8085/api/v1
+```
 
-# File Upload
-UPLOAD_DIR=uploads/
-MAX_FILE_SIZE=5242880
+**Frontend .env** is also configured in `/frontend/.env`:
+```env
+VITE_API_URL=http://localhost:8085/api/v1
 ```
 
 ### 2. Install Dependencies
