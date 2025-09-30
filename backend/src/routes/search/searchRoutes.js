@@ -11,6 +11,10 @@ import {
     getSearchSuggestions,
     getProviderItems
 } from '../../controller/search/searchController.js';
+import {
+    getAllServices,
+    getProviderProfile
+} from '../../controller/search/servicesController.js';
 import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
 
 const router = express.Router();
@@ -85,5 +89,25 @@ router.get('/providers/:providerId/items', optionalAuth, getProviderItems);
  * @query {string} type - Type of suggestions (all, provider, location)
  */
 router.get('/suggestions', getSearchSuggestions);
+
+/**
+ * @route GET /api/v1/search/services
+ * @desc Get all services (food items, events, rooms, tours) with provider details
+ * @access Public
+ * @query {string} service_type - Type of service (food, event, hotel, tour, all)
+ * @query {string} search_query - Text search query
+ * @query {string} location - Location filter
+ * @query {number} page - Page number for pagination
+ * @query {number} limit - Number of results per page
+ */
+router.get('/services', optionalAuth, getAllServices);
+
+/**
+ * @route GET /api/v1/search/profile/:providerId
+ * @desc Get provider profile with all their services
+ * @access Public
+ * @param {string} providerId - Provider ID
+ */
+router.get('/profile/:providerId', optionalAuth, getProviderProfile);
 
 export default router;

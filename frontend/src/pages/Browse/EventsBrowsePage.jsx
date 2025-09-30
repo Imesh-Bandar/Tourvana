@@ -1,23 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { searchAPI, eventBookingAPI } from '../../services/api';
 import {
   MagnifyingGlassIcon,
-  CalendarDaysIcon,
-  MapPinIcon,
+  FunnelIcon,
   StarIcon,
-  UserGroupIcon,
-  ClockIcon,
-  TicketIcon
+  CalendarIcon,
+  MapPinIcon,
+  TicketIcon,
+  ClockIcon
 } from '@heroicons/react/24/outline';
+import { searchAPI, eventBookingAPI } from '../../services/api';
 
 const EventsBrowsePage = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [providers, setProviders] = useState([]);
   const [events, setEvents] = useState([]);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [showBookingModal, setShowBookingModal] = useState(false);
-
+  const [showFilters, setShowFilters] = useState(false);
+  
   const [filters, setFilters] = useState({
     search_query: '',
     location: '',
@@ -25,468 +27,441 @@ const EventsBrowsePage = () => {
     date_from: '',
     date_to: '',
     price_range: '',
-    category: ''
+    sort_by: 'date',
+    min_rating: ''
   });
 
-  const [bookingData, setBookingData] = useState({
+  const [bookingForm, setBookingForm] = useState({
     number_of_tickets: 1,
-    attendee_names: [''],
     special_requests: ''
   });
 
   useEffect(() => {
-    fetchEvents();
+    fetchEventProviders();
   }, [filters]);
 
-  const fetchEvents = async () => {
+  const fetchEventProviders = async () => {
     try {
       setLoading(true);
+      const response = await searchAPI.searchProviders({
+        provider_type: 'event_manager',
+        ...filters
+      });
       
-      // For now, we'll create sample events since the API might not have events CRUD
-      const sampleEvents = [
-        {
-          _id: '1',
-          title: 'Summer Music Festival',
-          description: 'Join us for an amazing outdoor music festival featuring local and international artists.',
-          event_type: 'Music',
-          category: 'Entertainment',
-          start_date: '2024-07-15',
-          end_date: '2024-07-17',
-          start_time: '18:00',
-          end_time: '23:00',
-          location: 'Central Park, New York',
-          venue: 'Main Stage Area',
-          ticket_price: 75.00,
-          max_attendees: 5000,
-          available_tickets: 2500,
-          image: '/api/placeholder/400/250',
-          organizer: {
-            name: 'Event Masters Inc.',
-            rating: 4.8,
-            contact: 'info@eventmasters.com'
-          },
-          features: ['Live Music', 'Food Trucks', 'VIP Area', 'Parking Available']
-        },
-        {
-          _id: '2',
-          title: 'Tech Conference 2024',
-          description: 'Annual technology conference featuring the latest innovations and industry leaders.',
-          event_type: 'Conference',
-          category: 'Business',
-          start_date: '2024-08-20',
-          end_date: '2024-08-22',
-          start_time: '09:00',
-          end_time: '17:00',
-          location: 'Convention Center, San Francisco',
-          venue: 'Hall A & B',
-          ticket_price: 299.00,
-          max_attendees: 1000,
-          available_tickets: 450,
-          image: '/api/placeholder/400/250',
-          organizer: {
-            name: 'TechEvents Pro',
-            rating: 4.9,
-            contact: 'contact@techevents.com'
-          },
-          features: ['Keynote Speakers', 'Networking', 'Lunch Included', 'Certificate']
-        },
-        {
-          _id: '3',
-          title: 'Food & Wine Festival',
-          description: 'Taste the best local cuisine and wines from renowned chefs and wineries.',
-          event_type: 'Food',
-          category: 'Culinary',
-          start_date: '2024-09-10',
-          end_date: '2024-09-12',
-          start_time: '12:00',
-          end_time: '22:00',
-          location: 'Waterfront District, Seattle',
-          venue: 'Pier 70',
-          ticket_price: 125.00,
-          max_attendees: 2000,
-          available_tickets: 800,
-          image: '/api/placeholder/400/250',
-          organizer: {
-            name: 'Culinary Experiences LLC',
-            rating: 4.7,
-            contact: 'hello@culinaryexp.com'
-          },
-          features: ['Wine Tasting', 'Chef Demos', 'Live Entertainment', 'Take-home Goodies']
-        }
-      ];
-
-      setEvents(sampleEvents);
+      if (response.success) {
+        setProviders(response.data.providers || []);
+        // Fetch events from all providers
+        fetchAllEvents(response.data.providers || []);
+      }
     } catch (error) {
-      console.error('Error fetching events:', error);
+      console.error('Error fetching event managers:', error);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleFilterChange = (key, value) => {
-    setFilters(prev => ({
-      ...prev,
-      [key]: value
-    }));
+  const fetchAllEvents = async (providersList) => {
+    try {
+      const allEvents = [];
+      for (const provider of providersList) {
+        try {
+          const response = await searchAPI.getProviderItems(provider.id, {
+            type: 'event'
+          });
+          if (response.success && response.data.items) {
+            const eventsWithProvider = response.data.items.map(event => ({
+              ...event,
+              provider_id: provider.id,
+              provider_name: provider.roles?.event_manager?.organization_name || provider.name
+            }));
+            allEvents.push(...eventsWithProvider);
+          }
+        } catch (err) {
+          console.error(`Error fetching events for provider ${provider.id}:`, err);
+        }
+      }
+      setEvents(allEvents);
+    } catch (error) {
+      console.error('Error fetching all events:', error);
+    }
   };
 
   const handleBookEvent = (event) => {
     setSelectedEvent(event);
-    setBookingData({
-      number_of_tickets: 1,
-      attendee_names: [''],
-      special_requests: ''
-    });
     setShowBookingModal(true);
   };
 
-  const updateAttendeeNames = (index, name) => {
-    setBookingData(prev => ({
-      ...prev,
-      attendee_names: prev.attendee_names.map((n, i) => i === index ? name : n)
-    }));
-  };
-
-  const updateTicketCount = (count) => {
-    const names = Array(count).fill('').map((_, i) => 
-      bookingData.attendee_names[i] || ''
-    );
-    setBookingData(prev => ({
-      ...prev,
-      number_of_tickets: count,
-      attendee_names: names
-    }));
-  };
-
-  const submitBooking = async () => {
+  const handleSubmitBooking = async () => {
     if (!selectedEvent) return;
 
     try {
-      const booking = {
-        event_id: selectedEvent._id,
-        number_of_tickets: bookingData.number_of_tickets,
-        total_amount: selectedEvent.ticket_price * bookingData.number_of_tickets,
-        attendee_names: bookingData.attendee_names.filter(name => name.trim()),
-        special_requests: bookingData.special_requests,
-        booking_date: selectedEvent.start_date,
-        event_details: {
-          title: selectedEvent.title,
-          venue: selectedEvent.venue,
-          start_time: selectedEvent.start_time
-        }
+      const bookingData = {
+        event_id: selectedEvent.id,
+        provider_id: selectedEvent.provider_id,
+        number_of_tickets: parseInt(bookingForm.number_of_tickets),
+        booking_date: new Date().toISOString(),
+        special_requests: bookingForm.special_requests
       };
 
-      const response = await eventBookingAPI.createBooking(booking);
+      const response = await eventBookingAPI.createBooking(bookingData);
       
       if (response.success) {
-        alert('Event booking successful!');
+        alert(`Event booked successfully! Booking ID: ${response.data.booking.booking_number}`);
         setShowBookingModal(false);
+        setBookingForm({ number_of_tickets: 1, special_requests: '' });
         navigate('/tourist/dashboard');
       }
     } catch (error) {
-      console.error('Error booking event:', error);
-      alert('Failed to book event. Please try again.');
+      console.error('Booking error:', error);
+      alert(error.message || 'Failed to book event');
     }
   };
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
-      weekday: 'short',
       year: 'numeric',
       month: 'short',
       day: 'numeric'
     });
   };
 
+  const formatTime = (dateString) => {
+    return new Date(dateString).toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const getEventTypeIcon = (type) => {
+    const icons = {
+      concert: '🎵',
+      conference: '🎤',
+      workshop: '🛠️',
+      festival: '🎉',
+      sports: '⚽',
+      exhibition: '🎨',
+      default: '🎪'
+    };
+    return icons[type] || icons.default;
+  };
+
   const filteredEvents = events.filter(event => {
-    if (filters.search_query && !event.title.toLowerCase().includes(filters.search_query.toLowerCase()) &&
-        !event.description.toLowerCase().includes(filters.search_query.toLowerCase())) {
-      return false;
-    }
-    if (filters.location && !event.location.toLowerCase().includes(filters.location.toLowerCase())) {
-      return false;
-    }
-    if (filters.event_type && event.event_type !== filters.event_type) {
-      return false;
-    }
-    if (filters.category && event.category !== filters.category) {
-      return false;
-    }
+    if (filters.event_type && event.type !== filters.event_type) return false;
+    if (filters.date_from && new Date(event.start_date) < new Date(filters.date_from)) return false;
+    if (filters.date_to && new Date(event.start_date) > new Date(filters.date_to)) return false;
     return true;
   });
 
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <h1 className="text-3xl font-bold text-gray-900">Browse Events</h1>
-          <p className="text-gray-600 mt-1">Discover amazing events happening near you</p>
+      <div className="bg-gradient-to-r from-purple-500 to-pink-500 text-white py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h1 className="text-4xl font-bold mb-4">🎉 Browse Events & Activities</h1>
+          <p className="text-lg opacity-90">
+            Discover amazing events, concerts, workshops and more
+          </p>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Filters */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-8">
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Search</label>
-              <div className="relative">
-                <MagnifyingGlassIcon className="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search events..."
-                  value={filters.search_query}
-                  onChange={(e) => handleFilterChange('search_query', e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
+        {/* Search and Filters */}
+        <div className="bg-white rounded-xl shadow-md p-6 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            {/* Search */}
+            <div className="relative">
+              <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
               <input
                 type="text"
-                placeholder="Enter location"
-                value={filters.location}
-                onChange={(e) => handleFilterChange('location', e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                placeholder="Search events..."
+                value={filters.search_query}
+                onChange={(e) => setFilters({...filters, search_query: e.target.value})}
+                className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
               />
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Event Type</label>
-              <select
-                value={filters.event_type}
-                onChange={(e) => handleFilterChange('event_type', e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-              >
-                <option value="">All Types</option>
-                <option value="Music">Music</option>
-                <option value="Conference">Conference</option>
-                <option value="Food">Food</option>
-                <option value="Sports">Sports</option>
-                <option value="Arts">Arts</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
-              <select
-                value={filters.category}
-                onChange={(e) => handleFilterChange('category', e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-              >
-                <option value="">All Categories</option>
-                <option value="Entertainment">Entertainment</option>
-                <option value="Business">Business</option>
-                <option value="Culinary">Culinary</option>
-                <option value="Educational">Educational</option>
-                <option value="Sports">Sports</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Date From</label>
+            {/* Location */}
+            <div className="relative">
+              <MapPinIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
               <input
-                type="date"
-                value={filters.date_from}
-                onChange={(e) => handleFilterChange('date_from', e.target.value)}
-                min={new Date().toISOString().split('T')[0]}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                type="text"
+                placeholder="Enter location..."
+                value={filters.location}
+                onChange={(e) => setFilters({...filters, location: e.target.value})}
+                className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
               />
             </div>
+
+            {/* Event Type */}
+            <select
+              value={filters.event_type}
+              onChange={(e) => setFilters({...filters, event_type: e.target.value})}
+              className="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
+            >
+              <option value="">All Event Types</option>
+              <option value="concert">Concert</option>
+              <option value="conference">Conference</option>
+              <option value="workshop">Workshop</option>
+              <option value="festival">Festival</option>
+              <option value="sports">Sports</option>
+              <option value="exhibition">Exhibition</option>
+            </select>
           </div>
+
+          {/* Advanced Filters Toggle */}
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            className="flex items-center gap-2 text-purple-600 hover:text-purple-700"
+          >
+            <FunnelIcon className="w-5 h-5" />
+            {showFilters ? 'Hide' : 'Show'} Advanced Filters
+          </button>
+
+          {showFilters && (
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4 pt-4 border-t">
+              <div>
+                <label className="block text-sm font-medium mb-2">Date From</label>
+                <input
+                  type="date"
+                  value={filters.date_from}
+                  onChange={(e) => setFilters({...filters, date_from: e.target.value})}
+                  className="w-full px-3 py-2 border rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Date To</label>
+                <input
+                  type="date"
+                  value={filters.date_to}
+                  onChange={(e) => setFilters({...filters, date_to: e.target.value})}
+                  className="w-full px-3 py-2 border rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Price Range</label>
+                <div className="flex gap-2">
+                  {['$', '$$', '$$$'].map((range, idx) => (
+                    <button
+                      key={range}
+                      onClick={() => setFilters({...filters, price_range: ['low', 'medium', 'high'][idx]})}
+                      className={`px-4 py-2 rounded-lg border ${
+                        filters.price_range === ['low', 'medium', 'high'][idx]
+                          ? 'bg-purple-500 text-white'
+                          : 'bg-white hover:bg-gray-50'
+                      }`}
+                    >
+                      {range}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Min Rating</label>
+                <div className="flex gap-2">
+                  {[3, 4, 5].map((rating) => (
+                    <button
+                      key={rating}
+                      onClick={() => setFilters({...filters, min_rating: rating.toString()})}
+                      className={`flex items-center gap-1 px-3 py-2 rounded-lg border ${
+                        filters.min_rating === rating.toString()
+                          ? 'bg-purple-500 text-white'
+                          : 'bg-white hover:bg-gray-50'
+                      }`}
+                    >
+                      <StarIcon className="w-4 h-4" />
+                      {rating}+
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Events Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {loading ? (
-            <div className="col-span-full text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mx-auto"></div>
-            </div>
-          ) : filteredEvents.length === 0 ? (
-            <div className="col-span-full text-center py-12">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CalendarDaysIcon className="w-8 h-8 text-gray-400" />
-              </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No Events Found</h3>
-              <p className="text-gray-500">Try adjusting your search filters</p>
-            </div>
-          ) : (
-            filteredEvents.map((event) => (
-              <div key={event._id} className="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow">
-                <img
-                  src={event.image}
-                  alt={event.title}
-                  className="w-full h-48 object-cover"
-                />
+        {loading ? (
+          <div className="flex justify-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500"></div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredEvents.map((event) => (
+              <div
+                key={event.id}
+                className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow"
+              >
+                <div className="h-48 bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center">
+                  <span className="text-6xl">{getEventTypeIcon(event.type)}</span>
+                </div>
                 <div className="p-6">
-                  <div className="flex items-start justify-between mb-3">
-                    <div>
-                      <h3 className="text-lg font-semibold text-gray-900 mb-1">{event.title}</h3>
-                      <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <span className="bg-orange-100 text-orange-800 px-2 py-1 rounded-full text-xs">
-                          {event.event_type}
-                        </span>
-                        <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded-full text-xs">
-                          {event.category}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-2xl font-bold text-orange-600">${event.ticket_price}</p>
-                      <p className="text-xs text-gray-500">per ticket</p>
-                    </div>
-                  </div>
-
-                  <p className="text-gray-600 text-sm mb-4 line-clamp-2">{event.description}</p>
-
+                  <h3 className="text-xl font-bold text-gray-900 mb-2">{event.name}</h3>
+                  <p className="text-sm text-gray-600 mb-3 line-clamp-2">
+                    {event.description || 'An exciting event you won\'t want to miss!'}
+                  </p>
+                  
                   <div className="space-y-2 mb-4">
                     <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <CalendarDaysIcon className="w-4 h-4" />
-                      <span>{formatDate(event.start_date)}</span>
-                      {event.end_date !== event.start_date && (
-                        <span>- {formatDate(event.end_date)}</span>
-                      )}
+                      <CalendarIcon className="w-4 h-4" />
+                      <span>{event.start_date ? formatDate(event.start_date) : 'TBA'}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <ClockIcon className="w-4 h-4" />
-                      <span>{event.start_time} - {event.end_time}</span>
-                    </div>
+                    
+                    {event.start_date && (
+                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <ClockIcon className="w-4 h-4" />
+                        <span>{formatTime(event.start_date)}</span>
+                      </div>
+                    )}
+                    
                     <div className="flex items-center gap-2 text-sm text-gray-600">
                       <MapPinIcon className="w-4 h-4" />
-                      <span>{event.location}</span>
+                      <span className="truncate">{event.location || 'Location TBA'}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <TicketIcon className="w-4 h-4" />
-                      <span>{event.available_tickets} tickets available</span>
-                    </div>
+
+                    {event.ticket_price && (
+                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <TicketIcon className="w-4 h-4" />
+                        <span className="font-semibold text-purple-600">
+                          ${event.ticket_price?.toFixed(2)} per ticket
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-2">
-                      <StarIcon className="w-4 h-4 text-yellow-400 fill-yellow-400" />
-                      <span className="text-sm text-gray-600">{event.organizer.rating}</span>
-                      <span className="text-sm text-gray-500">• {event.organizer.name}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1 mb-4">
-                    {event.features.slice(0, 3).map((feature, index) => (
-                      <span key={index} className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded">
-                        {feature}
-                      </span>
-                    ))}
-                    {event.features.length > 3 && (
-                      <span className="text-xs text-gray-500">+{event.features.length - 3} more</span>
-                    )}
+                    <span className="px-3 py-1 bg-purple-100 text-purple-700 text-xs font-semibold rounded-full capitalize">
+                      {event.type || 'Event'}
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      by {event.provider_name}
+                    </span>
                   </div>
 
                   <button
                     onClick={() => handleBookEvent(event)}
-                    disabled={event.available_tickets === 0}
-                    className={`w-full py-2 px-4 rounded-lg font-medium ${
-                      event.available_tickets > 0
-                        ? 'bg-orange-500 text-white hover:bg-orange-600'
-                        : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    }`}
+                    className="w-full px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600"
                   >
-                    {event.available_tickets > 0 ? 'Book Now' : 'Sold Out'}
+                    Book Now
                   </button>
                 </div>
               </div>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
+
+        {!loading && filteredEvents.length === 0 && (
+          <div className="text-center py-12">
+            <p className="text-gray-500 text-lg">No events found</p>
+            <p className="text-gray-400 text-sm mt-2">Try adjusting your filters</p>
+          </div>
+        )}
       </div>
 
       {/* Booking Modal */}
       {showBookingModal && selectedEvent && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h2 className="text-xl font-bold text-gray-900">{selectedEvent.title}</h2>
-                  <p className="text-gray-600">{formatDate(selectedEvent.start_date)}</p>
-                </div>
-                <button
-                  onClick={() => setShowBookingModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  ×
-                </button>
+          <div className="bg-white rounded-xl max-w-2xl w-full p-6">
+            <div className="flex justify-between items-start mb-6">
+              <div>
+                <h2 className="text-2xl font-bold flex items-center gap-3">
+                  <span>{getEventTypeIcon(selectedEvent.type)}</span>
+                  Book Event
+                </h2>
+                <p className="text-gray-600 mt-1">{selectedEvent.name}</p>
               </div>
+              <button
+                onClick={() => {
+                  setShowBookingModal(false);
+                  setBookingForm({ number_of_tickets: 1, special_requests: '' });
+                }}
+                className="text-gray-400 hover:text-gray-600 text-2xl"
+              >
+                ×
+              </button>
+            </div>
 
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Number of Tickets
-                  </label>
-                  <select
-                    value={bookingData.number_of_tickets}
-                    onChange={(e) => updateTicketCount(parseInt(e.target.value))}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                  >
-                    {[...Array(Math.min(10, selectedEvent.available_tickets))].map((_, i) => (
-                      <option key={i + 1} value={i + 1}>{i + 1} ticket{i > 0 ? 's' : ''}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Attendee Names
-                  </label>
-                  {bookingData.attendee_names.map((name, index) => (
-                    <input
-                      key={index}
-                      type="text"
-                      placeholder={`Attendee ${index + 1} name`}
-                      value={name}
-                      onChange={(e) => updateAttendeeNames(index, e.target.value)}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 mb-2"
-                      required
-                    />
-                  ))}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Special Requests (Optional)
-                  </label>
-                  <textarea
-                    value={bookingData.special_requests}
-                    onChange={(e) => setBookingData(prev => ({...prev, special_requests: e.target.value}))}
-                    placeholder="Any special requirements or requests..."
-                    rows="3"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                  />
-                </div>
-
-                <div className="border-t pt-4">
-                  <div className="flex justify-between items-center mb-4">
-                    <span className="font-medium">Total Amount:</span>
-                    <span className="text-2xl font-bold text-orange-600">
-                      ${(selectedEvent.ticket_price * bookingData.number_of_tickets).toFixed(2)}
+            <div className="space-y-6">
+              {/* Event Details */}
+              <div className="bg-gray-50 rounded-lg p-4">
+                <h3 className="font-semibold mb-3">Event Details</h3>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Date:</span>
+                    <span className="font-medium">
+                      {selectedEvent.start_date ? formatDate(selectedEvent.start_date) : 'TBA'}
                     </span>
                   </div>
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => setShowBookingModal(false)}
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={submitBooking}
-                      className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
-                    >
-                      Confirm Booking
-                    </button>
+                  {selectedEvent.start_date && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Time:</span>
+                      <span className="font-medium">{formatTime(selectedEvent.start_date)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Location:</span>
+                    <span className="font-medium">{selectedEvent.location || 'TBA'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Price per ticket:</span>
+                    <span className="font-semibold text-purple-600">
+                      ${selectedEvent.ticket_price?.toFixed(2) || '0.00'}
+                    </span>
                   </div>
                 </div>
+              </div>
+
+              {/* Booking Form */}
+              <div>
+                <label className="block text-sm font-medium mb-2">Number of Tickets</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={bookingForm.number_of_tickets}
+                  onChange={(e) => setBookingForm({...bookingForm, number_of_tickets: e.target.value})}
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Special Requests (Optional)</label>
+                <textarea
+                  value={bookingForm.special_requests}
+                  onChange={(e) => setBookingForm({...bookingForm, special_requests: e.target.value})}
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
+                  rows="3"
+                  placeholder="Any special requirements or questions..."
+                />
+              </div>
+
+              {/* Total */}
+              <div className="border-t pt-4">
+                <div className="flex justify-between items-center text-lg font-bold">
+                  <span>Total Amount:</span>
+                  <span className="text-purple-600">
+                    ${((selectedEvent.ticket_price || 0) * parseInt(bookingForm.number_of_tickets || 1)).toFixed(2)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    setShowBookingModal(false);
+                    setBookingForm({ number_of_tickets: 1, special_requests: '' });
+                  }}
+                  className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSubmitBooking}
+                  className="flex-1 px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600"
+                >
+                  Confirm Booking
+                </button>
               </div>
             </div>
           </div>

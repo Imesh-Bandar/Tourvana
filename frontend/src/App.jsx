@@ -7,18 +7,22 @@ import FooterComponent from './components/common/Footer/FooterComponent';
 
 // Pages
 import HomePage from './pages/Home/HomePage';
+import HomePageNew from './pages/Home/HomePageNew';
 import LandingPage from './pages/Home/LandingPage';
 import AboutPage from './pages/About/AboutPage';
 import SignInPage from './pages/Auth/SignInPage';
 import SignUpPage from './pages/Auth/SignUpPage';
-//import ProviderListingPage from './pages/Providers/ProviderListingPage';
-//import ProviderDetailsPage from './pages/Providers/ProviderDetailsPage';
-//import BookingPage from './pages/Booking/BookingPage';
 
 // Provider Pages
 import ProviderListingPage from './pages/Providers/ProviderListingPage';
 import ProviderDetailsPage from './pages/Providers/ProviderDetailsPage';
+import ProviderProfilePage from './pages/Providers/ProviderProfilePage';
 import BookingPage from './pages/Booking/BookingPage';
+
+// Browse Pages
+import FoodBrowsePage from './pages/Browse/FoodBrowsePage';
+import EventsBrowsePage from './pages/Browse/EventsBrowsePage';
+import HotelsBrowsePage from './pages/Browse/HotelsBrowsePage';
 
 // Admin
 import AdminDashboard from './pages/Admin/AdminDashboard';
@@ -59,15 +63,23 @@ function App() {
         <HeaderComponent />
         <Routes>
           {/* Public Routes */}
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/" element={<HomePageNew />} />
           <Route path="/home" element={<HomePage />} />
+          <Route path="/landing" element={<LandingPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/signin" element={<SignInPage />} />
           <Route path="/signup" element={<SignUpPage />} />
           
+          {/* Browse Routes - Public */}
+          <Route path="/browse/food" element={<FoodBrowsePage />} />
+          <Route path="/browse/events" element={<EventsBrowsePage />} />
+          <Route path="/browse/hotels" element={<HotelsBrowsePage />} />
+          <Route path="/browse/tours" element={<ProviderListingPage />} />
+          
           {/* Provider Routes */}
           <Route path="/providers" element={<ProviderListingPage />} />
           <Route path="/providers/:id" element={<ProviderDetailsPage />} />
+          <Route path="/provider/:providerId" element={<ProviderProfilePage />} />
           <Route path="/providers/:id/book" element={
             <ProtectedRoute allowedRoles={['tourist']}>
               <BookingRedirect />
