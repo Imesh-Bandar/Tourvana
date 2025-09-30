@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import FoodOrder from "../../models/Food/FoodOrder.Model.js";
 import FoodMenu from "../../models/Food/FoodMenu.Model.js"; // for populating items
+import User from "../../models/Auth/User.Model.js";
+import { sendEmail } from "../../mail/email.js";
 
 
 
@@ -135,13 +137,60 @@ export const updateOrderStatus = async (req, res) => {
         path: "items.item_id",
         model: "food_items",
         select: "name price"
-      });
+      })
+      .populate('tourist_id', 'name email contact_number')
+      .populate('provider_id', 'name email contact_number');
 
     if (!updatedOrder) {
       return res.status(404).json({
         success: false,
         message: "Order not found or unauthorized"
       });
+    }
+
+    // Send email notification to customer about order status update
+    if (updatedOrder.tourist_id && updatedOrder.tourist_id.email) {
+      try {
+        const statusMessages = {
+          confirmed: 'Your food order has been confirmed and is being prepared.',
+          preparing: 'Your food order is currently being prepared.',
+          ready: 'Your food order is ready for pickup/delivery.',
+          delivering: 'Your food order is on its way to you.',
+          delivered: 'Your food order has been delivered. Enjoy your meal!',
+          cancelled: 'Unfortunately, your food order has been cancelled.'
+        };
+
+        const statusSubjects = {
+          confirmed: 'Order Confirmed',
+          preparing: 'Order Being Prepared',
+          ready: 'Order Ready',
+          delivering: 'Order On The Way',
+          delivered: 'Order Delivered',
+          cancelled: 'Order Cancelled'
+        };
+
+        await sendEmail({
+          to: updatedOrder.tourist_id.email,
+          subject: `${statusSubjects[req.body.status] || 'Order Update'} - Order #${updatedOrder._id.toString().slice(-6)}`,
+          template: 'order_status_update',
+          data: {
+            customer_name: updatedOrder.tourist_id.name,
+            provider_name: updatedOrder.provider_id.name,
+            order_id: updatedOrder._id.toString().slice(-6),
+            status: req.body.status,
+            status_message: statusMessages[req.body.status] || 'Your order status has been updated.',
+            order_total: updatedOrder.total_amount ? parseFloat(updatedOrder.total_amount.toString()) : 0,
+            items: updatedOrder.items.map(item => ({
+              name: item.item_id?.name || item.name,
+              quantity: item.quantity,
+              price: item.item_id?.price ? parseFloat(item.item_id.price.toString()) : 0
+            }))
+          }
+        });
+      } catch (emailError) {
+        console.error('Failed to send order status email:', emailError);
+        // Don't fail the status update if email fails
+      }
     }
 
     // Format updated order safely

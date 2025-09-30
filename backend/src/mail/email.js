@@ -3,7 +3,9 @@ import {
   bookingRequestTemplate, 
   bookingConfirmedTemplate, 
   bookingRejectedTemplate, 
-  bookingCancelledTemplate 
+  bookingCancelledTemplate,
+  orderStatusUpdateTemplate,
+  emailVerificationTemplate
 } from './templates/booking_request.js';
 
 // Create transporter (using console for development)
@@ -48,6 +50,12 @@ export const sendEmail = async ({ to, subject, template, data }) => {
       case 'booking_cancelled':
         htmlContent = bookingCancelledTemplate(data);
         break;
+      case 'order_status_update':
+        htmlContent = orderStatusUpdateTemplate(data);
+        break;
+      case 'email_verification':
+        htmlContent = emailVerificationTemplate(data);
+        break;
       default:
         htmlContent = `<p>Notification: ${data.message || 'No message provided'}</p>`;
     }
@@ -81,7 +89,7 @@ export const sendEmail = async ({ to, subject, template, data }) => {
 // Send welcome email
 export const sendWelcomeEmail = async (userEmail, userName) => {
   try {
-    await sendNotificationEmail({
+    await sendEmail({
       to: userEmail,
       subject: 'Welcome to Touvana!',
       template: 'welcome',

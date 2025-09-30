@@ -5,6 +5,7 @@
 
 import User from '../../models/Auth/User.Model.js';
 import crypto from 'crypto';
+import { sendEmail } from '../../mail/email.js';
 
 /**
  * Register a new user
@@ -67,6 +68,25 @@ export const register = async (req, res) => {
         // Verify role was saved correctly by retrieving the user from DB
         const savedUser = await User.findById(newUser._id);
         console.log(`User after save - primary_role: ${savedUser.primary_role}`);
+
+        // Send verification email
+        try {
+            const verificationUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/verify-email?token=${verificationToken}`;
+            await sendEmail({
+                to: newUser.email,
+                subject: 'Verify Your Email - Welcome to Touvana',
+                template: 'email_verification',
+                data: {
+                    name: newUser.name,
+                    verification_url: verificationUrl,
+                    role: role
+                }
+            });
+            console.log('Verification email sent successfully');
+        } catch (emailError) {
+            console.error('Failed to send verification email:', emailError);
+            // Don't fail registration if email fails
+        }
 
         // Generate JWT token for authentication
         const token = newUser.generateAuthToken();
@@ -337,6 +357,135 @@ function populateRoleSpecificData(user, role, roleData) {
             break;
     }
 }
+
+/**
+ * Verify user email with token
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+export const verifyEmail = async (req, res) => {
+    try {
+        const { token } = req.query;
+
+        if (!token) {
+            return res.status(400).json({
+                success: false,
+                message: 'Verification token is required'
+            });
+        }
+
+        // Find user with valid verification token
+        const user = await User.findOne({
+            email_verification_token: token,
+            email_verification_expires: { $gt: Date.now() }
+        });
+
+        if (!user) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid or expired verification token'
+            });
+        }
+
+        // Update user verification status
+        user.verification_status = 'verified';
+        user.email_verification_token = undefined;
+        user.email_verification_expires = undefined;
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: 'Email verified successfully. You can now access all features.',
+            data: {
+                user: {
+                    id: user._id,
+                    name: user.name,
+                    email: user.email,
+                    role: user.primary_role,
+                    verification_status: user.verification_status
+                }
+            }
+        });
+
+    } catch (error) {
+        console.error('Email verification error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Email verification failed',
+            error: process.env.NODE_ENV === 'development' ? error.message : 'An error occurred'
+        });
+    }
+};
+
+/**
+ * Resend verification email
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+export const resendVerificationEmail = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        if (!email) {
+            return res.status(400).json({
+                success: false,
+                message: 'Email is required'
+            });
+        }
+
+        const user = await User.findOne({
+            email: email.toLowerCase(),
+            verification_status: { $ne: 'verified' }
+        });
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: 'User not found or already verified'
+            });
+        }
+
+        // Generate new verification token
+        const verificationToken = crypto.randomBytes(32).toString('hex');
+        user.email_verification_token = verificationToken;
+        user.email_verification_expires = Date.now() + 24 * 60 * 60 * 1000;
+        await user.save();
+
+        // Send verification email
+        try {
+            const verificationUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/verify-email?token=${verificationToken}`;
+            await sendEmail({
+                to: user.email,
+                subject: 'Verify Your Email - Touvana',
+                template: 'email_verification',
+                data: {
+                    name: user.name,
+                    verification_url: verificationUrl,
+                    role: user.primary_role
+                }
+            });
+
+            res.status(200).json({
+                success: true,
+                message: 'Verification email sent successfully'
+            });
+        } catch (emailError) {
+            console.error('Failed to resend verification email:', emailError);
+            res.status(500).json({
+                success: false,
+                message: 'Failed to send verification email'
+            });
+        }
+
+    } catch (error) {
+        console.error('Resend verification email error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to resend verification email',
+            error: process.env.NODE_ENV === 'development' ? error.message : 'An error occurred'
+        });
+    }
+};
 
 /**
  * Set authentication cookie with JWT token
