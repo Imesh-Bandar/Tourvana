@@ -155,6 +155,17 @@ export const isFoodProviderApproved = (req, res, next) => {
     next();
 };
 
+export const isTourGuide = (req, res, next) => {
+    if (req.user.primary_role !== 'tour_guide') {
+        return res.status(403).json({
+            success: false,
+            message: 'This resource is only for tour guides'
+        });
+    }
+    next();
+}
+
+
 // Check if hotel manager is approved
 export const isHotelManager = (req, res, next) => {
     if (req.user.primary_role !== 'hotel_manager') {

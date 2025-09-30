@@ -211,10 +211,10 @@ export const getTripPackageById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const package = await TripPackage.findById(id)
+    const tripPackage = await TripPackage.findById(id)
       .populate('tour_guide_id', 'name profile_picture roles average_rating contact_number email location');
 
-    if (!package) {
+    if (!tripPackage) {
       return res.status(404).json({
         success: false,
         message: 'Trip package not found'
@@ -223,7 +223,7 @@ export const getTripPackageById = async (req, res) => {
 
     res.json({
       success: true,
-      data: { package }
+      data: { package: tripPackage }
     });
   } catch (error) {
     console.error('Error fetching trip package:', error);
@@ -336,9 +336,9 @@ export const updateTripPackage = async (req, res) => {
     const { id } = req.params;
     const guideId = req.user.id;
 
-    const package = await TripPackage.findOne({ _id: id, tour_guide_id: guideId });
+    const tripPackage = await TripPackage.findOne({ _id: id, tour_guide_id: guideId });
     
-    if (!package) {
+    if (!tripPackage) {
       return res.status(404).json({
         success: false,
         message: 'Trip package not found or unauthorized'
@@ -372,9 +372,9 @@ export const deleteTripPackage = async (req, res) => {
     const { id } = req.params;
     const guideId = req.user.id;
 
-    const package = await TripPackage.findOne({ _id: id, tour_guide_id: guideId });
+    const tripPackage = await TripPackage.findOne({ _id: id, tour_guide_id: guideId });
     
-    if (!package) {
+    if (!tripPackage) {
       return res.status(404).json({
         success: false,
         message: 'Trip package not found or unauthorized'

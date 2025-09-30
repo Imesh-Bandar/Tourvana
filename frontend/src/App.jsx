@@ -20,9 +20,9 @@ import ProviderProfilePage from './pages/Providers/ProviderProfilePage';
 import BookingPage from './pages/Booking/BookingPage';
 
 // Browse Pages
-import FoodBrowsePage from './pages/Browse/FoodBrowsePage';
-import EventsBrowsePage from './pages/Browse/EventsBrowsePage';
-import HotelsBrowsePage from './pages/Browse/HotelsBrowsePage';
+// import FoodBrowsePage from './pages/Browse/FoodBrowsePage';
+// import EventsBrowsePage from './pages/Browse/EventsBrowsePage';
+// import HotelsBrowsePage from './pages/Browse/HotelsBrowsePage';
 
 // Admin
 import AdminDashboard from './pages/Admin/AdminDashboard';

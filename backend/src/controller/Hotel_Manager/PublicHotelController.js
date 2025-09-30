@@ -1,5 +1,5 @@
-import Room from '../../models/Hotel_Manager/Room.Model.js';
-import RoomPackage from '../../models/Hotel_Manager/RoomPackage.Model.js';
+import Room from '../../models/Hotel_Manager/hotel_rooms.model.js';
+import RoomPackage from '../../models/Hotel_Manager/room_package.model.js';
 import User from '../../models/Auth/User.Model.js';
 import { 
   asyncHandler, 
