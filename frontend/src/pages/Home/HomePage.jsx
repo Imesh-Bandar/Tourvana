@@ -160,6 +160,16 @@ const HomePage = () => {
     navigate(`/providers/${provider.id}`);
   };
 
+  // Handle view details
+  const handleViewDetails = (provider) => {
+    navigate(`/providers/${provider.id}`, { state: { provider } });
+  };
+
+  // Handle book now
+  const handleBookNow = (provider) => {
+    navigate(`/providers/${provider.id}/book`, { state: { provider } });
+  };
+
   // Handle category click
   const handleCategoryClick = (categoryKey) => {
     // Navigate to provider listing page with filters
@@ -303,7 +313,10 @@ const HomePage = () => {
                         key={provider.id}
                         provider={provider}
                         onClick={handleProviderClick}
+                        onViewDetails={handleViewDetails}
+                        onBook={handleBookNow}
                         showDetails={false}
+                        showActions={true}
                       />
                     ))}
                   </div>
@@ -377,6 +390,9 @@ const HomePage = () => {
                     key={provider.id}
                     provider={provider}
                     onClick={handleProviderClick}
+                    onViewDetails={handleViewDetails}
+                    onBook={handleBookNow}
+                    showActions={true}
                   />
                 ))}
               </div>

@@ -4,6 +4,8 @@
  */
 
 import User from '../../models/Auth/User.Model.js';
+import FoodMenu from '../../models/Food/FoodMenu.Model.js';
+import FoodItem from '../../models/FoodItem.Model.js';
 import { getFileUrl } from '../../middleware/upload.js';
 
 /**
@@ -161,6 +163,29 @@ export const getProviderDetails = async (req, res) => {
         }
 
         const formattedProvider = await formatProviderDetails(provider);
+
+        // If food provider, add menu items
+        if (provider.primary_role === 'food_provider') {
+            // Try both FoodMenu and FoodItem models
+            const [menuItems, foodItems] = await Promise.all([
+                FoodMenu.find({ provider_id: providerId, is_available: true })
+                    .select('name description price category image_url ingredients dietary_info')
+                    .lean(),
+                FoodItem.find({ provider_id: providerId, is_available: true })
+                    .select('name description price category image_url ingredients dietary_info preparation_time')
+                    .lean()
+            ]);
+
+            // Combine and format menu items
+            const allItems = [...menuItems, ...foodItems].map(item => ({
+                ...item,
+                price: item.price?.toString ? parseFloat(item.price.toString()) : item.price,
+                image_url: item.image_url ? getFileUrl(item.image_url) : ''
+            }));
+
+            formattedProvider.menu_items = allItems;
+            formattedProvider.total_menu_items = allItems.length;
+        }
 
         res.status(200).json({
             success: true,

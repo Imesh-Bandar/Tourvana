@@ -50,8 +50,13 @@ function App() {
           
           {/* Provider Routes */}
           <Route path="/providers" element={<ProviderListingPage />} />
-          <Route path="/providers/:providerId" element={<ProviderDetailsPage />} />
-          
+          <Route path="/providers/:id" element={<ProviderDetailsPage />} />
+          <Route path="/providers/:id/book" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <BookingPage />
+            </ProtectedRoute>
+          } />
+
           {/* Booking Routes */}
           <Route 
             path="/booking/:providerId" 
@@ -61,12 +66,6 @@ function App() {
               </ProtectedRoute>
             } 
           />
-
-          {/* Provider Routes */}
-          <Route path="/providers" element={<ProviderListingPage />} />
-          <Route path="/providers/:id" element={<ProviderDetailsPage />} />
-
-          {/* Booking Routes */}
           <Route
             path="/booking/create"
             element={

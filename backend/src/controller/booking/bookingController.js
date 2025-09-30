@@ -1,3 +1,7 @@
+
+
+
+
 /**
  * Booking controller for managing tourist bookings and provider responses
  */

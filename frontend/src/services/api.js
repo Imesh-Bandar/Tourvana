@@ -383,10 +383,171 @@ export const searchAPI = {
   },
 };
 
-export default {
-  authAPI,
-  profileAPI,
-  adminAPI,
-  foodProviderAPI,
-  searchAPI,
+// Booking APIs
+export const bookingAPI = {
+  // Create a new booking
+  createBooking: async (bookingData) => {
+    return apiCall('/bookings/create', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(bookingData),
+    });
+  },
+
+  // Get tourist bookings
+  getTouristBookings: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/bookings/tourist?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Get provider bookings
+  getProviderBookings: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/bookings/provider?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Get booking details by ID
+  getBookingDetails: async (bookingId) => {
+    return apiCall(`/bookings/${bookingId}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Confirm booking (Provider)
+  confirmBooking: async (bookingId, data) => {
+    return apiCall(`/bookings/${bookingId}/confirm`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Reject booking (Provider)
+  rejectBooking: async (bookingId, data) => {
+    return apiCall(`/bookings/${bookingId}/reject`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Cancel booking (Tourist or Provider)
+  cancelBooking: async (bookingId, data = {}) => {
+    return apiCall(`/bookings/${bookingId}/cancel`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Get provider statistics
+  getProviderStats: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/bookings/provider/stats?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Legacy provider booking routes
+  getProviderBookingsLegacy: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/provider/bookings?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  approveBooking: async (bookingId, data) => {
+    return apiCall(`/provider/bookings/${bookingId}/approve`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  rejectBookingLegacy: async (bookingId, data) => {
+    return apiCall(`/provider/bookings/${bookingId}/reject`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  getBookingStatsLegacy: async () => {
+    return apiCall('/provider/bookings/stats', {
+      method: 'GET',
+      auth: true,
+    });
+  },
 };
+
+// Generic HTTP methods for flexibility
+const api = {
+  get: async (endpoint, options = {}) => {
+    const params = options.params || {};
+    const queryString = Object.keys(params).length > 0 
+      ? '?' + new URLSearchParams(params).toString() 
+      : '';
+    
+    return apiCall(`${endpoint}${queryString}`, {
+      method: 'GET',
+      auth: options.auth !== false, // Default to true for authenticated requests
+      ...options,
+    });
+  },
+
+  post: async (endpoint, data = {}, options = {}) => {
+    return apiCall(endpoint, {
+      method: 'POST',
+      auth: options.auth !== false,
+      body: JSON.stringify(data),
+      ...options,
+    });
+  },
+
+  put: async (endpoint, data = {}, options = {}) => {
+    return apiCall(endpoint, {
+      method: 'PUT',
+      auth: options.auth !== false,
+      body: JSON.stringify(data),
+      ...options,
+    });
+  },
+
+  delete: async (endpoint, options = {}) => {
+    return apiCall(endpoint, {
+      method: 'DELETE',
+      auth: options.auth !== false,
+      ...options,
+    });
+  },
+
+  patch: async (endpoint, data = {}, options = {}) => {
+    return apiCall(endpoint, {
+      method: 'PATCH',
+      auth: options.auth !== false,
+      body: JSON.stringify(data),
+      ...options,
+    });
+  },
+
+  // Include all API collections for convenience
+  auth: authAPI,
+  profile: profileAPI,
+  admin: adminAPI,
+  foodProvider: foodProviderAPI,
+  search: searchAPI,
+  booking: bookingAPI,
+};
+
+// Export everything
+export { api };
+export default api;
