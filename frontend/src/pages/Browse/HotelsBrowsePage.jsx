@@ -169,12 +169,12 @@ const HotelsBrowsePage = () => {
 
   const getRoomTypeIcon = (type) => {
     const icons = {
-      single: '🛏️',
-      double: '🛏️🛏️',
-      suite: '🏨',
-      deluxe: '✨',
-      family: '👨‍👩‍👧‍👦',
-      default: '🏨'
+      single: 'S',
+      double: 'D',
+      suite: 'ST',
+      deluxe: 'DX',
+      family: 'F',
+      default: 'R'
     };
     return icons[type?.toLowerCase()] || icons.default;
   };
@@ -186,11 +186,11 @@ const HotelsBrowsePage = () => {
   });
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white py-12">
+      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-4xl font-bold mb-4">🏨 Browse Hotels & Rooms</h1>
+          <h1 className="text-4xl font-bold mb-4">Browse Hotels & Rooms</h1>
           <p className="text-lg opacity-90">
             Find the perfect accommodation for your stay
           </p>
@@ -199,23 +199,23 @@ const HotelsBrowsePage = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Search and Filters */}
-        <div className="bg-white rounded-xl shadow-md p-6 mb-8">
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
             {/* Search */}
             <div className="relative">
-              <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
               <input
                 type="text"
                 placeholder="Search hotels..."
                 value={filters.search_query}
                 onChange={(e) => setFilters({...filters, search_query: e.target.value})}
-                className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
 
             {/* Location */}
             <div className="relative">
-              <MapPinIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <MapPinIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
               <input
                 type="text"
                 placeholder="Location..."
@@ -342,25 +342,25 @@ const HotelsBrowsePage = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredRooms.map((room) => (
               <div
-                key={room.id}
-                className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow"
+                key={room._id || room.id}
+                className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow"
               >
-                <div className="h-48 bg-gradient-to-br from-blue-400 to-cyan-500 flex items-center justify-center">
-                  <span className="text-6xl">{getRoomTypeIcon(room.room_type)}</span>
+                <div className="h-48 bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
+                  <span className="text-6xl font-bold text-white">{getRoomTypeIcon(room.room_type)}</span>
                 </div>
                 <div className="p-6">
-                  <h3 className="text-xl font-bold text-gray-900 mb-1">{room.hotel_name}</h3>
-                  <p className="text-sm text-gray-600 mb-3">
+                  <h3 className="text-xl font-bold text-slate-900 mb-1">{room.hotel_name}</h3>
+                  <p className="text-sm text-slate-600 mb-3">
                     {room.room_type || 'Standard'} Room #{room.room_number || 'N/A'}
                   </p>
                   
                   <div className="space-y-2 mb-4">
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <div className="flex items-center gap-2 text-sm text-slate-600">
                       <MapPinIcon className="w-4 h-4" />
                       <span className="truncate">{room.hotel_location}</span>
                     </div>
                     
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <div className="flex items-center gap-2 text-sm text-slate-600">
                       <UserGroupIcon className="w-4 h-4" />
                       <span>Max {room.max_occupancy || 2} guests</span>
                     </div>
@@ -369,8 +369,8 @@ const HotelsBrowsePage = () => {
                       <div className="flex flex-wrap gap-1 mt-2">
                         {room.amenities.slice(0, 3).map((amenity, idx) => (
                           <span
-                            key={idx}
-                            className="px-2 py-1 bg-blue-50 text-blue-700 text-xs rounded"
+                            key={`${room._id || room.id}-amenity-${idx}`}
+                            className="px-2 py-1 bg-slate-100 text-slate-700 text-xs rounded"
                           >
                             {amenity}
                           </span>
@@ -389,17 +389,17 @@ const HotelsBrowsePage = () => {
                       <span className="text-2xl font-bold text-blue-600">
                         ${room.price_per_night?.toFixed(2) || '0.00'}
                       </span>
-                      <span className="text-sm text-gray-600"> / night</span>
+                      <span className="text-sm text-slate-600"> / night</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                      <span className="text-sm font-semibold">4.5</span>
+                      <StarIcon className="w-4 h-4 text-amber-500 fill-amber-500" />
+                      <span className="text-sm font-semibold text-slate-700">4.5</span>
                     </div>
                   </div>
 
                   <button
                     onClick={() => handleBookRoom(room)}
-                    className="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+                    className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
                   >
                     Book Now
                   </button>

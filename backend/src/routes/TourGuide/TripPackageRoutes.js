@@ -10,7 +10,7 @@ import {
   searchTripPackages,
   getPackageStats
 } from '../../controller/TourGuide/TripPackageController.js';
-import { verifyToken, isTourGuide } from '../../middleware/Auth/Verfiytoken.js';
+import { verifyToken, isTourGuideApproved as isTourGuide } from '../../middleware/Auth/Verfiytoken.js';
 
 const router = express.Router();
 
