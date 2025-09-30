@@ -33,8 +33,8 @@ const ProviderDetailsPage = () => {
     try {
       setLoading(true);
       // Fetch provider details from the search API or profile API
-      const response = await api.get(`/api/v1/profile/user/${id}`);
-      setProvider(response.data.data);
+      const response = await api.get(`/profile/user/${id}`);
+      setProvider(response.data?.data || response.data);
     } catch (err) {
       console.error('Error fetching provider details:', err);
       setError('Failed to load provider details');
