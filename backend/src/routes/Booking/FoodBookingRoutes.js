@@ -2,6 +2,7 @@ import express from 'express';
 import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
 import {
   createFoodOrder,
+  createPackageBooking,
   getTouristFoodOrders,
   getProviderFoodOrders,
   updateFoodOrderStatus,
@@ -13,6 +14,9 @@ const router = express.Router();
 
 // Create food order (Tourist only)
 router.post('/create', verifyToken, createFoodOrder);
+
+// Create food package booking (Tourist only)
+router.post('/package', verifyToken, createPackageBooking);
 
 // Get tourist's food orders
 router.get('/tourist', verifyToken, getTouristFoodOrders);

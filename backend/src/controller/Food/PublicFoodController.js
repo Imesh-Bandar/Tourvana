@@ -1,5 +1,6 @@
 import FoodItem from '../../models/FoodItem.Model.js';
 import User from '../../models/Auth/User.Model.js';
+import MealPackage from '../../models/Food/FoodPackages.Model.js';
 
 /**
  * Public Food Controller for browsing food items
@@ -315,9 +316,6 @@ export const searchFoodItems = async (req, res) => {
   }
 };
 
-// Import MealPackage model for package-related functions
-import MealPackage from '../../models/Food/FoodPackages.Model.js';
-
 /**
  * Get all public food packages
  * @param {Object} req - Express request object
@@ -402,11 +400,11 @@ export const getFoodPackageById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const package = await MealPackage.findById(id)
+    const packageData = await MealPackage.findById(id)
       .populate('provider_id', 'name profile_picture roles location contact_number email')
       .populate('food_items.item_id', 'name price description image_url category ingredients dietary_info');
 
-    if (!package) {
+    if (!packageData) {
       return res.status(404).json({
         success: false,
         message: 'Food package not found'
@@ -415,7 +413,7 @@ export const getFoodPackageById = async (req, res) => {
 
     res.json({
       success: true,
-      data: { package: package }
+      data: { package: packageData }
     });
   } catch (error) {
     console.error('Error fetching food package:', error);

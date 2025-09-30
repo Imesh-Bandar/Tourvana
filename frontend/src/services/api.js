@@ -635,6 +635,41 @@ export const foodBookingAPI = {
       body: JSON.stringify(reviewData),
     });
   },
+
+  // Create food package booking
+  createPackageBooking: async (bookingData) => {
+    return apiCall('/food/bookings/package', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(bookingData),
+    });
+  },
+};
+
+// Food Package APIs
+export const foodPackageAPI = {
+  // Get all public food packages
+  getAllPackages: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/public/food/packages?${queryString}`, {
+      method: 'GET',
+    });
+  },
+
+  // Get food package by ID
+  getPackageById: async (packageId) => {
+    return apiCall(`/public/food/packages/${packageId}`, {
+      method: 'GET',
+    });
+  },
+
+  // Get food packages by provider
+  getPackagesByProvider: async (providerId, params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/public/food/packages/provider/${providerId}?${queryString}`, {
+      method: 'GET',
+    });
+  },
 };
 
 // Event Booking APIs
@@ -928,6 +963,7 @@ const api = {
   profile: profileAPI,
   admin: adminAPI,
   foodProvider: foodProviderAPI,
+  foodPackage: foodPackageAPI,
   search: searchAPI,
   booking: bookingAPI,
   foodBooking: foodBookingAPI,
