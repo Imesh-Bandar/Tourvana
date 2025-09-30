@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import {
   foodBookingAPI,
   eventBookingAPI,
@@ -19,12 +20,13 @@ import BookingCalendar from '../../components/Calendar/BookingCalendar';
 const TouristDashboard = () => {
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
+  const navigate = useNavigate();
   const [allBookings, setAllBookings] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedType, setSelectedType] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedBooking, setSelectedBooking] = useState(null);
-  const [showDetails, setShowDetails] = useState(false);
+  /* Details modal has been replaced by dedicated page */
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [reviewData, setReviewData] = useState({ rating: 5, review: '' });
   const [viewMode, setViewMode] = useState('list'); // 'list' or 'calendar'
@@ -174,8 +176,8 @@ const TouristDashboard = () => {
       }
 
       if (response.success) {
-        setSelectedBooking({ ...response.data.booking, bookingType: booking.bookingType, icon: booking.icon, label: booking.label });
-        setShowDetails(true);
+        // Navigate to dedicated details page with booking data
+        navigate(`/tourist/booking/${booking._id}`, { state: { booking: { ...response.data.booking, bookingType: booking.bookingType, icon: booking.icon, label: booking.label } } });
       }
     } catch (error) {
       console.error('Error fetching details:', error);
@@ -526,67 +528,7 @@ const TouristDashboard = () => {
         </div>
       )}
 
-      {/* Details Modal */}
-      {showDetails && selectedBooking && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6">
-            <div className="flex justify-between items-start mb-6">
-              <div>
-                <h2 className="text-2xl font-bold flex items-center gap-3">
-                  <span>{selectedBooking.icon}</span>
-                  {selectedBooking.label}
-                </h2>
-                <p className="text-gray-600 mt-1">Booking ID: {selectedBooking.booking_number || selectedBooking.order_number}</p>
-              </div>
-              <button
-                onClick={() => setShowDetails(false)}
-                className="text-gray-400 hover:text-gray-600 text-2xl"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="space-y-6">
-              <div>
-                <label className="text-sm font-medium text-gray-500">Status</label>
-                <p><span className={getStatusBadgeClass(selectedBooking.status)}>{selectedBooking.status}</span></p>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-gray-500">Total Amount</label>
-                <p className="text-3xl font-bold text-orange-600">${selectedBooking.total_amount?.toFixed(2) || '0.00'}</p>
-              </div>
-
-              {selectedBooking.special_requests && (
-                <div>
-                  <label className="text-sm font-medium text-gray-500">Special Requests</label>
-                  <p className="text-gray-900 bg-gray-50 p-3 rounded-lg">{selectedBooking.special_requests}</p>
-                </div>
-              )}
-
-              <div className="flex gap-3 pt-4 border-t">
-                <button
-                  onClick={() => setShowDetails(false)}
-                  className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
-                >
-                  Close
-                </button>
-                {canCancel(selectedBooking) && (
-                  <button
-                    onClick={() => {
-                      handleCancelBooking(selectedBooking);
-                      setShowDetails(false);
-                    }}
-                    className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
-                  >
-                    Cancel Booking
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Details Modal removed; replaced by dedicated page */}
 
       {/* Review Modal */}
       {showReviewModal && selectedBooking && (
