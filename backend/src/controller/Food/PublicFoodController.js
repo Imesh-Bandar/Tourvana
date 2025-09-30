@@ -314,3 +314,164 @@ export const searchFoodItems = async (req, res) => {
     });
   }
 };
+
+// Import MealPackage model for package-related functions
+import MealPackage from '../../models/Food/FoodPackages.Model.js';
+
+/**
+ * Get all public food packages
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+export const getAllPublicFoodPackages = async (req, res) => {
+  try {
+    const {
+      search,
+      provider_id,
+      min_price,
+      max_price,
+      sort = 'createdAt',
+      order = 'desc',
+      page = 1,
+      limit = 12
+    } = req.query;
+
+    const filters = { is_available: true };
+
+    // Apply filters
+    if (search) {
+      filters.$or = [
+        { package_name: new RegExp(search, 'i') },
+        { display_name: new RegExp(search, 'i') }
+      ];
+    }
+
+    if (provider_id) filters.provider_id = provider_id;
+
+    if (min_price || max_price) {
+      filters.total_price = {};
+      if (min_price) filters.total_price.$gte = parseFloat(min_price);
+      if (max_price) filters.total_price.$lte = parseFloat(max_price);
+    }
+
+    // Sorting
+    const sortOrder = order === 'desc' ? -1 : 1;
+    const sortObj = {};
+    sortObj[sort] = sortOrder;
+
+    // Pagination
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+
+    const packages = await MealPackage.find(filters)
+      .populate('provider_id', 'name profile_picture roles location contact_number email')
+      .populate('food_items.item_id', 'name price description image_url category')
+      .sort(sortObj)
+      .skip(skip)
+      .limit(parseInt(limit));
+
+    const total = await MealPackage.countDocuments(filters);
+
+    res.json({
+      success: true,
+      data: {
+        packages: packages,
+        pagination: {
+          current_page: parseInt(page),
+          total_pages: Math.ceil(total / parseInt(limit)),
+          total_items: total,
+          items_per_page: parseInt(limit)
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching food packages:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch food packages',
+      error: error.message
+    });
+  }
+};
+
+/**
+ * Get food package by ID (public)
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+export const getFoodPackageById = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const package = await MealPackage.findById(id)
+      .populate('provider_id', 'name profile_picture roles location contact_number email')
+      .populate('food_items.item_id', 'name price description image_url category ingredients dietary_info');
+
+    if (!package) {
+      return res.status(404).json({
+        success: false,
+        message: 'Food package not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: { package: package }
+    });
+  } catch (error) {
+    console.error('Error fetching food package:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch food package',
+      error: error.message
+    });
+  }
+};
+
+/**
+ * Get food packages by provider (public)
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+export const getFoodPackagesByProvider = async (req, res) => {
+  try {
+    const { providerId } = req.params;
+    const { page = 1, limit = 20 } = req.query;
+
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+
+    const packages = await MealPackage.find({ 
+      provider_id: providerId, 
+      is_available: true 
+    })
+      .populate('provider_id', 'name profile_picture roles location')
+      .populate('food_items.item_id', 'name price description image_url category')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(parseInt(limit));
+
+    const total = await MealPackage.countDocuments({ 
+      provider_id: providerId, 
+      is_available: true 
+    });
+
+    res.json({
+      success: true,
+      data: {
+        packages: packages,
+        pagination: {
+          current_page: parseInt(page),
+          total_pages: Math.ceil(total / parseInt(limit)),
+          total_items: total,
+          items_per_page: parseInt(limit)
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching provider food packages:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch provider food packages',
+      error: error.message
+    });
+  }
+};
