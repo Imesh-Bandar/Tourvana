@@ -1,7 +1,13 @@
 import React, { useState, useContext } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import api from '../../services/api';
+import {
+  tourGuideBookingAPI,
+  foodBookingAPI,
+  eventBookingAPI,
+  hotelBookingAPI,
+  providerBookingAPI
+} from '../../services/api';
 import {
   CalendarDaysIcon,
   ClockIcon,
@@ -143,22 +149,94 @@ const CreateBookingPage = () => {
       const hourlyRate = provider.roles?.[provider.primary_role]?.hourly_rate || 50;
       const totalCost = hourlyRate * duration;
 
-      const bookingData = {
-        provider_id: provider._id || provider.id,
-        provider_type: provider.primary_role,
-        service_date: formData.booking_date,
-        service_time: formData.start_time || '09:00',
-        duration: duration,
-        group_size: parseInt(formData.number_of_people) || 1,
-        total_cost: totalCost,
-        contact_email: formData.contact_email,
-        contact_number: formData.contact_phone,
-        location: formData.location || 'To be confirmed',
-        special_requests: formData.special_requests || '',
-        additional_info: JSON.stringify(serviceDetails)
-      };
+      let response;
+      
+      // Use the appropriate API based on provider type
+      switch (provider.primary_role) {
+        case 'tour_guide':
+          const tourBookingData = {
+            tour_guide_id: provider._id || provider.id,
+            tour_type: serviceDetails.tour_type || 'General Tour',
+            destination: serviceDetails.tour_location || formData.location || 'To be confirmed',
+            tour_date: formData.booking_date,
+            number_of_travelers: parseInt(formData.number_of_people) || 1,
+            total_amount: totalCost,
+            traveler_names: [formData.contact_name],
+            special_requests: formData.special_requests || '',
+            preferred_language: serviceDetails.languages_required?.[0] || 'English',
+            pickup_location: formData.location || 'To be confirmed',
+            contact_number: formData.contact_phone,
+            contact_email: formData.contact_email
+          };
+          response = await tourGuideBookingAPI.createBooking(tourBookingData);
+          break;
 
-      const response = await api.post('/provider-bookings', bookingData);
+        case 'food_provider':
+          const foodBookingData = {
+            provider_id: provider._id || provider.id,
+            service_type: serviceDetails.meal_type || 'delivery',
+            delivery_address: serviceDetails.delivery_address || formData.location,
+            delivery_date: formData.booking_date,
+            delivery_time: formData.start_time || '12:00',
+            special_requests: formData.special_requests || '',
+            contact_number: formData.contact_phone,
+            contact_email: formData.contact_email,
+            items: [] // This would be populated from a menu selection
+          };
+          response = await foodBookingAPI.createBooking(foodBookingData);
+          break;
+
+        case 'event_manager':
+          const eventBookingData = {
+            provider_id: provider._id || provider.id,
+            event_type: serviceDetails.event_type || 'General Event',
+            event_date: formData.booking_date,
+            event_venue: serviceDetails.event_venue || formData.location,
+            number_of_tickets: parseInt(formData.number_of_people) || 1,
+            total_amount: totalCost,
+            special_requests: formData.special_requests || '',
+            contact_number: formData.contact_phone,
+            contact_email: formData.contact_email,
+            expected_guests: parseInt(serviceDetails.expected_guests) || parseInt(formData.number_of_people) || 1
+          };
+          response = await eventBookingAPI.createBooking(eventBookingData);
+          break;
+
+        case 'hotel_manager':
+          const hotelBookingData = {
+            provider_id: provider._id || provider.id,
+            check_in_date: serviceDetails.check_in_date || formData.booking_date,
+            check_out_date: serviceDetails.check_out_date,
+            room_type: serviceDetails.room_type || 'standard',
+            number_of_guests: parseInt(formData.number_of_people) || 1,
+            number_of_rooms: parseInt(serviceDetails.number_of_rooms) || 1,
+            total_amount: totalCost,
+            special_requests: formData.special_requests || '',
+            contact_number: formData.contact_phone,
+            contact_email: formData.contact_email
+          };
+          response = await hotelBookingAPI.createBooking(hotelBookingData);
+          break;
+
+        default:
+          // Fallback to generic provider booking API
+          const genericBookingData = {
+            provider_id: provider._id || provider.id,
+            provider_type: provider.primary_role,
+            service_date: formData.booking_date,
+            service_time: formData.start_time || '09:00',
+            duration: duration,
+            group_size: parseInt(formData.number_of_people) || 1,
+            total_cost: totalCost,
+            contact_email: formData.contact_email,
+            contact_number: formData.contact_phone,
+            location: formData.location || 'To be confirmed',
+            special_requests: formData.special_requests || '',
+            additional_info: JSON.stringify(serviceDetails)
+          };
+          response = await providerBookingAPI.createBooking(genericBookingData);
+          break;
+      }
 
       setSuccess(true);
       setTimeout(() => {

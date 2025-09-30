@@ -355,7 +355,13 @@ const TouristBookingServices = () => {
 
                   <div className="flex items-center justify-between">
                     <span className="text-lg font-bold text-orange-600">{service.price}</span>
-                    <button className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                    <button 
+                      onClick={() => {
+                        const categoryRoute = serviceCategories.find(cat => cat.id === service.category)?.route;
+                        if (categoryRoute) navigate(categoryRoute);
+                      }}
+                      className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                    >
                       Book Now
                     </button>
                   </div>
