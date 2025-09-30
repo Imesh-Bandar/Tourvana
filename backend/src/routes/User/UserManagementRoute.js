@@ -11,6 +11,7 @@ import {
     verifyServiceProvider,
     approveProvider
 } from '../../controller/user/user.controller.js';
+import { generateUserReport } from '../../controller/admin/reportController.js';
 import { verifyToken, isAdmin } from '../../middleware/Auth/Verfiytoken.js';
 
 const router = express.Router();
@@ -21,6 +22,71 @@ const router = express.Router();
  * @access Private/Admin
  */
 router.get('/', verifyToken, isAdmin, getAllUsers);
+
+/**
+ * @route GET /api/v1/users/statistics
+ * @desc Get user statistics including role counts (admin only)
+ * @access Private/Admin
+ */
+router.get('/statistics', verifyToken, isAdmin, async (req, res) => {
+    try {
+        const User = (await import('../../models/Auth/User.Model.js')).default;
+        
+        // Get role counts
+        const roleCounts = await User.aggregate([
+            {
+                $group: {
+                    _id: "$primary_role",
+                    count: { $sum: 1 }
+                }
+            }
+        ]);
+
+        // Format role counts
+        const formattedRoleCounts = {};
+        roleCounts.forEach(role => {
+            formattedRoleCounts[role._id] = role.count;
+        });
+
+        // Get total users
+        const totalUsers = await User.countDocuments();
+
+        // Get active users (logged in within last 30 days)
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        const activeUsers = await User.countDocuments({
+            last_login: { $gte: thirtyDaysAgo }
+        });
+
+        // Get pending verifications
+        const pendingVerifications = await User.countDocuments({
+            verification_status: 'pending'
+        });
+
+        // Get verified users
+        const verifiedUsers = await User.countDocuments({
+            verification_status: 'verified'
+        });
+
+        res.status(200).json({
+            success: true,
+            data: {
+                total_users: totalUsers,
+                active_users: activeUsers,
+                pending_verifications: pendingVerifications,
+                verified_users: verifiedUsers,
+                role_counts: formattedRoleCounts
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching statistics:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to fetch statistics',
+            error: error.message
+        });
+    }
+});
 
 /**
  * @route GET /api/v1/users/role-count
@@ -145,6 +211,11 @@ router.put('/approve-bulk', verifyToken, isAdmin, (req, res) => {
         });
 });
 
- 
+/**
+ * @route POST /api/v1/users/generate-report
+ * @desc Generate and send user statistics report
+ * @access Private/Admin
+ */
+router.post('/generate-report', verifyToken, isAdmin, generateUserReport);
 
 export default router;

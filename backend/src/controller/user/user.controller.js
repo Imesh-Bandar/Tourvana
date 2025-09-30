@@ -24,9 +24,11 @@ export const getAllUsers = async (req, res) => {
                 userObj.roles[userObj.primary_role] || {} : {};
 
             return {
+                id: userObj._id.toString(),
                 _id: userObj._id,
                 name: userObj.name,
                 email: userObj.email,
+                role: userObj.primary_role,
                 primary_role: userObj.primary_role,
                 verification_status: userObj.verification_status,
                 last_login: userObj.last_login,
@@ -162,9 +164,11 @@ export const getPendingVerifications = async (req, res) => {
                     providerObj.roles[roleType] : {};
 
                 return {
+                    id: providerObj._id.toString(),
                     _id: providerObj._id,
                     name: providerObj.name,
                     email: providerObj.email,
+                    role: providerObj.primary_role,
                     primary_role: providerObj.primary_role,
                     verification_status: providerObj.verification_status,
                     contact_number: providerObj.contact_number,

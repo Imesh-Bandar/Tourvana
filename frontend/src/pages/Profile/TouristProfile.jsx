@@ -18,6 +18,8 @@ const TouristProfile = () => {
     preferred_language: '',
     interests: [],
   });
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
 
   useEffect(() => {
     fetchProfile();
@@ -57,6 +59,18 @@ const TouristProfile = () => {
     setFormData(prev => ({ ...prev, interests }));
   };
 
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -64,18 +78,36 @@ const TouristProfile = () => {
     setSuccess('');
 
     try {
-      const response = await authAPI.updateProfile({
-        name: formData.name,
-        contact_number: formData.contact_number,
-        tourist: {
+      let profileData;
+      
+      if (imageFile) {
+        profileData = new FormData();
+        profileData.append('name', formData.name);
+        profileData.append('contact_number', formData.contact_number);
+        profileData.append('profile_picture', imageFile);
+        profileData.append('tourist', JSON.stringify({
           nationality: formData.nationality,
           preferred_language: formData.preferred_language,
           interests: formData.interests,
-        },
-      });
+        }));
+      } else {
+        profileData = {
+          name: formData.name,
+          contact_number: formData.contact_number,
+          tourist: {
+            nationality: formData.nationality,
+            preferred_language: formData.preferred_language,
+            interests: formData.interests,
+          },
+        };
+      }
+
+      const response = await authAPI.updateProfile(profileData);
 
       if (response.success) {
         setSuccess('Profile updated successfully!');
+        setImageFile(null);
+        setImagePreview(null);
         fetchProfile();
         setIsEditing(false);
         setTimeout(() => setSuccess(''), 3000);
@@ -125,8 +157,25 @@ const TouristProfile = () => {
         <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center space-x-6">
-              <div className="w-24 h-24 rounded-full bg-orange-100 flex items-center justify-center">
-                <span className="text-3xl text-orange-600">👤</span>
+              <div className="relative w-24 h-24 rounded-full bg-orange-100 flex items-center justify-center overflow-hidden">
+                {imagePreview ? (
+                  <img src={imagePreview} alt="Profile preview" className="w-full h-full object-cover" />
+                ) : profile?.profile_picture ? (
+                  <img src={`http://localhost:8085${profile.profile_picture}`} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-3xl text-orange-600">👤</span>
+                )}
+                {isEditing && (
+                  <label className="absolute bottom-0 right-0 bg-cyan-600 text-white p-2 rounded-full cursor-pointer hover:bg-cyan-700 text-xs">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageChange}
+                      className="hidden"
+                    />
+                    📷
+                  </label>
+                )}
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-gray-900">{profile?.name}</h1>

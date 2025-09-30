@@ -21,6 +21,8 @@ const TourGuideProfile = () => {
     specializations: [],
     hourly_rate: '',
   });
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
 
   useEffect(() => {
     fetchProfile();
@@ -61,6 +63,18 @@ const TourGuideProfile = () => {
     setFormData(prev => ({ ...prev, [field]: arr }));
   };
 
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -68,21 +82,45 @@ const TourGuideProfile = () => {
     setSuccess('');
 
     try {
-      const response = await authAPI.updateProfile({
-        name: formData.name,
-        contact_number: formData.contact_number,
-        tour_guide: {
+      // Create FormData if there's an image, otherwise use JSON
+      let profileData;
+      
+      if (imageFile) {
+        profileData = new FormData();
+        profileData.append('name', formData.name);
+        profileData.append('contact_number', formData.contact_number);
+        profileData.append('profile_picture', imageFile);
+        
+        // Add tour guide data as JSON string
+        profileData.append('tour_guide', JSON.stringify({
           bio: formData.bio,
           experience_level: formData.experience_level,
           languages_spoken: formData.languages_spoken,
           license_number: formData.license_number,
           specializations: formData.specializations,
           hourly_rate: parseFloat(formData.hourly_rate) || 0,
-        },
-      });
+        }));
+      } else {
+        profileData = {
+          name: formData.name,
+          contact_number: formData.contact_number,
+          tour_guide: {
+            bio: formData.bio,
+            experience_level: formData.experience_level,
+            languages_spoken: formData.languages_spoken,
+            license_number: formData.license_number,
+            specializations: formData.specializations,
+            hourly_rate: parseFloat(formData.hourly_rate) || 0,
+          },
+        };
+      }
+
+      const response = await authAPI.updateProfile(profileData);
 
       if (response.success) {
         setSuccess('Profile updated successfully!');
+        setImageFile(null);
+        setImagePreview(null);
         fetchProfile();
         setIsEditing(false);
         setTimeout(() => setSuccess(''), 3000);
@@ -120,8 +158,25 @@ const TourGuideProfile = () => {
         <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-6">
-              <div className="w-32 h-32 rounded-full bg-orange-100 flex items-center justify-center">
-                <span className="text-5xl">👨‍💼</span>
+              <div className="relative w-32 h-32 rounded-full bg-orange-100 flex items-center justify-center overflow-hidden">
+                {imagePreview ? (
+                  <img src={imagePreview} alt="Profile preview" className="w-full h-full object-cover" />
+                ) : profile?.profile_picture ? (
+                  <img src={`http://localhost:8085${profile.profile_picture}`} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-5xl">👨‍💼</span>
+                )}
+                {isEditing && (
+                  <label className="absolute bottom-0 right-0 bg-cyan-600 text-white p-2 rounded-full cursor-pointer hover:bg-cyan-700">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageChange}
+                      className="hidden"
+                    />
+                    📷
+                  </label>
+                )}
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-gray-900">{profile?.name}</h1>

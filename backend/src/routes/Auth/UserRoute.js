@@ -102,7 +102,22 @@ router.post('/logout', logout);
  * @desc Update user profile
  * @access Private
  */
-router.put('/edit/profile', verifyToken, editProfileValidation, validate, editProfile);
+import { uploadProfilePicture } from '../../utils/filupload.js';
+
+// Middleware wrapper to handle multer errors
+const handleUpload = (req, res, next) => {
+    uploadProfilePicture(req, res, (err) => {
+        if (err) {
+            return res.status(400).json({
+                success: false,
+                message: err.message
+            });
+        }
+        next();
+    });
+};
+
+router.put('/edit/profile', verifyToken, handleUpload, editProfile);
 
 // ======== Password Management Routes ========
 

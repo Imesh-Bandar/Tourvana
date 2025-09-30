@@ -95,11 +95,41 @@ export const authAPI = {
 
   // Update user profile
   updateProfile: async (profileData) => {
-    return apiCall('/auth/edit/profile', {
+    // Check if profileData contains a file (FormData) or is regular JSON
+    const isFormData = profileData instanceof FormData;
+    
+    const options = {
       method: 'PUT',
       auth: true,
-      body: JSON.stringify(profileData),
-    });
+    };
+
+    if (isFormData) {
+      // Don't set Content-Type header for FormData, browser will set it with boundary
+      options.body = profileData;
+      
+      // Custom fetch for FormData
+      const token = localStorage.getItem('token');
+      const headers = {};
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/auth/edit/profile`, {
+        method: 'PUT',
+        headers: headers,
+        body: profileData,
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to update profile');
+      }
+      return data;
+    } else {
+      // Regular JSON request
+      options.body = JSON.stringify(profileData);
+      return apiCall('/auth/edit/profile', options);
+    }
   },
 
   // Forgot password
@@ -160,6 +190,15 @@ export const adminAPI = {
   bulkApproveProviders: async (data) => {
     return apiCall('/admin/users/approve-bulk', {
       method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Generate report
+  generateReport: async (data) => {
+    return apiCall('/admin/users/generate-report', {
+      method: 'POST',
       auth: true,
       body: JSON.stringify(data),
     });

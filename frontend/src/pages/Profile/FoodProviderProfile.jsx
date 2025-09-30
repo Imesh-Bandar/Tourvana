@@ -20,6 +20,8 @@ const FoodProviderProfile = () => {
     license_number: '',
     delivery_areas: [],
   });
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
 
   useEffect(() => {
     fetchProfile();
@@ -59,6 +61,18 @@ const FoodProviderProfile = () => {
     setFormData(prev => ({ ...prev, [field]: arr }));
   };
 
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -66,20 +80,40 @@ const FoodProviderProfile = () => {
     setSuccess('');
 
     try {
-      const response = await authAPI.updateProfile({
-        name: formData.name,
-        contact_number: formData.contact_number,
-        food_provider: {
+      let profileData;
+      
+      if (imageFile) {
+        profileData = new FormData();
+        profileData.append('name', formData.name);
+        profileData.append('contact_number', formData.contact_number);
+        profileData.append('profile_picture', imageFile);
+        profileData.append('food_provider', JSON.stringify({
           business_name: formData.business_name,
           description: formData.description,
           cuisine_type: formData.cuisine_type,
           license_number: formData.license_number,
           delivery_areas: formData.delivery_areas,
-        },
-      });
+        }));
+      } else {
+        profileData = {
+          name: formData.name,
+          contact_number: formData.contact_number,
+          food_provider: {
+            business_name: formData.business_name,
+            description: formData.description,
+            cuisine_type: formData.cuisine_type,
+            license_number: formData.license_number,
+            delivery_areas: formData.delivery_areas,
+          },
+        };
+      }
+
+      const response = await authAPI.updateProfile(profileData);
 
       if (response.success) {
         setSuccess('Profile updated successfully!');
+        setImageFile(null);
+        setImagePreview(null);
         fetchProfile();
         setIsEditing(false);
         setTimeout(() => setSuccess(''), 3000);
@@ -117,8 +151,25 @@ const FoodProviderProfile = () => {
         <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-6">
-              <div className="w-32 h-32 rounded-full bg-pink-100 flex items-center justify-center">
-                <span className="text-5xl">👩‍🍳</span>
+              <div className="relative w-32 h-32 rounded-full bg-pink-100 flex items-center justify-center overflow-hidden">
+                {imagePreview ? (
+                  <img src={imagePreview} alt="Profile preview" className="w-full h-full object-cover" />
+                ) : profile?.profile_picture ? (
+                  <img src={`http://localhost:8085${profile.profile_picture}`} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-5xl">👩‍🍳</span>
+                )}
+                {isEditing && (
+                  <label className="absolute bottom-0 right-0 bg-cyan-600 text-white p-2 rounded-full cursor-pointer hover:bg-cyan-700">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageChange}
+                      className="hidden"
+                    />
+                    📷
+                  </label>
+                )}
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-gray-900">

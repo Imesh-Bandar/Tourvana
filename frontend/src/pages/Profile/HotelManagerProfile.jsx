@@ -19,6 +19,8 @@ const HotelManagerProfile = () => {
     license_number: '',
     facilities: [],
   });
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
 
   useEffect(() => {
     fetchProfile();
@@ -57,6 +59,18 @@ const HotelManagerProfile = () => {
     setFormData(prev => ({ ...prev, [field]: arr }));
   };
 
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -64,19 +78,38 @@ const HotelManagerProfile = () => {
     setSuccess('');
 
     try {
-      const response = await authAPI.updateProfile({
-        name: formData.name,
-        contact_number: formData.contact_number,
-        hotel_manager: {
+      let profileData;
+      
+      if (imageFile) {
+        profileData = new FormData();
+        profileData.append('name', formData.name);
+        profileData.append('contact_number', formData.contact_number);
+        profileData.append('profile_picture', imageFile);
+        profileData.append('hotel_manager', JSON.stringify({
           hotel_name: formData.hotel_name,
           description: formData.description,
           license_number: formData.license_number,
           facilities: formData.facilities,
-        },
-      });
+        }));
+      } else {
+        profileData = {
+          name: formData.name,
+          contact_number: formData.contact_number,
+          hotel_manager: {
+            hotel_name: formData.hotel_name,
+            description: formData.description,
+            license_number: formData.license_number,
+            facilities: formData.facilities,
+          },
+        };
+      }
+
+      const response = await authAPI.updateProfile(profileData);
 
       if (response.success) {
         setSuccess('Profile updated successfully!');
+        setImageFile(null);
+        setImagePreview(null);
         fetchProfile();
         setIsEditing(false);
         setTimeout(() => setSuccess(''), 3000);
@@ -123,8 +156,25 @@ const HotelManagerProfile = () => {
         <div className="bg-white rounded-lg shadow-lg overflow-hidden mb-6">
           <div className="relative h-48 bg-gradient-to-r from-blue-400 to-cyan-500">
             <div className="absolute -bottom-16 left-8">
-              <div className="w-32 h-32 rounded bg-white border-4 border-white shadow-lg flex items-center justify-center">
-                <span className="text-6xl">🏨</span>
+              <div className="relative w-32 h-32 rounded bg-white border-4 border-white shadow-lg flex items-center justify-center overflow-hidden">
+                {imagePreview ? (
+                  <img src={imagePreview} alt="Profile preview" className="w-full h-full object-cover" />
+                ) : profile?.profile_picture ? (
+                  <img src={`http://localhost:8085${profile.profile_picture}`} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-6xl">🏨</span>
+                )}
+                {isEditing && (
+                  <label className="absolute bottom-0 right-0 bg-cyan-600 text-white p-2 rounded-full cursor-pointer hover:bg-cyan-700">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageChange}
+                      className="hidden"
+                    />
+                    📷
+                  </label>
+                )}
               </div>
             </div>
           </div>

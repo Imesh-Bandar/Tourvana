@@ -91,6 +91,30 @@ const AdminDashboard = () => {
     setSelectedUser(null);
   };
 
+  const handleGenerateReport = async () => {
+    if (!reportEmail) {
+      alert('Please enter an email address');
+      return;
+    }
+
+    try {
+      const response = await adminAPI.generateReport({
+        email: reportEmail,
+        startDate: reportDates.startDate,
+        endDate: reportDates.endDate,
+      });
+
+      if (response.success) {
+        alert(`Report generated successfully and sent to ${reportEmail}`);
+        setReportEmail('');
+        setReportDates({ startDate: '', endDate: '' });
+      }
+    } catch (error) {
+      console.error('Error generating report:', error);
+      alert('Failed to generate report: ' + error.message);
+    }
+  };
+
   const filteredUsers = allUsers.filter(user =>
     user.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
     user.email?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -135,21 +159,70 @@ const AdminDashboard = () => {
         {/* Platform Metrics */}
         <div className="mb-8">
           <h2 className="text-xl font-semibold text-gray-900 mb-4">Platform Metrics</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
             <div className="bg-white p-6 rounded-lg shadow">
               <p className="text-sm text-gray-600">Total Users</p>
               <p className="text-3xl font-bold text-gray-900">{stats?.total_users || 0}</p>
             </div>
             <div className="bg-white p-6 rounded-lg shadow">
-              <p className="text-sm text-gray-600">Active Bookings</p>
-              <p className="text-3xl font-bold text-gray-900">567</p>
+              <p className="text-sm text-gray-600">Active Users</p>
+              <p className="text-3xl font-bold text-gray-900">{stats?.active_users || 0}</p>
             </div>
             <div className="bg-white p-6 rounded-lg shadow">
-              <p className="text-sm text-gray-600">Total Revenue</p>
-              <p className="text-3xl font-bold text-gray-900">$12,345</p>
+              <p className="text-sm text-gray-600">Pending Verifications</p>
+              <p className="text-3xl font-bold text-orange-600">{stats?.pending_verifications || 0}</p>
+            </div>
+            <div className="bg-white p-6 rounded-lg shadow">
+              <p className="text-sm text-gray-600">Verified Users</p>
+              <p className="text-3xl font-bold text-green-600">{stats?.verified_users || 0}</p>
             </div>
           </div>
         </div>
+
+        {/* Role Counts */}
+        {stats?.role_counts && (
+          <div className="mb-8">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">User Roles Distribution</h2>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+              {stats.role_counts.tourist !== undefined && (
+                <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                  <p className="text-sm text-blue-600 font-medium">Tourists</p>
+                  <p className="text-2xl font-bold text-blue-900">{stats.role_counts.tourist}</p>
+                </div>
+              )}
+              {stats.role_counts.tour_guide !== undefined && (
+                <div className="bg-cyan-50 p-4 rounded-lg border border-cyan-200">
+                  <p className="text-sm text-cyan-600 font-medium">Tour Guides</p>
+                  <p className="text-2xl font-bold text-cyan-900">{stats.role_counts.tour_guide}</p>
+                </div>
+              )}
+              {stats.role_counts.food_provider !== undefined && (
+                <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                  <p className="text-sm text-green-600 font-medium">Food Providers</p>
+                  <p className="text-2xl font-bold text-green-900">{stats.role_counts.food_provider}</p>
+                </div>
+              )}
+              {stats.role_counts.hotel_manager !== undefined && (
+                <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                  <p className="text-sm text-purple-600 font-medium">Hotel Managers</p>
+                  <p className="text-2xl font-bold text-purple-900">{stats.role_counts.hotel_manager}</p>
+                </div>
+              )}
+              {stats.role_counts.event_manager !== undefined && (
+                <div className="bg-pink-50 p-4 rounded-lg border border-pink-200">
+                  <p className="text-sm text-pink-600 font-medium">Event Managers</p>
+                  <p className="text-2xl font-bold text-pink-900">{stats.role_counts.event_manager}</p>
+                </div>
+              )}
+              {stats.role_counts.admin !== undefined && (
+                <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                  <p className="text-sm text-gray-600 font-medium">Admins</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.role_counts.admin}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Pending Users */}
         <div className="mb-8">
@@ -282,6 +355,7 @@ const AdminDashboard = () => {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Username</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User Type</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Registration Date</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                   </tr>
@@ -295,10 +369,24 @@ const AdminDashboard = () => {
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span className={`px-2 py-1 text-xs font-medium rounded-full ${
                             user.role === 'admin' ? 'bg-purple-100 text-purple-800' : 
-                            user.role === 'tourist' ? 'bg-blue-100 text-blue-800' : 
+                            user.role === 'tourist' ? 'bg-blue-100 text-blue-800' :
+                            user.role === 'tour_guide' ? 'bg-cyan-100 text-cyan-800' :
+                            user.role === 'food_provider' ? 'bg-green-100 text-green-800' :
+                            user.role === 'hotel_manager' ? 'bg-indigo-100 text-indigo-800' :
+                            user.role === 'event_manager' ? 'bg-pink-100 text-pink-800' :
                             'bg-gray-100 text-gray-800'
                           }`}>
                             {user.role?.replace('_', ' ')}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                            user.verification_status === 'verified' ? 'bg-green-100 text-green-800' : 
+                            user.verification_status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                            user.verification_status === 'rejected' ? 'bg-red-100 text-red-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {user.verification_status || 'unknown'}
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
@@ -317,7 +405,7 @@ const AdminDashboard = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="5" className="px-6 py-4 text-center text-sm text-gray-500">
+                      <td colSpan="6" className="px-6 py-4 text-center text-sm text-gray-500">
                         No users found
                       </td>
                     </tr>
@@ -364,7 +452,10 @@ const AdminDashboard = () => {
                 />
               </div>
             </div>
-            <button className="w-full bg-orange-500 text-white py-3 px-4 rounded-lg hover:bg-orange-600 transition-colors">
+            <button 
+              onClick={handleGenerateReport}
+              className="w-full bg-orange-500 text-white py-3 px-4 rounded-lg hover:bg-orange-600 transition-colors"
+            >
               Generate Report
             </button>
           </div>
