@@ -25,7 +25,8 @@ export const createEventBooking = async (req, res) => {
     } = req.body;
 
     // Validate tourist
-    const tourist = await User.findById(req.user.userId);
+    const tourist = await User.findById(req.user.userId || req.user.id || req.user._id);
+    
     if (!tourist || tourist.primary_role !== 'tourist') {
       return res.status(403).json({
         success: false,
