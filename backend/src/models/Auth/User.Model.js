@@ -56,6 +56,10 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: Date.now
   },
+  location: {
+    type: String,
+    default: ''
+  },
   roles: {
     tourist: {
       nationality: String,

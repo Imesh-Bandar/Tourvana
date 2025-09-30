@@ -6,16 +6,18 @@ import FoodItem from '../../models/FoodItem.Model.js';
 import Hotel from '../../models/Hotel.Model.js';
 
 
-// Helper function to calculate distance between two points
-const calculateDistance = (lat1, lon1, lat2, lon2) => {
-    const R = 6371; // Earth's radius in km
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-        Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
+// Helper function to check if location string matches search location
+const matchesLocation = (searchLocation, providerLocation) => {
+    if (!searchLocation || !providerLocation) {
+        return true; // If no location filter, include all
+    }
+    
+    // Simple string matching - can be enhanced with fuzzy matching or geocoding
+    const searchLower = searchLocation.toLowerCase().trim();
+    const providerLower = providerLocation.toLowerCase().trim();
+    
+    // Check if provider location contains the search location
+    return providerLower.includes(searchLower) || searchLower.includes(providerLower);
 };
 
 // Search tour guides
@@ -59,16 +61,7 @@ export const searchTourGuides = async (req, res) => {
         // Filter by location if provided
         if (location) {
             tourGuides = tourGuides.filter(guide => {
-                if (guide.location && guide.location.coordinates) {
-                    const distance = calculateDistance(
-                        location.latitude,
-                        location.longitude,
-                        guide.location.coordinates[1],
-                        guide.location.coordinates[0]
-                    );
-                    return distance <= location.radius;
-                }
-                return false;
+                return matchesLocation(location, guide.location);
             });
         }
 
@@ -103,13 +96,7 @@ export const searchTourGuides = async (req, res) => {
                 rating: guide.roles.tour_guide.rating || 0,
                 reviews_count: guide.roles.tour_guide.reviews_count || 0,
                 experience_years: guide.roles.tour_guide.experience_years,
-                location: guide.location,
-                distance: location && guide.location ? calculateDistance(
-                    location.latitude,
-                    location.longitude,
-                    guide.location.coordinates[1],
-                    guide.location.coordinates[0]
-                ) : null
+                location: guide.location
             }))
         });
     } catch (error) {
@@ -165,16 +152,7 @@ export const searchFoodProviders = async (req, res) => {
         let filteredProviders = providersWithItems;
         if (location) {
             filteredProviders = providersWithItems.filter(provider => {
-                if (provider.location && provider.location.coordinates) {
-                    const distance = calculateDistance(
-                        location.latitude,
-                        location.longitude,
-                        provider.location.coordinates[1],
-                        provider.location.coordinates[0]
-                    );
-                    return distance <= location.radius;
-                }
-                return false;
+                return matchesLocation(location, provider.location);
             });
         }
 
@@ -197,13 +175,7 @@ export const searchFoodProviders = async (req, res) => {
                 reviews_count: provider.roles.food_provider.reviews_count || 0,
                 location: provider.location,
                 sample_items: provider.sample_items,
-                total_items: provider.total_items,
-                distance: location && provider.location ? calculateDistance(
-                    location.latitude,
-                    location.longitude,
-                    provider.location.coordinates[1],
-                    provider.location.coordinates[0]
-                ) : null
+                total_items: provider.total_items
             }))
         });
     } catch (error) {
@@ -249,16 +221,7 @@ export const searchEvents = async (req, res) => {
         // Filter by location
         if (location) {
             events = events.filter(event => {
-                if (event.location && event.location.coordinates) {
-                    const distance = calculateDistance(
-                        location.latitude,
-                        location.longitude,
-                        event.location.coordinates[1],
-                        event.location.coordinates[0]
-                    );
-                    return distance <= location.radius;
-                }
-                return false;
+                return matchesLocation(location, event.location);
             });
         }
 
@@ -303,16 +266,7 @@ export const searchHotels = async (req, res) => {
         // Filter by location
         if (location) {
             hotels = hotels.filter(hotel => {
-                if (hotel.location && hotel.location.coordinates) {
-                    const distance = calculateDistance(
-                        location.latitude,
-                        location.longitude,
-                        hotel.location.coordinates[1],
-                        hotel.location.coordinates[0]
-                    );
-                    return distance <= location.radius;
-                }
-                return false;
+                return matchesLocation(location, hotel.location);
             });
         }
 
@@ -336,13 +290,7 @@ export const searchHotels = async (req, res) => {
                 star_rating: hotel.roles.hotel_manager.star_rating,
                 amenities: hotel.roles.hotel_manager.amenities || [],
                 room_types: hotel.roles.hotel_manager.room_types || [],
-                location: hotel.location,
-                distance: location && hotel.location ? calculateDistance(
-                    location.latitude,
-                    location.longitude,
-                    hotel.location.coordinates[1],
-                    hotel.location.coordinates[0]
-                ) : null
+                location: hotel.location
             }))
         });
     } catch (error) {
