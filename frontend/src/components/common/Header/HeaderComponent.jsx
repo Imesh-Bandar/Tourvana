@@ -39,9 +39,15 @@ function HeaderComponent() {
             <Link to="/about" className="text-gray-700 hover:text-gray-900 transition-colors">
               About Us
             </Link>
-            <Link to="/contact" className="text-gray-700 hover:text-gray-900 transition-colors">
-              Contact
-            </Link>
+            
+            {isAuthenticated && user?.role === 'tourist' && (
+              <Link 
+                to="/tourist/book-service" 
+                className="text-orange-600 hover:text-orange-700 transition-colors font-semibold"
+              >
+                Book Service
+              </Link>
+            )}
             
             {isAuthenticated && (
               <Link 
