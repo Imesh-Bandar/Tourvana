@@ -1,5 +1,11 @@
 // API Base URL Configuration
+// Uses environment variable from .env file, fallback to localhost for development
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085/api/v1';
+
+// Log the API URL being used (only in development)
+if (import.meta.env.MODE === 'development') {
+  console.log('🔗 API Base URL:', API_BASE_URL);
+}
 
 /**
  * API Service Layer for Tourvana

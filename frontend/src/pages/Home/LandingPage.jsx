@@ -15,9 +15,16 @@ import {
 import { StarIcon as StarIconSolid } from '@heroicons/react/24/solid';
 import SearchBar from '../../components/Search/SearchBar';
 import ProviderCard from '../../components/Cards/ProviderCard';
+import { useAPI } from '../../hooks/useAPI';
 
 const LandingPage = () => {
   const navigate = useNavigate();
+  const {
+    // Use API hook for all backend calls
+    getProvidersByCategory,
+    searchProviders
+  } = useAPI();
+  
   const [featuredProviders, setFeaturedProviders] = useState({
     food_provider: [],
     tour_guide: [],
@@ -31,6 +38,7 @@ const LandingPage = () => {
     citiesCovered: 0
   });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const categories = [
     {
@@ -114,20 +122,32 @@ const LandingPage = () => {
     }
   ];
 
-  // Fetch featured providers and stats
+  // Fetch featured providers and stats - now uses API hook
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // Fetch featured providers for each category
+        setError(null);
+        
+        // Fetch featured providers for each category using API hook
         const providerPromises = categories.map(async (category) => {
-          const response = await fetch(
-            `http://localhost:8085/api/v1/search/category/${category.key}?featured=true&limit=3`
-          );
-          const data = await response.json();
-          return {
-            category: category.key,
-            providers: data.success ? data.data.providers : []
-          };
+          try {
+            // Use the getProvidersByCategory function from API hook
+            const providers = await getProvidersByCategory(category.key, { 
+              featured: 'true', 
+              limit: 3 
+            });
+            
+            return {
+              category: category.key,
+              providers: providers || []
+            };
+          } catch (error) {
+            console.error(`Error fetching ${category.key} providers:`, error);
+            return {
+              category: category.key,
+              providers: []
+            };
+          }
         });
 
         const providerResults = await Promise.all(providerPromises);
@@ -150,13 +170,14 @@ const LandingPage = () => {
 
       } catch (error) {
         console.error('Error fetching data:', error);
+        setError('Failed to load featured providers. Please try again later.');
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
-  }, []);
+  }, [getProvidersByCategory]);
 
   const handleSearch = (filters) => {
     // Navigate to home page with search results
@@ -244,6 +265,23 @@ const LandingPage = () => {
       {/* Search Section */}
       <section id="search-section" className="-mt-16 relative z-10 pb-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Error Display */}
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+              <div className="flex">
+                <div className="text-red-600 text-sm">
+                  {error}
+                </div>
+                <button
+                  onClick={() => setError(null)}
+                  className="ml-auto text-red-600 hover:text-red-800"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          )}
+          
           <SearchBar onSearch={handleSearch} />
         </div>
       </section>

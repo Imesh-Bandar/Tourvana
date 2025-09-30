@@ -6,8 +6,17 @@ import {
   FunnelIcon,
   XMarkIcon 
 } from '@heroicons/react/24/outline';
+import { useAPI } from '../../hooks/useAPI';
 
 const SearchBar = ({ onSearch, onFilterChange, initialFilters = {} }) => {
+  const {
+    // Use API hook for search suggestions
+    suggestions,
+    suggestionsLoading,
+    getSearchSuggestions,
+    clearSuggestions
+  } = useAPI();
+  
   const [searchQuery, setSearchQuery] = useState(initialFilters.search_query || '');
   const [location, setLocation] = useState(initialFilters.location || '');
   const [date, setDate] = useState(initialFilters.date || '');
@@ -15,9 +24,7 @@ const SearchBar = ({ onSearch, onFilterChange, initialFilters = {} }) => {
   const [showFilters, setShowFilters] = useState(false);
   const [priceRange, setPriceRange] = useState(initialFilters.price_range || '');
   const [sortBy, setSortBy] = useState(initialFilters.sort_by || 'created_at');
-  const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   
   const searchInputRef = useRef(null);
   const suggestionsRef = useRef(null);
@@ -44,27 +51,18 @@ const SearchBar = ({ onSearch, onFilterChange, initialFilters = {} }) => {
     { value: 'price', label: 'Price: Low to High' }
   ];
 
-  // Fetch search suggestions
+  // Fetch search suggestions - now uses API hook
   const fetchSuggestions = async (query) => {
     if (query.length < 2) {
-      setSuggestions([]);
+      clearSuggestions();
       return;
     }
 
-    setIsLoading(true);
     try {
-      const response = await fetch(
-        `http://localhost:8085/api/v1/search/suggestions?query=${encodeURIComponent(query)}`
-      );
-      const data = await response.json();
-      
-      if (data.success) {
-        setSuggestions(data.data.suggestions);
-      }
+      // Use the getSearchSuggestions function from API hook
+      await getSearchSuggestions(query, 'all');
     } catch (error) {
       console.error('Error fetching suggestions:', error);
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -87,6 +85,8 @@ const SearchBar = ({ onSearch, onFilterChange, initialFilters = {} }) => {
     if (suggestion.category && suggestion.category !== 'all') {
       setProviderType(suggestion.category);
     }
+    // Clear suggestions after selection
+    clearSuggestions();
     handleSearch();
   };
 
@@ -104,6 +104,7 @@ const SearchBar = ({ onSearch, onFilterChange, initialFilters = {} }) => {
 
     onSearch(filters);
     setShowSuggestions(false);
+    clearSuggestions();
   };
 
   // Handle filter changes
@@ -171,6 +172,7 @@ const SearchBar = ({ onSearch, onFilterChange, initialFilters = {} }) => {
     setProviderType('all');
     setPriceRange('');
     setSortBy('created_at');
+    clearSuggestions();
     
     const emptyFilters = {
       search_query: '',

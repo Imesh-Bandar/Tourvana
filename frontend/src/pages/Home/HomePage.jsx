@@ -3,6 +3,7 @@ import { AuthContext } from '../../context/AuthContext';
 import SearchBar from '../../components/Search/SearchBar';
 import ProviderCard from '../../components/Cards/ProviderCard';
 import Pagination from '../../components/common/Pagination';
+import { useAPI } from '../../hooks/useAPI';
 import { 
   BuildingStorefrontIcon,
   UserGroupIcon,
@@ -14,14 +15,17 @@ import {
 
 const HomePage = () => {
   const { user } = useContext(AuthContext);
-  const [providers, setProviders] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [pagination, setPagination] = useState({
-    currentPage: 1,
-    totalPages: 1,
-    totalCount: 0,
-    pageSize: 12
-  });
+  const {
+    // Use API hook for all backend calls
+    providers,
+    searchLoading,
+    searchError,
+    searchPagination,
+    searchProviders,
+    getProvidersByCategory,
+    clearError
+  } = useAPI();
+  
   const [filters, setFilters] = useState({
     provider_type: 'all',
     location: '',
@@ -38,6 +42,7 @@ const HomePage = () => {
     hotel_manager: []
   });
   const [selectedProvider, setSelectedProvider] = useState(null);
+  const [featuredLoading, setFeaturedLoading] = useState(false);
 
   const categories = [
     {
@@ -70,48 +75,48 @@ const HomePage = () => {
     }
   ];
 
-  // Fetch providers based on filters
+  // Fetch providers based on filters - now uses API hook
   const fetchProviders = async (searchFilters = filters, page = 1) => {
-    setLoading(true);
     try {
-      const queryParams = new URLSearchParams({
-        ...searchFilters,
-        page: page.toString(),
-        limit: pagination.pageSize.toString()
-      });
-
-      const response = await fetch(`http://localhost:8085/api/v1/search/providers?${queryParams}`);
-      const data = await response.json();
-
-      if (data.success) {
-        setProviders(data.data.providers);
-        setPagination({
-          currentPage: data.data.pagination.currentPage,
-          totalPages: data.data.pagination.totalPages,
-          totalCount: data.data.pagination.totalCount,
-          pageSize: data.data.pagination.pageSize
-        });
+      // Clear any previous search errors
+      clearError('search');
+      
+      // Use the searchProviders function from API hook
+      const results = await searchProviders(searchFilters, page);
+      
+      if (!results) {
+        console.error('Search failed - no results returned');
       }
     } catch (error) {
       console.error('Error fetching providers:', error);
-      setProviders([]);
-    } finally {
-      setLoading(false);
     }
   };
 
-  // Fetch featured providers for each category
+  // Fetch featured providers for each category - now uses API hook
   const fetchFeaturedProviders = async () => {
     try {
+      setFeaturedLoading(true);
+      
+      // Use Promise.all to fetch all categories in parallel
       const promises = categories.map(async (category) => {
-        const response = await fetch(
-          `http://localhost:8085/api/v1/search/category/${category.key}?featured=true&limit=4`
-        );
-        const data = await response.json();
-        return {
-          category: category.key,
-          providers: data.success ? data.data.providers : []
-        };
+        try {
+          // Use the getProvidersByCategory function from API hook
+          const providers = await getProvidersByCategory(category.key, { 
+            featured: 'true', 
+            limit: 4 
+          });
+          
+          return {
+            category: category.key,
+            providers: providers || []
+          };
+        } catch (error) {
+          console.error(`Error fetching ${category.key} providers:`, error);
+          return {
+            category: category.key,
+            providers: []
+          };
+        }
       });
 
       const results = await Promise.all(promises);
@@ -124,6 +129,8 @@ const HomePage = () => {
       setFeaturedProviders(featuredData);
     } catch (error) {
       console.error('Error fetching featured providers:', error);
+    } finally {
+      setFeaturedLoading(false);
     }
   };
 
@@ -139,7 +146,7 @@ const HomePage = () => {
     fetchProviders(newFilters, 1);
   };
 
-  // Handle page change
+  // Handle page change - now uses API hook pagination
   const handlePageChange = (page) => {
     fetchProviders(filters, page);
   };
@@ -314,13 +321,30 @@ const HomePage = () => {
                 ? 'Search Results' 
                 : 'All Providers'}
             </h2>
-            <div className="text-sm text-gray-600">
-              {pagination.totalCount} results found
-            </div>
+                <div className="text-sm text-gray-600">
+                  {searchPagination.totalCount} results found
+                </div>
           </div>
 
+          {/* Error Display */}
+          {searchError && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+              <div className="flex">
+                <div className="text-red-600 text-sm">
+                  Error: {searchError}
+                </div>
+                <button
+                  onClick={() => clearError('search')}
+                  className="ml-auto text-red-600 hover:text-red-800"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Loading State */}
-          {loading ? (
+          {searchLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {[...Array(8)].map((_, index) => (
                 <div key={index} className="bg-white rounded-xl shadow-md overflow-hidden animate-pulse">
@@ -346,12 +370,12 @@ const HomePage = () => {
                 ))}
               </div>
 
-              {/* Pagination */}
+              {/* Pagination - now uses API hook pagination */}
               <Pagination
-                currentPage={pagination.currentPage}
-                totalPages={pagination.totalPages}
-                totalCount={pagination.totalCount}
-                pageSize={pagination.pageSize}
+                currentPage={searchPagination.currentPage}
+                totalPages={searchPagination.totalPages}
+                totalCount={searchPagination.totalCount}
+                pageSize={searchPagination.pageSize}
                 onPageChange={handlePageChange}
               />
             </>
