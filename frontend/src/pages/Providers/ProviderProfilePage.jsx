@@ -1,0 +1,441 @@
+import React, { useState, useEffect, useContext } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../context/AuthContext';
+import {
+  MapPinIcon,
+  StarIcon,
+  PhoneIcon,
+  EnvelopeIcon,
+  CalendarIcon,
+  CheckBadgeIcon,
+  ShoppingCartIcon
+} from '@heroicons/react/24/outline';
+import { searchAPI, foodBookingAPI, eventBookingAPI, hotelBookingAPI, tourGuideBookingAPI } from '../../services/api';
+
+const ProviderProfilePage = () => {
+  const { providerId } = useParams();
+  const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
+  const [loading, setLoading] = useState(true);
+  const [provider, setProvider] = useState(null);
+  const [services, setServices] = useState([]);
+  const [selectedService, setSelectedService] = useState(null);
+  const [showBookingModal, setShowBookingModal] = useState(false);
+
+  useEffect(() => {
+    fetchProviderProfile();
+  }, [providerId]);
+
+  const fetchProviderProfile = async () => {
+    try {
+      setLoading(true);
+      const response = await searchAPI.getProviderProfile(providerId);
+      
+      if (response.success) {
+        setProvider(response.data.provider);
+        setServices(response.data.services || []);
+      }
+    } catch (error) {
+      console.error('Error fetching provider profile:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBookService = (service) => {
+    if (!user) {
+      navigate('/signin');
+      return;
+    }
+
+    if (user.role !== 'tourist') {
+      alert('Only tourists can book services');
+      return;
+    }
+
+    setSelectedService(service);
+    setShowBookingModal(true);
+  };
+
+  const handleSubmitBooking = async () => {
+    if (!selectedService) return;
+
+    try {
+      let bookingData;
+      let response;
+
+      switch (selectedService.service_type) {
+        case 'food':
+          bookingData = {
+            provider_id: providerId,
+            items: [{
+              item_id: selectedService.id,
+              name: selectedService.name,
+              quantity: 1,
+              price: selectedService.price
+            }],
+            service_type: 'delivery',
+            delivery_address: 'Your address',
+            special_requests: ''
+          };
+          response = await foodBookingAPI.createBooking(bookingData);
+          break;
+
+        case 'event':
+          bookingData = {
+            event_id: selectedService.id,
+            provider_id: providerId,
+            number_of_tickets: 1,
+            booking_date: new Date().toISOString(),
+            special_requests: ''
+          };
+          response = await eventBookingAPI.createBooking(bookingData);
+          break;
+
+        case 'hotel':
+          const checkIn = prompt('Enter check-in date (YYYY-MM-DD):');
+          const checkOut = prompt('Enter check-out date (YYYY-MM-DD):');
+          
+          if (!checkIn || !checkOut) {
+            alert('Check-in and check-out dates are required');
+            return;
+          }
+
+          bookingData = {
+            hotel_id: providerId,
+            room_id: selectedService.id,
+            check_in_date: checkIn,
+            check_out_date: checkOut,
+            number_of_guests: 1,
+            number_of_rooms: 1,
+            special_requests: ''
+          };
+          response = await hotelBookingAPI.createBooking(bookingData);
+          break;
+
+        case 'tour':
+          const tourDate = prompt('Enter tour date (YYYY-MM-DD):');
+          
+          if (!tourDate) {
+            alert('Tour date is required');
+            return;
+          }
+
+          bookingData = {
+            tour_guide_id: providerId,
+            start_date: tourDate,
+            number_of_people: 1,
+            destination: 'City Tour',
+            special_requests: ''
+          };
+          response = await tourGuideBookingAPI.createBooking(bookingData);
+          break;
+      }
+
+      if (response && response.success) {
+        alert('Booking successful! Check your dashboard for details.');
+        setShowBookingModal(false);
+        navigate('/tourist/dashboard');
+      }
+    } catch (error) {
+      console.error('Booking error:', error);
+      alert(error.message || 'Failed to create booking');
+    }
+  };
+
+  const getServiceIcon = (type) => {
+    const icons = {
+      food: '🍔',
+      event: '🎉',
+      hotel: '🏨',
+      tour: '🗺️'
+    };
+    return icons[type] || '📦';
+  };
+
+  const getServiceBadgeColor = (type) => {
+    const colors = {
+      food: 'bg-orange-100 text-orange-700',
+      event: 'bg-purple-100 text-purple-700',
+      hotel: 'bg-blue-100 text-blue-700',
+      tour: 'bg-green-100 text-green-700'
+    };
+    return colors[type] || 'bg-gray-100 text-gray-700';
+  };
+
+  const getRoleLabel = (role) => {
+    const labels = {
+      food_provider: 'Food Provider',
+      tour_guide: 'Tour Guide',
+      event_manager: 'Event Manager',
+      hotel_manager: 'Hotel Manager'
+    };
+    return labels[role] || role;
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+      </div>
+    );
+  }
+
+  if (!provider) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">Provider not found</h2>
+          <button
+            onClick={() => navigate('/')}
+            className="bg-orange-500 text-white px-6 py-2 rounded-lg hover:bg-orange-600"
+          >
+            Go Home
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Provider Header */}
+      <div className="bg-gradient-to-r from-orange-500 to-pink-500 text-white py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-start gap-6">
+            {/* Profile Picture */}
+            <div className="flex-shrink-0">
+              {provider.profile_picture ? (
+                <img
+                  src={provider.profile_picture}
+                  alt={provider.name}
+                  className="w-32 h-32 rounded-full object-cover border-4 border-white shadow-lg"
+                />
+              ) : (
+                <div className="w-32 h-32 rounded-full bg-white flex items-center justify-center border-4 border-white shadow-lg">
+                  <span className="text-4xl text-orange-600 font-bold">
+                    {provider.name?.charAt(0).toUpperCase()}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Provider Info */}
+            <div className="flex-1">
+              <div className="flex items-center gap-3 mb-2">
+                <h1 className="text-4xl font-bold">
+                  {provider.business_name || provider.hotel_name || provider.organization_name || provider.name}
+                </h1>
+                {provider.is_verified && (
+                  <CheckBadgeIcon className="w-8 h-8 text-blue-300" />
+                )}
+              </div>
+
+              <p className="text-xl opacity-90 mb-4">
+                {getRoleLabel(provider.role)}
+              </p>
+
+              <div className="flex flex-wrap gap-4 text-sm">
+                {provider.email && (
+                  <div className="flex items-center gap-2">
+                    <EnvelopeIcon className="w-5 h-5" />
+                    <span>{provider.email}</span>
+                  </div>
+                )}
+
+                {provider.phone && (
+                  <div className="flex items-center gap-2">
+                    <PhoneIcon className="w-5 h-5" />
+                    <span>{provider.phone}</span>
+                  </div>
+                )}
+
+                {(provider.location || provider.delivery_areas) && (
+                  <div className="flex items-center gap-2">
+                    <MapPinIcon className="w-5 h-5" />
+                    <span>{provider.location || provider.delivery_areas?.join(', ') || 'Location N/A'}</span>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2">
+                  <StarIcon className="w-5 h-5 fill-yellow-300 text-yellow-300" />
+                  <span className="font-semibold">{provider.rating?.toFixed(1) || '4.5'} Rating</span>
+                </div>
+
+                {provider.member_since && (
+                  <div className="flex items-center gap-2">
+                    <CalendarIcon className="w-5 h-5" />
+                    <span>Member since {new Date(provider.member_since).getFullYear()}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Provider Details */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        {/* About Section */}
+        {(provider.description || provider.bio) && (
+          <div className="bg-white rounded-xl shadow-md p-6 mb-8">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">About</h2>
+            <p className="text-gray-700 leading-relaxed">
+              {provider.description || provider.bio}
+            </p>
+          </div>
+        )}
+
+        {/* Additional Info */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          {provider.cuisine_type && (
+            <div className="bg-white rounded-xl shadow-md p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Cuisine Type</h3>
+              <p className="text-gray-700 capitalize">{provider.cuisine_type}</p>
+            </div>
+          )}
+
+          {provider.experience_years && (
+            <div className="bg-white rounded-xl shadow-md p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Experience</h3>
+              <p className="text-gray-700">{provider.experience_years} years</p>
+            </div>
+          )}
+
+          {provider.languages && provider.languages.length > 0 && (
+            <div className="bg-white rounded-xl shadow-md p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Languages</h3>
+              <p className="text-gray-700">{provider.languages.join(', ')}</p>
+            </div>
+          )}
+
+          {provider.specializations && provider.specializations.length > 0 && (
+            <div className="bg-white rounded-xl shadow-md p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Specializations</h3>
+              <p className="text-gray-700">{provider.specializations.join(', ')}</p>
+            </div>
+          )}
+
+          {provider.total_rooms && (
+            <div className="bg-white rounded-xl shadow-md p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Total Rooms</h3>
+              <p className="text-gray-700">{provider.total_rooms}</p>
+            </div>
+          )}
+
+          {provider.hourly_rate && (
+            <div className="bg-white rounded-xl shadow-md p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Hourly Rate</h3>
+              <p className="text-gray-700 text-2xl font-bold text-orange-600">${provider.hourly_rate}</p>
+            </div>
+          )}
+        </div>
+
+        {/* Services */}
+        <div className="bg-white rounded-xl shadow-md p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-bold text-gray-900">Services & Offerings</h2>
+            <span className="text-gray-600">{services.length} items</span>
+          </div>
+
+          {services.length === 0 ? (
+            <div className="text-center py-12 text-gray-500">
+              <p>No services available at the moment</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {services.map((service) => (
+                <div
+                  key={service.id}
+                  className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow"
+                >
+                  <div className="h-40 bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center">
+                    <span className="text-5xl">{getServiceIcon(service.service_type)}</span>
+                  </div>
+                  
+                  <div className="p-4">
+                    <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold mb-2 ${getServiceBadgeColor(service.service_type)}`}>
+                      {service.service_type.charAt(0).toUpperCase() + service.service_type.slice(1)}
+                    </span>
+                    
+                    <h3 className="font-semibold text-lg text-gray-900 mb-2">
+                      {service.name}
+                    </h3>
+                    
+                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">
+                      {service.description}
+                    </p>
+
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-xl font-bold text-orange-600">
+                        ${service.price?.toFixed(2) || '0.00'}
+                      </span>
+                      {service.availability !== undefined && (
+                        <span className={`text-xs px-2 py-1 rounded-full ${service.availability ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                          {service.availability ? 'Available' : 'Unavailable'}
+                        </span>
+                      )}
+                    </div>
+
+                    <button
+                      onClick={() => handleBookService(service)}
+                      disabled={service.availability === false}
+                      className={`w-full px-4 py-2 rounded-lg font-semibold transition-colors ${
+                        service.availability === false
+                          ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                          : 'bg-orange-500 text-white hover:bg-orange-600'
+                      }`}
+                    >
+                      {service.availability === false ? 'Unavailable' : 'Book Now'}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Simple Booking Confirmation Modal */}
+      {showBookingModal && selectedService && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl max-w-md w-full p-6">
+            <h2 className="text-2xl font-bold mb-4">Confirm Booking</h2>
+            
+            <div className="mb-6">
+              <p className="text-gray-700 mb-2">
+                <strong>Service:</strong> {selectedService.name}
+              </p>
+              <p className="text-gray-700 mb-2">
+                <strong>Provider:</strong> {provider.name}
+              </p>
+              <p className="text-gray-700 mb-2">
+                <strong>Price:</strong> <span className="text-orange-600 font-bold">${selectedService.price?.toFixed(2)}</span>
+              </p>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setShowBookingModal(false);
+                  setSelectedService(null);
+                }}
+                className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSubmitBooking}
+                className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+              >
+                Confirm
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ProviderProfilePage;

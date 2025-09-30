@@ -441,6 +441,29 @@ export const searchAPI = {
       method: 'GET',
     });
   },
+
+  // Get all services with provider details
+  getAllServices: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/search/services?${queryString}`, {
+      method: 'GET',
+    });
+  },
+
+  // Get provider profile with all their services
+  getProviderProfile: async (providerId) => {
+    return apiCall(`/search/profile/${providerId}`, {
+      method: 'GET',
+    });
+  },
+
+  // Get provider items (food, rooms, events, tours)
+  getProviderItems: async (providerId, params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/search/providers/${providerId}/items?${queryString}`, {
+      method: 'GET',
+    });
+  },
 };
 
 // Booking APIs
