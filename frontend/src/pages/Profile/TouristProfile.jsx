@@ -80,7 +80,24 @@ const TouristProfile = () => {
 
       if (response.success) {
         setSuccess('Profile updated successfully!');
-        fetchProfile();
+        
+        // Update the AuthContext user state with the updated data from backend
+        const updatedUser = response.data;
+        if (updatedUser) {
+          // Update the user in AuthContext
+          updateUser(updatedUser);
+          // Update local profile state
+          setProfile(updatedUser);
+          // Update form data to reflect changes
+          setFormData({
+            name: updatedUser.name || '',
+            contact_number: updatedUser.contact_number || '',
+            nationality: updatedUser.roles?.tourist?.nationality || '',
+            preferred_language: updatedUser.roles?.tourist?.preferred_language || '',
+            interests: updatedUser.roles?.tourist?.interests || [],
+          });
+        }
+        
         setIsEditing(false);
         setTimeout(() => setSuccess(''), 3000);
       }

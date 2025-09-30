@@ -78,7 +78,24 @@ const EventManagerProfile = () => {
 
       if (response.success) {
         setSuccess('Profile updated successfully!');
-        fetchProfile();
+        
+        // Update the AuthContext user state with the updated data from backend
+        const updatedUser = response.data;
+        if (updatedUser) {
+          // Update the user in AuthContext
+          updateUser(updatedUser);
+          // Update local profile state
+          setProfile(updatedUser);
+          // Update form data to reflect changes
+          setFormData({
+            name: updatedUser.name || '',
+            contact_number: updatedUser.contact_number || '',
+            organization_name: updatedUser.roles?.event_manager?.organization_name || '',
+            description: updatedUser.roles?.event_manager?.description || '',
+            event_categories: updatedUser.roles?.event_manager?.event_categories || [],
+          });
+        }
+        
         setIsEditing(false);
         setTimeout(() => setSuccess(''), 3000);
       }

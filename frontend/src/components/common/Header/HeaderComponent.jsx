@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import NotificationSystem from '../NotificationSystem';
+import ProfileDropdown from '../ProfileDropdown';
 
 function HeaderComponent() {
   const { user, logout, isAuthenticated } = useAuth();
@@ -57,18 +58,7 @@ function HeaderComponent() {
             {isAuthenticated ? (
               <>
                 <NotificationSystem />
-                <div className="flex items-center space-x-3">
-                  <span className="text-sm text-gray-700">Hello, {user?.name}</span>
-                  <button className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
-                    <span className="text-lg">👤</span>
-                  </button>
-                </div>
-                <button
-                  onClick={handleLogout}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900"
-                >
-                  Log out
-                </button>
+                <ProfileDropdown />
               </>
             ) : (
               <>
@@ -80,7 +70,7 @@ function HeaderComponent() {
                 </Link>
                 <Link
                   to="/signup"
-                  className="px-4 py-2 text-sm font-medium text-white bg-cyan-600 rounded-lg hover:bg-cyan-700 transition-colors"
+                  className="px-4 py-2 text-sm font-medium text-white bg-orange-600 rounded-lg hover:bg-orange-700 transition-colors"
                 >
                   Sign Up
                 </Link>
