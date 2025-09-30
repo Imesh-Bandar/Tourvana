@@ -29,7 +29,8 @@ const AdminDashboard = () => {
     try {
       const [statsRes, usersRes] = await Promise.all([
         adminAPI.getDashboardStats(),
-        adminAPI.getAllUsers({ page: 1, limit: 50 }),
+        // Fetch all users without limit
+        adminAPI.getAllUsers({ page: 1, limit: 10000 }),
       ]);
 
       if (statsRes.success) {

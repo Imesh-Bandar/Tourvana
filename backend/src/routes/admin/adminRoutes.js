@@ -18,7 +18,8 @@ const router = express.Router();
 
 // Middleware to check admin role
 const requireAdmin = (req, res, next) => {
-    if (req.user.role !== 'admin') {
+    // Use primary_role field from the User model
+    if (req.user.primary_role !== 'admin') {
         return res.status(403).json({
             success: false,
             message: 'Access denied. Admin privileges required.'
