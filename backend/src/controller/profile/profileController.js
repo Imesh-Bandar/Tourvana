@@ -15,7 +15,8 @@ import path from 'path';
 export const updateProfile = async (req, res) => {
     try {
         const userId = req.user._id;
-        const userRole = req.user.role;
+        // Use primary_role field from the User model
+        const userRole = req.user.primary_role;
         
         // Get the current user
         const currentUser = await User.findById(userId);

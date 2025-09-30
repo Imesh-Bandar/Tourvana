@@ -30,7 +30,8 @@ const TourGuideProfile = () => {
     try {
       const response = await authAPI.getCurrentUser();
       if (response.success) {
-        const userData = response.data.user;
+        // The API returns { success: true, user: {...} }, not response.data.user
+        const userData = response.user;
         setProfile(userData);
         setFormData({
           name: userData.name || '',
