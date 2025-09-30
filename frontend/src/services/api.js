@@ -85,6 +85,14 @@ export const authAPI = {
     });
   },
 
+  // Get user by ID (Admin only)
+  getUserById: async (userId) => {
+    return apiCall(`/auth/user/${userId}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
   // Update user profile
   updateProfile: async (profileData) => {
     return apiCall('/auth/edit/profile', {

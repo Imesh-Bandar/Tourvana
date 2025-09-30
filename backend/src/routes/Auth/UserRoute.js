@@ -8,6 +8,7 @@ import {
     register,
     login,
     getCurrentUser,
+    getUserById,
     forgotPassword,
     resetPassword,
     logout,
@@ -50,6 +51,13 @@ router.post('/login', loginValidation, validate, login);
  * @access Private
  */
 router.get('/me', verifyToken, getCurrentUser);
+
+/**
+ * @route GET /api/auth/user/:userId
+ * @desc Get user details by ID (Admin only)
+ * @access Private/Admin
+ */
+router.get('/user/:userId', verifyToken, getUserById);
 
 /**
  * @route GET /api/auth/debug

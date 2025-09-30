@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { adminAPI } from '../../services/api';
+import { adminAPI, authAPI } from '../../services/api';
+import UserDetailsModal from '../../components/Admin/UserDetailsModal';
 
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
@@ -12,6 +13,9 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [reportEmail, setReportEmail] = useState('');
   const [reportDates, setReportDates] = useState({ startDate: '', endDate: '' });
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [showUserModal, setShowUserModal] = useState(false);
+  const [loadingUser, setLoadingUser] = useState(false);
 
   useEffect(() => {
     fetchDashboardData();
@@ -64,6 +68,27 @@ const AdminDashboard = () => {
     } catch (error) {
       console.error('Error rejecting user:', error);
     }
+  };
+
+  const handleViewDetails = async (userId) => {
+    setLoadingUser(true);
+    try {
+      const response = await authAPI.getUserById(userId);
+      if (response.success) {
+        setSelectedUser(response.data);
+        setShowUserModal(true);
+      }
+    } catch (error) {
+      console.error('Error fetching user details:', error);
+      alert('Failed to load user details');
+    } finally {
+      setLoadingUser(false);
+    }
+  };
+
+  const handleCloseModal = () => {
+    setShowUserModal(false);
+    setSelectedUser(null);
   };
 
   const filteredUsers = allUsers.filter(user =>
@@ -223,8 +248,12 @@ const AdminDashboard = () => {
                             >
                               Reject
                             </button>
-                            <button className="text-cyan-600 hover:text-cyan-900 font-medium">
-                              More Info
+                            <button 
+                              onClick={() => handleViewDetails(user.id)}
+                              className="text-cyan-600 hover:text-cyan-900 font-medium"
+                              disabled={loadingUser}
+                            >
+                              {loadingUser ? 'Loading...' : 'More Info'}
                             </button>
                           </td>
                         </tr>
@@ -275,8 +304,14 @@ const AdminDashboard = () => {
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                           {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-cyan-600 hover:text-cyan-900 cursor-pointer">
-                          View Details
+                        <td className="px-6 py-4 whitespace-nowrap text-sm">
+                          <button
+                            onClick={() => handleViewDetails(user.id)}
+                            className="text-cyan-600 hover:text-cyan-900 font-medium"
+                            disabled={loadingUser}
+                          >
+                            {loadingUser ? 'Loading...' : 'View Details'}
+                          </button>
                         </td>
                       </tr>
                     ))
@@ -335,6 +370,11 @@ const AdminDashboard = () => {
           </div>
         </div>
       </div>
+
+      {/* User Details Modal */}
+      {showUserModal && selectedUser && (
+        <UserDetailsModal user={selectedUser} onClose={handleCloseModal} />
+      )}
     </div>
   );
 };

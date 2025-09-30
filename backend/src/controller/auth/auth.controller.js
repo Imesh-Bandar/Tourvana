@@ -5,7 +5,7 @@
 
 // Import specialized controller functions
 import { register, login, logout } from './registerLogin.controller.js';
-import { getCurrentUser } from './user.controller.js';
+import { getCurrentUser, getUserById } from './user.controller.js';
 import { forgotPassword, resetPassword } from './password.controller.js';
 import User from '../../models/Auth/User.Model.js';
 
@@ -18,6 +18,7 @@ export {
 
     // User profile management
     getCurrentUser,
+    getUserById,
 
     // Password recovery
     forgotPassword,
