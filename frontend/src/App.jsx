@@ -10,6 +10,7 @@ import HomePage from './pages/Home/HomePage';
 import HomePageNew from './pages/Home/HomePageNew';
 import LandingPage from './pages/Home/LandingPage';
 import AboutPage from './pages/About/AboutPage';
+import ContactPage from './pages/Contact/ContactPage';
 import SignInPage from './pages/Auth/SignInPage';
 import SignUpPage from './pages/Auth/SignUpPage';
 
@@ -29,6 +30,7 @@ import AdminDashboard from './pages/Admin/AdminDashboard';
 
 // Dashboard Pages
 import TouristDashboard from './pages/Tourist/TouristDashboard';
+import BookServicePage from './pages/Tourist/BookServicePage';
 import TourGuideDashboard from './pages/TourGuide/TourGuideDashboard';
 import FoodProviderDashboard from './pages/FoodProvider/FoodProviderDashboard';
 import EventManagerDashboard from './pages/EventManager/EventManagerDashboard';
@@ -67,6 +69,7 @@ function App() {
           <Route path="/home" element={<HomePage />} />
           <Route path="/landing" element={<LandingPage />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage />} />
           <Route path="/signin" element={<SignInPage />} />
           <Route path="/signup" element={<SignUpPage />} />
           
@@ -150,6 +153,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['tourist']}>
                 <TouristDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/tourist/book-service"
+            element={
+              <ProtectedRoute allowedRoles={['tourist']}>
+                <BookServicePage />
               </ProtectedRoute>
             }
           />
