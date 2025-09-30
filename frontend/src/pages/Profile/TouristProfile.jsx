@@ -27,7 +27,7 @@ const TouristProfile = () => {
     try {
       const response = await authAPI.getCurrentUser();
       if (response.success) {
-        const userData = response.data.user;
+        const userData = response.data;
         setProfile(userData);
         
         // Use consistent roles structure like other profiles

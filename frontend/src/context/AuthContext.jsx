@@ -18,7 +18,8 @@ export const AuthProvider = ({ children }) => {
       try {
         const response = await authAPI.getCurrentUser();
         if (response.success) {
-          setUser(response.data.user);
+          // The profile API returns the user data directly in response.data
+          setUser(response.data);
         }
       } catch (err) {
         console.error('Auth check failed:', err);

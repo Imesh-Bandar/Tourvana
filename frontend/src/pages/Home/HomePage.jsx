@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import SearchBar from '../../components/Search/SearchBar';
 import ProviderCard from '../../components/Cards/ProviderCard';
+import ProviderDetailsModal from '../../components/Cards/ProviderDetailsModal';
 import Pagination from '../../components/common/Pagination';
 import { useAPI } from '../../hooks/useAPI';
 import { 
@@ -42,6 +43,7 @@ const HomePage = () => {
     hotel_manager: []
   });
   const [selectedProvider, setSelectedProvider] = useState(null);
+  const [showProviderDetails, setShowProviderDetails] = useState(false);
   const [featuredLoading, setFeaturedLoading] = useState(false);
 
   const categories = [
@@ -154,8 +156,7 @@ const HomePage = () => {
   // Handle provider card click
   const handleProviderClick = (provider) => {
     setSelectedProvider(provider);
-    // Here you could navigate to a detailed provider page
-    console.log('Provider clicked:', provider);
+    setShowProviderDetails(true);
   };
 
   // Handle category click
@@ -409,6 +410,16 @@ const HomePage = () => {
           )}
         </div>
       </section>
+
+      {/* Provider Details Modal */}
+      <ProviderDetailsModal
+        providerId={selectedProvider?.id}
+        isOpen={showProviderDetails}
+        onClose={() => {
+          setShowProviderDetails(false);
+          setSelectedProvider(null);
+        }}
+      />
     </div>
   );
 };

@@ -138,7 +138,7 @@ export const searchProviders = async (req, res) => {
 };
 
 /**
- * Get provider details by ID
+ * Get provider details by ID with their items/services
  * @param {Object} req - Express request object
  * @param {Object} res - Express response object
  */
@@ -160,7 +160,103 @@ export const getProviderDetails = async (req, res) => {
             });
         }
 
+        // Get provider items/services based on their role
+        let providerItems = [];
+        const role = provider.primary_role;
+
+        try {
+            switch (role) {
+                case 'food_provider':
+                    const FoodMenu = (await import('../../models/Food/FoodMenu.Model.js')).default;
+                    const foodItems = await FoodMenu.find({ 
+                        provider_id: providerId,
+                        is_available: true 
+                    }).sort({ createdAt: -1 });
+                    
+                    providerItems = foodItems.map(item => ({
+                        id: item._id,
+                        name: item.name,
+                        description: item.description,
+                        price: parseFloat(item.price.toString()),
+                        category: item.category,
+                        image_url: item.image_url ? getFileUrl(item.image_url) : '',
+                        ingredients: item.ingredients || [],
+                        dietary_info: item.dietary_info || [],
+                        type: 'food_item'
+                    }));
+                    break;
+
+                case 'event_manager':
+                    const Event = (await import('../../models/Events/Event.Model.js')).default;
+                    const events = await Event.find({ 
+                        manager_id: providerId,
+                        is_active: true,
+                        event_date: { $gte: new Date() } // Only future events
+                    }).sort({ event_date: 1 });
+                    
+                    providerItems = events.map(event => ({
+                        id: event._id,
+                        title: event.title,
+                        description: event.description,
+                        price: event.price,
+                        event_date: event.event_date,
+                        start_time: event.start_time,
+                        end_time: event.end_time,
+                        capacity: event.capacity,
+                        registered_count: event.registered_count,
+                        category: event.category,
+                        image_url: event.image_url ? getFileUrl(event.image_url) : '',
+                        is_featured: event.is_featured,
+                        type: 'event'
+                    }));
+                    break;
+
+                case 'hotel_manager':
+                    const Room = (await import('../../models/Hotel_Manager/hotel_rooms.model.js')).default;
+                    const rooms = await Room.find({ 
+                        manager_id: providerId,
+                        is_available: true 
+                    }).sort({ price_per_night: 1 });
+                    
+                    providerItems = rooms.map(room => ({
+                        id: room._id,
+                        room_type: room.room_type,
+                        description: room.description,
+                        price_per_night: room.price_per_night,
+                        capacity: room.capacity,
+                        location: room.location,
+                        amenities: room.amenities || [],
+                        images: room.images ? room.images.map(img => getFileUrl(img)) : [],
+                        type: 'hotel_room'
+                    }));
+                    break;
+
+                case 'tour_guide':
+                    // For tour guides, we can show their specializations and experience
+                    // Since there's no specific tour packages model, we'll use their profile info
+                    const roleData = provider.roles?.tour_guide || {};
+                    providerItems = [{
+                        id: 'profile',
+                        experience_level: roleData.experience_level || 'beginner',
+                        bio: roleData.bio || '',
+                        languages_spoken: roleData.languages_spoken || [],
+                        specializations: roleData.specializations || [],
+                        hourly_rate: roleData.hourly_rate || 0,
+                        type: 'tour_guide_profile'
+                    }];
+                    break;
+
+                default:
+                    providerItems = [];
+            }
+        } catch (itemsError) {
+            console.warn(`Error fetching items for ${role}:`, itemsError.message);
+            providerItems = [];
+        }
+
         const formattedProvider = formatProviderDetails(provider);
+        formattedProvider.items = providerItems;
+        formattedProvider.items_count = providerItems.length;
 
         res.status(200).json({
             success: true,

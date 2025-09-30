@@ -140,7 +140,7 @@ const ProfileEdit = ({ user, onUpdate, onCancel }) => {
       if (response.success) {
         // Refresh user data
         const updatedUser = await authAPI.getCurrentUser();
-        onUpdate(updatedUser.user);
+        onUpdate(updatedUser.data);
         alert('Profile updated successfully!');
       }
     } catch (error) {

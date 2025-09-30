@@ -85,7 +85,7 @@ export const authAPI = {
 
   // Get current user profile
   getCurrentUser: async () => {
-    return apiCall('/auth/me', {
+    return apiCall('/profile', {
       method: 'GET',
       auth: true,
     });
