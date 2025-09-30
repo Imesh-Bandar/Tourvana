@@ -167,171 +167,102 @@ const AdminDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900">Admin Dashboard</h1>
-          <p className="mt-2 text-sm text-slate-600">Manage users, bookings, and generate reports</p>
+          <h1 className="text-4xl font-bold text-gray-900">Admin Dashboard</h1>
+          <p className="mt-2 text-base text-gray-600">Manage users, bookings, and generate reports</p>
         </div>
 
-        {/* Main Navigation Tabs */}
-        <div className="mb-6">
-          <nav className="flex space-x-8">
-            <button
-              onClick={() => setMainTab('dashboard')}
-              className={`py-2 px-1 border-b-2 font-medium text-sm transition-colors ${
-                mainTab === 'dashboard'
-                  ? 'border-blue-600 text-blue-700'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-              }`}
-            >
-              Dashboard & Users
-            </button>
-            <button
-              onClick={() => setMainTab('reports')}
-              className={`py-2 px-1 border-b-2 font-medium text-sm transition-colors ${
-                mainTab === 'reports'
-                  ? 'border-blue-600 text-blue-700'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-              }`}
-            >
-              Reports & Analytics
-            </button>
-          </nav>
-        </div>
-
-        {/* Dashboard Content */}
-        {mainTab === 'dashboard' && (
-          <>
-            {/* Search Bar */}
-            <div className="mb-6">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search users, bookings, or providers"
-                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-
-        {/* Platform Metrics */}
+        {/* Search Bar */}
         <div className="mb-8">
-          <h2 className="text-xl font-semibold text-slate-900 mb-4">Platform Metrics</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
-              <p className="text-sm text-slate-600">Total Users</p>
-              <p className="text-3xl font-bold text-slate-900">{stats?.totalUsers || 0}</p>
-              <div className="mt-2 text-sm text-slate-500">
-                Recent: {stats?.recentRegistrations || 0}
-              </div>
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+              <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
             </div>
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
-              <p className="text-sm text-slate-600">Pending Approvals</p>
-              <p className="text-3xl font-bold text-amber-600">{stats?.pendingApprovals || 0}</p>
-              <div className="mt-2 text-sm text-slate-500">
-                Providers awaiting verification
-              </div>
-            </div>
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
-              <p className="text-sm text-slate-600">Active Users</p>
-              <p className="text-3xl font-bold text-emerald-600">{stats?.activeStatus?.active || 0}</p>
-              <div className="mt-2 text-sm text-slate-500">
-                Inactive: {stats?.activeStatus?.inactive || 0}
-              </div>
-            </div>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search users, bookings, or providers"
+              className="w-full pl-12 pr-4 py-3 bg-white border border-gray-200 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:border-transparent"
+            />
           </div>
         </div>
 
-        {/* Role Counts */}
+        {/* Platform Metrics */}
         <div className="mb-8">
-          <h2 className="text-xl font-semibold text-slate-900 mb-4">User Roles Distribution</h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 text-center">
-              <p className="text-2xl font-bold text-violet-600">{stats?.roleCounts?.admin || 0}</p>
-              <p className="text-sm text-slate-600">Admins</p>
+          <h2 className="text-xl font-bold text-gray-900 mb-4">Platform Metrics</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-white p-6 rounded-lg border border-gray-200">
+              <p className="text-sm font-medium text-gray-600 mb-2">Total Users</p>
+              <p className="text-3xl font-bold text-gray-900">{stats?.totalUsers?.toLocaleString() || '1,234'}</p>
             </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 text-center">
-              <p className="text-2xl font-bold text-blue-600">{stats?.roleCounts?.tourist || 0}</p>
-              <p className="text-sm text-slate-600">Tourists</p>
+            <div className="bg-white p-6 rounded-lg border border-gray-200">
+              <p className="text-sm font-medium text-gray-600 mb-2">Active Bookings</p>
+              <p className="text-3xl font-bold text-gray-900">{stats?.activeBookings?.toLocaleString() || '567'}</p>
             </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 text-center">
-              <p className="text-2xl font-bold text-emerald-600">{stats?.roleCounts?.tour_guide || 0}</p>
-              <p className="text-sm text-slate-600">Tour Guides</p>
-            </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 text-center">
-              <p className="text-2xl font-bold text-amber-600">{stats?.roleCounts?.food_provider || 0}</p>
-              <p className="text-sm text-slate-600">Food Providers</p>
-            </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 text-center">
-              <p className="text-2xl font-bold text-pink-600">{stats?.roleCounts?.event_manager || 0}</p>
-              <p className="text-sm text-slate-600">Event Managers</p>
-            </div>
-            <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200 text-center">
-              <p className="text-2xl font-bold text-indigo-600">{stats?.roleCounts?.hotel_manager || 0}</p>
-              <p className="text-sm text-slate-600">Hotel Managers</p>
+            <div className="bg-white p-6 rounded-lg border border-gray-200">
+              <p className="text-sm font-medium text-gray-600 mb-2">Total Revenue</p>
+              <p className="text-3xl font-bold text-gray-900">${stats?.totalRevenue?.toLocaleString() || '12,345'}</p>
             </div>
           </div>
         </div>
 
         {/* Pending Users */}
         <div className="mb-8">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold text-slate-900">Pending Users</h2>
-            
-            {/* Provider Type Filter */}
-            <div className="flex items-center space-x-3">
-              <label className="text-sm font-medium text-slate-700">Filter by:</label>
-              <select
-                value={providerTypeFilter}
-                onChange={(e) => setProviderTypeFilter(e.target.value)}
-                className="px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                {providerTypes.map((type) => (
-                  <option key={type.value} value={type.value}>
-                    {type.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="bg-white shadow-sm border border-slate-200 rounded-lg overflow-hidden">
+          <h2 className="text-xl font-bold text-gray-900 mb-4">Pending Users</h2>
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
             {/* Tabs */}
-            <div className="flex border-b border-slate-200">
+            <div className="flex border-b border-gray-200">
               <button
                 onClick={() => setActiveTab('all')}
-                className={`px-6 py-3 text-sm font-medium ${activeTab === 'all' ? 'border-b-2 border-blue-600 text-blue-700' : 'text-slate-600'}`}
+                className={`px-6 py-3 text-sm font-medium transition-colors ${
+                  activeTab === 'all' 
+                    ? 'text-gray-900 border-b-2 border-gray-900' 
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
               >
-                All ({filteredPendingUsers.length})
+                All
               </button>
               <button
                 onClick={() => setActiveTab('tourists')}
-                className={`px-6 py-3 text-sm font-medium ${activeTab === 'tourists' ? 'border-b-2 border-blue-600 text-blue-700' : 'text-slate-600'}`}
+                className={`px-6 py-3 text-sm font-medium transition-colors ${
+                  activeTab === 'tourists' 
+                    ? 'text-gray-900 border-b-2 border-gray-900' 
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
               >
-                Tourists ({filteredPendingUsers.filter(u => u.role === 'tourist').length})
+                Tourists
               </button>
               <button
                 onClick={() => setActiveTab('providers')}
-                className={`px-6 py-3 text-sm font-medium ${activeTab === 'providers' ? 'border-b-2 border-blue-600 text-blue-700' : 'text-slate-600'}`}
+                className={`px-6 py-3 text-sm font-medium transition-colors ${
+                  activeTab === 'providers' 
+                    ? 'text-gray-900 border-b-2 border-gray-900' 
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
               >
-                Providers ({filteredPendingUsers.filter(u => u.role !== 'tourist').length})
+                Providers
               </button>
             </div>
 
             {/* Table */}
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200">
-                <thead className="bg-slate-50">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Name</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Email</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Registration Date</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">User Type</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">Name</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">Email</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">Registration Date</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">User Type</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-slate-200">
+                <tbody className="bg-white divide-y divide-gray-100">
                   {filteredPendingUsers.length > 0 ? (
                     filteredPendingUsers
                       .filter(user => {
@@ -341,49 +272,49 @@ const AdminDashboard = () => {
                         return true;
                       })
                       .map((user) => (
-                        <tr key={user.id}>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{user.name}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{user.email}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
-                            {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}
+                        <tr key={user.id} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{user.name}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{user.email}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            {user.created_at ? new Date(user.created_at).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }) : 'N/A'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                              user.role === 'tour_guide' ? 'bg-emerald-100 text-emerald-800' :
-                              user.role === 'food_provider' ? 'bg-amber-100 text-amber-800' :
-                              user.role === 'hotel_manager' ? 'bg-indigo-100 text-indigo-800' :
-                              user.role === 'event_manager' ? 'bg-pink-100 text-pink-800' :
-                              'bg-slate-100 text-slate-800'
-                            }`}>
-                              {user.role?.replace('_', ' ')}
+                            <span className="px-3 py-1 text-xs font-medium text-gray-700 bg-gray-100 rounded-full">
+                              {user.role === 'tourist' ? 'Tourist' : user.role === 'tour_guide' ? 'Provider' : user.role?.replace('_', ' ')}
                             </span>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm space-x-2">
-                            <button
-                              onClick={() => handleApprove(user.id, user.role)}
-                              className="px-3 py-1 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 rounded-md font-medium transition-colors"
-                            >
-                              Approve
-                            </button>
-                            <button
-                              onClick={() => handleReject(user.id, user.role)}
-                              className="px-3 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded-md font-medium transition-colors"
-                            >
-                              Reject
-                            </button>
-                            <button 
-                              onClick={() => handleViewDetails(user.id)}
-                              className="text-cyan-600 hover:text-cyan-900 font-medium"
-                              disabled={loadingUser}
-                            >
-                              {loadingUser ? 'Loading...' : 'More Info'}
-                            </button>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            <div className="flex flex-col items-start space-y-1">
+                              <div className="flex space-x-2">
+                                <button
+                                  onClick={() => handleApprove(user.id, user.role)}
+                                  className="text-blue-600 hover:text-blue-800 font-medium text-sm"
+                                >
+                                  Approve
+                                </button>
+                                <span className="text-gray-300">|</span>
+                                <button
+                                  onClick={() => handleReject(user.id, user.role)}
+                                  className="text-blue-600 hover:text-blue-800 font-medium text-sm"
+                                >
+                                  Reject
+                                </button>
+                                <span className="text-gray-300">|</span>
+                                <button 
+                                  onClick={() => handleViewDetails(user.id)}
+                                  className="text-blue-600 hover:text-blue-800 font-medium text-sm"
+                                  disabled={loadingUser}
+                                >
+                                  More Info
+                                </button>
+                              </div>
+                            </div>
                           </td>
                         </tr>
                       ))
                   ) : (
                     <tr>
-                      <td colSpan="5" className="px-6 py-4 text-center text-sm text-gray-500">
+                      <td colSpan="5" className="px-6 py-8 text-center text-sm text-gray-500">
                         No pending users found
                       </td>
                     </tr>
@@ -396,73 +327,47 @@ const AdminDashboard = () => {
 
         {/* All Users */}
         <div className="mb-8">
-          <h2 className="text-xl font-semibold text-slate-900 mb-4">All Users</h2>
-          <div className="bg-white shadow-sm border border-slate-200 rounded-lg overflow-hidden">
+          <h2 className="text-xl font-bold text-gray-900 mb-4">All Users</h2>
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200">
-                <thead className="bg-slate-50">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Username</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Email</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">User Type</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Status</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Registration Date</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">Username</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">Email</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">User Type</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">Registration Date</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 tracking-wider">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-slate-200">
+                <tbody className="bg-white divide-y divide-gray-100">
                   {filteredUsers.length > 0 ? (
                     filteredUsers.map((user) => (
-                      <tr key={user.id}>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{user.name}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{user.email}</td>
+                      <tr key={user.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{user.name}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{user.email}</td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                            user.role === 'admin' ? 'bg-violet-100 text-violet-800' : 
-                            user.role === 'tourist' ? 'bg-blue-100 text-blue-800' : 
-                            user.role === 'tour_guide' ? 'bg-emerald-100 text-emerald-800' :
-                            user.role === 'food_provider' ? 'bg-amber-100 text-amber-800' :
-                            user.role === 'event_manager' ? 'bg-pink-100 text-pink-800' :
-                            user.role === 'hotel_manager' ? 'bg-indigo-100 text-indigo-800' :
-                            'bg-slate-100 text-slate-800'
-                          }`}>
-                            {user.role?.replace('_', ' ')}
+                          <span className="px-3 py-1 text-xs font-medium text-gray-700 bg-gray-100 rounded-full">
+                            {user.role === 'tourist' ? 'Tourist' : user.role === 'tour_guide' ? 'Provider' : user.role?.replace('_', ' ')}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex flex-col space-y-1">
-                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                              user.verification_status === 'verified' ? 'bg-emerald-100 text-emerald-800' :
-                              user.verification_status === 'pending' ? 'bg-amber-100 text-amber-800' :
-                              user.verification_status === 'rejected' ? 'bg-red-100 text-red-800' :
-                              'bg-slate-100 text-slate-800'
-                            }`}>
-                              {user.verification_status || 'pending'}
-                            </span>
-                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                              user.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
-                            }`}>
-                              {user.is_active ? 'Active' : 'Inactive'}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
-                          {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                          {user.created_at ? new Date(user.created_at).toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit' }) : 'N/A'}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm">
                           <button
                             onClick={() => handleViewDetails(user.id)}
-                            className="px-3 py-1 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-md font-medium transition-colors"
+                            className="text-blue-600 hover:text-blue-800 font-medium"
                             disabled={loadingUser}
                           >
-                            {loadingUser ? 'Loading...' : 'View Details'}
+                            View Details
                           </button>
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="6" className="px-6 py-4 text-center text-sm text-gray-500">
+                      <td colSpan="5" className="px-6 py-8 text-center text-sm text-gray-500">
                         No users found
                       </td>
                     </tr>
@@ -473,13 +378,61 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-          </>
-        )}
-
-        {/* Reports Content */}
-        {mainTab === 'reports' && (
-          <ReportDashboard />
-        )}
+        {/* Report Generation */}
+        <div className="mb-8">
+          <h2 className="text-xl font-bold text-gray-900 mb-4">Report Generation</h2>
+          <div className="bg-white rounded-lg border border-gray-200 p-6">
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="userEmail" className="block text-sm font-medium text-gray-700 mb-2">
+                  user Email
+                </label>
+                <input
+                  id="userEmail"
+                  type="email"
+                  value={reportEmail}
+                  onChange={(e) => setReportEmail(e.target.value)}
+                  placeholder="Email@example.com"
+                  className="w-full px-4 py-2 bg-white border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:border-transparent"
+                />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="startDate" className="block text-sm font-medium text-gray-700 mb-2">
+                    Start Date
+                  </label>
+                  <input
+                    id="startDate"
+                    type="text"
+                    value={reportDates.startDate}
+                    onChange={(e) => setReportDates({ ...reportDates, startDate: e.target.value })}
+                    placeholder="YYYY-MM-DD"
+                    className="w-full px-4 py-2 bg-white border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="endDate" className="block text-sm font-medium text-gray-700 mb-2">
+                    End Date
+                  </label>
+                  <input
+                    id="endDate"
+                    type="text"
+                    value={reportDates.endDate}
+                    onChange={(e) => setReportDates({ ...reportDates, endDate: e.target.value })}
+                    placeholder="YYYY-MM-DD"
+                    className="w-full px-4 py-2 bg-white border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:border-transparent"
+                  />
+                </div>
+              </div>
+              <button
+                onClick={handleGenerateReport}
+                className="w-auto px-8 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-md transition-colors"
+              >
+                Generate Report
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* User Details Modal */}
