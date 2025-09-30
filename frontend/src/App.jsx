@@ -7,6 +7,7 @@ import FooterComponent from './components/common/Footer/FooterComponent';
 
 // Pages
 import HomePage from './pages/Home/HomePage';
+import LandingPage from './pages/Home/LandingPage';
 import AboutPage from './pages/About/AboutPage';
 import SignInPage from './pages/Auth/SignInPage';
 import SignUpPage from './pages/Auth/SignUpPage';
@@ -28,7 +29,8 @@ function App() {
         <HeaderComponent />
         <Routes>
           {/* Public Routes */}
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/home" element={<HomePage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/signin" element={<SignInPage />} />
           <Route path="/signup" element={<SignUpPage />} />
