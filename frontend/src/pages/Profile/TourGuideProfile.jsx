@@ -99,8 +99,9 @@ const TourGuideProfile = () => {
             name: updatedUser.name || '',
             contact_number: updatedUser.contact_number || '',
             bio: updatedUser.roles?.tour_guide?.bio || '',
-            experience_years: updatedUser.roles?.tour_guide?.experience_years || '',
-            languages: updatedUser.roles?.tour_guide?.languages || [],
+            experience_level: updatedUser.roles?.tour_guide?.experience_level || '',
+            languages_spoken: updatedUser.roles?.tour_guide?.languages_spoken || [],
+            license_number: updatedUser.roles?.tour_guide?.license_number || '',
             specializations: updatedUser.roles?.tour_guide?.specializations || [],
             hourly_rate: updatedUser.roles?.tour_guide?.hourly_rate || '',
           });
