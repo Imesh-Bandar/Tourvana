@@ -278,6 +278,6 @@ BookingSchema.statics.getStats = async function(providerId, startDate, endDate) 
   };
 };
 
-const Booking = mongoose.model('Booking', BookingSchema);
+const GeneralBooking = mongoose.model('GeneralBooking', BookingSchema);
 
-export default Booking;
+export default GeneralBooking;

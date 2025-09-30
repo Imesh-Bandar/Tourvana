@@ -168,3 +168,64 @@ export const isHotelManager = (req, res, next) => {
     }
     next();
 };
+
+// Check if user is a customer/tourist
+export const isCustomer = (req, res, next) => {
+    if (req.user.primary_role !== 'tourist') {
+        return res.status(403).json({
+            success: false,
+            message: 'This resource is only for customers/tourists'
+        });
+    }
+    next();
+};
+
+// Validate location parameter
+export const validateLocation = (req, res, next) => {
+    const { location } = req.query;
+    if (location && typeof location !== 'string') {
+        return res.status(400).json({
+            success: false,
+            message: 'Location must be a valid string'
+        });
+    }
+    next();
+};
+
+// Validate date range parameters
+export const validateDateRange = (req, res, next) => {
+    const { start_date, end_date } = req.query;
+    
+    if (start_date) {
+        const startDate = new Date(start_date);
+        if (isNaN(startDate.getTime())) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid start_date format'
+            });
+        }
+    }
+    
+    if (end_date) {
+        const endDate = new Date(end_date);
+        if (isNaN(endDate.getTime())) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid end_date format'
+            });
+        }
+    }
+    
+    if (start_date && end_date) {
+        const startDate = new Date(start_date);
+        const endDate = new Date(end_date);
+        if (startDate > endDate) {
+            return res.status(400).json({
+                success: false,
+                message: 'start_date must be before end_date'
+            });
+        }
+    }
+    
+    next();
+};
