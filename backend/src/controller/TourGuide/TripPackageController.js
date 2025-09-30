@@ -8,6 +8,7 @@ import User from '../../models/Auth/User.Model.js';
 // Get all trip packages (public)
 export const getAllTripPackages = async (req, res) => {
   try {
+    // Input validation
     const {
       destination,
       tour_type,
@@ -21,25 +22,99 @@ export const getAllTripPackages = async (req, res) => {
       limit = 12
     } = req.query;
 
+    // Validate pagination parameters
+    const pageNum = Math.max(1, parseInt(page) || 1);
+    const limitNum = Math.min(50, Math.max(1, parseInt(limit) || 12)); // Max 50 items per page
+
+    // Validate numeric filters
+    if (min_price && (isNaN(parseFloat(min_price)) || parseFloat(min_price) < 0)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid min_price parameter. Must be a positive number.'
+      });
+    }
+
+    if (max_price && (isNaN(parseFloat(max_price)) || parseFloat(max_price) < 0)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid max_price parameter. Must be a positive number.'
+      });
+    }
+
+    if (max_days && (isNaN(parseInt(max_days)) || parseInt(max_days) < 1)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid max_days parameter. Must be a positive integer.'
+      });
+    }
+
+    if (min_rating && (isNaN(parseFloat(min_rating)) || parseFloat(min_rating) < 0 || parseFloat(min_rating) > 5)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid min_rating parameter. Must be between 0 and 5.'
+      });
+    }
+
+    // Validate sort parameters
+    const validSortFields = ['createdAt', 'price_per_person', 'average_rating', 'package_name', 'duration.days'];
+    const validOrders = ['asc', 'desc'];
+    
+    if (!validSortFields.includes(sort)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid sort field. Must be one of: ${validSortFields.join(', ')}`
+      });
+    }
+
+    if (!validOrders.includes(order)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid order parameter. Must be "asc" or "desc".'
+      });
+    }
+
     const filters = { is_active: true };
 
-    // Apply filters
-    if (destination) {
-      filters.destination = new RegExp(destination, 'i');
-    }
-    if (tour_type) {
-      filters.tour_type = tour_type;
-    }
-    if (min_price || max_price) {
-      filters.price_per_person = {};
-      if (min_price) filters.price_per_person.$gte = parseFloat(min_price);
-      if (max_price) filters.price_per_person.$lte = parseFloat(max_price);
-    }
-    if (max_days) {
-      filters['duration.days'] = { $lte: parseInt(max_days) };
-    }
-    if (min_rating) {
-      filters.average_rating = { $gte: parseFloat(min_rating) };
+    // Apply filters with error handling
+    try {
+      if (destination) {
+        filters.destination = new RegExp(destination.trim(), 'i');
+      }
+      if (tour_type) {
+        const validTourTypes = ['adventure', 'cultural', 'historical', 'nature', 'city', 'food', 'photography', 'custom'];
+        if (!validTourTypes.includes(tour_type)) {
+          return res.status(400).json({
+            success: false,
+            message: `Invalid tour_type. Must be one of: ${validTourTypes.join(', ')}`
+          });
+        }
+        filters.tour_type = tour_type;
+      }
+      if (min_price || max_price) {
+        filters.price_per_person = {};
+        if (min_price) filters.price_per_person.$gte = parseFloat(min_price);
+        if (max_price) filters.price_per_person.$lte = parseFloat(max_price);
+        
+        // Validate price range
+        if (min_price && max_price && parseFloat(min_price) > parseFloat(max_price)) {
+          return res.status(400).json({
+            success: false,
+            message: 'min_price cannot be greater than max_price.'
+          });
+        }
+      }
+      if (max_days) {
+        filters['duration.days'] = { $lte: parseInt(max_days) };
+      }
+      if (min_rating) {
+        filters.average_rating = { $gte: parseFloat(min_rating) };
+      }
+    } catch (regexError) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid search parameters. Please check your input.',
+        error: regexError.message
+      });
     }
 
     // Sorting
@@ -48,34 +123,85 @@ export const getAllTripPackages = async (req, res) => {
     sortObj[sort] = sortOrder;
 
     // Pagination
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const skip = (pageNum - 1) * limitNum;
 
-    const packages = await TripPackage.find(filters)
-      .populate('tour_guide_id', 'name profile_picture roles average_rating contact_number email location')
-      .sort(sortObj)
-      .skip(skip)
-      .limit(parseInt(limit));
+    // Execute database queries with error handling
+    const [packages, total] = await Promise.all([
+      TripPackage.find(filters)
+        .populate('tour_guide_id', 'name profile_picture roles average_rating contact_number email location')
+        .sort(sortObj)
+        .skip(skip)
+        .limit(limitNum)
+        .lean(), // Use lean() for better performance
+      TripPackage.countDocuments(filters)
+    ]);
 
-    const total = await TripPackage.countDocuments(filters);
+    // Check if any packages found
+    if (total === 0) {
+      return res.json({
+        success: true,
+        message: 'No trip packages found matching your criteria.',
+        data: {
+          packages: [],
+          pagination: {
+            current_page: pageNum,
+            total_pages: 0,
+            total_items: 0,
+            items_per_page: limitNum
+          }
+        }
+      });
+    }
 
     res.json({
       success: true,
       data: {
         packages,
         pagination: {
-          current_page: parseInt(page),
-          total_pages: Math.ceil(total / parseInt(limit)),
+          current_page: pageNum,
+          total_pages: Math.ceil(total / limitNum),
           total_items: total,
-          items_per_page: parseInt(limit)
+          items_per_page: limitNum,
+          has_next_page: pageNum < Math.ceil(total / limitNum),
+          has_prev_page: pageNum > 1
         }
       }
     });
+
   } catch (error) {
     console.error('Error fetching trip packages:', error);
+    
+    // Handle specific MongoDB errors
+    if (error.name === 'CastError') {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid parameter format.',
+        error: 'Please check your query parameters.'
+      });
+    }
+
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({
+        success: false,
+        message: 'Validation error.',
+        error: error.message
+      });
+    }
+
+    // Database connection errors
+    if (error.name === 'MongoNetworkError' || error.name === 'MongoTimeoutError') {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection error. Please try again later.',
+        error: 'Service temporarily unavailable'
+      });
+    }
+
+    // Generic server error
     res.status(500).json({
       success: false,
-      message: 'Failed to fetch trip packages',
-      error: error.message
+      message: 'Internal server error while fetching trip packages.',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Something went wrong'
     });
   }
 };
