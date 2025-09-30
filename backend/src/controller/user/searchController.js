@@ -246,17 +246,11 @@ export const searchEvents = async (req, res) => {
             .skip((page - 1) * limit)
             .sort({ event_date: 1 });
 
-        // Filter by location
-        if (location) {
+        // Filter by location (simple string match since location is now a string)
+        if (location && location.searchQuery) {
             events = events.filter(event => {
-                if (event.location && event.location.coordinates) {
-                    const distance = calculateDistance(
-                        location.latitude,
-                        location.longitude,
-                        event.location.coordinates[1],
-                        event.location.coordinates[0]
-                    );
-                    return distance <= location.radius;
+                if (event.location) {
+                    return event.location.toLowerCase().includes(location.searchQuery.toLowerCase());
                 }
                 return false;
             });
