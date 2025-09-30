@@ -58,6 +58,10 @@ export const verifyToken = async (req, res, next) => {
 
         // Attach user to request object
         req.user = user;
+        // For backward compatibility, mirror primary_role to role
+        if (!req.user.role) {
+            req.user.role = req.user.primary_role;
+        }
         next();
     } catch (error) {
         console.error('Token verification error:', error);

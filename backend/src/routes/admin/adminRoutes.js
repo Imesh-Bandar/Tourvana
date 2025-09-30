@@ -17,13 +17,18 @@ import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
 const router = express.Router();
 
 // Middleware to check admin role
+// Supports both `primary_role` (preferred) and legacy `role` property added to the user object.
 const requireAdmin = (req, res, next) => {
-    if (req.user.role !== 'admin') {
+    // Prefer the primary_role field from the user document; fall back to role field if present
+    const userRole = req.user?.primary_role || req.user?.role;
+
+    if (userRole !== 'admin') {
         return res.status(403).json({
             success: false,
             message: 'Access denied. Admin privileges required.'
         });
     }
+
     next();
 };
 
