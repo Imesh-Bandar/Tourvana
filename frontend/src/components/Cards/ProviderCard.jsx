@@ -109,19 +109,33 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     }
   };
 
+  // Helper function to get Unsplash image based on provider role
+  const getUnsplashImage = (role) => {
+    const imageQueries = {
+      'food_provider': 'restaurant,food,dining',
+      'tour_guide': 'travel,adventure,tourism',
+      'event_manager': 'event,party,celebration',
+      'hotel_manager': 'hotel,luxury,accommodation'
+    };
+    
+    const query = imageQueries[role] || 'service,business';
+    const randomId = Math.floor(Math.random() * 1000);
+    return `https://source.unsplash.com/400x300/?${query}&sig=${randomId}`;
+  };
+
   return (
     <div 
-      className="bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow duration-300 overflow-hidden cursor-pointer border border-gray-100"
+      className="bg-white rounded-xl shadow-md hover:shadow-2xl transition-all duration-300 overflow-hidden cursor-pointer border border-gray-100 card-hover"
       onClick={() => onClick && onClick(provider)}
     >
       {/* Image Section */}
-      <div className="relative h-48 bg-gray-200">
+      <div className="relative h-56 bg-gradient-to-br from-orange-100 to-pink-100 overflow-hidden">
         <img
-          src={provider.profile_picture || '/api/placeholder/400/300'}
+          src={provider.profile_picture || getUnsplashImage(provider.role)}
           alt={getDisplayName()}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover transition-transform duration-300 hover:scale-110"
           onError={(e) => {
-            e.target.src = '/api/placeholder/400/300';
+            e.target.src = getUnsplashImage(provider.role);
           }}
         />
         
@@ -152,10 +166,10 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
       </div>
 
       {/* Content Section */}
-      <div className="p-4">
+      <div className="p-6">
         {/* Header */}
-        <div className="flex items-start justify-between mb-2">
-          <h3 className="text-lg font-semibold text-gray-900 truncate flex-1 mr-2">
+        <div className="flex items-start justify-between mb-3">
+          <h3 className="text-xl font-bold text-gray-900 truncate flex-1 mr-2">
             {getDisplayName()}
           </h3>
           {provider.role === 'tour_guide' && provider.hourly_rate && (
@@ -236,7 +250,7 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
 
         {/* Action Buttons */}
         {showActions && (
-          <div className="mt-4 flex gap-2">
+          <div className="mt-6 flex gap-3">
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -246,9 +260,9 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
                   onClick(provider);
                 }
               }}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-white border-2 border-orange-500 text-orange-600 rounded-lg hover:bg-orange-50 transition-colors duration-200 font-medium text-sm"
+              className="flex-1 flex items-center justify-center gap-2 px-5 py-3 bg-white border-2 border-orange-500 text-orange-600 rounded-lg hover:bg-orange-50 transition-all duration-200 font-semibold text-sm shadow-sm hover:shadow-md"
             >
-              <EyeIcon className="w-4 h-4" />
+              <EyeIcon className="w-5 h-5" />
               View Details
             </button>
             <button
@@ -258,9 +272,9 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
                   onBook(provider);
                 }
               }}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors duration-200 font-medium text-sm shadow-sm"
+              className="flex-1 flex items-center justify-center gap-2 px-5 py-3 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-lg hover:from-orange-600 hover:to-orange-700 transition-all duration-200 font-semibold text-sm shadow-md hover:shadow-lg"
             >
-              <CalendarIcon className="w-4 h-4" />
+              <CalendarIcon className="w-5 h-5" />
               Book Now
             </button>
           </div>

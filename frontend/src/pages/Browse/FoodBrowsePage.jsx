@@ -165,15 +165,29 @@ const FoodBrowsePage = () => {
     return cuisine;
   };
 
+  const getUnsplashFoodImage = (cuisine, businessName) => {
+    const cuisineQuery = cuisine || 'restaurant,food';
+    const seed = businessName ? businessName.charCodeAt(0) : Math.floor(Math.random() * 1000);
+    return `https://source.unsplash.com/600x400/?${cuisineQuery},restaurant&sig=${seed}`;
+  };
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-red-50 to-pink-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-orange-500 to-red-500 text-white py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-4xl font-bold mb-4">🍔 Browse Food & Restaurants</h1>
-          <p className="text-lg opacity-90">
-            Discover delicious meals and order from local restaurants
-          </p>
+      <div className="relative bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 text-white py-16 overflow-hidden">
+        <div className="absolute inset-0 bg-black opacity-10"></div>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-4 mb-4">
+            <div className="w-16 h-16 bg-white bg-opacity-20 backdrop-blur-sm rounded-2xl flex items-center justify-center shadow-lg">
+              <span className="text-4xl">🍔</span>
+            </div>
+            <div>
+              <h1 className="text-5xl font-bold mb-2 drop-shadow-lg">Browse Food & Restaurants</h1>
+              <p className="text-xl opacity-95">
+                Discover delicious meals and order from local restaurants
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -322,38 +336,55 @@ const FoodBrowsePage = () => {
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {providers.map((provider) => (
               <div
                 key={provider.id}
-                className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
+                className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 cursor-pointer transform hover:-translate-y-2 border border-gray-100"
                 onClick={() => fetchProviderMenu(provider.id)}
               >
-                <div className="h-48 bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center">
-                  <span className="text-6xl">🍽️</span>
+                <div className="h-56 bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center relative overflow-hidden">
+                  <img 
+                    src={getUnsplashFoodImage(
+                      provider.roles?.food_provider?.cuisine_type?.[0], 
+                      provider.roles?.food_provider?.business_name
+                    )}
+                    alt={provider.roles?.food_provider?.business_name || provider.name}
+                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-110"
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                      e.target.nextSibling.style.display = 'flex';
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center" style={{display: 'none'}}>
+                    <span className="text-7xl drop-shadow-lg">🍽️</span>
+                  </div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
                 </div>
-                <div className="p-6">
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">
+                <div className="p-7">
+                  <h3 className="text-2xl font-bold text-gray-900 mb-3">
                     {provider.roles?.food_provider?.business_name || provider.name}
                   </h3>
-                  <p className="text-sm text-gray-600 mb-3 line-clamp-2">
-                    {provider.roles?.food_provider?.description || 'Delicious food awaits!'}
+                  <p className="text-sm text-gray-600 mb-4 line-clamp-2">
+                    {provider.roles?.food_provider?.description || 'Delicious food awaits! 🍽️'}
                   </p>
                   
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="px-3 py-1 bg-orange-100 text-orange-700 text-xs font-semibold rounded-full">
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-orange-100 text-orange-700 text-xs font-bold rounded-full">
+                      <span>🍴</span>
                       {getProviderBadge(provider)}
                     </span>
-                    <div className="flex items-center gap-1">
-                      <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                      <span className="text-sm font-semibold">4.5</span>
+                    <div className="flex items-center gap-1.5 bg-yellow-50 px-3 py-1.5 rounded-full">
+                      <StarIcon className="w-5 h-5 text-yellow-500 fill-yellow-500" />
+                      <span className="text-sm font-bold text-gray-900">4.5</span>
+                      <span className="text-xs text-gray-500">(120+)</span>
                     </div>
                   </div>
 
                   {provider.roles?.food_provider?.delivery_areas && (
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <MapPinIcon className="w-4 h-4" />
-                      <span className="truncate">
+                    <div className="flex items-center gap-2 text-sm text-gray-600 mb-5 p-3 bg-gray-50 rounded-lg">
+                      <MapPinIcon className="w-5 h-5 text-orange-500" />
+                      <span className="truncate font-medium">
                         {provider.roles.food_provider.delivery_areas.slice(0, 2).join(', ')}
                       </span>
                     </div>
@@ -364,8 +395,9 @@ const FoodBrowsePage = () => {
                       e.stopPropagation();
                       fetchProviderMenu(provider.id);
                     }}
-                    className="mt-4 w-full px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                    className="mt-4 w-full px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl hover:from-orange-600 hover:to-red-600 font-bold transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2"
                   >
+                    <span>📋</span>
                     View Menu
                   </button>
                 </div>
