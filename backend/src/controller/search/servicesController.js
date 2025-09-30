@@ -1,0 +1,391 @@
+/**
+ * Services Controller
+ * Handles fetching all services (food items, events, hotel rooms, tour packages)
+ * with provider details for display on home page
+ */
+
+import User from '../../models/Auth/User.Model.js';
+import FoodMenu from '../../models/Food/FoodMenu.Model.js';
+import FoodItem from '../../models/FoodItem.Model.js';
+import { getFileUrl } from '../../middleware/upload.js';
+
+/**
+ * Get all services across all provider types
+ * Returns food items, events, hotel rooms, and tour packages
+ */
+export const getAllServices = async (req, res) => {
+    try {
+        const {
+            service_type, // 'food', 'event', 'hotel', 'tour', 'all'
+            search_query,
+            location,
+            page = 1,
+            limit = 20,
+            sort_by = 'created_at',
+            sort_order = 'desc'
+        } = req.query;
+
+        const pageNum = parseInt(page) || 1;
+        const pageSize = Math.min(parseInt(limit) || 20, 50);
+        const skip = (pageNum - 1) * pageSize;
+
+        let allServices = [];
+
+        // Fetch Food Items
+        if (!service_type || service_type === 'all' || service_type === 'food') {
+            try {
+                const foodItems = await FoodItem.find({ is_active: true })
+                    .populate('provider_id', 'name email roles profile_picture')
+                    .limit(50);
+
+                const foodServices = foodItems.map(item => {
+                    const provider = item.provider_id;
+                    return {
+                        id: item._id.toString(),
+                        service_id: item._id.toString(),
+                        service_type: 'food',
+                        name: item.name,
+                        description: item.description,
+                        price: item.price,
+                        image: item.image_url || null,
+                        category: item.category,
+                        dietary_info: item.dietary_info,
+                        availability: item.is_available,
+                        provider: {
+                            id: provider?._id.toString(),
+                            name: provider?.name,
+                            business_name: provider?.roles?.food_provider?.business_name,
+                            profile_picture: provider?.profile_picture ? getFileUrl(provider.profile_picture) : null,
+                            cuisine_type: provider?.roles?.food_provider?.cuisine_type,
+                            rating: provider?.roles?.food_provider?.average_rating || 4.5,
+                            delivery_areas: provider?.roles?.food_provider?.delivery_areas || []
+                        },
+                        created_at: item.createdAt
+                    };
+                });
+                allServices.push(...foodServices);
+            } catch (error) {
+                console.error('Error fetching food items:', error);
+            }
+        }
+
+        // Fetch Events (mock data for now - you'll need to implement Event model)
+        if (!service_type || service_type === 'all' || service_type === 'event') {
+            try {
+                const eventManagers = await User.find({
+                    primary_role: 'event_manager',
+                    is_active: true,
+                    verification_status: 'verified'
+                }).limit(10);
+
+                const eventServices = eventManagers.map((manager, index) => ({
+                    id: `event_${manager._id}_${index}`,
+                    service_id: `event_${manager._id}_${index}`,
+                    service_type: 'event',
+                    name: `${manager.roles?.event_manager?.organization_name || 'Event'} - Special Event`,
+                    description: manager.roles?.event_manager?.description || 'Exciting event experience',
+                    price: 50 + (index * 10),
+                    image: null,
+                    event_date: new Date(Date.now() + (index + 1) * 7 * 24 * 60 * 60 * 1000),
+                    location: manager.roles?.event_manager?.location || 'Venue TBA',
+                    capacity: 100,
+                    provider: {
+                        id: manager._id.toString(),
+                        name: manager.name,
+                        organization_name: manager.roles?.event_manager?.organization_name,
+                        profile_picture: manager.profile_picture ? getFileUrl(manager.profile_picture) : null,
+                        rating: 4.5,
+                        total_events: manager.roles?.event_manager?.total_events || 0
+                    },
+                    created_at: manager.createdAt
+                }));
+                allServices.push(...eventServices);
+            } catch (error) {
+                console.error('Error fetching events:', error);
+            }
+        }
+
+        // Fetch Hotel Rooms (mock data - you'll need to implement Room model)
+        if (!service_type || service_type === 'all' || service_type === 'hotel') {
+            try {
+                const hotelManagers = await User.find({
+                    primary_role: 'hotel_manager',
+                    is_active: true,
+                    verification_status: 'verified'
+                }).limit(10);
+
+                const hotelServices = hotelManagers.flatMap((manager, index) => [
+                    {
+                        id: `room_${manager._id}_deluxe`,
+                        service_id: `room_${manager._id}_deluxe`,
+                        service_type: 'hotel',
+                        name: `${manager.roles?.hotel_manager?.hotel_name || 'Hotel'} - Deluxe Room`,
+                        description: 'Spacious deluxe room with modern amenities',
+                        price: 150 + (index * 20),
+                        image: null,
+                        room_type: 'deluxe',
+                        max_occupancy: 2,
+                        amenities: ['WiFi', 'TV', 'AC', 'Room Service'],
+                        provider: {
+                            id: manager._id.toString(),
+                            name: manager.name,
+                            hotel_name: manager.roles?.hotel_manager?.hotel_name,
+                            profile_picture: manager.profile_picture ? getFileUrl(manager.profile_picture) : null,
+                            location: manager.roles?.hotel_manager?.location,
+                            rating: 4.5,
+                            total_rooms: manager.roles?.hotel_manager?.total_rooms || 20
+                        },
+                        created_at: manager.createdAt
+                    }
+                ]);
+                allServices.push(...hotelServices);
+            } catch (error) {
+                console.error('Error fetching hotel rooms:', error);
+            }
+        }
+
+        // Fetch Tour Packages (mock data - you'll need to implement TourPackage model)
+        if (!service_type || service_type === 'all' || service_type === 'tour') {
+            try {
+                const tourGuides = await User.find({
+                    primary_role: 'tour_guide',
+                    is_active: true,
+                    verification_status: 'verified'
+                }).limit(10);
+
+                const tourServices = tourGuides.map((guide, index) => ({
+                    id: `tour_${guide._id}_${index}`,
+                    service_id: `tour_${guide._id}_${index}`,
+                    service_type: 'tour',
+                    name: `${guide.roles?.tour_guide?.specializations?.[0] || 'City'} Tour Package`,
+                    description: guide.roles?.tour_guide?.bio || 'Amazing guided tour experience',
+                    price: guide.roles?.tour_guide?.hourly_rate || 100,
+                    image: null,
+                    duration: '4 hours',
+                    languages: guide.roles?.tour_guide?.languages || ['English'],
+                    max_group_size: guide.roles?.tour_guide?.max_group_size || 10,
+                    provider: {
+                        id: guide._id.toString(),
+                        name: guide.name,
+                        profile_picture: guide.profile_picture ? getFileUrl(guide.profile_picture) : null,
+                        specializations: guide.roles?.tour_guide?.specializations || [],
+                        rating: guide.roles?.tour_guide?.average_rating || 4.5,
+                        experience_years: guide.roles?.tour_guide?.experience_years || 5,
+                        languages: guide.roles?.tour_guide?.languages || ['English']
+                    },
+                    created_at: guide.createdAt
+                }));
+                allServices.push(...tourServices);
+            } catch (error) {
+                console.error('Error fetching tour packages:', error);
+            }
+        }
+
+        // Apply search filter
+        if (search_query) {
+            const query = search_query.toLowerCase();
+            allServices = allServices.filter(service =>
+                service.name.toLowerCase().includes(query) ||
+                service.description?.toLowerCase().includes(query) ||
+                service.provider?.name?.toLowerCase().includes(query)
+            );
+        }
+
+        // Apply location filter
+        if (location) {
+            const locationQuery = location.toLowerCase();
+            allServices = allServices.filter(service =>
+                service.location?.toLowerCase().includes(locationQuery) ||
+                service.provider?.location?.toLowerCase().includes(locationQuery) ||
+                service.provider?.delivery_areas?.some(area => 
+                    area.toLowerCase().includes(locationQuery)
+                )
+            );
+        }
+
+        // Sort services
+        allServices.sort((a, b) => {
+            if (sort_by === 'price') {
+                return sort_order === 'asc' ? a.price - b.price : b.price - a.price;
+            } else if (sort_by === 'name') {
+                return sort_order === 'asc' 
+                    ? a.name.localeCompare(b.name) 
+                    : b.name.localeCompare(a.name);
+            } else {
+                // Default: sort by created_at
+                return sort_order === 'asc'
+                    ? new Date(a.created_at) - new Date(b.created_at)
+                    : new Date(b.created_at) - new Date(a.created_at);
+            }
+        });
+
+        // Apply pagination
+        const totalCount = allServices.length;
+        const paginatedServices = allServices.slice(skip, skip + pageSize);
+
+        return res.status(200).json({
+            success: true,
+            message: 'Services fetched successfully',
+            data: {
+                services: paginatedServices,
+                pagination: {
+                    currentPage: pageNum,
+                    pageSize: pageSize,
+                    totalCount: totalCount,
+                    totalPages: Math.ceil(totalCount / pageSize)
+                }
+            }
+        });
+    } catch (error) {
+        console.error('Get all services error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Error fetching services',
+            error: error.message
+        });
+    }
+};
+
+/**
+ * Get provider profile with all their services
+ */
+export const getProviderProfile = async (req, res) => {
+    try {
+        const { providerId } = req.params;
+
+        // Fetch provider details
+        const provider = await User.findById(providerId)
+            .select('-password_hash -reset_password_token -email_verification_token');
+
+        if (!provider) {
+            return res.status(404).json({
+                success: false,
+                message: 'Provider not found'
+            });
+        }
+
+        // Format provider info
+        const providerInfo = {
+            id: provider._id.toString(),
+            name: provider.name,
+            email: provider.email,
+            phone: provider.phone_number,
+            profile_picture: provider.profile_picture ? getFileUrl(provider.profile_picture) : null,
+            role: provider.primary_role,
+            is_verified: provider.verification_status === 'verified',
+            member_since: provider.createdAt
+        };
+
+        // Add role-specific details
+        if (provider.primary_role === 'food_provider') {
+            providerInfo.business_name = provider.roles?.food_provider?.business_name;
+            providerInfo.description = provider.roles?.food_provider?.description;
+            providerInfo.cuisine_type = provider.roles?.food_provider?.cuisine_type;
+            providerInfo.delivery_areas = provider.roles?.food_provider?.delivery_areas;
+            providerInfo.rating = provider.roles?.food_provider?.average_rating || 4.5;
+        } else if (provider.primary_role === 'event_manager') {
+            providerInfo.organization_name = provider.roles?.event_manager?.organization_name;
+            providerInfo.description = provider.roles?.event_manager?.description;
+            providerInfo.location = provider.roles?.event_manager?.location;
+            providerInfo.total_events = provider.roles?.event_manager?.total_events || 0;
+        } else if (provider.primary_role === 'hotel_manager') {
+            providerInfo.hotel_name = provider.roles?.hotel_manager?.hotel_name;
+            providerInfo.location = provider.roles?.hotel_manager?.location;
+            providerInfo.total_rooms = provider.roles?.hotel_manager?.total_rooms;
+            providerInfo.facilities = provider.roles?.hotel_manager?.facilities;
+        } else if (provider.primary_role === 'tour_guide') {
+            providerInfo.bio = provider.roles?.tour_guide?.bio;
+            providerInfo.specializations = provider.roles?.tour_guide?.specializations;
+            providerInfo.languages = provider.roles?.tour_guide?.languages;
+            providerInfo.hourly_rate = provider.roles?.tour_guide?.hourly_rate;
+            providerInfo.experience_years = provider.roles?.tour_guide?.experience_years;
+            providerInfo.rating = provider.roles?.tour_guide?.average_rating || 4.5;
+        }
+
+        // Fetch provider's services
+        let services = [];
+
+        if (provider.primary_role === 'food_provider') {
+            const foodItems = await FoodItem.find({ 
+                provider_id: providerId,
+                is_active: true 
+            });
+
+            services = foodItems.map(item => ({
+                id: item._id.toString(),
+                service_type: 'food',
+                name: item.name,
+                description: item.description,
+                price: item.price,
+                image: item.image_url,
+                category: item.category,
+                availability: item.is_available
+            }));
+        } else if (provider.primary_role === 'event_manager') {
+            // Mock events - implement with actual Event model
+            services = [
+                {
+                    id: `event_${providerId}_1`,
+                    service_type: 'event',
+                    name: 'Summer Music Festival',
+                    description: 'Amazing summer festival with live music',
+                    price: 50,
+                    event_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+                    location: providerInfo.location || 'Venue TBA'
+                }
+            ];
+        } else if (provider.primary_role === 'hotel_manager') {
+            // Mock rooms - implement with actual Room model
+            services = [
+                {
+                    id: `room_${providerId}_1`,
+                    service_type: 'hotel',
+                    name: 'Deluxe Room',
+                    description: 'Spacious room with city view',
+                    price: 150,
+                    room_type: 'deluxe',
+                    max_occupancy: 2
+                },
+                {
+                    id: `room_${providerId}_2`,
+                    service_type: 'hotel',
+                    name: 'Suite Room',
+                    description: 'Luxurious suite with premium amenities',
+                    price: 250,
+                    room_type: 'suite',
+                    max_occupancy: 4
+                }
+            ];
+        } else if (provider.primary_role === 'tour_guide') {
+            // Mock tour packages - implement with actual TourPackage model
+            services = [
+                {
+                    id: `tour_${providerId}_1`,
+                    service_type: 'tour',
+                    name: 'City Highlights Tour',
+                    description: 'Explore the best of the city',
+                    price: providerInfo.hourly_rate || 100,
+                    duration: '4 hours',
+                    max_group_size: 10
+                }
+            ];
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Provider profile fetched successfully',
+            data: {
+                provider: providerInfo,
+                services: services,
+                total_services: services.length
+            }
+        });
+    } catch (error) {
+        console.error('Get provider profile error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Error fetching provider profile',
+            error: error.message
+        });
+    }
+};
