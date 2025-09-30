@@ -226,3 +226,85 @@ export const bookingCancelledTemplate = (data) => {
     </html>
   `;
 };
+
+export const orderStatusUpdateTemplate = (data) => {
+  const statusColors = {
+    confirmed: '#10b981',
+    preparing: '#f59e0b',
+    ready: '#3b82f6',
+    delivering: '#8b5cf6',
+    delivered: '#10b981',
+    cancelled: '#ef4444'
+  };
+  
+  const statusEmojis = {
+    confirmed: '✅',
+    preparing: '👨‍🍳',
+    ready: '🍽️',
+    delivering: '🚚',
+    delivered: '✅',
+    cancelled: '❌'
+  };
+
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Order Status Update</title>
+      <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, ${statusColors[data.status] || '#f97316'}, ${statusColors[data.status] || '#ea580c'}); color: white; padding: 20px; border-radius: 8px 8px 0 0; }
+        .content { background: #f9fafb; padding: 20px; }
+        .details { background: white; padding: 15px; border-radius: 6px; margin: 15px 0; }
+        .status-badge { background: ${statusColors[data.status] || '#f97316'}; color: white; padding: 8px 16px; border-radius: 20px; display: inline-block; font-weight: bold; }
+        .items-list { background: #f8fafc; padding: 15px; border-radius: 6px; margin: 15px 0; }
+        .item { padding: 8px 0; border-bottom: 1px solid #e2e8f0; }
+        .item:last-child { border-bottom: none; }
+        .footer { background: #374151; color: white; padding: 15px; text-align: center; border-radius: 0 0 8px 8px; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <h1>${statusEmojis[data.status] || '📦'} Order Update</h1>
+          <p>Your order status has been updated</p>
+        </div>
+        
+        <div class="content">
+          <p>Hello ${data.customer_name},</p>
+          
+          <div class="details">
+            <h3>Order Status Update:</h3>
+            <p><span class="status-badge">${data.status.toUpperCase()}</span></p>
+            <p><strong>Order ID:</strong> #${data.order_id}</p>
+            <p><strong>Provider:</strong> ${data.provider_name}</p>
+            <p><strong>Status:</strong> ${data.status_message}</p>
+          </div>
+          
+          <div class="items-list">
+            <h3>Order Items:</h3>
+            ${data.items.map(item => `
+              <div class="item">
+                <strong>${item.name}</strong> - Qty: ${item.quantity} - $${item.price.toFixed(2)} each
+              </div>
+            `).join('')}
+            <div style="margin-top: 15px; padding-top: 15px; border-top: 2px solid #e2e8f0; font-weight: bold;">
+              <strong>Total: $${data.order_total.toFixed(2)}</strong>
+            </div>
+          </div>
+          
+          ${data.status === 'delivered' ? '<p>Thank you for choosing Touvana! We hope you enjoyed your meal. Please consider leaving a review for the provider.</p>' : ''}
+          ${data.status === 'cancelled' ? '<p>We apologize for any inconvenience. If you have any questions, please contact our support team.</p>' : ''}
+        </div>
+        
+        <div class="footer">
+          <p>&copy; 2024 Touvana. All rights reserved.</p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+};
