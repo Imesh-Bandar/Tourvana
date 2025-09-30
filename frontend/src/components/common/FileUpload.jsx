@@ -27,11 +27,19 @@ const FileUpload = ({
     const isValidType = allowedTypes.some(type => {
       if (type === 'image/*') return file.type.startsWith('image/');
       if (type === 'application/pdf') return file.type === 'application/pdf';
+      if (type === '.pdf') return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
       return file.type === type;
     });
     
     if (!isValidType) {
-      errors.push(`${file.name} has an invalid file type. Allowed: ${accept}`);
+      errors.push(`${file.name} has an invalid file type. Allowed: ${accept.replace('application/pdf', 'PDF')}`);
+    }
+    
+    // Additional validation for PDF files
+    if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+      if (file.size === 0) {
+        errors.push(`${file.name} appears to be empty or corrupted`);
+      }
     }
     
     return errors;
@@ -149,10 +157,12 @@ const FileUpload = ({
       
       {/* Upload Area */}
       <div
-        className={`relative border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
+        className={`relative border-2 border-dashed rounded-xl p-8 text-center transition-all duration-300 ${
           dragActive 
-            ? 'border-cyan-500 bg-cyan-50' 
-            : 'border-gray-300 hover:border-gray-400'
+            ? 'border-orange-500 bg-orange-50 scale-105' 
+            : errors.length > 0
+            ? 'border-red-300 bg-red-50'
+            : 'border-gray-300 hover:border-orange-400 hover:bg-orange-50'
         }`}
         onDragEnter={handleDrag}
         onDragLeave={handleDrag}
@@ -167,19 +177,26 @@ const FileUpload = ({
           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
         />
         
-        <div className="space-y-2">
-          <svg className="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
-            <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+        <div className="space-y-3">
+          <div className={`mx-auto h-16 w-16 rounded-full flex items-center justify-center ${
+            dragActive ? 'bg-orange-100' : 'bg-gray-100'
+          }`}>
+            <svg className={`h-8 w-8 ${dragActive ? 'text-orange-500' : 'text-gray-400'}`} stroke="currentColor" fill="none" viewBox="0 0 48 48">
+              <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
           <div>
-            <p className="text-sm text-gray-600">
-              <span className="font-medium text-cyan-600 hover:text-cyan-500">Click to upload</span> or drag and drop
+            <p className="text-base font-medium text-gray-700 mb-1">
+              {dragActive ? 'Drop files here' : 'Upload your documents'}
+            </p>
+            <p className="text-sm text-gray-600 mb-2">
+              <span className="font-medium text-orange-600 hover:text-orange-500 cursor-pointer">Click to browse</span> or drag and drop
             </p>
             <p className="text-xs text-gray-500">
-              {accept.includes('image') && accept.includes('pdf') ? 'Images or PDF files' : 
-               accept.includes('image') ? 'Image files only' : 
-               accept.includes('pdf') ? 'PDF files only' : 'Files'}
-              {` up to ${maxSize}MB${multiple ? `, max ${maxFiles} files` : ''}`}
+              {accept.includes('image') && accept.includes('pdf') ? '📄 PDF files and 🖼️ Images' : 
+               accept.includes('image') ? '🖼️ Image files only' : 
+               accept.includes('pdf') ? '📄 PDF files only' : 'Files'}
+              {` • Max ${maxSize}MB${multiple ? ` • Up to ${maxFiles} files` : ''}`}
             </p>
           </div>
         </div>
@@ -201,27 +218,56 @@ const FileUpload = ({
 
       {/* File List */}
       {files.length > 0 && (
-        <div className="mt-4 space-y-2">
-          <p className="text-sm font-medium text-gray-700">
-            {multiple ? `Selected Files (${files.length})` : 'Selected File'}
-          </p>
+        <div className="mt-6 space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-gray-700">
+              {multiple ? `Selected Files (${files.length}/${maxFiles})` : 'Selected File'}
+            </p>
+            {multiple && files.length > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFiles([]);
+                  if (onChange) onChange(multiple ? [] : null);
+                }}
+                className="text-xs text-red-600 hover:text-red-800 font-medium"
+              >
+                Clear All
+              </button>
+            )}
+          </div>
           
           {files.map((file, index) => (
-            <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-              <div className="flex items-center space-x-3">
-                {getFileIcon(file.type)}
-                <div>
-                  <p className="text-sm font-medium text-gray-900">{file.name}</p>
-                  <p className="text-xs text-gray-500">{formatFileSize(file.size)}</p>
+            <div key={index} className="flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl border border-gray-200 hover:shadow-md transition-all">
+              <div className="flex items-center space-x-4">
+                <div className="flex-shrink-0">
+                  {getFileIcon(file.type)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-gray-900 truncate">{file.name}</p>
+                  <div className="flex items-center space-x-2 mt-1">
+                    <p className="text-xs text-gray-500">{formatFileSize(file.size)}</p>
+                    {file.type === 'application/pdf' && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                        PDF
+                      </span>
+                    )}
+                    {file.type.startsWith('image/') && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                        Image
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
               
               <button
                 type="button"
                 onClick={() => removeFile(index)}
-                className="text-red-500 hover:text-red-700 focus:outline-none"
+                className="flex-shrink-0 p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+                title="Remove file"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
