@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { authAPI } from '../../services/api';
+import ProviderBookingsTable from '../../components/Dashboard/ProviderBookingsTable';
 
 const TourGuideProfile = () => {
   const { user, updateUser } = useAuth();
@@ -296,6 +297,11 @@ const TourGuideProfile = () => {
               {profile?.roles?.tour_guide?.approval_status || 'pending'}
             </span>
           </div>
+        </div>
+
+        {/* Bookings Section */}
+        <div className="bg-white rounded-lg shadow-lg p-8">
+          <ProviderBookingsTable />
         </div>
       </div>
     </div>

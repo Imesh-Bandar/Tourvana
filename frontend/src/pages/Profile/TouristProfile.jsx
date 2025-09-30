@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { authAPI } from '../../services/api';
+import TouristBookingsTable from '../../components/Dashboard/TouristBookingsTable';
 
 const TouristProfile = () => {
   const { user, updateUser } = useAuth();
@@ -274,6 +275,11 @@ const TouristProfile = () => {
               )}
             </div>
           )}
+        </div>
+
+        {/* Bookings Section */}
+        <div className="bg-white rounded-lg shadow-lg p-8">
+          <TouristBookingsTable />
         </div>
       </div>
     </div>

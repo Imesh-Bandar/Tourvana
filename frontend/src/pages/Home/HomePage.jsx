@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import SearchBar from '../../components/Search/SearchBar';
 import ProviderCard from '../../components/Cards/ProviderCard';
@@ -15,6 +16,7 @@ import {
 
 const HomePage = () => {
   const { user } = useContext(AuthContext);
+  const navigate = useNavigate();
   const {
     // Use API hook for all backend calls
     providers,
@@ -166,6 +168,11 @@ const HomePage = () => {
       search_query: ''
     };
     handleSearch(newFilters);
+  };
+
+  // Handle view all click
+  const handleViewAllClick = () => {
+    navigate('/providers');
   };
 
   // Initial load
@@ -321,9 +328,17 @@ const HomePage = () => {
                 ? 'Search Results' 
                 : 'All Providers'}
             </h2>
-                <div className="text-sm text-gray-600">
-                  {searchPagination.totalCount} results found
-                </div>
+            <div className="flex items-center space-x-4">
+              <div className="text-sm text-gray-600">
+                {searchPagination.totalCount} results found
+              </div>
+              <button
+                onClick={handleViewAllClick}
+                className="bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition-colors text-sm font-medium"
+              >
+                View All Providers
+              </button>
+            </div>
           </div>
 
           {/* Error Display */}
