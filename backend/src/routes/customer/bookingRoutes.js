@@ -9,7 +9,7 @@ import {
     getBookingDetails,
     cancelBooking,
     updateBooking
-} from '../../controllers/customer/bookingController.js';
+} from "../../controllers/customer/bookingController.js";
 
 const router = express.Router();
 
