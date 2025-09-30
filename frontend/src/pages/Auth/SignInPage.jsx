@@ -1,9 +1,8 @@
-import React from 'react'
+import React from 'react';
+import SignIn from '../../components/auth/SignIn';
 
 function SignInPage() {
-  return (
-    <div>SignInPage</div>
-  )
+  return <SignIn />;
 }
 
 export default SignInPage
