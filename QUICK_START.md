@@ -34,8 +34,15 @@ Navigate to: `http://localhost:5173`
 
 ## 📝 Test the System
 
+### Landing Page
+1. Visit `http://localhost:5173`
+2. See the hero section: "Discover the Authentic Heart of Lanka"
+3. Explore features: Authentic Tours, Local Communities, Secure Bookings
+4. View services: Tours, Food, Hotels, Events
+5. Click "Get Started" or "Sign Up Now" button
+
 ### Register as Tourist
-1. Click "Sign Up"
+1. Click "Sign Up" (from header or landing page buttons)
 2. Select "Tourist" 🧳
 3. Enter: Name, Email, Password
 4. Click "Sign up"
@@ -62,6 +69,20 @@ Navigate to: `http://localhost:5173`
 5. Generate reports
 
 ## 🎨 What You'll See
+
+### Landing Page (Homepage)
+- Hero section with stunning background image
+- "Discover the Authentic Heart of Lanka" heading
+- "Get Started" call-to-action button (links to /signup)
+- Three feature cards:
+  - Discover Authentic Tours
+  - Support Local Communities  
+  - Secure & Transparent Bookings
+- Services showcase (Tours, Food, Hotels, Events)
+- Call-to-action section with "Sign Up Now" button
+- Statistics: 1000+ Travelers, 150+ Guides, 200+ Partners
+- Beautiful gradient backgrounds and smooth transitions
+- Fully responsive design
 
 ### Sign Up Page
 - Beautiful stepper (1→2→3)
