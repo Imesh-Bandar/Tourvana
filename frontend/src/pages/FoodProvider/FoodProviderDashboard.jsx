@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { foodBookingAPI, foodProviderAPI } from '../../services/api';
+import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -9,7 +10,11 @@ import {
   EyeIcon,
   CheckCircleIcon,
   XCircleIcon,
-  ClockIcon
+  ClockIcon,
+  ChartBarIcon,
+  CurrencyDollarIcon,
+  SparklesIcon,
+  BuildingStorefrontIcon
 } from '@heroicons/react/24/outline';
 
 const FoodProviderDashboard = () => {
@@ -297,25 +302,49 @@ const FoodProviderDashboard = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Food Provider Dashboard</h1>
-        <p className="text-gray-600">Manage your orders and menu</p>
+    <div className="dashboard-container">
+      {/* Hero Header */}
+      <div className="relative mb-8 overflow-hidden rounded-2xl">
+        <div 
+          className="absolute inset-0 bg-cover bg-center"
+          style={{
+            backgroundImage: `url(${getDashboardImage('food_provider')})`
+          }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/70"></div>
+        </div>
+        
+        <div className="relative p-8 md:p-12 text-white">
+          <div className="flex flex-col md:flex-row md:items-center justify-between">
+            <div className="mb-6 md:mb-0">
+              <div className="inline-flex items-center px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-sm font-medium mb-4">
+                <SparklesIcon className="w-4 h-4 mr-2" />
+                Welcome back, {user?.business_name || user?.name || 'Chef'}!
+              </div>
+              <h1 className="heading-primary text-white mb-2">Food Provider Dashboard</h1>
+              <p className="text-xl opacity-90">Manage your restaurant, orders, and menu items</p>
+            </div>
+            
+            <div className="flex items-center gap-3">
+              <div className="w-16 h-16 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center border border-white/20">
+                <BuildingStorefrontIcon className="w-8 h-8 text-white" />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8">
-        <div className="bg-white rounded-xl shadow-sm p-6">
+        <div className="stats-card group">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Total Orders</p>
-              <p className="text-3xl font-bold text-gray-900">{stats.totalOrders}</p>
+              <p className="text-small text-gray-600 mb-2 font-medium">Total Orders</p>
+              <p className="text-3xl font-bold text-gray-900 mb-1">{stats.totalOrders}</p>
+              <p className="text-xs text-blue-600 font-medium">All time</p>
             </div>
-            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-              </svg>
+            <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg">
+              <ChartBarIcon className="w-7 h-7 text-white" />
             </div>
           </div>
         </div>

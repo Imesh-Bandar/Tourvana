@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
- 
+import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
 import {
   foodBookingAPI,
   eventBookingAPI,
@@ -13,7 +13,13 @@ import {
   EyeIcon,
   XCircleIcon,
   StarIcon,
-  CalendarIcon
+  CalendarIcon,
+  PlusIcon,
+  ChartBarIcon,
+  ClockIcon,
+  CheckCircleIcon,
+  CurrencyDollarIcon,
+  SparklesIcon
 } from '@heroicons/react/24/outline';
 import BookingCalendar from '../../components/Calendar/BookingCalendar';
 
@@ -229,159 +235,184 @@ const TouristDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">My Bookings</h1>
-            <p className="text-gray-600">View and manage all your bookings</p>
-          </div>
-          <div className="flex items-center gap-3">
-            {/* View Mode Toggle */}
-            <div className="bg-white rounded-lg shadow-md p-1 flex">
+    <div className="dashboard-container">
+      {/* Hero Header */}
+      <div className="relative mb-8 overflow-hidden rounded-2xl">
+        <div 
+          className="absolute inset-0 bg-cover bg-center"
+          style={{
+            backgroundImage: `url(${getDashboardImage('tourist')})`
+          }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/70"></div>
+        </div>
+        
+        <div className="relative p-8 md:p-12 text-white">
+          <div className="flex flex-col md:flex-row md:items-center justify-between">
+            <div className="mb-6 md:mb-0">
+              <div className="inline-flex items-center px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-sm font-medium mb-4">
+                <SparklesIcon className="w-4 h-4 mr-2" />
+                Welcome back, {user?.name || 'Traveler'}!
+              </div>
+              <h1 className="heading-primary text-white mb-2">My Bookings</h1>
+              <p className="text-xl opacity-90">View and manage all your travel experiences</p>
+            </div>
+            
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              {/* View Mode Toggle */}
+              <div className="bg-white/10 backdrop-blur-sm rounded-xl p-1 flex border border-white/20">
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={`px-4 py-2 rounded-lg font-medium transition-all flex items-center gap-2 ${
+                    viewMode === 'list'
+                      ? 'bg-white text-gray-900 shadow-md'
+                      : 'text-white hover:bg-white/20'
+                  }`}
+                >
+                  <ChartBarIcon className="w-5 h-5" />
+                  List
+                </button>
+                <button
+                  onClick={() => setViewMode('calendar')}
+                  className={`px-4 py-2 rounded-lg font-medium transition-all flex items-center gap-2 ${
+                    viewMode === 'calendar'
+                      ? 'bg-white text-gray-900 shadow-md'
+                      : 'text-white hover:bg-white/20'
+                  }`}
+                >
+                  <CalendarIcon className="w-5 h-5" />
+                  Calendar
+                </button>
+              </div>
+              
               <button
-                onClick={() => setViewMode('list')}
-                className={`px-4 py-2 rounded-md font-medium transition-colors flex items-center gap-2 ${
-                  viewMode === 'list'
-                    ? 'bg-orange-500 text-white'
-                    : 'text-gray-600 hover:bg-gray-100'
-                }`}
+                onClick={() => window.location.href = '/tourist/book-service'}
+                className="btn-primary px-6 py-3 font-semibold flex items-center gap-2 shadow-lg"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-                </svg>
-                List
-              </button>
-              <button
-                onClick={() => setViewMode('calendar')}
-                className={`px-4 py-2 rounded-md font-medium transition-colors flex items-center gap-2 ${
-                  viewMode === 'calendar'
-                    ? 'bg-orange-500 text-white'
-                    : 'text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                <CalendarIcon className="w-5 h-5" />
-                Calendar
+                <PlusIcon className="w-5 h-5" />
+                Book New Service
               </button>
             </div>
-            <button
-              onClick={() => window.location.href = '/tourist/book-service'}
-              className="px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors font-semibold flex items-center gap-2 shadow-md"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              Book New Service
-            </button>
           </div>
         </div>
       </div>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <div className="bg-white rounded-xl shadow-sm p-6">
+        <div className="stats-card group">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Total Bookings</p>
-              <p className="text-3xl font-bold text-gray-900">{stats.totalBookings}</p>
+              <p className="text-small text-gray-600 mb-2 font-medium">Total Bookings</p>
+              <p className="text-3xl font-bold text-gray-900 mb-1">{stats.totalBookings}</p>
+              <p className="text-xs text-green-600 font-medium">+12% this month</p>
             </div>
-            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-              </svg>
+            <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg">
+              <ChartBarIcon className="w-7 h-7 text-white" />
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm p-6">
+        <div className="stats-card group">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Active</p>
-              <p className="text-3xl font-bold text-purple-600">{stats.activeBookings}</p>
+              <p className="text-small text-gray-600 mb-2 font-medium">Active Bookings</p>
+              <p className="text-3xl font-bold text-purple-600 mb-1">{stats.activeBookings}</p>
+              <p className="text-xs text-purple-600 font-medium">In progress</p>
             </div>
-            <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-              <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
+            <div className="w-14 h-14 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg">
+              <ClockIcon className="w-7 h-7 text-white" />
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm p-6">
+        <div className="stats-card group">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Completed</p>
-              <p className="text-3xl font-bold text-green-600">{stats.completedBookings}</p>
+              <p className="text-small text-gray-600 mb-2 font-medium">Completed</p>
+              <p className="text-3xl font-bold text-green-600 mb-1">{stats.completedBookings}</p>
+              <p className="text-xs text-green-600 font-medium">Successfully finished</p>
             </div>
-            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-              <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
+            <div className="w-14 h-14 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg">
+              <CheckCircleIcon className="w-7 h-7 text-white" />
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm p-6">
+        <div className="stats-card group">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Total Spent</p>
-              <p className="text-2xl font-bold text-orange-600">${stats.totalSpent.toFixed(2)}</p>
+              <p className="text-small text-gray-600 mb-2 font-medium">Total Spent</p>
+              <p className="text-2xl font-bold text-orange-600 mb-1">${stats.totalSpent.toFixed(2)}</p>
+              <p className="text-xs text-orange-600 font-medium">This year</p>
             </div>
-            <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-              <svg className="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
+            <div className="w-14 h-14 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg">
+              <CurrencyDollarIcon className="w-7 h-7 text-white" />
             </div>
           </div>
         </div>
       </div>
 
       {/* Quick Actions */}
-      <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="dashboard-card mb-8">
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="heading-tertiary text-gray-900">Quick Actions</h3>
+          <div className="text-small text-gray-500">Start your next adventure</div>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <button 
             onClick={() => window.location.href = '/food-packages'}
-            className="flex items-center gap-3 p-4 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:from-orange-600 hover:to-red-600 transition-all duration-300 transform hover:scale-105"
+            className="group relative overflow-hidden rounded-xl p-6 bg-gradient-to-br from-orange-500 to-red-500 text-white hover:from-orange-600 hover:to-red-600 transition-all duration-300 transform hover:scale-105 shadow-lg"
           >
-            <span className="text-2xl">🍽️</span>
-            <div className="text-left">
-              <div className="font-semibold">Food Packages</div>
-              <div className="text-sm opacity-90">Browse meal deals</div>
+            <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div className="relative flex items-center gap-4">
+              <div className="text-3xl">{getCategoryIcon('food_provider')}</div>
+              <div className="text-left">
+                <div className="font-semibold text-lg mb-1">Food Packages</div>
+                <div className="text-sm opacity-90">Browse meal deals & combos</div>
+              </div>
             </div>
           </button>
           
           <button 
-            onClick={() => window.location.href = '/browse-food'}
-            className="flex items-center gap-3 p-4 bg-gradient-to-r from-green-500 to-teal-500 text-white rounded-lg hover:from-green-600 hover:to-teal-600 transition-all duration-300 transform hover:scale-105"
+            onClick={() => window.location.href = '/browse/food'}
+            className="group relative overflow-hidden rounded-xl p-6 bg-gradient-to-br from-green-500 to-teal-500 text-white hover:from-green-600 hover:to-teal-600 transition-all duration-300 transform hover:scale-105 shadow-lg"
           >
-            <span className="text-2xl">🍔</span>
-            <div className="text-left">
-              <div className="font-semibold">Order Food</div>
-              <div className="text-sm opacity-90">Individual items</div>
+            <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div className="relative flex items-center gap-4">
+              <div className="text-3xl">🍔</div>
+              <div className="text-left">
+                <div className="font-semibold text-lg mb-1">Order Food</div>
+                <div className="text-sm opacity-90">Individual items & restaurants</div>
+              </div>
             </div>
           </button>
           
           <button 
-            onClick={() => window.location.href = '/browse-hotels'}
-            className="flex items-center gap-3 p-4 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-lg hover:from-blue-600 hover:to-purple-600 transition-all duration-300 transform hover:scale-105"
+            onClick={() => window.location.href = '/browse/hotels'}
+            className="group relative overflow-hidden rounded-xl p-6 bg-gradient-to-br from-blue-500 to-purple-500 text-white hover:from-blue-600 hover:to-purple-600 transition-all duration-300 transform hover:scale-105 shadow-lg"
           >
-            <span className="text-2xl">🏨</span>
-            <div className="text-left">
-              <div className="font-semibold">Book Hotels</div>
-              <div className="text-sm opacity-90">Find accommodation</div>
+            <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div className="relative flex items-center gap-4">
+              <div className="text-3xl">{getCategoryIcon('hotel_manager')}</div>
+              <div className="text-left">
+                <div className="font-semibold text-lg mb-1">Book Hotels</div>
+                <div className="text-sm opacity-90">Find perfect accommodation</div>
+              </div>
             </div>
           </button>
           
           <button 
-            onClick={() => window.location.href = '/browse-events'}
-            className="flex items-center gap-3 p-4 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-lg hover:from-pink-600 hover:to-rose-600 transition-all duration-300 transform hover:scale-105"
+            onClick={() => window.location.href = '/browse/events'}
+            className="group relative overflow-hidden rounded-xl p-6 bg-gradient-to-br from-pink-500 to-rose-500 text-white hover:from-pink-600 hover:to-rose-600 transition-all duration-300 transform hover:scale-105 shadow-lg"
           >
-            <span className="text-2xl">🎉</span>
-            <div className="text-left">
-              <div className="font-semibold">Book Events</div>
-              <div className="text-sm opacity-90">Special occasions</div>
+            <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div className="relative flex items-center gap-4">
+              <div className="text-3xl">{getCategoryIcon('event_manager')}</div>
+              <div className="text-left">
+                <div className="font-semibold text-lg mb-1">Book Events</div>
+                <div className="text-sm opacity-90">Special occasions & parties</div>
+              </div>
             </div>
           </button>
         </div>

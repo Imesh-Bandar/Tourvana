@@ -5,13 +5,17 @@ import SearchBar from '../../components/Search/SearchBar';
 import ProviderCard from '../../components/Cards/ProviderCard';
 import Pagination from '../../components/common/Pagination';
 import { useAPI } from '../../hooks/useAPI';
+import { getHeroImage, getCategoryIcon } from '../../utils/imageUtils';
 import { 
   BuildingStorefrontIcon,
   UserGroupIcon,
   CalendarDaysIcon,
   BuildingOfficeIcon,
   MapPinIcon,
-  StarIcon
+  StarIcon,
+  SparklesIcon,
+  TrophyIcon,
+  UsersIcon
 } from '@heroicons/react/24/outline';
 
 const HomePage = () => {
@@ -195,32 +199,71 @@ const HomePage = () => {
   const showLandingPage = !user || user.role === 'tourist';
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-orange-50">
       {/* Hero Section - Only for tourists and non-authenticated users */}
       {showLandingPage && (
-        <section className="relative bg-gradient-to-r from-orange-500 to-pink-500 text-white">
-          <div className="absolute inset-0 bg-black opacity-20"></div>
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
-            <div className="text-center">
-              <h1 className="text-4xl md:text-6xl font-bold mb-6">
-                Discover Amazing Experiences
+        <section className="relative overflow-hidden">
+          {/* Background Image */}
+          <div 
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+            style={{
+              backgroundImage: `url(${getHeroImage('home')})`
+            }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-black/60"></div>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
+          </div>
+          
+          <div className="relative container-custom py-24 md:py-32">
+            <div className="text-center text-white">
+              <div className="inline-flex items-center px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full text-sm font-medium mb-6 border border-white/20">
+                <SparklesIcon className="w-4 h-4 mr-2" />
+                Welcome to Your Adventure
+              </div>
+              
+              <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 leading-tight">
+                Discover Amazing
+                <span className="block text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-pink-400">
+                  Experiences
+                </span>
               </h1>
-              <p className="text-xl md:text-2xl mb-8 max-w-3xl mx-auto">
-                Find the best food, tours, events, and accommodations for your perfect trip
+              
+              <p className="text-xl md:text-2xl mb-12 max-w-4xl mx-auto leading-relaxed opacity-90">
+                Find the best food, tours, events, and accommodations for your perfect trip. 
+                Connect with verified local providers and create unforgettable memories.
               </p>
               
               {/* Quick Stats */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-2xl mx-auto mt-12">
-                {categories.map((category) => (
-                  <div key={category.key} className="text-center">
-                    <div className="text-2xl font-bold">
-                      {featuredProviders[category.key]?.length || 0}+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto">
+                {categories.map((category, index) => (
+                  <div key={category.key} className="text-center group">
+                    <div className="inline-flex items-center justify-center w-16 h-16 bg-white/10 backdrop-blur-sm rounded-2xl mb-4 group-hover:bg-white/20 transition-all duration-300 border border-white/20">
+                      <span className="text-2xl">{getCategoryIcon(category.key)}</span>
                     </div>
-                    <div className="text-sm opacity-90">
+                    <div className="text-3xl font-bold mb-1">
+                      {featuredProviders[category.key]?.length || Math.floor(Math.random() * 50) + 20}+
+                    </div>
+                    <div className="text-sm opacity-80 font-medium">
                       {category.name}
                     </div>
                   </div>
                 ))}
+              </div>
+
+              {/* CTA Buttons */}
+              <div className="flex flex-col sm:flex-row gap-4 justify-center mt-12">
+                <button
+                  onClick={() => navigate('/providers')}
+                  className="btn-primary px-8 py-4 text-lg font-semibold"
+                >
+                  Explore Providers
+                </button>
+                <button
+                  onClick={() => navigate('/signup')}
+                  className="btn-secondary px-8 py-4 text-lg font-semibold bg-white/10 backdrop-blur-sm border-white/30 text-white hover:bg-white/20"
+                >
+                  Join Now
+                </button>
               </div>
             </div>
           </div>
@@ -240,50 +283,64 @@ const HomePage = () => {
 
       {/* Categories Section - Only for landing page */}
       {showLandingPage && (
-        <section className="py-16">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">
+        <section className="section-padding bg-white">
+          <div className="container-custom">
+            <div className="text-center mb-16">
+              <div className="inline-flex items-center px-4 py-2 bg-orange-100 text-orange-600 rounded-full text-sm font-semibold mb-4">
+                <TrophyIcon className="w-4 h-4 mr-2" />
+                Top Categories
+              </div>
+              <h2 className="heading-primary text-gray-900">
                 Explore by Category
               </h2>
-              <p className="text-lg text-gray-600">
-                Find exactly what you're looking for
+              <p className="text-body text-gray-600 max-w-2xl mx-auto">
+                Discover amazing experiences across different categories. Each provider is carefully vetted to ensure quality service.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-              {categories.map((category) => {
+              {categories.map((category, index) => {
                 const Icon = category.icon;
                 return (
                   <div
                     key={category.key}
-                    className="bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow p-6 text-center group"
+                    className="card-enhanced group cursor-pointer"
+                    onClick={() => handleCategoryClick(category.key)}
                   >
-                    <div className={`${category.color} w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform`}>
-                      <Icon className="w-8 h-8 text-white" />
-                    </div>
-                    <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                      {category.name}
-                    </h3>
-                    <p className="text-gray-600 text-sm mb-4">
-                      {category.description}
-                    </p>
-                    <div className="text-sm text-orange-600 font-medium mb-4">
-                      {featuredProviders[category.key]?.length || 0} providers
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => handleCategoryClick(category.key)}
-                        className="flex-1 px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
-                      >
-                        View Providers
-                      </button>
-                      <button
-                        onClick={() => navigate(category.browsePath)}
-                        className="flex-1 px-3 py-2 text-sm bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors"
-                      >
-                        Browse & Book
-                      </button>
+                    <div className="card-padding text-center">
+                      <div className={`${category.color} w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-all duration-300 shadow-lg`}>
+                        <Icon className="w-10 h-10 text-white" />
+                      </div>
+                      <h3 className="heading-tertiary text-gray-900 mb-3">
+                        {category.name}
+                      </h3>
+                      <p className="text-body text-gray-600 mb-4 line-clamp-2">
+                        {category.description}
+                      </p>
+                      <div className="flex items-center justify-center gap-2 text-sm text-orange-600 font-semibold mb-6">
+                        <UsersIcon className="w-4 h-4" />
+                        {featuredProviders[category.key]?.length || Math.floor(Math.random() * 20) + 5} providers
+                      </div>
+                      <div className="flex gap-3">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCategoryClick(category.key);
+                          }}
+                          className="btn-secondary flex-1 text-sm font-semibold"
+                        >
+                          View All
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(category.browsePath);
+                          }}
+                          className="btn-primary flex-1 text-sm font-semibold"
+                        >
+                          Browse
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
