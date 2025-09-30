@@ -22,6 +22,9 @@ import foodReviewRoutes from "./src/routes/Food/FoodReviewRoute.js";
 import customerBookingRoutes from "./src/routes/customer/bookingRoutes.js";
 import providerBookingRoutes from "./src/routes/provider/providerBookingRoutes.js";
 import providerBookingRoutesV2 from "./src/routes/Booking/ProviderBookingRoutes.js";
+import foodBookingRoutes from "./src/routes/Food/FoodBookingRoute.js";
+import eventBookingRoutesV2 from "./src/routes/EventManager/EventBookingRoutes.js";
+import hotelBookingRoutes from "./src/routes/Hotel_Manager/HotelBookingRoutes.js";
 
 // Load environment variables
 dotenv.config();
@@ -72,6 +75,9 @@ app.use('/api/v1/food-provider/reviews', foodReviewRoutes);
 app.use('/api/v1/customer/bookings', customerBookingRoutes);
 app.use('/api/v1/provider/bookings', providerBookingRoutes);
 app.use('/api/v1/provider-bookings', providerBookingRoutesV2);
+app.use('/api/v1/food/bookings', foodBookingRoutes);
+app.use('/api/v1/events/bookings', eventBookingRoutesV2);
+app.use('/api/v1/hotels/bookings', hotelBookingRoutes);
 
 
 // Root route

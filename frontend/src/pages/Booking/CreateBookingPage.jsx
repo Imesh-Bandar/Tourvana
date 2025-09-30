@@ -146,7 +146,7 @@ const CreateBookingPage = () => {
         estimated_price: provider.roles?.[provider.primary_role]?.hourly_rate || 0
       };
 
-      const response = await api.post('/api/v1/provider-bookings', bookingData);
+      const response = await api.post('/provider-bookings', bookingData);
 
       setSuccess(true);
       setTimeout(() => {
