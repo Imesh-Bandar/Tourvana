@@ -218,10 +218,13 @@ export const searchEvents = async (req, res) => {
             .skip((page - 1) * limit)
             .sort({ event_date: 1 });
 
-        // Filter by location
-        if (location) {
+        // Filter by location (simple string match since location is now a string)
+        if (location && location.searchQuery) {
             events = events.filter(event => {
-                return matchesLocation(location, event.location);
+                if (event.location) {
+                    return event.location.toLowerCase().includes(location.searchQuery.toLowerCase());
+                }
+                return false;
             });
         }
 
