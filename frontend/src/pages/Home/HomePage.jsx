@@ -160,6 +160,16 @@ const HomePage = () => {
     navigate(`/providers/${provider.id}`);
   };
 
+  // Handle view details
+  const handleViewDetails = (provider) => {
+    navigate(`/providers/${provider.id}`);
+  };
+
+  // Handle book now
+  const handleBookNow = (provider) => {
+    navigate(`/providers/${provider.id}/book`);
+  };
+
   // Handle category click
   const handleCategoryClick = (categoryKey) => {
     // Navigate to provider listing page with filters

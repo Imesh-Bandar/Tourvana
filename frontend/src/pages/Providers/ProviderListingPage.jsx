@@ -93,6 +93,16 @@ const ProviderListingPage = () => {
     navigate(`/providers/${provider.id}`);
   };
 
+  // Handle view details
+  const handleViewDetails = (provider) => {
+    navigate(`/providers/${provider.id}`);
+  };
+
+  // Handle book now
+  const handleBookNow = (provider) => {
+    navigate(`/providers/${provider.id}/book`);
+  };
+
   // Clear all filters
   const handleClearFilters = () => {
     setFilters({
@@ -290,7 +300,10 @@ const ProviderListingPage = () => {
                   key={provider.id}
                   provider={provider}
                   onClick={handleProviderClick}
+                  onViewDetails={handleViewDetails}
+                  onBook={handleBookNow}
                   showDetails={true}
+                  showActions={true}
                 />
               ))}
             </div>

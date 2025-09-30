@@ -7,11 +7,13 @@ import {
   UserGroupIcon,
   BuildingStorefrontIcon,
   CalendarDaysIcon,
-  BuildingOfficeIcon
+  BuildingOfficeIcon,
+  EyeIcon,
+  CalendarIcon
 } from '@heroicons/react/24/outline';
 import { StarIcon as StarIconSolid } from '@heroicons/react/24/solid';
 
-const ProviderCard = ({ provider, onClick, showDetails = true }) => {
+const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = true, showActions = true }) => {
   const getRoleIcon = (role) => {
     switch (role) {
       case 'food_provider':
@@ -229,6 +231,38 @@ const ProviderCard = ({ provider, onClick, showDetails = true }) => {
                 +{(provider.specializations || provider.cuisine_type || provider.event_categories || provider.facilities || []).length - 3} more
               </span>
             )}
+          </div>
+        )}
+
+        {/* Action Buttons */}
+        {showActions && (
+          <div className="mt-4 flex gap-2">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onViewDetails) {
+                  onViewDetails(provider);
+                } else if (onClick) {
+                  onClick(provider);
+                }
+              }}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-white border-2 border-orange-500 text-orange-600 rounded-lg hover:bg-orange-50 transition-colors duration-200 font-medium text-sm"
+            >
+              <EyeIcon className="w-4 h-4" />
+              View Details
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onBook) {
+                  onBook(provider);
+                }
+              }}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors duration-200 font-medium text-sm shadow-sm"
+            >
+              <CalendarIcon className="w-4 h-4" />
+              Book Now
+            </button>
           </div>
         )}
       </div>
