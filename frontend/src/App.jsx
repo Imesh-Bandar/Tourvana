@@ -37,6 +37,7 @@ import CreateBookingPage from './pages/Booking/CreateBookingPage';
 import FoodOrderPage from './pages/Booking/FoodOrderPage';
 import EventBookingPage from './pages/Booking/EventBookingPage';
 import HotelBookingPage from './pages/Booking/HotelBookingPage';
+import BookingRedirect from './components/Booking/BookingRedirect';
 
 function App() {
   return (
@@ -56,7 +57,7 @@ function App() {
           <Route path="/providers/:id" element={<ProviderDetailsPage />} />
           <Route path="/providers/:id/book" element={
             <ProtectedRoute allowedRoles={['tourist']}>
-              <BookingPage />
+              <BookingRedirect />
             </ProtectedRoute>
           } />
 
@@ -65,7 +66,7 @@ function App() {
             path="/booking/:providerId" 
             element={
               <ProtectedRoute allowedRoles={['tourist']}>
-                <BookingPage />
+                <BookingRedirect />
               </ProtectedRoute>
             } 
           />

@@ -272,6 +272,66 @@ export const adminAPI = {
     return response.blob();
   },
 
+  // Generate booking reports
+  generateBookingReport: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/admin/reports/bookings?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Download booking report as CSV
+  downloadBookingReportCSV: async (params = {}) => {
+    const queryString = new URLSearchParams({...params, format: 'csv'}).toString();
+    const token = getAuthToken();
+    const headers = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/admin/reports/bookings?${queryString}`, {
+      method: 'GET',
+      headers,
+    });
+
+    if (!response.ok) {
+      throw new Error('Booking report download failed');
+    }
+
+    return response.blob();
+  },
+
+  // Generate provider reports
+  generateProviderReport: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/admin/reports/providers?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Download provider report as CSV
+  downloadProviderReportCSV: async (params = {}) => {
+    const queryString = new URLSearchParams({...params, format: 'csv'}).toString();
+    const token = getAuthToken();
+    const headers = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/admin/reports/providers?${queryString}`, {
+      method: 'GET',
+      headers,
+    });
+
+    if (!response.ok) {
+      throw new Error('Provider report download failed');
+    }
+
+    return response.blob();
+  },
+
   // Download user details as PDF
   downloadUserPDF: async (userId) => {
     const token = getAuthToken();
