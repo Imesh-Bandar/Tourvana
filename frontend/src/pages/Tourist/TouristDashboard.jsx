@@ -268,6 +268,11 @@ const TouristDashboard = () => {
               <ChartBarIcon className="w-7 h-7 text-white" />
             </div>
           </div>
+          <p className="text-sm font-medium text-gray-600 mb-2">Total Bookings</p>
+          <p className="text-4xl font-bold text-gray-900">{stats.totalBookings}</p>
+          <div className="mt-3 pt-3 border-t border-gray-100">
+            <span className="text-xs font-medium text-blue-600">All time bookings</span>
+          </div>
         </div>
 
         <div className="stats-card group">
@@ -280,6 +285,11 @@ const TouristDashboard = () => {
             <div className="w-14 h-14 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg">
               <ClockIcon className="w-7 h-7 text-white" />
             </div>
+          </div>
+          <p className="text-sm font-medium text-gray-600 mb-2">Active Bookings</p>
+          <p className="text-4xl font-bold text-purple-600">{stats.activeBookings}</p>
+          <div className="mt-3 pt-3 border-t border-gray-100">
+            <span className="text-xs font-medium text-purple-600">Currently active</span>
           </div>
         </div>
 
@@ -294,6 +304,11 @@ const TouristDashboard = () => {
               <CheckCircleIcon className="w-7 h-7 text-white" />
             </div>
           </div>
+          <p className="text-sm font-medium text-gray-600 mb-2">Completed</p>
+          <p className="text-4xl font-bold text-green-600">{stats.completedBookings}</p>
+          <div className="mt-3 pt-3 border-t border-gray-100">
+            <span className="text-xs font-medium text-green-600">Successfully completed</span>
+          </div>
         </div>
 
         <div className="stats-card group">
@@ -306,6 +321,11 @@ const TouristDashboard = () => {
             <div className="w-14 h-14 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg">
               <CurrencyDollarIcon className="w-7 h-7 text-white" />
             </div>
+          </div>
+          <p className="text-sm font-medium text-white opacity-90 mb-2">Total Spent</p>
+          <p className="text-4xl font-bold text-white">${stats.totalSpent.toFixed(2)}</p>
+          <div className="mt-3 pt-3 border-t border-white border-opacity-20">
+            <span className="text-xs font-medium text-white opacity-90">Lifetime spending</span>
           </div>
         </div>
       </div>

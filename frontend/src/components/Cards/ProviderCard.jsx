@@ -279,7 +279,7 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
               }}
               className="btn-secondary flex-1 flex items-center justify-center gap-2 text-sm font-semibold"
             >
-              <EyeIcon className="w-4 h-4" />
+              <EyeIcon className="w-5 h-5" />
               View Details
             </button>
             <button
@@ -291,7 +291,7 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
               }}
               className="btn-primary flex-1 flex items-center justify-center gap-2 text-sm font-semibold"
             >
-              <CalendarIcon className="w-4 h-4" />
+              <CalendarIcon className="w-5 h-5" />
               Book Now
             </button>
           </div>

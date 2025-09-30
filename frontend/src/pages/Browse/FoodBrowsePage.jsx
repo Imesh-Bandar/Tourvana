@@ -67,6 +67,12 @@ const FoodBrowsePage = () => {
     return cuisine;
   };
 
+  const getUnsplashFoodImage = (cuisine, businessName) => {
+    const cuisineQuery = cuisine || 'restaurant,food';
+    const seed = businessName ? businessName.charCodeAt(0) : Math.floor(Math.random() * 1000);
+    return `https://source.unsplash.com/600x400/?${cuisineQuery},restaurant&sig=${seed}`;
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-orange-50">
       {/* Enhanced Header */}
