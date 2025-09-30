@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import {
   foodBookingAPI,
@@ -16,6 +17,7 @@ import {
 import BookingCalendar from '../../components/Calendar/BookingCalendar';
 
 const TouristDashboard = () => {
+  const navigate = useNavigate();
   const { user } = useContext(AuthContext);
   const [allBookings, setAllBookings] = useState([]);
   const [loading, setLoading] = useState(false);

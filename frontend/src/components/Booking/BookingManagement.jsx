@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import api from '../../services/api';
+import { providerBookingAPI } from '../../services/api';
 import {
   CalendarDaysIcon,
   UserIcon,
@@ -35,14 +35,13 @@ const BookingManagement = ({ userRole }) => {
   const fetchBookings = async () => {
     try {
       setLoading(true);
-      const endpoint = userRole === 'tourist' 
-        ? '/provider-bookings/tourist/my-bookings'
-        : '/provider-bookings/provider/my-bookings';
-      
       const params = filter !== 'all' ? { status: filter } : {};
-      const response = await api.get(endpoint, { params });
       
-      setBookings(response.data.data || []);
+      const response = userRole === 'tourist' 
+        ? await providerBookingAPI.getTouristBookings(params)
+        : await providerBookingAPI.getProviderBookings(params);
+      
+      setBookings(response.data || []);
     } catch (err) {
       console.error('Error fetching bookings:', err);
       setError('Failed to load bookings');
@@ -53,8 +52,8 @@ const BookingManagement = ({ userRole }) => {
 
   const fetchStats = async () => {
     try {
-      const response = await api.get('/provider-bookings/provider/stats');
-      setStats(response.data.data);
+      const response = await providerBookingAPI.getProviderStats();
+      setStats(response.data);
     } catch (err) {
       console.error('Error fetching stats:', err);
     }
@@ -82,10 +81,6 @@ const BookingManagement = ({ userRole }) => {
 
   const submitResponse = async () => {
     try {
-      const endpoint = responseData.action === 'approve'
-        ? `/provider-bookings/${selectedBooking._id}/approve`
-        : `/provider-bookings/${selectedBooking._id}/reject`;
-
       const data = {
         provider_response: responseData.provider_response
       };
@@ -94,7 +89,11 @@ const BookingManagement = ({ userRole }) => {
         data.final_price = parseFloat(responseData.final_price);
       }
 
-      await api.put(endpoint, data);
+      if (responseData.action === 'approve') {
+        await providerBookingAPI.approveBooking(selectedBooking._id, data);
+      } else {
+        await providerBookingAPI.rejectBooking(selectedBooking._id, data);
+      }
       
       setShowResponseModal(false);
       setSelectedBooking(null);
@@ -115,7 +114,7 @@ const BookingManagement = ({ userRole }) => {
     }
 
     try {
-      await api.delete(`/provider-bookings/${bookingId}/cancel`);
+      await providerBookingAPI.cancelBooking(bookingId);
       fetchBookings();
     } catch (err) {
       console.error('Error cancelling booking:', err);
