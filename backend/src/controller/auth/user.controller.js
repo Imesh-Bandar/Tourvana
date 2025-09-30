@@ -30,6 +30,13 @@ export const getCurrentUser = async (req, res) => {
 
         console.log(`User ${user.name} (${userId}) has role:`, primaryRole);
 
+        // Import getFileUrl function for profile picture URLs
+        const getFileUrl = (filePath) => {
+            if (!filePath) return '';
+            const baseUrl = process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 8085}`;
+            return `${baseUrl}/${filePath.replace(/\\/g, '/')}`;
+        };
+
         // Prepare the comprehensive response with basic user info
         const formattedUser = {
             id: user._id.toString(),
@@ -37,7 +44,7 @@ export const getCurrentUser = async (req, res) => {
             email: user.email,
             role: primaryRole, // Explicitly include the role from DB
             contact_number: user.contact_number,
-            profile_picture: user.profile_picture || '',
+            profile_picture: user.profile_picture ? getFileUrl(user.profile_picture) : '',
             last_login: user.last_login,
             is_active: user.is_active,
             verification_status: user.verification_status,
@@ -77,7 +84,10 @@ export const getCurrentUser = async (req, res) => {
                             license_number: user.roles.tour_guide.license_number,
                             specializations: user.roles.tour_guide.specializations,
                             hourly_rate: user.roles.tour_guide.hourly_rate,
-                            approval_status: user.roles.tour_guide.approval_status
+                            approval_status: user.roles.tour_guide.approval_status,
+                            verification_documents: user.roles.tour_guide.verification_documents 
+                                ? user.roles.tour_guide.verification_documents.map(doc => getFileUrl(doc))
+                                : []
                         };
                     }
                     break;

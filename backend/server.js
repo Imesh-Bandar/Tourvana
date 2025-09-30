@@ -7,6 +7,8 @@ import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import authRoutes from "./src/routes/Auth/UserRoute.js";
 import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
+import profileRoutes from "./src/routes/profile/profileRoutes.js";
+import adminRoutes from "./src/routes/admin/adminRoutes.js";
 import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
 import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute.js";
 import eventRoutes from "./src/routes/EventManager/EventRoutes.js";
@@ -25,6 +27,9 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser()); // Add cookie parser middleware
+
+// Serve static files for uploads
+app.use('/uploads', express.static('uploads'));
 
 // Security middleware
 app.use(helmet());
@@ -46,6 +51,8 @@ app.use('/api/v1/auth/', authLimiter);
 
 // Routes
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/profile', profileRoutes);
+app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/admin/users', userManagementRoutes);
 app.use("/api/rooms", roomRoutes); // hotel-room booking rou
 app.use("/api/packages", packageRoutes);

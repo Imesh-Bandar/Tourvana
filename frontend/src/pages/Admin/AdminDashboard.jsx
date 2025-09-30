@@ -27,15 +27,23 @@ const AdminDashboard = () => {
 
   const fetchDashboardData = async () => {
     try {
-      const [statsRes, usersRes, pendingRes] = await Promise.all([
-        adminAPI.getUserStatistics(),
+      const [statsRes, usersRes] = await Promise.all([
+        adminAPI.getDashboardStats(),
         adminAPI.getAllUsers({ page: 1, limit: 50 }),
-        adminAPI.getPendingVerifications({ full: true }),
       ]);
 
-      if (statsRes.success) setStats(statsRes.data);
-      if (usersRes.success) setAllUsers(usersRes.data);
-      if (pendingRes.success) setPendingUsers(pendingRes.data);
+      if (statsRes.success) {
+        setStats(statsRes.data);
+        // Get pending users from all users
+        const pending = usersRes.data?.users?.filter(user => 
+          user.verification_status === 'pending' || 
+          (user.role_info?.approval_status && user.role_info.approval_status === 'pending')
+        ) || [];
+        setPendingUsers(pending);
+      }
+      if (usersRes.success) {
+        setAllUsers(usersRes.data?.users || []);
+      }
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
     } finally {
@@ -54,7 +62,7 @@ const AdminDashboard = () => {
 
   const handleApprove = async (userId, providerType) => {
     try {
-      await adminAPI.verifyProvider(userId, { status: 'approved', comments: 'Approved by admin' });
+      await adminAPI.updateProviderStatus(userId, { status: 'approved', comments: 'Approved by admin' });
       fetchDashboardData();
     } catch (error) {
       console.error('Error approving user:', error);
@@ -63,7 +71,7 @@ const AdminDashboard = () => {
 
   const handleReject = async (userId, providerType) => {
     try {
-      await adminAPI.verifyProvider(userId, { status: 'rejected', comments: 'Rejected by admin' });
+      await adminAPI.updateProviderStatus(userId, { status: 'rejected', comments: 'Rejected by admin' });
       fetchDashboardData();
     } catch (error) {
       console.error('Error rejecting user:', error);
@@ -73,7 +81,7 @@ const AdminDashboard = () => {
   const handleViewDetails = async (userId) => {
     setLoadingUser(true);
     try {
-      const response = await authAPI.getUserById(userId);
+      const response = await adminAPI.getUserDetails(userId);
       if (response.success) {
         setSelectedUser(response.data);
         setShowUserModal(true);
@@ -89,6 +97,49 @@ const AdminDashboard = () => {
   const handleCloseModal = () => {
     setShowUserModal(false);
     setSelectedUser(null);
+  };
+
+  const handleGenerateReport = async () => {
+    try {
+      const params = {};
+      if (reportDates.startDate) params.startDate = reportDates.startDate;
+      if (reportDates.endDate) params.endDate = reportDates.endDate;
+
+      const response = await adminAPI.generateUserReport(params);
+      if (response.success) {
+        // Create downloadable JSON file
+        const dataStr = JSON.stringify(response.data, null, 2);
+        const dataBlob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(dataBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `user-report-${new Date().toISOString().split('T')[0]}.json`;
+        link.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch (error) {
+      console.error('Error generating report:', error);
+      alert('Failed to generate report');
+    }
+  };
+
+  const handleDownloadCSV = async () => {
+    try {
+      const params = {};
+      if (reportDates.startDate) params.startDate = reportDates.startDate;
+      if (reportDates.endDate) params.endDate = reportDates.endDate;
+
+      const blob = await adminAPI.downloadUserReportCSV(params);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `user-report-${new Date().toISOString().split('T')[0]}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error downloading CSV:', error);
+      alert('Failed to download CSV report');
+    }
   };
 
   const filteredUsers = allUsers.filter(user =>
@@ -138,15 +189,55 @@ const AdminDashboard = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-white p-6 rounded-lg shadow">
               <p className="text-sm text-gray-600">Total Users</p>
-              <p className="text-3xl font-bold text-gray-900">{stats?.total_users || 0}</p>
+              <p className="text-3xl font-bold text-gray-900">{stats?.totalUsers || 0}</p>
+              <div className="mt-2 text-sm text-gray-500">
+                Recent: {stats?.recentRegistrations || 0}
+              </div>
             </div>
             <div className="bg-white p-6 rounded-lg shadow">
-              <p className="text-sm text-gray-600">Active Bookings</p>
-              <p className="text-3xl font-bold text-gray-900">567</p>
+              <p className="text-sm text-gray-600">Pending Approvals</p>
+              <p className="text-3xl font-bold text-orange-500">{stats?.pendingApprovals || 0}</p>
+              <div className="mt-2 text-sm text-gray-500">
+                Providers awaiting verification
+              </div>
             </div>
             <div className="bg-white p-6 rounded-lg shadow">
-              <p className="text-sm text-gray-600">Total Revenue</p>
-              <p className="text-3xl font-bold text-gray-900">$12,345</p>
+              <p className="text-sm text-gray-600">Active Users</p>
+              <p className="text-3xl font-bold text-green-600">{stats?.activeStatus?.active || 0}</p>
+              <div className="mt-2 text-sm text-gray-500">
+                Inactive: {stats?.activeStatus?.inactive || 0}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Role Counts */}
+        <div className="mb-8">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">User Roles Distribution</h2>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div className="bg-white p-4 rounded-lg shadow text-center">
+              <p className="text-2xl font-bold text-purple-600">{stats?.roleCounts?.admin || 0}</p>
+              <p className="text-sm text-gray-600">Admins</p>
+            </div>
+            <div className="bg-white p-4 rounded-lg shadow text-center">
+              <p className="text-2xl font-bold text-blue-600">{stats?.roleCounts?.tourist || 0}</p>
+              <p className="text-sm text-gray-600">Tourists</p>
+            </div>
+            <div className="bg-white p-4 rounded-lg shadow text-center">
+              <p className="text-2xl font-bold text-green-600">{stats?.roleCounts?.tour_guide || 0}</p>
+              <p className="text-sm text-gray-600">Tour Guides</p>
+            </div>
+            <div className="bg-white p-4 rounded-lg shadow text-center">
+              <p className="text-2xl font-bold text-yellow-600">{stats?.roleCounts?.food_provider || 0}</p>
+              <p className="text-sm text-gray-600">Food Providers</p>
+            </div>
+            <div className="bg-white p-4 rounded-lg shadow text-center">
+              <p className="text-2xl font-bold text-pink-600">{stats?.roleCounts?.event_manager || 0}</p>
+              <p className="text-sm text-gray-600">Event Managers</p>
+            </div>
+            <div className="bg-white p-4 rounded-lg shadow text-center">
+              <p className="text-2xl font-bold text-indigo-600">{stats?.roleCounts?.hotel_manager || 0}</p>
+              <p className="text-sm text-gray-600">Hotel Managers</p>
             </div>
           </div>
         </div>
@@ -282,6 +373,7 @@ const AdminDashboard = () => {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Username</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User Type</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Registration Date</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                   </tr>
@@ -296,10 +388,31 @@ const AdminDashboard = () => {
                           <span className={`px-2 py-1 text-xs font-medium rounded-full ${
                             user.role === 'admin' ? 'bg-purple-100 text-purple-800' : 
                             user.role === 'tourist' ? 'bg-blue-100 text-blue-800' : 
+                            user.role === 'tour_guide' ? 'bg-green-100 text-green-800' :
+                            user.role === 'food_provider' ? 'bg-yellow-100 text-yellow-800' :
+                            user.role === 'event_manager' ? 'bg-pink-100 text-pink-800' :
+                            user.role === 'hotel_manager' ? 'bg-indigo-100 text-indigo-800' :
                             'bg-gray-100 text-gray-800'
                           }`}>
                             {user.role?.replace('_', ' ')}
                           </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex flex-col space-y-1">
+                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                              user.verification_status === 'verified' ? 'bg-green-100 text-green-800' :
+                              user.verification_status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                              user.verification_status === 'rejected' ? 'bg-red-100 text-red-800' :
+                              'bg-gray-100 text-gray-800'
+                            }`}>
+                              {user.verification_status || 'pending'}
+                            </span>
+                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                              user.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                            }`}>
+                              {user.is_active ? 'Active' : 'Inactive'}
+                            </span>
+                          </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                           {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}
@@ -317,7 +430,7 @@ const AdminDashboard = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="5" className="px-6 py-4 text-center text-sm text-gray-500">
+                      <td colSpan="6" className="px-6 py-4 text-center text-sm text-gray-500">
                         No users found
                       </td>
                     </tr>
@@ -332,16 +445,6 @@ const AdminDashboard = () => {
         <div className="bg-white shadow rounded-lg p-6">
           <h2 className="text-xl font-semibold text-gray-900 mb-4">Report Generation</h2>
           <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">user Email</label>
-              <input
-                type="email"
-                value={reportEmail}
-                onChange={(e) => setReportEmail(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                placeholder="Email@example.com"
-              />
-            </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
@@ -350,7 +453,6 @@ const AdminDashboard = () => {
                   value={reportDates.startDate}
                   onChange={(e) => setReportDates({...reportDates, startDate: e.target.value})}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                  placeholder="YYYY-MM-DD"
                 />
               </div>
               <div>
@@ -360,13 +462,23 @@ const AdminDashboard = () => {
                   value={reportDates.endDate}
                   onChange={(e) => setReportDates({...reportDates, endDate: e.target.value})}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                  placeholder="YYYY-MM-DD"
                 />
               </div>
             </div>
-            <button className="w-full bg-orange-500 text-white py-3 px-4 rounded-lg hover:bg-orange-600 transition-colors">
-              Generate Report
-            </button>
+            <div className="flex space-x-4">
+              <button 
+                onClick={handleGenerateReport}
+                className="flex-1 bg-orange-500 text-white py-3 px-4 rounded-lg hover:bg-orange-600 transition-colors"
+              >
+                Generate JSON Report
+              </button>
+              <button 
+                onClick={handleDownloadCSV}
+                className="flex-1 bg-green-500 text-white py-3 px-4 rounded-lg hover:bg-green-600 transition-colors"
+              >
+                Download CSV
+              </button>
+            </div>
           </div>
         </div>
       </div>

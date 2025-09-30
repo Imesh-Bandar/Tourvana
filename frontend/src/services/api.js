@@ -1,5 +1,5 @@
 // API Base URL Configuration
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085/api/v1';
 
 /**
  * API Service Layer for Tourvana
@@ -93,7 +93,7 @@ export const authAPI = {
     });
   },
 
-  // Update user profile
+  // Update user profile (Legacy)
   updateProfile: async (profileData) => {
     return apiCall('/auth/edit/profile', {
       method: 'PUT',
@@ -119,8 +119,73 @@ export const authAPI = {
   },
 };
 
+// Profile APIs
+export const profileAPI = {
+  // Get current user profile
+  getProfile: async () => {
+    return apiCall('/profile', {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Update user profile with file uploads
+  updateProfile: async (formData) => {
+    // For FormData, don't set Content-Type header, let browser set it
+    const token = getAuthToken();
+    const headers = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/profile`, {
+      method: 'PUT',
+      headers,
+      body: formData,
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || 'Profile update failed');
+    }
+    return data;
+  },
+
+  // Upload profile picture only
+  uploadProfilePicture: async (file) => {
+    const formData = new FormData();
+    formData.append('profile_picture', file);
+
+    const token = getAuthToken();
+    const headers = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/profile/upload-picture`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || 'Profile picture upload failed');
+    }
+    return data;
+  },
+};
+
 // Admin APIs
 export const adminAPI = {
+  // Get dashboard statistics
+  getDashboardStats: async () => {
+    return apiCall('/admin/dashboard/stats', {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
   // Get all users with filters
   getAllUsers: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
@@ -130,39 +195,60 @@ export const adminAPI = {
     });
   },
 
-  // Get user statistics
-  getUserStatistics: async () => {
-    return apiCall('/admin/users/statistics', {
+  // Get user details by ID
+  getUserDetails: async (userId) => {
+    return apiCall(`/admin/users/${userId}`, {
       method: 'GET',
       auth: true,
     });
   },
 
-  // Get pending verifications
-  getPendingVerifications: async (params = {}) => {
-    const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/admin/users/pending-verification?${queryString}`, {
-      method: 'GET',
+  // Update user status (activate/deactivate)
+  updateUserStatus: async (userId, statusData) => {
+    return apiCall(`/admin/users/${userId}/status`, {
+      method: 'PUT',
       auth: true,
+      body: JSON.stringify(statusData),
     });
   },
 
   // Approve/Reject service provider
-  verifyProvider: async (providerId, data) => {
-    return apiCall(`/admin/users/verify/${providerId}`, {
+  updateProviderStatus: async (userId, statusData) => {
+    return apiCall(`/admin/users/${userId}/provider-status`, {
       method: 'PUT',
       auth: true,
-      body: JSON.stringify(data),
+      body: JSON.stringify(statusData),
     });
   },
 
-  // Bulk approve providers
-  bulkApproveProviders: async (data) => {
-    return apiCall('/admin/users/approve-bulk', {
-      method: 'PUT',
+  // Generate user reports
+  generateUserReport: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/admin/reports/users?${queryString}`, {
+      method: 'GET',
       auth: true,
-      body: JSON.stringify(data),
     });
+  },
+
+  // Download user report as CSV
+  downloadUserReportCSV: async (params = {}) => {
+    const queryString = new URLSearchParams({...params, format: 'csv'}).toString();
+    const token = getAuthToken();
+    const headers = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/admin/reports/users?${queryString}`, {
+      method: 'GET',
+      headers,
+    });
+
+    if (!response.ok) {
+      throw new Error('Report download failed');
+    }
+
+    return response.blob();
   },
 };
 
@@ -223,6 +309,7 @@ export const foodProviderAPI = {
 
 export default {
   authAPI,
+  profileAPI,
   adminAPI,
   foodProviderAPI,
 };
