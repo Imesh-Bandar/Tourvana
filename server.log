@@ -1,39 +1,21 @@
-[dotenv@17.2.1] injecting env (35) from .env -- tip: 📡 version env with Radar: https://dotenvx.com/radar
+[dotenv@17.2.1] injecting env (35) from .env -- tip: 📡 observe env with Radar: https://dotenvx.com/radar
 [dotenv@17.2.1] injecting env (0) from .env -- tip: 📡 auto-backup env with Radar: https://dotenvx.com/radar
-(node:9951) [MONGOOSE] Warning: Duplicate schema index on {"booking_id":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:10221) [MONGOOSE] Warning: Duplicate schema index on {"booking_id":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:9951) [MONGOOSE] Warning: Duplicate schema index on {"order_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
-(node:9951) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
-(node:9951) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
-(node:9951) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:10221) [MONGOOSE] Warning: Duplicate schema index on {"order_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:10221) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:10221) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:10221) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
 Database connected successfully
 Tourvana backend server is running at http://localhost:8085
-Error fetching food item: CastError: Cast to ObjectId failed for value "packages" (type string) at path "_id" for model "FoodItem"
-    at SchemaObjectId.cast (/workspace/node_modules/mongoose/lib/schema/objectId.js:251:11)
-    at SchemaType.applySetters (/workspace/node_modules/mongoose/lib/schemaType.js:1258:12)
-    at SchemaType.castForQuery (/workspace/node_modules/mongoose/lib/schemaType.js:1694:17)
-    at cast (/workspace/node_modules/mongoose/lib/cast.js:390:32)
-    at Query.cast (/workspace/node_modules/mongoose/lib/query.js:5060:12)
-    at Query._castConditions (/workspace/node_modules/mongoose/lib/query.js:2374:10)
-    at model.Query._findOne (/workspace/node_modules/mongoose/lib/query.js:2697:8)
-    at model.Query.exec (/workspace/node_modules/mongoose/lib/query.js:4627:80)
-    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
-    at async getFoodItemById (file:///workspace/backend/src/controller/Food/PublicFoodController.js:89:22) {
-  stringValue: '"packages"',
-  messageFormat: undefined,
-  kind: 'ObjectId',
-  value: 'packages',
-  path: '_id',
-  reason: BSONError: input must be a 24 character hex string, 12 byte Uint8Array, or an integer
-      at new ObjectId (/workspace/node_modules/bson/lib/bson.cjs:2538:23)
-      at castObjectId (/workspace/node_modules/mongoose/lib/cast/objectid.js:25:12)
-      at SchemaObjectId.cast (/workspace/node_modules/mongoose/lib/schema/objectId.js:249:12)
-      at SchemaType.applySetters (/workspace/node_modules/mongoose/lib/schemaType.js:1258:12)
-      at SchemaType.castForQuery (/workspace/node_modules/mongoose/lib/schemaType.js:1694:17)
-      at cast (/workspace/node_modules/mongoose/lib/cast.js:390:32)
-      at Query.cast (/workspace/node_modules/mongoose/lib/query.js:5060:12)
-      at Query._castConditions (/workspace/node_modules/mongoose/lib/query.js:2374:10)
-      at model.Query._findOne (/workspace/node_modules/mongoose/lib/query.js:2697:8)
-      at model.Query.exec (/workspace/node_modules/mongoose/lib/query.js:4627:80),
-  valueType: 'string'
-}
+Token verification error: JsonWebTokenError: jwt malformed
+    at module.exports [as verify] (/workspace/node_modules/jsonwebtoken/verify.js:70:17)
+    at verifyToken (file:///workspace/backend/src/middleware/Auth/Verfiytoken.js:26:29)
+    at Layer.handleRequest (/workspace/node_modules/router/lib/layer.js:152:17)
+    at next (/workspace/node_modules/router/lib/route.js:157:13)
+    at Route.dispatch (/workspace/node_modules/router/lib/route.js:117:3)
+    at handle (/workspace/node_modules/router/index.js:435:11)
+    at Layer.handleRequest (/workspace/node_modules/router/lib/layer.js:152:17)
+    at /workspace/node_modules/router/index.js:295:15
+    at processParams (/workspace/node_modules/router/index.js:582:12)
+    at next (/workspace/node_modules/router/index.js:291:5)

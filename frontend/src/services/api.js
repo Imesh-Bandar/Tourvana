@@ -114,8 +114,8 @@ export const authAPI = {
     });
   },
 
-  // Update user profile (Legacy)
-  updateProfile: async (profileData) => {
+  // Update user profile (Legacy - kept for backward compatibility)
+  updateProfileLegacy: async (profileData) => {
     return apiCall('/auth/edit/profile', {
       method: 'PUT',
       auth: true,
@@ -170,6 +170,15 @@ export const profileAPI = {
       throw new Error(data.message || 'Profile update failed');
     }
     return data;
+  },
+
+  // Update profile with JSON data (for simple updates without files)
+  updateProfileData: async (profileData) => {
+    return apiCall('/profile', {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(profileData),
+    });
   },
 
   // Upload profile picture only
