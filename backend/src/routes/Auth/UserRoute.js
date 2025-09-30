@@ -24,6 +24,7 @@ import {
 } from '../../utils/validator.js';
 import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
 import User from '../../models/Auth/User.Model.js';
+import { uploadImage } from '../../utils/filupload.js';
 
 const router = express.Router();
 
@@ -102,7 +103,7 @@ router.post('/logout', logout);
  * @desc Update user profile
  * @access Private
  */
-router.put('/edit/profile', verifyToken, editProfileValidation, validate, editProfile);
+router.put('/edit/profile', verifyToken, uploadImage.single('profile_picture'), editProfileValidation, validate, editProfile);
 
 // ======== Password Management Routes ========
 

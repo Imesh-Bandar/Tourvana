@@ -35,12 +35,20 @@ export const editProfile = async (req, res) => {
     try {
         const userId = req.user._id;
 
+        // Handle uploaded file (if any)
+        let profilePicPath;
+        if (req.file) {
+            // Save relative path to file
+            profilePicPath = `/uploads/${req.file.filename}`;
+        }
+
         // Fields that are allowed to be updated
         const allowedUpdates = {
             name: req.body.name,
             phone: req.body.phone,
             address: req.body.address,
-            profile_picture: req.body.profile_picture
+            // If file uploaded use that else take url in body
+            profile_picture: profilePicPath || req.body.profile_picture,
         };
 
         // Remove undefined fields
