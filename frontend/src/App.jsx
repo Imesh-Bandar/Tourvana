@@ -1,26 +1,147 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import HeaderComponent from './components/common/Header/HeaderComponent';
+import FooterComponent from './components/common/Footer/FooterComponent';
+
+// Pages
 import HomePage from './pages/Home/HomePage';
 import AboutPage from './pages/About/AboutPage';
 import SignInPage from './pages/Auth/SignInPage';
 import SignUpPage from './pages/Auth/SignUpPage';
-import HeaderComponent from './components/common/Header/HeaderComponent';
-import FooterComponent from './components/common/Footer/FooterComponent';
+
+// Admin
+import AdminDashboard from './pages/Admin/AdminDashboard';
+
+// Profile Pages
+import TouristProfile from './pages/Profile/TouristProfile';
+import TourGuideProfile from './pages/Profile/TourGuideProfile';
+import FoodProviderProfile from './pages/Profile/FoodProviderProfile';
+import EventManagerProfile from './pages/Profile/EventManagerProfile';
+import HotelManagerProfile from './pages/Profile/HotelManagerProfile';
+
 function App() {
   return (
-    <Router>
-      {/* Header Component */}
-      <HeaderComponent />
-      {/* Define routes */}
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/signin" element={<SignInPage />} />
-        <Route path="/signup" element={<SignUpPage />} />
-      </Routes>
-      {/* Footer Component */}
-      <FooterComponent />
-    </Router>
+    <AuthProvider>
+      <Router>
+        <HeaderComponent />
+        <Routes>
+          {/* Public Routes */}
+          <Route path="/" element={<HomePage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/signin" element={<SignInPage />} />
+          <Route path="/signup" element={<SignUpPage />} />
+
+          {/* Admin Routes */}
+          <Route
+            path="/admin/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Tourist Routes */}
+          <Route
+            path="/tourist/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['tourist']}>
+                <TouristProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/tourist/profile"
+            element={
+              <ProtectedRoute allowedRoles={['tourist']}>
+                <TouristProfile />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Tour Guide Routes */}
+          <Route
+            path="/tour_guide/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['tour_guide']}>
+                <TourGuideProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/tour_guide/profile"
+            element={
+              <ProtectedRoute allowedRoles={['tour_guide']}>
+                <TourGuideProfile />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Food Provider Routes */}
+          <Route
+            path="/food_provider/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['food_provider']}>
+                <FoodProviderProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/food_provider/profile"
+            element={
+              <ProtectedRoute allowedRoles={['food_provider']}>
+                <FoodProviderProfile />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Event Manager Routes */}
+          <Route
+            path="/event_manager/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['event_manager']}>
+                <EventManagerProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/event_manager/profile"
+            element={
+              <ProtectedRoute allowedRoles={['event_manager']}>
+                <EventManagerProfile />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Hotel Manager Routes */}
+          <Route
+            path="/hotel_manager/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['hotel_manager']}>
+                <HotelManagerProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/hotel_manager/profile"
+            element={
+              <ProtectedRoute allowedRoles={['hotel_manager']}>
+                <HotelManagerProfile />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Unauthorized Route */}
+          <Route path="/unauthorized" element={<div className="min-h-screen flex items-center justify-center"><div className="text-center"><h1 className="text-4xl font-bold text-gray-900 mb-4">403</h1><p className="text-gray-600">You don't have permission to access this page.</p></div></div>} />
+
+          {/* 404 Route */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        <FooterComponent />
+      </Router>
+    </AuthProvider>
   );
 }
 
