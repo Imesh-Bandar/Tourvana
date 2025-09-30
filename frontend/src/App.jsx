@@ -22,6 +22,11 @@ import FoodProviderProfile from './pages/Profile/FoodProviderProfile';
 import EventManagerProfile from './pages/Profile/EventManagerProfile';
 import HotelManagerProfile from './pages/Profile/HotelManagerProfile';
 
+import ProviderListingPage from './pages/Providers/ProviderListingPage';
+// stubs for now
+const ProviderDetailsPage = React.lazy(() => import('./pages/Providers/ProviderDetailsPage'));
+const BookingFormPage = React.lazy(() => import('./pages/Booking/BookingFormPage'));
+
 function App() {
   return (
     <AuthProvider>
@@ -34,6 +39,9 @@ function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/signin" element={<SignInPage />} />
           <Route path="/signup" element={<SignUpPage />} />
+          <Route path="/providers/:provider_type" element={<ProviderListingPage />} />
+          <Route path="/providers/:provider_type/:providerId" element={<ProviderDetailsPage />} />
+          <Route path="/booking/:provider_type/:providerId" element={<BookingFormPage />} />
 
           {/* Admin Routes */}
           <Route

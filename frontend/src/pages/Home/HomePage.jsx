@@ -4,6 +4,7 @@ import SearchBar from '../../components/Search/SearchBar';
 import ProviderCard from '../../components/Cards/ProviderCard';
 import Pagination from '../../components/common/Pagination';
 import { useAPI } from '../../hooks/useAPI';
+import { useNavigate } from 'react-router-dom';
 import { 
   BuildingStorefrontIcon,
   UserGroupIcon,
@@ -15,6 +16,7 @@ import {
 
 const HomePage = () => {
   const { user } = useContext(AuthContext);
+  const navigate = useNavigate();
   const {
     // Use API hook for all backend calls
     providers,
@@ -160,12 +162,7 @@ const HomePage = () => {
 
   // Handle category click
   const handleCategoryClick = (categoryKey) => {
-    const newFilters = {
-      ...filters,
-      provider_type: categoryKey,
-      search_query: ''
-    };
-    handleSearch(newFilters);
+    navigate(`/providers/${categoryKey}`);
   };
 
   // Initial load
@@ -287,7 +284,7 @@ const HomePage = () => {
                       {category.name}
                     </h3>
                     <button
-                      onClick={() => handleCategoryClick(category.key)}
+                      onClick={() => navigate(`/providers/${category.key}`)}
                       className="text-orange-600 hover:text-orange-700 font-medium"
                     >
                       View All →
