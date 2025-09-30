@@ -5,8 +5,10 @@ const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
   const [allUsers, setAllUsers] = useState([]);
   const [pendingUsers, setPendingUsers] = useState([]);
+  const [filteredPendingUsers, setFilteredPendingUsers] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('all');
+  const [providerTypeFilter, setProviderTypeFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [reportEmail, setReportEmail] = useState('');
   const [reportDates, setReportDates] = useState({ startDate: '', endDate: '' });
@@ -14,6 +16,10 @@ const AdminDashboard = () => {
   useEffect(() => {
     fetchDashboardData();
   }, []);
+
+  useEffect(() => {
+    filterPendingUsers();
+  }, [pendingUsers, providerTypeFilter]);
 
   const fetchDashboardData = async () => {
     try {
@@ -33,7 +39,16 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleApprove = async (userId) => {
+  const filterPendingUsers = () => {
+    if (providerTypeFilter === 'all') {
+      setFilteredPendingUsers(pendingUsers);
+    } else {
+      const filtered = pendingUsers.filter(user => user.role === providerTypeFilter);
+      setFilteredPendingUsers(filtered);
+    }
+  };
+
+  const handleApprove = async (userId, providerType) => {
     try {
       await adminAPI.verifyProvider(userId, { status: 'approved', comments: 'Approved by admin' });
       fetchDashboardData();
@@ -42,7 +57,7 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleReject = async (userId) => {
+  const handleReject = async (userId, providerType) => {
     try {
       await adminAPI.verifyProvider(userId, { status: 'rejected', comments: 'Rejected by admin' });
       fetchDashboardData();
@@ -55,6 +70,14 @@ const AdminDashboard = () => {
     user.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
     user.email?.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const providerTypes = [
+    { value: 'all', label: 'All Providers' },
+    { value: 'tour_guide', label: 'Tour Guides' },
+    { value: 'food_provider', label: 'Food Providers' },
+    { value: 'event_manager', label: 'Event Managers' },
+    { value: 'hotel_manager', label: 'Hotel Managers' },
+  ];
 
   if (loading) {
     return (
@@ -105,7 +128,26 @@ const AdminDashboard = () => {
 
         {/* Pending Users */}
         <div className="mb-8">
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">Pending Users</h2>
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-semibold text-gray-900">Pending Users</h2>
+            
+            {/* Provider Type Filter */}
+            <div className="flex items-center space-x-3">
+              <label className="text-sm font-medium text-gray-700">Filter by:</label>
+              <select
+                value={providerTypeFilter}
+                onChange={(e) => setProviderTypeFilter(e.target.value)}
+                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+              >
+                {providerTypes.map((type) => (
+                  <option key={type.value} value={type.value}>
+                    {type.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
           <div className="bg-white shadow rounded-lg overflow-hidden">
             {/* Tabs */}
             <div className="flex border-b border-gray-200">
@@ -113,19 +155,19 @@ const AdminDashboard = () => {
                 onClick={() => setActiveTab('all')}
                 className={`px-6 py-3 text-sm font-medium ${activeTab === 'all' ? 'border-b-2 border-orange-500 text-orange-600' : 'text-gray-600'}`}
               >
-                All
+                All ({filteredPendingUsers.length})
               </button>
               <button
                 onClick={() => setActiveTab('tourists')}
                 className={`px-6 py-3 text-sm font-medium ${activeTab === 'tourists' ? 'border-b-2 border-orange-500 text-orange-600' : 'text-gray-600'}`}
               >
-                Tourists
+                Tourists ({filteredPendingUsers.filter(u => u.role === 'tourist').length})
               </button>
               <button
                 onClick={() => setActiveTab('providers')}
                 className={`px-6 py-3 text-sm font-medium ${activeTab === 'providers' ? 'border-b-2 border-orange-500 text-orange-600' : 'text-gray-600'}`}
               >
-                Providers
+                Providers ({filteredPendingUsers.filter(u => u.role !== 'tourist').length})
               </button>
             </div>
 
@@ -142,38 +184,55 @@ const AdminDashboard = () => {
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                  {pendingUsers.length > 0 ? (
-                    pendingUsers.map((user) => (
-                      <tr key={user.id}>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{user.name}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{user.email}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}</td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">
-                            {user.role}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm space-x-2">
-                          <button
-                            onClick={() => handleApprove(user.id)}
-                            className="text-green-600 hover:text-green-900"
-                          >
-                            Approve
-                          </button>
-                          <button
-                            onClick={() => handleReject(user.id)}
-                            className="text-red-600 hover:text-red-900"
-                          >
-                            Reject
-                          </button>
-                          <button className="text-cyan-600 hover:text-cyan-900">More Info</button>
-                        </td>
-                      </tr>
-                    ))
+                  {filteredPendingUsers.length > 0 ? (
+                    filteredPendingUsers
+                      .filter(user => {
+                        if (activeTab === 'all') return true;
+                        if (activeTab === 'tourists') return user.role === 'tourist';
+                        if (activeTab === 'providers') return user.role !== 'tourist';
+                        return true;
+                      })
+                      .map((user) => (
+                        <tr key={user.id}>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{user.name}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{user.email}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                              user.role === 'tour_guide' ? 'bg-blue-100 text-blue-800' :
+                              user.role === 'food_provider' ? 'bg-green-100 text-green-800' :
+                              user.role === 'hotel_manager' ? 'bg-purple-100 text-purple-800' :
+                              user.role === 'event_manager' ? 'bg-pink-100 text-pink-800' :
+                              'bg-gray-100 text-gray-800'
+                            }`}>
+                              {user.role?.replace('_', ' ')}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm space-x-2">
+                            <button
+                              onClick={() => handleApprove(user.id, user.role)}
+                              className="text-green-600 hover:text-green-900 font-medium"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              onClick={() => handleReject(user.id, user.role)}
+                              className="text-red-600 hover:text-red-900 font-medium"
+                            >
+                              Reject
+                            </button>
+                            <button className="text-cyan-600 hover:text-cyan-900 font-medium">
+                              More Info
+                            </button>
+                          </td>
+                        </tr>
+                      ))
                   ) : (
                     <tr>
                       <td colSpan="5" className="px-6 py-4 text-center text-sm text-gray-500">
-                        No pending users
+                        No pending users found
                       </td>
                     </tr>
                   )}
@@ -210,10 +269,12 @@ const AdminDashboard = () => {
                             user.role === 'tourist' ? 'bg-blue-100 text-blue-800' : 
                             'bg-gray-100 text-gray-800'
                           }`}>
-                            {user.role}
+                            {user.role?.replace('_', ' ')}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                          {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}
+                        </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-cyan-600 hover:text-cyan-900 cursor-pointer">
                           View Details
                         </td>
