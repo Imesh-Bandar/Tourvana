@@ -1,4 +1,4 @@
-import FoodItem from '../../models/Food/FoodItem.Model.js';
+import FoodItem from '../../models/FoodItem.Model.js';
 import User from '../../models/Auth/User.Model.js';
 
 /**
