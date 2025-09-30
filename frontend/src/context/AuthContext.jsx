@@ -14,15 +14,31 @@ export const AuthProvider = ({ children }) => {
 
   const checkAuthStatus = async () => {
     const token = localStorage.getItem('token');
+    const storedUser = localStorage.getItem('user');
+    
     if (token) {
       try {
+        // Try to get user from localStorage first for instant load
+        if (storedUser) {
+          try {
+            setUser(JSON.parse(storedUser));
+          } catch (e) {
+            console.error('Failed to parse stored user:', e);
+          }
+        }
+        
+        // Then verify with server
         const response = await authAPI.getCurrentUser();
         if (response.success) {
-          setUser(response.data.user);
+          const userData = response.data.user;
+          setUser(userData);
+          localStorage.setItem('user', JSON.stringify(userData));
         }
       } catch (err) {
         console.error('Auth check failed:', err);
         localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        setUser(null);
       }
     }
     setLoading(false);
@@ -35,6 +51,7 @@ export const AuthProvider = ({ children }) => {
       
       if (response.success) {
         localStorage.setItem('token', response.token);
+        localStorage.setItem('user', JSON.stringify(response.user));
         setUser(response.user);
         return { success: true, user: response.user };
       }
@@ -97,6 +114,7 @@ export const AuthProvider = ({ children }) => {
       
       if (response.success) {
         localStorage.setItem('token', response.token);
+        localStorage.setItem('user', JSON.stringify(response.user));
         setUser(response.user);
         return { success: true, user: response.user };
       }
@@ -113,12 +131,14 @@ export const AuthProvider = ({ children }) => {
       console.error('Logout error:', err);
     } finally {
       localStorage.removeItem('token');
+      localStorage.removeItem('user');
       setUser(null);
     }
   };
 
   const updateUser = (userData) => {
     setUser(userData);
+    localStorage.setItem('user', JSON.stringify(userData));
   };
 
   const value = {
