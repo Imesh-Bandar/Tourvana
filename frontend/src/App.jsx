@@ -34,6 +34,10 @@ import HotelManagerProfile from './pages/Profile/HotelManagerProfile';
 
 // Booking Pages
 import CreateBookingPage from './pages/Booking/CreateBookingPage';
+import FoodOrderPage from './pages/Booking/FoodOrderPage';
+import EventBookingPage from './pages/Booking/EventBookingPage';
+import HotelBookingPage from './pages/Booking/HotelBookingPage';
+import BookingRedirect from './components/Booking/BookingRedirect';
 
 function App() {
   return (
@@ -53,7 +57,7 @@ function App() {
           <Route path="/providers/:id" element={<ProviderDetailsPage />} />
           <Route path="/providers/:id/book" element={
             <ProtectedRoute allowedRoles={['tourist']}>
-              <BookingPage />
+              <BookingRedirect />
             </ProtectedRoute>
           } />
 
@@ -62,7 +66,7 @@ function App() {
             path="/booking/:providerId" 
             element={
               <ProtectedRoute allowedRoles={['tourist']}>
-                <BookingPage />
+                <BookingRedirect />
               </ProtectedRoute>
             } 
           />
@@ -71,6 +75,30 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['tourist']}>
                 <CreateBookingPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/booking/food-order"
+            element={
+              <ProtectedRoute allowedRoles={['tourist']}>
+                <FoodOrderPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/booking/event-booking"
+            element={
+              <ProtectedRoute allowedRoles={['tourist']}>
+                <EventBookingPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/booking/hotel-booking"
+            element={
+              <ProtectedRoute allowedRoles={['tourist']}>
+                <HotelBookingPage />
               </ProtectedRoute>
             }
           />

@@ -26,7 +26,6 @@ import foodBookingRoutes from "./src/routes/Food/FoodBookingRoute.js";
 import eventBookingRoutesV2 from "./src/routes/EventManager/EventBookingRoutes.js";
 import hotelBookingRoutes from "./src/routes/Hotel_Manager/HotelBookingRoutes.js";
 import tourGuideBookingRoutes from "./src/routes/TourGuide/TourGuideBookingRoutes.js";
-
 // Load environment variables
 dotenv.config();
 const app = express();

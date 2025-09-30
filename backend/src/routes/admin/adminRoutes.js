@@ -10,9 +10,13 @@ import {
     getUserDetails,
     updateUserStatus,
     updateProviderStatus,
-    generateUserReport,
     downloadUserPDF
 } from '../../controller/admin/adminController.js';
+import {
+    generateUserReport,
+    generateBookingReport,
+    generateProviderReport
+} from '../../controller/admin/reportController.js';
 import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
 
 const router = express.Router();
@@ -70,6 +74,20 @@ router.put('/users/:userId/provider-status', verifyToken, requireAdmin, updatePr
  * @access Private/Admin
  */
 router.get('/reports/users', verifyToken, requireAdmin, generateUserReport);
+
+/**
+ * @route GET /api/v1/admin/reports/bookings
+ * @desc Generate booking reports with filtering options
+ * @access Private/Admin
+ */
+router.get('/reports/bookings', verifyToken, requireAdmin, generateBookingReport);
+
+/**
+ * @route GET /api/v1/admin/reports/providers
+ * @desc Generate provider performance reports
+ * @access Private/Admin
+ */
+router.get('/reports/providers', verifyToken, requireAdmin, generateProviderReport);
 
 /**
  * @route GET /api/v1/admin/users/:userId/download-pdf

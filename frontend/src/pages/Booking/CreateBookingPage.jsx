@@ -130,20 +130,32 @@ const CreateBookingPage = () => {
           break;
       }
 
+      // Calculate duration in hours
+      let duration = 2; // Default 2 hours
+      if (formData.start_time && formData.end_time) {
+        const startTime = new Date(`1970-01-01T${formData.start_time}:00`);
+        const endTime = new Date(`1970-01-01T${formData.end_time}:00`);
+        duration = (endTime - startTime) / (1000 * 60 * 60);
+        if (duration <= 0) duration = 2; // Fallback to 2 hours if invalid
+      }
+
+      // Calculate total cost
+      const hourlyRate = provider.roles?.[provider.primary_role]?.hourly_rate || 50;
+      const totalCost = hourlyRate * duration;
+
       const bookingData = {
         provider_id: provider._id || provider.id,
         provider_type: provider.primary_role,
-        booking_date: formData.booking_date,
-        start_time: formData.start_time,
-        end_time: formData.end_time,
-        number_of_people: parseInt(formData.number_of_people),
-        contact_name: formData.contact_name,
+        service_date: formData.booking_date,
+        service_time: formData.start_time || '09:00',
+        duration: duration,
+        group_size: parseInt(formData.number_of_people) || 1,
+        total_cost: totalCost,
         contact_email: formData.contact_email,
-        contact_phone: formData.contact_phone,
-        location: formData.location,
-        special_requests: formData.special_requests,
-        service_details: serviceDetails,
-        estimated_price: provider.roles?.[provider.primary_role]?.hourly_rate || 0
+        contact_number: formData.contact_phone,
+        location: formData.location || 'To be confirmed',
+        special_requests: formData.special_requests || '',
+        additional_info: JSON.stringify(serviceDetails)
       };
 
       const response = await api.post('/provider-bookings', bookingData);

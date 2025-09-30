@@ -49,16 +49,30 @@ const ProviderDetailsPage = () => {
       return;
     }
     
-    if (user.role !== 'tourist') {
+    if (user.primary_role !== 'tourist') {
       alert('Only tourists can make bookings');
       return;
     }
 
-    navigate(`/booking/create`, { state: { provider } });
+    // Route to specific booking page based on provider type
+    switch (provider.primary_role) {
+      case 'food_provider':
+        navigate('/booking/food-order', { state: { provider } });
+        break;
+      case 'event_manager':
+        navigate('/booking/event-booking', { state: { provider } });
+        break;
+      case 'hotel_manager':
+        navigate('/booking/hotel-booking', { state: { provider } });
+        break;
+      default:
+        navigate('/booking/create', { state: { provider } });
+        break;
+    }
   };
 
   const handleViewDetails = () => {
-    navigate(`/booking/create`, { state: { provider } });
+    handleBookNow();
   };
 
   const renderRatingStars = (rating) => {

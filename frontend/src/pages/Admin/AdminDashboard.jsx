@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { adminAPI, authAPI } from '../../services/api';
 import UserDetailsModal from '../../components/Admin/UserDetailsModal';
+import ReportDashboard from '../../components/Admin/ReportDashboard';
 
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
@@ -9,6 +10,7 @@ const AdminDashboard = () => {
   const [filteredPendingUsers, setFilteredPendingUsers] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('all');
+  const [mainTab, setMainTab] = useState('dashboard'); // dashboard, reports
   const [providerTypeFilter, setProviderTypeFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [reportEmail, setReportEmail] = useState('');
@@ -173,16 +175,45 @@ const AdminDashboard = () => {
           <p className="mt-2 text-sm text-gray-600">Manage users, bookings, and generate reports</p>
         </div>
 
-        {/* Search Bar */}
+        {/* Main Navigation Tabs */}
         <div className="mb-6">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search users, bookings, or providers"
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-          />
+          <nav className="flex space-x-8">
+            <button
+              onClick={() => setMainTab('dashboard')}
+              className={`py-2 px-1 border-b-2 font-medium text-sm transition-colors ${
+                mainTab === 'dashboard'
+                  ? 'border-orange-500 text-orange-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              Dashboard & Users
+            </button>
+            <button
+              onClick={() => setMainTab('reports')}
+              className={`py-2 px-1 border-b-2 font-medium text-sm transition-colors ${
+                mainTab === 'reports'
+                  ? 'border-orange-500 text-orange-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              Reports & Analytics
+            </button>
+          </nav>
         </div>
+
+        {/* Dashboard Content */}
+        {mainTab === 'dashboard' && (
+          <>
+            {/* Search Bar */}
+            <div className="mb-6">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search users, bookings, or providers"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+              />
+            </div>
 
         {/* Platform Metrics */}
         <div className="mb-8">
@@ -442,46 +473,13 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-        {/* Report Generation */}
-        <div className="bg-white shadow rounded-lg p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">Report Generation</h2>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
-                <input
-                  type="date"
-                  value={reportDates.startDate}
-                  onChange={(e) => setReportDates({...reportDates, startDate: e.target.value})}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
-                <input
-                  type="date"
-                  value={reportDates.endDate}
-                  onChange={(e) => setReportDates({...reportDates, endDate: e.target.value})}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                />
-              </div>
-            </div>
-            <div className="flex space-x-4">
-              <button 
-                onClick={handleGenerateReport}
-                className="flex-1 bg-orange-500 text-white py-3 px-4 rounded-lg hover:bg-orange-600 transition-colors"
-              >
-                Generate JSON Report
-              </button>
-              <button 
-                onClick={handleDownloadCSV}
-                className="flex-1 bg-green-500 text-white py-3 px-4 rounded-lg hover:bg-green-600 transition-colors"
-              >
-                Download CSV
-              </button>
-            </div>
-          </div>
-        </div>
+          </>
+        )}
+
+        {/* Reports Content */}
+        {mainTab === 'reports' && (
+          <ReportDashboard />
+        )}
       </div>
 
       {/* User Details Modal */}

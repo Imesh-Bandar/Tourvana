@@ -40,6 +40,8 @@ export const AuthProvider = ({ children }) => {
         localStorage.removeItem('user');
         setUser(null);
       }
+    } else {
+      setUser(null);
     }
     setLoading(false);
   };
