@@ -913,6 +913,4 @@ const api = {
   tourGuideBooking: tourGuideBookingAPI,
 };
 
-// Export everything
-export { api, foodBookingAPI, eventBookingAPI, hotelBookingAPI, tourGuideBookingAPI };
 export default api;
