@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import {
   foodBookingAPI,
@@ -14,6 +15,7 @@ import {
 } from '@heroicons/react/24/outline';
 
 const TouristDashboard = () => {
+  const navigate = useNavigate();
   const { user } = useContext(AuthContext);
   const [allBookings, setAllBookings] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -222,8 +224,23 @@ const TouristDashboard = () => {
     <div className="min-h-screen bg-gray-50 p-6">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">My Bookings</h1>
-        <p className="text-gray-600">View and manage all your bookings</p>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">My Bookings</h1>
+            <p className="text-gray-600">View and manage all your bookings</p>
+          </div>
+          <div className="mt-4 md:mt-0">
+            <button
+              onClick={() => navigate('/tourist/booking-services')}
+              className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-lg font-semibold transition-colors flex items-center gap-2"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+              Book New Service
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Stats Cards */}
