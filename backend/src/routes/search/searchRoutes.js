@@ -8,7 +8,8 @@ import {
     searchProviders,
     getProviderDetails,
     getProvidersByCategory,
-    getSearchSuggestions
+    getSearchSuggestions,
+    getProviderItems
 } from '../../controller/search/searchController.js';
 import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
 
@@ -64,6 +65,17 @@ router.get('/providers/:providerId', optionalAuth, getProviderDetails);
  * @query {number} limit - Number of results to return
  */
 router.get('/category/:category', optionalAuth, getProvidersByCategory);
+
+/**
+ * @route GET /api/v1/search/providers/:providerId/items
+ * @desc Get provider's items (food items, rooms, events, tours)
+ * @access Public
+ * @param {string} providerId - Provider ID
+ * @query {number} page - Page number for pagination
+ * @query {number} limit - Number of results per page
+ * @query {string} category - Filter by item category
+ */
+router.get('/providers/:providerId/items', optionalAuth, getProviderItems);
 
 /**
  * @route GET /api/v1/search/suggestions

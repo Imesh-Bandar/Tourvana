@@ -1,4 +1,5 @@
 import React from 'react';
+import PasswordInput from '../common/PasswordInput';
 
 const BasicInfoForm = ({ formData, setFormData }) => {
   const handleChange = (e) => {
@@ -46,31 +47,21 @@ const BasicInfoForm = ({ formData, setFormData }) => {
         />
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Password *</label>
-        <input
-          type="password"
-          name="password"
-          required
-          value={formData.password}
-          onChange={handleChange}
-          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
-          placeholder="••••••••"
-        />
-      </div>
+      <PasswordInput
+        name="password"
+        value={formData.password}
+        onChange={handleChange}
+        required
+        label="Password"
+      />
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Confirm password *</label>
-        <input
-          type="password"
-          name="confirmPassword"
-          required
-          value={formData.confirmPassword}
-          onChange={handleChange}
-          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
-          placeholder="••••••••"
-        />
-      </div>
+      <PasswordInput
+        name="confirmPassword"
+        value={formData.confirmPassword}
+        onChange={handleChange}
+        required
+        label="Confirm password"
+      />
 
       <p className="text-xs text-gray-500">
         By signing up, you agree to our Terms of Service and Privacy Policy

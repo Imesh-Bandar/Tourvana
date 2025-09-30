@@ -58,6 +58,9 @@ export const verifyToken = async (req, res, next) => {
 
         // Attach user to request object
         req.user = user;
+        req.user.userId = user._id.toString(); // Add userId for backward compatibility
+        req.user.id = user._id.toString(); // Add id for backward compatibility
+        req.user.role = user.primary_role; // Add role for backward compatibility
         next();
     } catch (error) {
         console.error('Token verification error:', error);

@@ -10,7 +10,8 @@ import {
     getUserDetails,
     updateUserStatus,
     updateProviderStatus,
-    generateUserReport
+    generateUserReport,
+    downloadUserPDF
 } from '../../controller/admin/adminController.js';
 import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
 
@@ -69,5 +70,12 @@ router.put('/users/:userId/provider-status', verifyToken, requireAdmin, updatePr
  * @access Private/Admin
  */
 router.get('/reports/users', verifyToken, requireAdmin, generateUserReport);
+
+/**
+ * @route GET /api/v1/admin/users/:userId/download-pdf
+ * @desc Download user details as PDF
+ * @access Private/Admin
+ */
+router.get('/users/:userId/download-pdf', verifyToken, requireAdmin, downloadUserPDF);
 
 export default router;

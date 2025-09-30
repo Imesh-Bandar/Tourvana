@@ -67,6 +67,21 @@ export const authAPI = {
     });
   },
 
+  // Register new user with file uploads
+  registerWithFiles: async (formData) => {
+    // For FormData, don't set Content-Type header, let browser set it
+    const response = await fetch(`${API_BASE_URL}/auth/register`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || 'Registration failed');
+    }
+    return data;
+  },
+
   // Login user
   login: async (credentials) => {
     return apiCall('/auth/login', {
@@ -252,6 +267,27 @@ export const adminAPI = {
 
     if (!response.ok) {
       throw new Error('Report download failed');
+    }
+
+    return response.blob();
+  },
+
+  // Download user details as PDF
+  downloadUserPDF: async (userId) => {
+    const token = getAuthToken();
+    const headers = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/admin/users/${userId}/download-pdf`, {
+      method: 'GET',
+      headers,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || 'PDF download failed');
     }
 
     return response.blob();

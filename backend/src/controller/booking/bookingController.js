@@ -1,10 +1,14 @@
+
+
+
+
 /**
  * Booking controller for managing tourist bookings and provider responses
  */
 
-import GeneralBooking from '../../models/Booking/Booking.model.js';
+import Booking from '../../models/Booking/Booking.model.js';
 import User from '../../models/Auth/User.Model.js';
-import { sendNotificationEmail } from '../../mail/email.js';
+import { sendEmail as sendNotificationEmail } from '../../mail/email.js';
 import mongoose from 'mongoose';
 
 /**
@@ -61,7 +65,7 @@ export const createBooking = async (req, res) => {
         }
 
         // Create booking
-        const booking = new GeneralBooking({
+        const booking = new Booking({
             tourist_id: req.user.userId,
             provider_id,
             provider_type,
@@ -112,7 +116,7 @@ export const createBooking = async (req, res) => {
         }
 
         // Populate the booking with user details for response
-        const populatedBooking = await GeneralBooking.findById(booking._id)
+        const populatedBooking = await Booking.findById(booking._id)
             .populate('tourist_id', 'name email contact_number')
             .populate('provider_id', 'name email contact_number');
 
@@ -155,12 +159,12 @@ export const getTouristBookings = async (req, res) => {
 
         // Get bookings with pagination
         const [bookings, totalCount] = await Promise.all([
-            GeneralBooking.find(filter)
+            Booking.find(filter)
                 .populate('provider_id', 'name email contact_number profile_picture primary_role roles')
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(pageSize),
-            GeneralBooking.countDocuments(filter)
+            Booking.countDocuments(filter)
         ]);
 
         // Format bookings for response
@@ -214,12 +218,12 @@ export const getProviderBookings = async (req, res) => {
 
         // Get bookings with pagination
         const [bookings, totalCount] = await Promise.all([
-            GeneralBooking.find(filter)
+            Booking.find(filter)
                 .populate('tourist_id', 'name email contact_number profile_picture')
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(pageSize),
-            GeneralBooking.countDocuments(filter)
+            Booking.countDocuments(filter)
         ]);
 
         // Format bookings for response
@@ -263,7 +267,7 @@ export const confirmBooking = async (req, res) => {
         const { final_cost, provider_response } = req.body;
 
         // Find booking
-        const booking = await GeneralBooking.findOne({
+        const booking = await Booking.findOne({
             _id: bookingId,
             provider_id: req.user.userId,
             status: 'pending'
@@ -272,7 +276,7 @@ export const confirmBooking = async (req, res) => {
         if (!booking) {
             return res.status(404).json({
                 success: false,
-                message: 'GeneralBooking not found or cannot be confirmed'
+                message: 'Booking not found or cannot be confirmed'
             });
         }
 
@@ -342,7 +346,7 @@ export const rejectBooking = async (req, res) => {
         const { provider_response } = req.body;
 
         // Find booking
-        const booking = await GeneralBooking.findOne({
+        const booking = await Booking.findOne({
             _id: bookingId,
             provider_id: req.user.userId,
             status: 'pending'
@@ -351,7 +355,7 @@ export const rejectBooking = async (req, res) => {
         if (!booking) {
             return res.status(404).json({
                 success: false,
-                message: 'GeneralBooking not found or cannot be rejected'
+                message: 'Booking not found or cannot be rejected'
             });
         }
 
@@ -373,7 +377,7 @@ export const rejectBooking = async (req, res) => {
             const provider = await User.findById(req.user.userId);
             await sendNotificationEmail({
                 to: booking.tourist_id.email,
-                subject: 'GeneralBooking Request Update',
+                subject: 'Booking Request Update',
                 template: 'booking_rejected',
                 data: {
                     tourist_name: booking.tourist_id.name,
@@ -415,7 +419,7 @@ export const cancelBooking = async (req, res) => {
         const { cancellation_reason } = req.body;
 
         // Find booking
-        const booking = await GeneralBooking.findById(bookingId)
+        const booking = await Booking.findById(bookingId)
             .populate('tourist_id', 'name email')
             .populate('provider_id', 'name email');
 
@@ -505,7 +509,7 @@ export const getBookingDetails = async (req, res) => {
     try {
         const { bookingId } = req.params;
 
-        const booking = await GeneralBooking.findById(bookingId)
+        const booking = await Booking.findById(bookingId)
             .populate('tourist_id', 'name email contact_number profile_picture')
             .populate('provider_id', 'name email contact_number profile_picture primary_role roles');
 
@@ -559,7 +563,7 @@ export const getProviderStats = async (req, res) => {
     try {
         const { startDate, endDate } = req.query;
         
-        const stats = await GeneralBooking.getStats(req.user.userId, startDate, endDate);
+        const stats = await Booking.getStats(req.user.userId, startDate, endDate);
         
         res.status(200).json({
             success: true,
