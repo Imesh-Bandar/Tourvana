@@ -81,7 +81,7 @@ export const sendEmail = async ({ to, subject, template, data }) => {
 // Send welcome email
 export const sendWelcomeEmail = async (userEmail, userName) => {
   try {
-    await sendNotificationEmail({
+    await sendEmail({
       to: userEmail,
       subject: 'Welcome to Touvana!',
       template: 'welcome',

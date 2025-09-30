@@ -8,7 +8,7 @@ import {
   getTouristBookings,
   getBookingDetails as getBookingById,
   cancelBooking as cancelBookingById
-} from '../booking/bookingController.js';
+} from '../../controller/booking/bookingController.js';
 
 // Legacy function names for backward compatibility
 export const createTourBooking = async (req, res) => {
