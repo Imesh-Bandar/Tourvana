@@ -27,6 +27,13 @@ import HotelsBrowsePage from './pages/Browse/HotelsBrowsePage';
 // Admin
 import AdminDashboard from './pages/Admin/AdminDashboard';
 
+// Dashboard Pages
+import TouristDashboard from './pages/Tourist/TouristDashboard';
+import TourGuideDashboard from './pages/TourGuide/TourGuideDashboard';
+import FoodProviderDashboard from './pages/FoodProvider/FoodProviderDashboard';
+import EventManagerDashboard from './pages/EventManager/EventManagerDashboard';
+import HotelManagerDashboard from './pages/HotelManager/HotelManagerDashboard';
+
 // Profile Pages
 import TouristProfile from './pages/Profile/TouristProfile';
 import TourGuideProfile from './pages/Profile/TourGuideProfile';
@@ -42,6 +49,12 @@ import FoodOrderPage from './pages/Booking/FoodOrderPage';
 import EventBookingPage from './pages/Booking/EventBookingPage';
 import HotelBookingPage from './pages/Booking/HotelBookingPage';
 import BookingRedirect from './components/Booking/BookingRedirect';
+
+// Browse Pages
+import FoodBrowsePage from './pages/Browse/FoodBrowsePage';
+import EventsBrowsePage from './pages/Browse/EventsBrowsePage';
+import HotelsBrowsePage from './pages/Browse/HotelsBrowsePage';
+import ToursBrowsePage from './pages/Browse/ToursBrowsePage';
 
 function App() {
   return (
@@ -72,6 +85,12 @@ function App() {
               <BookingRedirect />
             </ProtectedRoute>
           } />
+
+          {/* Browse Routes */}
+          <Route path="/browse/food" element={<FoodBrowsePage />} />
+          <Route path="/browse/events" element={<EventsBrowsePage />} />
+          <Route path="/browse/hotels" element={<HotelsBrowsePage />} />
+          <Route path="/browse/tours" element={<ToursBrowsePage />} />
 
           {/* Booking Routes */}
           <Route 
@@ -130,7 +149,7 @@ function App() {
             path="/tourist/dashboard"
             element={
               <ProtectedRoute allowedRoles={['tourist']}>
-                <TouristProfile />
+                <TouristDashboard />
               </ProtectedRoute>
             }
           />
@@ -145,15 +164,15 @@ function App() {
 
           {/* Tour Guide Routes */}
           <Route
-            path="/tour_guide/dashboard"
+            path="/tour-guide/dashboard"
             element={
               <ProtectedRoute allowedRoles={['tour_guide']}>
-                <TourGuideProfile />
+                <TourGuideDashboard />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/tour_guide/profile"
+            path="/tour-guide/profile"
             element={
               <ProtectedRoute allowedRoles={['tour_guide']}>
                 <TourGuideProfile />
@@ -163,15 +182,15 @@ function App() {
 
           {/* Food Provider Routes */}
           <Route
-            path="/food_provider/dashboard"
+            path="/food-provider/dashboard"
             element={
               <ProtectedRoute allowedRoles={['food_provider']}>
-                <FoodProviderProfile />
+                <FoodProviderDashboard />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/food_provider/profile"
+            path="/food-provider/profile"
             element={
               <ProtectedRoute allowedRoles={['food_provider']}>
                 <FoodProviderProfile />
@@ -181,15 +200,15 @@ function App() {
 
           {/* Event Manager Routes */}
           <Route
-            path="/event_manager/dashboard"
+            path="/event-manager/dashboard"
             element={
               <ProtectedRoute allowedRoles={['event_manager']}>
-                <EventManagerProfile />
+                <EventManagerDashboard />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/event_manager/profile"
+            path="/event-manager/profile"
             element={
               <ProtectedRoute allowedRoles={['event_manager']}>
                 <EventManagerProfile />
@@ -199,15 +218,15 @@ function App() {
 
           {/* Hotel Manager Routes */}
           <Route
-            path="/hotel_manager/dashboard"
+            path="/hotel-manager/dashboard"
             element={
               <ProtectedRoute allowedRoles={['hotel_manager']}>
-                <HotelManagerProfile />
+                <HotelManagerDashboard />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/hotel_manager/profile"
+            path="/hotel-manager/profile"
             element={
               <ProtectedRoute allowedRoles={['hotel_manager']}>
                 <HotelManagerProfile />

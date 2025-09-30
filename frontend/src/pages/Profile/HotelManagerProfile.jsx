@@ -78,7 +78,25 @@ const HotelManagerProfile = () => {
 
       if (response.success) {
         setSuccess('Profile updated successfully!');
-        fetchProfile();
+        
+        // Update the AuthContext user state with the updated data from backend
+        const updatedUser = response.data;
+        if (updatedUser) {
+          // Update the user in AuthContext
+          updateUser(updatedUser);
+          // Update local profile state
+          setProfile(updatedUser);
+          // Update form data to reflect changes
+          setFormData({
+            name: updatedUser.name || '',
+            contact_number: updatedUser.contact_number || '',
+            hotel_name: updatedUser.roles?.hotel_manager?.hotel_name || '',
+            description: updatedUser.roles?.hotel_manager?.description || '',
+            star_rating: updatedUser.roles?.hotel_manager?.star_rating || '',
+            facilities: updatedUser.roles?.hotel_manager?.facilities || [],
+          });
+        }
+        
         setIsEditing(false);
         setTimeout(() => setSuccess(''), 3000);
       }

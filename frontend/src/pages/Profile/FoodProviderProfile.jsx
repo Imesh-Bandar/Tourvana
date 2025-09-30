@@ -81,7 +81,26 @@ const FoodProviderProfile = () => {
 
       if (response.success) {
         setSuccess('Profile updated successfully!');
-        fetchProfile();
+        
+        // Update the AuthContext user state with the updated data from backend
+        const updatedUser = response.data;
+        if (updatedUser) {
+          // Update the user in AuthContext
+          updateUser(updatedUser);
+          // Update local profile state
+          setProfile(updatedUser);
+          // Update form data to reflect changes
+          setFormData({
+            name: updatedUser.name || '',
+            contact_number: updatedUser.contact_number || '',
+            business_name: updatedUser.roles?.food_provider?.business_name || '',
+            description: updatedUser.roles?.food_provider?.description || '',
+            cuisine_type: updatedUser.roles?.food_provider?.cuisine_type || [],
+            license_number: updatedUser.roles?.food_provider?.license_number || '',
+            delivery_areas: updatedUser.roles?.food_provider?.delivery_areas || [],
+          });
+        }
+        
         setIsEditing(false);
         setTimeout(() => setSuccess(''), 3000);
       }

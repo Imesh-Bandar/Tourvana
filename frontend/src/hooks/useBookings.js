@@ -59,24 +59,24 @@ export const useBookings = (userRole = 'tourist', autoRefresh = false) => {
         // Fetch tourist bookings
         fetchPromises.push(
           api.booking.getTouristBookings().catch(err => ({ error: err, type: 'general' })),
-          api.foodBooking.getTouristFoodOrders().catch(err => ({ error: err, type: 'food' })),
-          api.eventBooking.getTouristEventBookings().catch(err => ({ error: err, type: 'events' })),
-          api.hotelBooking.getTouristHotelBookings().catch(err => ({ error: err, type: 'hotels' }))
+          api.foodBooking.getTouristBookings().catch(err => ({ error: err, type: 'food' })),
+          api.eventBooking.getTouristBookings().catch(err => ({ error: err, type: 'events' })),
+          api.hotelBooking.getTouristBookings().catch(err => ({ error: err, type: 'hotels' }))
         );
       } else if (userRole === 'food_provider') {
         fetchPromises.push(
           api.booking.getProviderBookings().catch(err => ({ error: err, type: 'general' })),
-          api.foodBooking.getProviderFoodOrders().catch(err => ({ error: err, type: 'food' }))
+          api.foodBooking.getProviderBookings().catch(err => ({ error: err, type: 'food' }))
         );
       } else if (userRole === 'event_manager') {
         fetchPromises.push(
           api.booking.getProviderBookings().catch(err => ({ error: err, type: 'general' })),
-          api.eventBooking.getManagerEventBookings().catch(err => ({ error: err, type: 'events' }))
+          api.eventBooking.getManagerBookings().catch(err => ({ error: err, type: 'events' }))
         );
       } else if (userRole === 'hotel_manager') {
         fetchPromises.push(
           api.booking.getProviderBookings().catch(err => ({ error: err, type: 'general' })),
-          api.hotelBooking.getManagerHotelBookings().catch(err => ({ error: err, type: 'hotels' }))
+          api.hotelBooking.getManagerBookings().catch(err => ({ error: err, type: 'hotels' }))
         );
       } else {
         // Tour guide or other provider

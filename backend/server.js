@@ -26,6 +26,14 @@ import foodBookingRoutes from "./src/routes/Food/FoodBookingRoute.js";
 import eventBookingRoutesV2 from "./src/routes/EventManager/EventBookingRoutes.js";
 import hotelBookingRoutes from "./src/routes/Hotel_Manager/HotelBookingRoutes.js";
 import tourGuideBookingRoutes from "./src/routes/TourGuide/TourGuideBookingRoutes.js";
+
+// Public API routes
+import publicFoodRoutes from "./src/routes/Food/PublicFoodRoutes.js";
+import publicHotelRoutes from "./src/routes/Hotel_Manager/PublicHotelRoutes.js";
+import tripPackageRoutes from "./src/routes/TourGuide/TripPackageRoutes.js";
+
+// Error handling middleware
+import { globalErrorHandler } from "./src/middleware/errorHandler.js";
 // Load environment variables
 dotenv.config();
 const app = express();
@@ -80,6 +88,11 @@ app.use('/api/v1/events/bookings', eventBookingRoutesV2);
 app.use('/api/v1/hotels/bookings', hotelBookingRoutes);
 app.use('/api/v1/tours/bookings', tourGuideBookingRoutes);
 
+// Public API routes (no authentication required)
+app.use('/api/v1/public/food', publicFoodRoutes);
+app.use('/api/v1/public/hotels', publicHotelRoutes);
+app.use('/api/v1/trip-packages', tripPackageRoutes);
+
 
 // Root route
 app.get("/", (req, res) => {
@@ -87,12 +100,14 @@ app.get("/", (req, res) => {
 });
 
 // Handle 404
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: 'API endpoint not found'
-  });
+app.use((req, res, next) => {
+  const error = new Error(`API endpoint not found: ${req.originalUrl}`);
+  error.statusCode = 404;
+  next(error);
 });
+
+// Global error handling middleware
+app.use(globalErrorHandler);
 
 const PORT = process.env.PORT || 8085;
 

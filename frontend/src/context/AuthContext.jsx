@@ -30,7 +30,7 @@ export const AuthProvider = ({ children }) => {
         // Then verify with server
         const response = await authAPI.getCurrentUser();
         if (response.success) {
-          const userData = response.data.user;
+          const userData = response.user || response.data?.user;
           setUser(userData);
           localStorage.setItem('user', JSON.stringify(userData));
         }
