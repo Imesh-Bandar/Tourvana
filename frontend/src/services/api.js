@@ -551,109 +551,118 @@ export const bookingAPI = {
 
 // Food Booking APIs
 export const foodBookingAPI = {
-  // Create food order
-  createFoodOrder: async (orderData) => {
-    return apiCall('/food-bookings/create', {
-      method: 'POST',
-      auth: true,
-      body: JSON.stringify(orderData),
-    });
-  },
-
-  // Get tourist's food orders
-  getTouristFoodOrders: async (params = {}) => {
-    const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/food-bookings/tourist?${queryString}`, {
-      method: 'GET',
-      auth: true,
-    });
-  },
-
-  // Get provider's food orders
-  getProviderFoodOrders: async (params = {}) => {
-    const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/food-bookings/provider?${queryString}`, {
-      method: 'GET',
-      auth: true,
-    });
-  },
-
-  // Get food order details
-  getFoodOrderDetails: async (orderId) => {
-    return apiCall(`/food-bookings/${orderId}`, {
-      method: 'GET',
-      auth: true,
-    });
-  },
-
-  // Update food order status (Provider)
-  updateFoodOrderStatus: async (orderId, statusData) => {
-    return apiCall(`/food-bookings/${orderId}/status`, {
-      method: 'PUT',
-      auth: true,
-      body: JSON.stringify(statusData),
-    });
-  },
-
-  // Cancel food order
-  cancelFoodOrder: async (orderId, data = {}) => {
-    return apiCall(`/food-bookings/${orderId}/cancel`, {
-      method: 'PUT',
-      auth: true,
-      body: JSON.stringify(data),
-    });
-  },
-};
-
-// Event Booking APIs (V2)
-export const eventBookingAPI = {
-  // Create event booking
-  createEventBooking: async (bookingData) => {
-    return apiCall('/event-bookings-v2/create', {
+  // Create food booking
+  createBooking: async (bookingData) => {
+    return apiCall('/food/bookings', {
       method: 'POST',
       auth: true,
       body: JSON.stringify(bookingData),
     });
   },
 
-  // Get tourist's event bookings
-  getTouristEventBookings: async (params = {}) => {
+  // Get tourist food bookings
+  getTouristBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/event-bookings-v2/tourist?${queryString}`, {
+    return apiCall(`/food/bookings/tourist?${queryString}`, {
       method: 'GET',
       auth: true,
     });
   },
 
-  // Get manager's event bookings
-  getManagerEventBookings: async (params = {}) => {
+  // Get provider food bookings
+  getProviderBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/event-bookings-v2/manager?${queryString}`, {
+    return apiCall(`/food/bookings/provider?${queryString}`, {
       method: 'GET',
       auth: true,
     });
   },
 
-  // Get event booking details
-  getEventBookingDetails: async (bookingId) => {
-    return apiCall(`/event-bookings-v2/${bookingId}`, {
+  // Get booking details
+  getBookingDetails: async (bookingId) => {
+    return apiCall(`/food/bookings/${bookingId}`, {
       method: 'GET',
       auth: true,
     });
   },
 
-  // Confirm event booking (Manager)
-  confirmEventBooking: async (bookingId, data) => {
-    return apiCall(`/event-bookings-v2/${bookingId}/confirm`, {
+  // Update booking status (Provider)
+  updateStatus: async (bookingId, data) => {
+    return apiCall(`/food/bookings/${bookingId}/status`, {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(data),
     });
   },
 
-  // Cancel event booking
-  cancelEventBooking: async (bookingId, data = {}) => {
-    return apiCall(`/event-bookings-v2/${bookingId}/cancel`, {
+  // Cancel booking
+  cancelBooking: async (bookingId, data = {}) => {
+    return apiCall(`/food/bookings/${bookingId}/cancel`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Add review
+  addReview: async (bookingId, reviewData) => {
+    return apiCall(`/food/bookings/${bookingId}/review`, {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(reviewData),
+    });
+  },
+};
+
+// Event Booking APIs
+export const eventBookingAPI = {
+  // Create event booking
+  createBooking: async (bookingData) => {
+    return apiCall('/events/bookings', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(bookingData),
+    });
+  },
+
+  // Get tourist event bookings
+  getTouristBookings: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/events/bookings/tourist?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Get manager event bookings
+  getManagerBookings: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/events/bookings/manager?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Get booking details
+  getBookingDetails: async (bookingId) => {
+    return apiCall(`/events/bookings/${bookingId}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Update booking status (Manager)
+  updateStatus: async (bookingId, data) => {
+    return apiCall(`/events/bookings/${bookingId}/status`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Cancel booking
+  cancelBooking: async (bookingId, data = {}) => {
+    return apiCall(`/events/bookings/${bookingId}/cancel`, {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(data),
@@ -661,10 +670,19 @@ export const eventBookingAPI = {
   },
 
   // Check-in to event
-  checkInToEvent: async (bookingId) => {
-    return apiCall(`/event-bookings-v2/${bookingId}/checkin`, {
-      method: 'PUT',
+  checkIn: async (bookingId) => {
+    return apiCall(`/events/bookings/${bookingId}/checkin`, {
+      method: 'POST',
       auth: true,
+    });
+  },
+
+  // Add review
+  addReview: async (bookingId, reviewData) => {
+    return apiCall(`/events/bookings/${bookingId}/review`, {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(reviewData),
     });
   },
 };
@@ -672,72 +690,162 @@ export const eventBookingAPI = {
 // Hotel Booking APIs
 export const hotelBookingAPI = {
   // Create hotel booking
-  createHotelBooking: async (bookingData) => {
-    return apiCall('/hotel-bookings/create', {
+  createBooking: async (bookingData) => {
+    return apiCall('/hotels/bookings', {
       method: 'POST',
       auth: true,
       body: JSON.stringify(bookingData),
     });
   },
 
-  // Get tourist's hotel bookings
-  getTouristHotelBookings: async (params = {}) => {
+  // Get tourist hotel bookings
+  getTouristBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/hotel-bookings/tourist?${queryString}`, {
+    return apiCall(`/hotels/bookings/tourist?${queryString}`, {
       method: 'GET',
       auth: true,
     });
   },
 
-  // Get manager's hotel bookings
-  getManagerHotelBookings: async (params = {}) => {
+  // Get manager hotel bookings
+  getManagerBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/hotel-bookings/manager?${queryString}`, {
+    return apiCall(`/hotels/bookings/manager?${queryString}`, {
       method: 'GET',
       auth: true,
     });
   },
 
-  // Get hotel booking details
-  getHotelBookingDetails: async (bookingId) => {
-    return apiCall(`/hotel-bookings/${bookingId}`, {
+  // Get booking details
+  getBookingDetails: async (bookingId) => {
+    return apiCall(`/hotels/bookings/${bookingId}`, {
       method: 'GET',
       auth: true,
     });
   },
 
-  // Confirm hotel booking (Manager)
-  confirmHotelBooking: async (bookingId, data) => {
-    return apiCall(`/hotel-bookings/${bookingId}/confirm`, {
+  // Update booking status (Manager)
+  updateStatus: async (bookingId, data) => {
+    return apiCall(`/hotels/bookings/${bookingId}/status`, {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(data),
     });
   },
 
-  // Check-in to hotel (Manager)
-  checkInToHotel: async (bookingId) => {
-    return apiCall(`/hotel-bookings/${bookingId}/checkin`, {
-      method: 'PUT',
+  // Check-in
+  checkIn: async (bookingId) => {
+    return apiCall(`/hotels/bookings/${bookingId}/checkin`, {
+      method: 'POST',
       auth: true,
     });
   },
 
-  // Check-out from hotel (Manager)
-  checkOutFromHotel: async (bookingId, data = {}) => {
-    return apiCall(`/hotel-bookings/${bookingId}/checkout`, {
+  // Check-out
+  checkOut: async (bookingId, data = {}) => {
+    return apiCall(`/hotels/bookings/${bookingId}/checkout`, {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Cancel booking
+  cancelBooking: async (bookingId, data = {}) => {
+    return apiCall(`/hotels/bookings/${bookingId}/cancel`, {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(data),
     });
   },
 
-  // Cancel hotel booking
-  cancelHotelBooking: async (bookingId, data = {}) => {
-    return apiCall(`/hotel-bookings/${bookingId}/cancel`, {
+  // Add review
+  addReview: async (bookingId, reviewData) => {
+    return apiCall(`/hotels/bookings/${bookingId}/review`, {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(reviewData),
+    });
+  },
+};
+
+// Tour Guide Booking APIs
+export const tourGuideBookingAPI = {
+  // Create tour guide booking
+  createBooking: async (bookingData) => {
+    return apiCall('/tours/bookings', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(bookingData),
+    });
+  },
+
+  // Get tourist tour bookings
+  getTouristBookings: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/tours/bookings/tourist?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Get guide tour bookings
+  getGuideBookings: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/tours/bookings/guide?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Get booking details
+  getBookingDetails: async (bookingId) => {
+    return apiCall(`/tours/bookings/${bookingId}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Update booking status (Guide)
+  updateStatus: async (bookingId, data) => {
+    return apiCall(`/tours/bookings/${bookingId}/status`, {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(data),
+    });
+  },
+
+  // Start trip
+  startTrip: async (bookingId) => {
+    return apiCall(`/tours/bookings/${bookingId}/start`, {
+      method: 'POST',
+      auth: true,
+    });
+  },
+
+  // Complete trip
+  completeTrip: async (bookingId) => {
+    return apiCall(`/tours/bookings/${bookingId}/complete`, {
+      method: 'POST',
+      auth: true,
+    });
+  },
+
+  // Cancel booking
+  cancelBooking: async (bookingId, data = {}) => {
+    return apiCall(`/tours/bookings/${bookingId}/cancel`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Add review
+  addReview: async (bookingId, reviewData) => {
+    return apiCall(`/tours/bookings/${bookingId}/review`, {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(reviewData),
     });
   },
 };
@@ -802,8 +910,9 @@ const api = {
   foodBooking: foodBookingAPI,
   eventBooking: eventBookingAPI,
   hotelBooking: hotelBookingAPI,
+  tourGuideBooking: tourGuideBookingAPI,
 };
 
 // Export everything
-export { api };
+export { api, foodBookingAPI, eventBookingAPI, hotelBookingAPI, tourGuideBookingAPI };
 export default api;

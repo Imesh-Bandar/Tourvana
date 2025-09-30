@@ -158,7 +158,7 @@ const CreateBookingPage = () => {
         additional_info: JSON.stringify(serviceDetails)
       };
 
-      const response = await api.post('/bookings/create', bookingData);
+      const response = await api.post('/provider-bookings', bookingData);
 
       setSuccess(true);
       setTimeout(() => {

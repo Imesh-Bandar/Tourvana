@@ -1,109 +1,133 @@
 import mongoose from 'mongoose';
 
-const HotelRoomBookingSchema = new mongoose.Schema({
-  // Booking identification
-  booking_id: {
-    type: String,
-    unique: true,
-    required: true
-  },
-  
-  // User relationships
+/**
+ * Hotel Room Booking Model
+ * Handles hotel room and package bookings
+ */
+const hotelRoomBookingSchema = new mongoose.Schema({
+  // References
   tourist_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
+    required: [true, 'Tourist ID is required']
   },
   hotel_manager_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
+    required: [true, 'Hotel manager ID is required']
   },
   
-  // Room details
+  // Room or Package booking
+  booking_type: {
+    type: String,
+    enum: ['room', 'package'],
+    required: [true, 'Booking type is required']
+  },
+  
+  // Room details (for individual room bookings)
   rooms: [{
     room_id: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Room',
-      required: true
+      ref: 'Room'
     },
-    room_type: String,
-    price_per_night: Number,
+    room_type: {
+      type: String,
+      enum: ['single', 'double', 'suite', 'deluxe']
+    },
+    room_number: String,
     number_of_rooms: {
       type: Number,
       default: 1,
       min: 1
+    },
+    price_per_night: {
+      type: Number,
+      required: true
+    },
+    amenities_requested: {
+      type: [String],
+      default: []
     }
   }],
   
-  // Stay details
+  // Package details (for package bookings)
+  package_id: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Package'
+  },
+  package_name: String,
+  package_type: {
+    type: String,
+    enum: ['weekend', 'family', 'romantic', 'adventure', 'budget']
+  },
+  
+  // Booking dates
   check_in_date: {
     type: Date,
-    required: true
+    required: [true, 'Check-in date is required']
   },
   check_out_date: {
     type: Date,
-    required: true
+    required: [true, 'Check-out date is required']
   },
   number_of_nights: {
-    type: Number,
-    required: true
-  },
-  number_of_guests: {
     type: Number,
     required: true,
     min: 1
   },
   
-  // Guest information
+  // Guest details
+  number_of_guests: {
+    type: Number,
+    required: [true, 'Number of guests is required'],
+    min: 1
+  },
+  number_of_adults: {
+    type: Number,
+    default: 1
+  },
+  number_of_children: {
+    type: Number,
+    default: 0
+  },
+  
   guests: [{
-    name: { type: String, required: true },
-    age: { type: Number, min: 0 },
-    id_type: { type: String, enum: ['passport', 'national_id', 'driving_license'] },
-    id_number: String,
-    special_requirements: { type: String, default: '' }
+    name: {
+      type: String,
+      required: true
+    },
+    age: Number,
+    id_type: {
+      type: String,
+      enum: ['passport', 'driving_license', 'national_id', 'other']
+    },
+    id_number: String
   }],
   
-  // Contact information
-  contact_name: {
-    type: String,
-    required: true
-  },
-  contact_email: {
-    type: String,
-    required: true
-  },
-  contact_phone: {
-    type: String,
-    required: true
-  },
-  
-  // Pricing
-  subtotal: {
-    type: Number,
-    required: true
-  },
-  tax_amount: {
-    type: Number,
-    default: 0
-  },
-  service_charge: {
-    type: Number,
-    default: 0
-  },
-  total_amount: {
-    type: Number,
-    required: true
+  // Primary guest (contact person)
+  primary_guest: {
+    name: {
+      type: String,
+      required: [true, 'Primary guest name is required']
+    },
+    email: {
+      type: String,
+      required: [true, 'Primary guest email is required']
+    },
+    phone: {
+      type: String,
+      required: [true, 'Primary guest phone is required']
+    },
+    address: {
+      street: String,
+      city: String,
+      state: String,
+      postal_code: String,
+      country: String
+    }
   },
   
-  // Booking status
-  status: {
-    type: String,
-    enum: ['pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled', 'no_show'],
-    default: 'pending'
-  },
-  
-  // Special requirements
+  // Special requests
   special_requests: {
     type: String,
     default: ''
@@ -112,24 +136,79 @@ const HotelRoomBookingSchema = new mongoose.Schema({
     type: [String],
     default: []
   },
+  dietary_requirements: {
+    type: [String],
+    default: []
+  },
+  
+  // Pricing
+  room_charges: {
+    type: Number,
+    required: true,
+    min: 0
+  },
+  service_charges: {
+    type: Number,
+    default: 0
+  },
+  tax: {
+    type: Number,
+    default: 0
+  },
+  discount: {
+    type: Number,
+    default: 0
+  },
+  extra_charges: {
+    type: Number,
+    default: 0
+  },
+  total_amount: {
+    type: Number,
+    required: true,
+    min: 0
+  },
+  advance_payment: {
+    type: Number,
+    default: 0
+  },
+  
+  // Status tracking
+  status: {
+    type: String,
+    enum: ['pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled', 'rejected', 'no_show'],
+    default: 'pending'
+  },
   
   // Manager response
   manager_response: {
     type: String,
     default: ''
   },
+  response_date: {
+    type: Date
+  },
   
-  // Timestamps
-  confirmed_at: Date,
-  checked_in_at: Date,
-  checked_out_at: Date,
-  cancelled_at: Date,
-  cancellation_reason: String,
+  // Check-in/out tracking
+  actual_check_in: {
+    type: Date
+  },
+  actual_check_out: {
+    type: Date
+  },
+  early_check_in: {
+    type: Boolean,
+    default: false
+  },
+  late_check_out: {
+    type: Boolean,
+    default: false
+  },
   
-  // Payment details
+  // Payment
   payment_status: {
     type: String,
-    enum: ['pending', 'paid', 'partial', 'refunded'],
+    enum: ['pending', 'advance_paid', 'fully_paid', 'refunded', 'failed'],
     default: 'pending'
   },
   payment_method: {
@@ -137,41 +216,49 @@ const HotelRoomBookingSchema = new mongoose.Schema({
     enum: ['cash', 'card', 'online', 'bank_transfer'],
     default: 'card'
   },
-  advance_payment: {
-    type: Number,
-    default: 0
+  payment_date: {
+    type: Date
   },
   
-  // Additional services
-  additional_services: [{
-    service_name: String,
-    service_cost: Number,
-    quantity: { type: Number, default: 1 }
-  }],
-  
-  // Rating and review
+  // Rating and review (after checkout)
   rating: {
     type: Number,
     min: 1,
     max: 5
   },
-  review: String,
-  review_date: Date,
+  review: {
+    type: String,
+    default: ''
+  },
+  review_date: {
+    type: Date
+  },
   
-  // Check-in/out details
-  early_checkin_requested: {
-    type: Boolean,
-    default: false
+  // Booking reference
+  booking_number: {
+    type: String,
+    unique: true
   },
-  late_checkout_requested: {
-    type: Boolean,
-    default: false
+  confirmation_code: {
+    type: String
   },
-  early_checkin_fee: {
+  
+  // Cancellation
+  cancellation_reason: {
+    type: String
+  },
+  cancelled_at: {
+    type: Date
+  },
+  cancelled_by: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
+  refund_amount: {
     type: Number,
     default: 0
   },
-  late_checkout_fee: {
+  cancellation_charges: {
     type: Number,
     default: 0
   }
@@ -182,17 +269,23 @@ const HotelRoomBookingSchema = new mongoose.Schema({
 });
 
 // Indexes
-HotelRoomBookingSchema.index({ tourist_id: 1, createdAt: -1 });
-HotelRoomBookingSchema.index({ hotel_manager_id: 1, createdAt: -1 });
-HotelRoomBookingSchema.index({ booking_id: 1 });
-HotelRoomBookingSchema.index({ status: 1, check_in_date: 1 });
-HotelRoomBookingSchema.index({ 'rooms.room_id': 1, check_in_date: 1, check_out_date: 1 });
+hotelRoomBookingSchema.index({ tourist_id: 1, createdAt: -1 });
+hotelRoomBookingSchema.index({ hotel_manager_id: 1, createdAt: -1 });
+hotelRoomBookingSchema.index({ status: 1 });
+hotelRoomBookingSchema.index({ check_in_date: 1, check_out_date: 1 });
+hotelRoomBookingSchema.index({ booking_number: 1 });
 
-// Generate unique booking ID
-HotelRoomBookingSchema.pre('save', async function(next) {
+// Generate unique booking number and confirmation code
+hotelRoomBookingSchema.pre('save', async function(next) {
   if (this.isNew) {
-    const count = await mongoose.models.HotelRoomBooking.countDocuments();
-    this.booking_id = `HB${Date.now()}${String(count + 1).padStart(4, '0')}`;
+    if (!this.booking_number) {
+      const count = await mongoose.models.HotelRoomBooking?.countDocuments() || 0;
+      this.booking_number = `HB${Date.now()}${String(count + 1).padStart(4, '0')}`;
+    }
+    
+    if (!this.confirmation_code) {
+      this.confirmation_code = `${this.booking_number}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+    }
     
     // Calculate number of nights
     const checkIn = new Date(this.check_in_date);
@@ -202,84 +295,49 @@ HotelRoomBookingSchema.pre('save', async function(next) {
   next();
 });
 
-// Virtual for tourist details
-HotelRoomBookingSchema.virtual('tourist', {
-  ref: 'User',
-  localField: 'tourist_id',
-  foreignField: '_id',
-  justOne: true
+// Virtual for booking reference
+hotelRoomBookingSchema.virtual('booking_reference').get(function() {
+  return this.booking_number || `HB${this._id.toString().slice(-8).toUpperCase()}`;
 });
 
-// Virtual for hotel manager details
-HotelRoomBookingSchema.virtual('hotel_manager', {
-  ref: 'User',
-  localField: 'hotel_manager_id',
-  foreignField: '_id',
-  justOne: true
-});
-
-// Method to calculate total amount
-HotelRoomBookingSchema.methods.calculateTotal = function() {
-  let subtotal = 0;
-  
-  // Calculate room costs
-  this.rooms.forEach(room => {
-    subtotal += room.price_per_night * room.number_of_rooms * this.number_of_nights;
-  });
-  
-  // Add additional services
-  this.additional_services.forEach(service => {
-    subtotal += service.service_cost * service.quantity;
-  });
-  
-  // Add early check-in and late checkout fees
-  subtotal += this.early_checkin_fee + this.late_checkout_fee;
-  
-  const tax = subtotal * 0.12; // 12% tax
-  const serviceCharge = subtotal * 0.05; // 5% service charge
-  const total = subtotal + tax + serviceCharge;
-  
-  this.subtotal = subtotal;
-  this.tax_amount = tax;
-  this.service_charge = serviceCharge;
-  this.total_amount = total;
-  
-  return total;
+// Method to calculate total
+hotelRoomBookingSchema.methods.calculateTotal = function() {
+  this.total_amount = this.room_charges + this.service_charges + this.tax + this.extra_charges - this.discount;
+  return this.total_amount;
 };
 
-// Method to check if booking can be cancelled
-HotelRoomBookingSchema.methods.canBeCancelled = function() {
-  if (!['pending', 'confirmed'].includes(this.status)) return false;
-  
-  const checkInDate = new Date(this.check_in_date);
+// Method to check if can be cancelled
+hotelRoomBookingSchema.methods.canBeCancelled = function() {
   const now = new Date();
-  const hoursUntilCheckIn = (checkInDate - now) / (1000 * 60 * 60);
+  const checkIn = new Date(this.check_in_date);
+  const hoursUntilCheckIn = (checkIn - now) / (1000 * 60 * 60);
   
-  return hoursUntilCheckIn > 24; // Can cancel up to 24 hours before check-in
+  return ['pending', 'confirmed'].includes(this.status) && hoursUntilCheckIn > 24;
 };
 
-// Method to check if early check-in is possible
-HotelRoomBookingSchema.methods.canCheckInEarly = function() {
-  const checkInDate = new Date(this.check_in_date);
+// Method to calculate cancellation charges
+hotelRoomBookingSchema.methods.calculateCancellationCharges = function() {
   const now = new Date();
+  const checkIn = new Date(this.check_in_date);
+  const daysUntilCheckIn = (checkIn - now) / (1000 * 60 * 60 * 24);
   
-  // Can check in early on the same day
-  return checkInDate.toDateString() === now.toDateString() && 
-         now.getHours() >= 6 && // After 6 AM
-         this.status === 'confirmed';
+  if (daysUntilCheckIn > 7) {
+    return 0; // Free cancellation
+  } else if (daysUntilCheckIn > 3) {
+    return this.total_amount * 0.25; // 25% charges
+  } else if (daysUntilCheckIn > 1) {
+    return this.total_amount * 0.50; // 50% charges
+  } else {
+    return this.total_amount; // 100% charges (no refund)
+  }
 };
 
-// Method to check if late checkout is possible
-HotelRoomBookingSchema.methods.canCheckOutLate = function() {
-  const checkOutDate = new Date(this.check_out_date);
-  const now = new Date();
-  
-  // Can check out late on the same day
-  return checkOutDate.toDateString() === now.toDateString() && 
-         now.getHours() <= 18 && // Before 6 PM
-         this.status === 'checked_in';
+// Method to calculate refund
+hotelRoomBookingSchema.methods.calculateRefund = function() {
+  const charges = this.calculateCancellationCharges();
+  return this.total_amount - charges;
 };
 
-const HotelRoomBooking = mongoose.model('HotelRoomBooking', HotelRoomBookingSchema);
+const HotelRoomBooking = mongoose.model('HotelRoomBooking', hotelRoomBookingSchema);
 
 export default HotelRoomBooking;

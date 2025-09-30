@@ -1,0 +1,597 @@
+import React, { useState, useEffect, useContext } from 'react';
+import { AuthContext } from '../../context/AuthContext';
+import {
+  foodBookingAPI,
+  eventBookingAPI,
+  hotelBookingAPI,
+  tourGuideBookingAPI
+} from '../../services/api';
+import {
+  MagnifyingGlassIcon,
+  EyeIcon,
+  XCircleIcon,
+  StarIcon
+} from '@heroicons/react/24/outline';
+
+const TouristDashboard = () => {
+  const { user } = useContext(AuthContext);
+  const [allBookings, setAllBookings] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [selectedType, setSelectedType] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState('all');
+  const [selectedBooking, setSelectedBooking] = useState(null);
+  const [showDetails, setShowDetails] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewData, setReviewData] = useState({ rating: 5, review: '' });
+
+  const [stats, setStats] = useState({
+    totalBookings: 0,
+    activeBookings: 0,
+    completedBookings: 0,
+    totalSpent: 0
+  });
+
+  useEffect(() => {
+    fetchAllBookings();
+  }, []);
+
+  const fetchAllBookings = async () => {
+    try {
+      setLoading(true);
+      
+      const [foodRes, eventRes, hotelRes, tourRes] = await Promise.all([
+        foodBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
+        eventBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
+        hotelBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
+        tourGuideBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } }))
+      ]);
+
+      const combined = [
+        ...(foodRes.success ? foodRes.data.bookings.map(b => ({ ...b, bookingType: 'food', icon: '🍔', label: 'Food Order' })) : []),
+        ...(eventRes.success ? eventRes.data.bookings.map(b => ({ ...b, bookingType: 'event', icon: '🎉', label: 'Event Booking' })) : []),
+        ...(hotelRes.success ? hotelRes.data.bookings.map(b => ({ ...b, bookingType: 'hotel', icon: '🏨', label: 'Hotel Booking' })) : []),
+        ...(tourRes.success ? tourRes.data.bookings.map(b => ({ ...b, bookingType: 'tour', icon: '🗺️', label: 'Tour Booking' })) : [])
+      ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+      setAllBookings(combined);
+      calculateStats(combined);
+    } catch (error) {
+      console.error('Error fetching bookings:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const calculateStats = (bookingsList) => {
+    setStats({
+      totalBookings: bookingsList.length,
+      activeBookings: bookingsList.filter(b => ['pending', 'confirmed', 'in_progress', 'checked_in'].includes(b.status)).length,
+      completedBookings: bookingsList.filter(b => ['completed', 'checked_out', 'delivered'].includes(b.status)).length,
+      totalSpent: bookingsList.reduce((sum, b) => sum + (b.total_amount || 0), 0)
+    });
+  };
+
+  const handleCancelBooking = async (booking) => {
+    const reason = prompt('Please enter cancellation reason:');
+    if (!reason) return;
+
+    try {
+      let response;
+      const data = { cancellation_reason: reason };
+
+      switch (booking.bookingType) {
+        case 'food':
+          response = await foodBookingAPI.cancelBooking(booking._id, data);
+          break;
+        case 'event':
+          response = await eventBookingAPI.cancelBooking(booking._id, data);
+          break;
+        case 'hotel':
+          response = await hotelBookingAPI.cancelBooking(booking._id, data);
+          break;
+        case 'tour':
+          response = await tourGuideBookingAPI.cancelBooking(booking._id, data);
+          break;
+      }
+
+      if (response.success) {
+        const refund = response.data.refund_amount || 0;
+        alert(`Booking cancelled successfully!\nRefund amount: $${refund.toFixed(2)}`);
+        fetchAllBookings();
+      }
+    } catch (error) {
+      console.error('Cancel error:', error);
+      alert(error.response?.data?.message || 'Failed to cancel booking');
+    }
+  };
+
+  const handleAddReview = async (booking) => {
+    setSelectedBooking(booking);
+    setShowReviewModal(true);
+  };
+
+  const submitReview = async () => {
+    if (!reviewData.review.trim()) {
+      alert('Please enter a review');
+      return;
+    }
+
+    try {
+      let response;
+
+      switch (selectedBooking.bookingType) {
+        case 'food':
+          response = await foodBookingAPI.addReview(selectedBooking._id, reviewData);
+          break;
+        case 'event':
+          response = await eventBookingAPI.addReview(selectedBooking._id, reviewData);
+          break;
+        case 'hotel':
+          response = await hotelBookingAPI.addReview(selectedBooking._id, reviewData);
+          break;
+        case 'tour':
+          response = await tourGuideBookingAPI.addReview(selectedBooking._id, {
+            ...reviewData,
+            tour_guide_rating: reviewData.rating
+          });
+          break;
+      }
+
+      if (response.success) {
+        alert('Review added successfully!');
+        setShowReviewModal(false);
+        setReviewData({ rating: 5, review: '' });
+        fetchAllBookings();
+      }
+    } catch (error) {
+      console.error('Review error:', error);
+      alert('Failed to add review');
+    }
+  };
+
+  const viewDetails = async (booking) => {
+    try {
+      let response;
+
+      switch (booking.bookingType) {
+        case 'food':
+          response = await foodBookingAPI.getBookingDetails(booking._id);
+          break;
+        case 'event':
+          response = await eventBookingAPI.getBookingDetails(booking._id);
+          break;
+        case 'hotel':
+          response = await hotelBookingAPI.getBookingDetails(booking._id);
+          break;
+        case 'tour':
+          response = await tourGuideBookingAPI.getBookingDetails(booking._id);
+          break;
+      }
+
+      if (response.success) {
+        setSelectedBooking({ ...response.data.booking, bookingType: booking.bookingType, icon: booking.icon, label: booking.label });
+        setShowDetails(true);
+      }
+    } catch (error) {
+      console.error('Error fetching details:', error);
+      alert('Failed to load booking details');
+    }
+  };
+
+  const getStatusBadgeClass = (status) => {
+    const baseClass = 'px-3 py-1 rounded-full text-xs font-semibold';
+    if (['pending'].includes(status)) return `${baseClass} bg-yellow-100 text-yellow-800`;
+    if (['confirmed', 'preparing', 'ready'].includes(status)) return `${baseClass} bg-blue-100 text-blue-800`;
+    if (['in_progress', 'checked_in', 'out_for_delivery'].includes(status)) return `${baseClass} bg-purple-100 text-purple-800`;
+    if (['completed', 'delivered', 'checked_out'].includes(status)) return `${baseClass} bg-green-100 text-green-800`;
+    if (['cancelled', 'rejected'].includes(status)) return `${baseClass} bg-red-100 text-red-800`;
+    return `${baseClass} bg-gray-100 text-gray-800`;
+  };
+
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  };
+
+  const filteredBookings = allBookings.filter(booking => {
+    if (selectedType !== 'all' && booking.bookingType !== selectedType) return false;
+    if (selectedStatus !== 'all' && booking.status !== selectedStatus) return false;
+    return true;
+  });
+
+  const canCancel = (booking) => {
+    return ['pending', 'confirmed'].includes(booking.status);
+  };
+
+  const canReview = (booking) => {
+    return ['completed', 'delivered', 'checked_out'].includes(booking.status) && !booking.rating;
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-6">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">My Bookings</h1>
+        <p className="text-gray-600">View and manage all your bookings</p>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div className="bg-white rounded-xl shadow-sm p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600 mb-1">Total Bookings</p>
+              <p className="text-3xl font-bold text-gray-900">{stats.totalBookings}</p>
+            </div>
+            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600 mb-1">Active</p>
+              <p className="text-3xl font-bold text-purple-600">{stats.activeBookings}</p>
+            </div>
+            <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+              <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600 mb-1">Completed</p>
+              <p className="text-3xl font-bold text-green-600">{stats.completedBookings}</p>
+            </div>
+            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+              <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600 mb-1">Total Spent</p>
+              <p className="text-2xl font-bold text-orange-600">${stats.totalSpent.toFixed(2)}</p>
+            </div>
+            <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+              <svg className="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="bg-white rounded-xl shadow-sm p-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Type Filter */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Booking Type</label>
+            <div className="flex gap-2 flex-wrap">
+              <button
+                onClick={() => setSelectedType('all')}
+                className={`px-4 py-2 rounded-lg font-medium ${
+                  selectedType === 'all' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                All
+              </button>
+              <button
+                onClick={() => setSelectedType('food')}
+                className={`px-4 py-2 rounded-lg font-medium ${
+                  selectedType === 'food' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                🍔 Food
+              </button>
+              <button
+                onClick={() => setSelectedType('event')}
+                className={`px-4 py-2 rounded-lg font-medium ${
+                  selectedType === 'event' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                🎉 Events
+              </button>
+              <button
+                onClick={() => setSelectedType('hotel')}
+                className={`px-4 py-2 rounded-lg font-medium ${
+                  selectedType === 'hotel' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                🏨 Hotels
+              </button>
+              <button
+                onClick={() => setSelectedType('tour')}
+                className={`px-4 py-2 rounded-lg font-medium ${
+                  selectedType === 'tour' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                🗺️ Tours
+              </button>
+            </div>
+          </div>
+
+          {/* Status Filter */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
+            <div className="flex gap-2 flex-wrap">
+              {['all', 'pending', 'confirmed', 'in_progress', 'completed', 'cancelled'].map((status) => (
+                <button
+                  key={status}
+                  onClick={() => setSelectedStatus(status)}
+                  className={`px-4 py-2 rounded-lg font-medium ${
+                    selectedStatus === status ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  {status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ')}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bookings List */}
+      <div className="space-y-4">
+        {loading ? (
+          <div className="flex items-center justify-center p-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+          </div>
+        ) : filteredBookings.length === 0 ? (
+          <div className="bg-white rounded-xl shadow-sm p-12 text-center">
+            <p className="text-gray-500 text-lg">No bookings found</p>
+            <p className="text-gray-400 text-sm mt-2">Start exploring and book your first service!</p>
+          </div>
+        ) : (
+          filteredBookings.map((booking) => (
+            <div key={booking._id} className="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-3">
+                    <span className="text-3xl">{booking.icon}</span>
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900">{booking.label}</h3>
+                      <p className="text-sm text-gray-600">
+                        ID: {booking.booking_number || booking.order_number || booking._id.slice(-8)}
+                      </p>
+                    </div>
+                    <span className={getStatusBadgeClass(booking.status)}>
+                      {booking.status}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4 text-sm">
+                    <div>
+                      <p className="text-gray-500">Date</p>
+                      <p className="font-medium text-gray-900">
+                        {formatDate(booking.booking_date || booking.start_date || booking.check_in_date || booking.createdAt)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-gray-500">Amount</p>
+                      <p className="font-semibold text-orange-600 text-lg">
+                        ${booking.total_amount?.toFixed(2) || '0.00'}
+                      </p>
+                    </div>
+                    {booking.bookingType === 'food' && booking.service_type && (
+                      <div>
+                        <p className="text-gray-500">Service Type</p>
+                        <p className="font-medium text-gray-900 capitalize">{booking.service_type}</p>
+                      </div>
+                    )}
+                    {booking.bookingType === 'event' && booking.number_of_tickets && (
+                      <div>
+                        <p className="text-gray-500">Tickets</p>
+                        <p className="font-medium text-gray-900">{booking.number_of_tickets}</p>
+                      </div>
+                    )}
+                    {booking.bookingType === 'hotel' && booking.number_of_nights && (
+                      <div>
+                        <p className="text-gray-500">Nights</p>
+                        <p className="font-medium text-gray-900">{booking.number_of_nights}</p>
+                      </div>
+                    )}
+                    {booking.bookingType === 'tour' && booking.destination && (
+                      <div>
+                        <p className="text-gray-500">Destination</p>
+                        <p className="font-medium text-gray-900">{booking.destination}</p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex gap-3">
+                    <button
+                      onClick={() => viewDetails(booking)}
+                      className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
+                    >
+                      <EyeIcon className="w-4 h-4" />
+                      View Details
+                    </button>
+
+                    {canCancel(booking) && (
+                      <button
+                        onClick={() => handleCancelBooking(booking)}
+                        className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 flex items-center gap-2"
+                      >
+                        <XCircleIcon className="w-4 h-4" />
+                        Cancel
+                      </button>
+                    )}
+
+                    {canReview(booking) && (
+                      <button
+                        onClick={() => handleAddReview(booking)}
+                        className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center gap-2"
+                      >
+                        <StarIcon className="w-4 h-4" />
+                        Add Review
+                      </button>
+                    )}
+
+                    {booking.rating && (
+                      <div className="flex items-center gap-1 px-3 py-2 bg-yellow-50 rounded-lg">
+                        <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+                        <span className="font-semibold text-yellow-700">{booking.rating}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Details Modal */}
+      {showDetails && selectedBooking && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6">
+            <div className="flex justify-between items-start mb-6">
+              <div>
+                <h2 className="text-2xl font-bold flex items-center gap-3">
+                  <span>{selectedBooking.icon}</span>
+                  {selectedBooking.label}
+                </h2>
+                <p className="text-gray-600 mt-1">Booking ID: {selectedBooking.booking_number || selectedBooking.order_number}</p>
+              </div>
+              <button
+                onClick={() => setShowDetails(false)}
+                className="text-gray-400 hover:text-gray-600 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="space-y-6">
+              <div>
+                <label className="text-sm font-medium text-gray-500">Status</label>
+                <p><span className={getStatusBadgeClass(selectedBooking.status)}>{selectedBooking.status}</span></p>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-gray-500">Total Amount</label>
+                <p className="text-3xl font-bold text-orange-600">${selectedBooking.total_amount?.toFixed(2) || '0.00'}</p>
+              </div>
+
+              {selectedBooking.special_requests && (
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Special Requests</label>
+                  <p className="text-gray-900 bg-gray-50 p-3 rounded-lg">{selectedBooking.special_requests}</p>
+                </div>
+              )}
+
+              <div className="flex gap-3 pt-4 border-t">
+                <button
+                  onClick={() => setShowDetails(false)}
+                  className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+                >
+                  Close
+                </button>
+                {canCancel(selectedBooking) && (
+                  <button
+                    onClick={() => {
+                      handleCancelBooking(selectedBooking);
+                      setShowDetails(false);
+                    }}
+                    className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+                  >
+                    Cancel Booking
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Review Modal */}
+      {showReviewModal && selectedBooking && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl max-w-md w-full p-6">
+            <h2 className="text-2xl font-bold mb-4">Add Review</h2>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Rating</label>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewData({...reviewData, rating: star})}
+                      className="focus:outline-none"
+                    >
+                      <StarIcon
+                        className={`w-8 h-8 ${
+                          star <= reviewData.rating
+                            ? 'text-yellow-500 fill-yellow-500'
+                            : 'text-gray-300'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Your Review</label>
+                <textarea
+                  value={reviewData.review}
+                  onChange={(e) => setReviewData({...reviewData, review: e.target.value})}
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                  rows="4"
+                  placeholder="Share your experience..."
+                  required
+                />
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    setShowReviewModal(false);
+                    setReviewData({ rating: 5, review: '' });
+                  }}
+                  className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={submitReview}
+                  className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                >
+                  Submit Review
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default TouristDashboard;
