@@ -63,7 +63,7 @@ const ToursBrowsePage = () => {
           min_group_size: 2,
           price_per_person: 45.00,
           languages: ['English', 'Spanish', 'French'],
-          images: ['/api/placeholder/400/300', '/api/placeholder/400/300'],
+          images: ['https://source.unsplash.com/400x300/?city,tour', 'https://source.unsplash.com/400x300/?landmark'],
           guide: {
             name: 'Maria Rodriguez',
             rating: 4.9,
@@ -99,7 +99,7 @@ const ToursBrowsePage = () => {
           min_group_size: 3,
           price_per_person: 125.00,
           languages: ['English'],
-          images: ['/api/placeholder/400/300', '/api/placeholder/400/300'],
+          images: ['https://source.unsplash.com/400x300/?mountain,adventure', 'https://source.unsplash.com/400x300/?hiking'],
           guide: {
             name: 'Jake Thompson',
             rating: 4.8,
@@ -135,7 +135,7 @@ const ToursBrowsePage = () => {
           min_group_size: 4,
           price_per_person: 89.00,
           languages: ['English', 'Italian'],
-          images: ['/api/placeholder/400/300', '/api/placeholder/400/300'],
+          images: ['https://source.unsplash.com/400x300/?food,tour', 'https://source.unsplash.com/400x300/?cuisine'],
           guide: {
             name: 'Chef Antonio Rossi',
             rating: 4.7,
@@ -171,7 +171,7 @@ const ToursBrowsePage = () => {
           min_group_size: 2,
           price_per_person: 95.00,
           languages: ['English', 'German'],
-          images: ['/api/placeholder/400/300', '/api/placeholder/400/300'],
+          images: ['https://source.unsplash.com/400x300/?sunset,photography', 'https://source.unsplash.com/400x300/?camera'],
           guide: {
             name: 'Sarah Mitchell',
             rating: 4.9,

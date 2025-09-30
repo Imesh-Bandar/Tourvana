@@ -117,11 +117,11 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
       {/* Image Section */}
       <div className="relative h-48 bg-gray-200">
         <img
-          src={provider.profile_picture || '/api/placeholder/400/300'}
+          src={provider.profile_picture || `https://source.unsplash.com/400x300/?${provider.role || 'travel'}`}
           alt={getDisplayName()}
           className="w-full h-full object-cover"
           onError={(e) => {
-            e.target.src = '/api/placeholder/400/300';
+            e.target.src = `https://source.unsplash.com/400x300/?${provider.role || 'travel'}`;
           }}
         />
         
