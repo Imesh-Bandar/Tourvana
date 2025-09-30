@@ -52,11 +52,14 @@ export const getCurrentUser = async (req, res) => {
         };
 
         // Add role-specific data based on the user's primary role
+        // Use consistent 'roles' structure for all user types
         if (primaryRole && user.roles) {
+            formattedUser.roles = {};
+            
             switch (primaryRole) {
                 case 'tourist':
                     if (user.roles.tourist) {
-                        formattedUser.tourist_data = {
+                        formattedUser.roles.tourist = {
                             nationality: user.roles.tourist.nationality,
                             preferred_language: user.roles.tourist.preferred_language,
                             interests: user.roles.tourist.interests,
@@ -67,7 +70,7 @@ export const getCurrentUser = async (req, res) => {
 
                 case 'tour_guide':
                     if (user.roles.tour_guide) {
-                        formattedUser.tour_guide_data = {
+                        formattedUser.roles.tour_guide = {
                             experience_level: user.roles.tour_guide.experience_level,
                             bio: user.roles.tour_guide.bio,
                             languages_spoken: user.roles.tour_guide.languages_spoken,
@@ -81,41 +84,44 @@ export const getCurrentUser = async (req, res) => {
 
                 case 'food_provider':
                     if (user.roles.food_provider) {
-                        formattedUser.food_provider_data = {
+                        formattedUser.roles.food_provider = {
                             business_name: user.roles.food_provider.business_name,
                             description: user.roles.food_provider.description,
                             cuisine_type: user.roles.food_provider.cuisine_type,
                             license_number: user.roles.food_provider.license_number,
-                            delivery_areas: user.roles.food_provider.delivery_areas
+                            delivery_areas: user.roles.food_provider.delivery_areas,
+                            approval_status: user.roles.food_provider.approval_status
                         };
                     }
                     break;
 
                 case 'event_manager':
                     if (user.roles.event_manager) {
-                        formattedUser.event_manager_data = {
+                        formattedUser.roles.event_manager = {
                             organization_name: user.roles.event_manager.organization_name,
                             description: user.roles.event_manager.description,
                             license_number: user.roles.event_manager.license_number,
-                            event_categories: user.roles.event_manager.event_categories
+                            event_categories: user.roles.event_manager.event_categories,
+                            approval_status: user.roles.event_manager.approval_status
                         };
                     }
                     break;
 
                 case 'hotel_manager':
                     if (user.roles.hotel_manager) {
-                        formattedUser.hotel_manager_data = {
+                        formattedUser.roles.hotel_manager = {
                             hotel_name: user.roles.hotel_manager.hotel_name,
                             description: user.roles.hotel_manager.description,
                             license_number: user.roles.hotel_manager.license_number,
-                            facilities: user.roles.hotel_manager.facilities
+                            facilities: user.roles.hotel_manager.facilities,
+                            approval_status: user.roles.hotel_manager.approval_status
                         };
                     }
                     break;
 
                 case 'admin':
                     if (user.roles.admin) {
-                        formattedUser.admin_data = {
+                        formattedUser.roles.admin = {
                             admin_level: user.roles.admin.admin_level,
                             assigned_at: user.roles.admin.assigned_at
                         };

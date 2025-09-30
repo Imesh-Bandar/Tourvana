@@ -27,13 +27,16 @@ const TouristProfile = () => {
     try {
       const response = await authAPI.getCurrentUser();
       if (response.success) {
-        setProfile(response.data.user);
+        const userData = response.data.user;
+        setProfile(userData);
+        
+        // Use consistent roles structure like other profiles
         setFormData({
-          name: response.data.user.name || '',
-          contact_number: response.data.user.contact_number || '',
-          nationality: response.data.user.tourist_data?.nationality || '',
-          preferred_language: response.data.user.tourist_data?.preferred_language || '',
-          interests: response.data.user.tourist_data?.interests || [],
+          name: userData.name || '',
+          contact_number: userData.contact_number || '',
+          nationality: userData.roles?.tourist?.nationality || '',
+          preferred_language: userData.roles?.tourist?.preferred_language || '',
+          interests: userData.roles?.tourist?.interests || [],
         });
       }
     } catch (error) {
@@ -64,7 +67,7 @@ const TouristProfile = () => {
       const response = await authAPI.updateProfile({
         name: formData.name,
         contact_number: formData.contact_number,
-        tourist_data: {
+        tourist: {
           nationality: formData.nationality,
           preferred_language: formData.preferred_language,
           interests: formData.interests,
@@ -73,8 +76,7 @@ const TouristProfile = () => {
 
       if (response.success) {
         setSuccess('Profile updated successfully!');
-        setProfile(response.data);
-        updateUser(response.data);
+        fetchProfile();
         setIsEditing(false);
         setTimeout(() => setSuccess(''), 3000);
       }
@@ -90,9 +92,9 @@ const TouristProfile = () => {
     setFormData({
       name: profile.name || '',
       contact_number: profile.contact_number || '',
-      nationality: profile.tourist_data?.nationality || '',
-      preferred_language: profile.tourist_data?.preferred_language || '',
-      interests: profile.tourist_data?.interests || [],
+      nationality: profile.roles?.tourist?.nationality || '',
+      preferred_language: profile.roles?.tourist?.preferred_language || '',
+      interests: profile.roles?.tourist?.interests || [],
     });
   };
 
@@ -229,11 +231,11 @@ const TouristProfile = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Nationality</label>
-                <p className="text-gray-900">{profile?.tourist_data?.nationality || 'Not provided'}</p>
+                <p className="text-gray-900">{profile?.roles?.tourist?.nationality || 'Not provided'}</p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Preferred Language</label>
-                <p className="text-gray-900">{profile?.tourist_data?.preferred_language || 'Not provided'}</p>
+                <p className="text-gray-900">{profile?.roles?.tourist?.preferred_language || 'Not provided'}</p>
               </div>
             </div>
           )}
@@ -257,8 +259,8 @@ const TouristProfile = () => {
             </div>
           ) : (
             <div className="flex flex-wrap gap-3">
-              {profile?.tourist_data?.interests?.length > 0 ? (
-                profile.tourist_data.interests.map((interest, index) => (
+              {profile?.roles?.tourist?.interests?.length > 0 ? (
+                profile.roles.tourist.interests.map((interest, index) => (
                   <span
                     key={index}
                     className="px-4 py-2 bg-gray-100 text-gray-700 rounded-full text-sm"
