@@ -307,9 +307,44 @@ export const foodProviderAPI = {
   },
 };
 
+// Search APIs
+export const searchAPI = {
+  // Search providers with filters
+  searchProviders: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/search/providers?${queryString}`, {
+      method: 'GET',
+    });
+  },
+
+  // Get provider details by ID
+  getProviderDetails: async (providerId) => {
+    return apiCall(`/search/providers/${providerId}`, {
+      method: 'GET',
+    });
+  },
+
+  // Get providers by category
+  getProvidersByCategory: async (category, params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/search/category/${category}?${queryString}`, {
+      method: 'GET',
+    });
+  },
+
+  // Get search suggestions
+  getSearchSuggestions: async (query, type = 'all') => {
+    const params = new URLSearchParams({ query, type }).toString();
+    return apiCall(`/search/suggestions?${params}`, {
+      method: 'GET',
+    });
+  },
+};
+
 export default {
   authAPI,
   profileAPI,
   adminAPI,
   foodProviderAPI,
+  searchAPI,
 };

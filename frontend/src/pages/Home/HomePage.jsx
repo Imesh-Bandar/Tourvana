@@ -1,218 +1,392 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useContext } from 'react';
+import { AuthContext } from '../../context/AuthContext';
+import SearchBar from '../../components/Search/SearchBar';
+import ProviderCard from '../../components/Cards/ProviderCard';
+import Pagination from '../../components/common/Pagination';
+import { 
+  BuildingStorefrontIcon,
+  UserGroupIcon,
+  CalendarDaysIcon,
+  BuildingOfficeIcon,
+  MapPinIcon,
+  StarIcon
+} from '@heroicons/react/24/outline';
 
-function HomePage() {
+const HomePage = () => {
+  const { user } = useContext(AuthContext);
+  const [providers, setProviders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [pagination, setPagination] = useState({
+    currentPage: 1,
+    totalPages: 1,
+    totalCount: 0,
+    pageSize: 12
+  });
+  const [filters, setFilters] = useState({
+    provider_type: 'all',
+    location: '',
+    date: '',
+    search_query: '',
+    price_range: '',
+    sort_by: 'created_at',
+    sort_order: 'desc'
+  });
+  const [featuredProviders, setFeaturedProviders] = useState({
+    food_provider: [],
+    tour_guide: [],
+    event_manager: [],
+    hotel_manager: []
+  });
+  const [selectedProvider, setSelectedProvider] = useState(null);
+
+  const categories = [
+    {
+      key: 'food_provider',
+      name: 'Food & Dining',
+      icon: BuildingStorefrontIcon,
+      description: 'Discover local restaurants and food experiences',
+      color: 'bg-orange-500'
+    },
+    {
+      key: 'tour_guide',
+      name: 'Tours & Guides',
+      icon: UserGroupIcon,
+      description: 'Expert guides for unforgettable experiences',
+      color: 'bg-blue-500'
+    },
+    {
+      key: 'event_manager',
+      name: 'Events',
+      icon: CalendarDaysIcon,
+      description: 'Professional event planning and management',
+      color: 'bg-green-500'
+    },
+    {
+      key: 'hotel_manager',
+      name: 'Hotels',
+      icon: BuildingOfficeIcon,
+      description: 'Comfortable accommodations for your stay',
+      color: 'bg-purple-500'
+    }
+  ];
+
+  // Fetch providers based on filters
+  const fetchProviders = async (searchFilters = filters, page = 1) => {
+    setLoading(true);
+    try {
+      const queryParams = new URLSearchParams({
+        ...searchFilters,
+        page: page.toString(),
+        limit: pagination.pageSize.toString()
+      });
+
+      const response = await fetch(`http://localhost:8085/api/v1/search/providers?${queryParams}`);
+      const data = await response.json();
+
+      if (data.success) {
+        setProviders(data.data.providers);
+        setPagination({
+          currentPage: data.data.pagination.currentPage,
+          totalPages: data.data.pagination.totalPages,
+          totalCount: data.data.pagination.totalCount,
+          pageSize: data.data.pagination.pageSize
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching providers:', error);
+      setProviders([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch featured providers for each category
+  const fetchFeaturedProviders = async () => {
+    try {
+      const promises = categories.map(async (category) => {
+        const response = await fetch(
+          `http://localhost:8085/api/v1/search/category/${category.key}?featured=true&limit=4`
+        );
+        const data = await response.json();
+        return {
+          category: category.key,
+          providers: data.success ? data.data.providers : []
+        };
+      });
+
+      const results = await Promise.all(promises);
+      const featuredData = {};
+      
+      results.forEach(result => {
+        featuredData[result.category] = result.providers;
+      });
+      
+      setFeaturedProviders(featuredData);
+    } catch (error) {
+      console.error('Error fetching featured providers:', error);
+    }
+  };
+
+  // Handle search
+  const handleSearch = (searchFilters) => {
+    setFilters(searchFilters);
+    fetchProviders(searchFilters, 1);
+  };
+
+  // Handle filter change
+  const handleFilterChange = (newFilters) => {
+    setFilters(newFilters);
+    fetchProviders(newFilters, 1);
+  };
+
+  // Handle page change
+  const handlePageChange = (page) => {
+    fetchProviders(filters, page);
+  };
+
+  // Handle provider card click
+  const handleProviderClick = (provider) => {
+    setSelectedProvider(provider);
+    // Here you could navigate to a detailed provider page
+    console.log('Provider clicked:', provider);
+  };
+
+  // Handle category click
+  const handleCategoryClick = (categoryKey) => {
+    const newFilters = {
+      ...filters,
+      provider_type: categoryKey,
+      search_query: ''
+    };
+    handleSearch(newFilters);
+  };
+
+  // Initial load
+  useEffect(() => {
+    fetchProviders();
+    fetchFeaturedProviders();
+  }, []);
+
+  // Show landing page for tourists or non-authenticated users
+  const showLandingPage = !user || user.role === 'tourist';
+
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Hero Section */}
-      <div className="relative h-[600px] bg-gradient-to-r from-teal-600 to-cyan-600 overflow-hidden">
-        <div className="absolute inset-0 bg-black opacity-20"></div>
-        <div 
-          className="absolute inset-0 bg-cover bg-center"
-          style={{
-            backgroundImage: 'url(https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?w=1600)',
-            backgroundBlendMode: 'overlay'
-          }}
-        ></div>
-        
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center">
-          <div className="text-center w-full">
-            <h1 className="text-5xl md:text-6xl font-bold text-white mb-6">
-              Discover the Authentic Heart of Lanka
-            </h1>
-            <p className="text-xl md:text-2xl text-white mb-8 max-w-3xl mx-auto">
-              Uncover hidden gems and support local communities with unique experiences
-            </p>
-            <Link
-              to="/signup"
-              className="inline-block px-8 py-4 bg-orange-500 text-white text-lg font-semibold rounded-lg hover:bg-orange-600 transition-colors shadow-lg"
-            >
-              Get Started
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Why Choose Touvana Section */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl font-bold text-gray-900 mb-4">Why Choose Touvana?</h2>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            We connect you with genuine experiences while ensuring a seamless and secure booking process.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Feature 1 */}
-          <div className="bg-white rounded-xl shadow-lg p-8 hover:shadow-xl transition-shadow">
-            <div className="w-16 h-16 bg-teal-100 rounded-full flex items-center justify-center mb-6">
-              <svg className="w-8 h-8 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
-              </svg>
+      {/* Hero Section - Only for tourists and non-authenticated users */}
+      {showLandingPage && (
+        <section className="relative bg-gradient-to-r from-orange-500 to-pink-500 text-white">
+          <div className="absolute inset-0 bg-black opacity-20"></div>
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
+            <div className="text-center">
+              <h1 className="text-4xl md:text-6xl font-bold mb-6">
+                Discover Amazing Experiences
+              </h1>
+              <p className="text-xl md:text-2xl mb-8 max-w-3xl mx-auto">
+                Find the best food, tours, events, and accommodations for your perfect trip
+              </p>
+              
+              {/* Quick Stats */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-2xl mx-auto mt-12">
+                {categories.map((category) => (
+                  <div key={category.key} className="text-center">
+                    <div className="text-2xl font-bold">
+                      {featuredProviders[category.key]?.length || 0}+
+                    </div>
+                    <div className="text-sm opacity-90">
+                      {category.name}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-            <h3 className="text-2xl font-bold text-gray-900 mb-4">Discover Authentic Tours</h3>
-            <p className="text-gray-600">
-              Explore unique tours curated by locals, offering a true taste of Lanka's culture and heritage.
-            </p>
           </div>
+        </section>
+      )}
 
-          {/* Feature 2 */}
-          <div className="bg-white rounded-xl shadow-lg p-8 hover:shadow-xl transition-shadow">
-            <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mb-6">
-              <svg className="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-              </svg>
-            </div>
-            <h3 className="text-2xl font-bold text-gray-900 mb-4">Support Local Communities</h3>
-            <p className="text-gray-600">
-              Directly support local service providers and communities, ensuring your travels contribute positively.
-            </p>
-          </div>
-
-          {/* Feature 3 */}
-          <div className="bg-white rounded-xl shadow-lg p-8 hover:shadow-xl transition-shadow">
-            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-6">
-              <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-              </svg>
-            </div>
-            <h3 className="text-2xl font-bold text-gray-900 mb-4">Secure & Transparent Bookings</h3>
-            <p className="text-gray-600">
-              Enjoy secure and transparent bookings with clear pricing and reliable support throughout your journey.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Services Section */}
-      <div className="bg-white py-20">
+      {/* Search Section */}
+      <section className={`${showLandingPage ? '-mt-12' : 'pt-8'} relative z-10`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">Our Services</h2>
-            <p className="text-xl text-gray-600">
-              Everything you need for an unforgettable experience
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Tours */}
-            <div className="group cursor-pointer">
-              <div className="relative h-64 rounded-xl overflow-hidden mb-4">
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black opacity-60"></div>
-                <img
-                  src="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=500"
-                  alt="Tours"
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                />
-                <div className="absolute bottom-4 left-4 right-4">
-                  <h3 className="text-2xl font-bold text-white">Tours</h3>
-                  <p className="text-white text-sm">Guided experiences</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Food */}
-            <div className="group cursor-pointer">
-              <div className="relative h-64 rounded-xl overflow-hidden mb-4">
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black opacity-60"></div>
-                <img
-                  src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=500"
-                  alt="Food"
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                />
-                <div className="absolute bottom-4 left-4 right-4">
-                  <h3 className="text-2xl font-bold text-white">Food</h3>
-                  <p className="text-white text-sm">Local cuisine</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Hotels */}
-            <div className="group cursor-pointer">
-              <div className="relative h-64 rounded-xl overflow-hidden mb-4">
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black opacity-60"></div>
-                <img
-                  src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=500"
-                  alt="Hotels"
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                />
-                <div className="absolute bottom-4 left-4 right-4">
-                  <h3 className="text-2xl font-bold text-white">Hotels</h3>
-                  <p className="text-white text-sm">Comfortable stays</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Events */}
-            <div className="group cursor-pointer">
-              <div className="relative h-64 rounded-xl overflow-hidden mb-4">
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black opacity-60"></div>
-                <img
-                  src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=500"
-                  alt="Events"
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                />
-                <div className="absolute bottom-4 left-4 right-4">
-                  <h3 className="text-2xl font-bold text-white">Events</h3>
-                  <p className="text-white text-sm">Cultural celebrations</p>
-                </div>
-              </div>
-            </div>
-          </div>
+          <SearchBar
+            onSearch={handleSearch}
+            onFilterChange={handleFilterChange}
+            initialFilters={filters}
+          />
         </div>
-      </div>
+      </section>
 
-      {/* CTA Section */}
-      <div className="bg-gradient-to-r from-teal-600 to-cyan-600 py-20">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-4xl font-bold text-white mb-6">
-            Ready to Start Your Journey?
-          </h2>
-          <p className="text-xl text-white mb-8">
-            Join thousands of travelers discovering authentic Sri Lankan experiences
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
-              to="/signup"
-              className="px-8 py-4 bg-white text-teal-600 text-lg font-semibold rounded-lg hover:bg-gray-100 transition-colors shadow-lg"
-            >
-              Sign Up Now
-            </Link>
-            <Link
-              to="/about"
-              className="px-8 py-4 bg-transparent border-2 border-white text-white text-lg font-semibold rounded-lg hover:bg-white hover:text-teal-600 transition-colors"
-            >
-              Learn More
-            </Link>
+      {/* Categories Section - Only for landing page */}
+      {showLandingPage && (
+        <section className="py-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl font-bold text-gray-900 mb-4">
+                Explore by Category
+              </h2>
+              <p className="text-lg text-gray-600">
+                Find exactly what you're looking for
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+              {categories.map((category) => {
+                const Icon = category.icon;
+                return (
+                  <div
+                    key={category.key}
+                    onClick={() => handleCategoryClick(category.key)}
+                    className="bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow cursor-pointer p-6 text-center group"
+                  >
+                    <div className={`${category.color} w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform`}>
+                      <Icon className="w-8 h-8 text-white" />
+                    </div>
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                      {category.name}
+                    </h3>
+                    <p className="text-gray-600 text-sm mb-4">
+                      {category.description}
+                    </p>
+                    <div className="text-sm text-orange-600 font-medium">
+                      {featuredProviders[category.key]?.length || 0} providers
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </div>
+        </section>
+      )}
 
-      {/* Stats Section */}
-      <div className="bg-gray-50 py-16">
+      {/* Featured Providers Section - Only for landing page */}
+      {showLandingPage && Object.values(featuredProviders).some(providers => providers.length > 0) && (
+        <section className="py-16 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl font-bold text-gray-900 mb-4">
+                Featured Providers
+              </h2>
+              <p className="text-lg text-gray-600">
+                Top-rated and verified service providers
+              </p>
+            </div>
+
+            {categories.map((category) => {
+              const categoryProviders = featuredProviders[category.key];
+              if (!categoryProviders || categoryProviders.length === 0) return null;
+
+              return (
+                <div key={category.key} className="mb-16">
+                  <div className="flex items-center justify-between mb-8">
+                    <h3 className="text-2xl font-bold text-gray-900">
+                      {category.name}
+                    </h3>
+                    <button
+                      onClick={() => handleCategoryClick(category.key)}
+                      className="text-orange-600 hover:text-orange-700 font-medium"
+                    >
+                      View All →
+                    </button>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {categoryProviders.slice(0, 4).map((provider) => (
+                      <ProviderCard
+                        key={provider.id}
+                        provider={provider}
+                        onClick={handleProviderClick}
+                        showDetails={false}
+                      />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Search Results Section */}
+      <section className="py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-            <div>
-              <div className="text-4xl font-bold text-teal-600 mb-2">1000+</div>
-              <div className="text-gray-600">Happy Travelers</div>
-            </div>
-            <div>
-              <div className="text-4xl font-bold text-teal-600 mb-2">150+</div>
-              <div className="text-gray-600">Tour Guides</div>
-            </div>
-            <div>
-              <div className="text-4xl font-bold text-teal-600 mb-2">200+</div>
-              <div className="text-gray-600">Local Partners</div>
-            </div>
-            <div>
-              <div className="text-4xl font-bold text-teal-600 mb-2">5000+</div>
-              <div className="text-gray-600">Experiences</div>
+          {/* Results Header */}
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-bold text-gray-900">
+              {filters.search_query || filters.provider_type !== 'all' 
+                ? 'Search Results' 
+                : 'All Providers'}
+            </h2>
+            <div className="text-sm text-gray-600">
+              {pagination.totalCount} results found
             </div>
           </div>
+
+          {/* Loading State */}
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {[...Array(8)].map((_, index) => (
+                <div key={index} className="bg-white rounded-xl shadow-md overflow-hidden animate-pulse">
+                  <div className="h-48 bg-gray-200"></div>
+                  <div className="p-4">
+                    <div className="h-4 bg-gray-200 rounded mb-2"></div>
+                    <div className="h-3 bg-gray-200 rounded mb-4"></div>
+                    <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : providers.length > 0 ? (
+            <>
+              {/* Providers Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+                {providers.map((provider) => (
+                  <ProviderCard
+                    key={provider.id}
+                    provider={provider}
+                    onClick={handleProviderClick}
+                  />
+                ))}
+              </div>
+
+              {/* Pagination */}
+              <Pagination
+                currentPage={pagination.currentPage}
+                totalPages={pagination.totalPages}
+                totalCount={pagination.totalCount}
+                pageSize={pagination.pageSize}
+                onPageChange={handlePageChange}
+              />
+            </>
+          ) : (
+            /* No Results */
+            <div className="text-center py-16">
+              <div className="max-w-md mx-auto">
+                <MapPinIcon className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">
+                  No providers found
+                </h3>
+                <p className="text-gray-600 mb-6">
+                  Try adjusting your search criteria or browse our featured providers above.
+                </p>
+                <button
+                  onClick={() => handleSearch({
+                    provider_type: 'all',
+                    location: '',
+                    date: '',
+                    search_query: '',
+                    price_range: '',
+                    sort_by: 'created_at',
+                    sort_order: 'desc'
+                  })}
+                  className="bg-orange-500 text-white px-6 py-2 rounded-lg hover:bg-orange-600 transition-colors"
+                >
+                  Clear Filters
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      </div>
+      </section>
     </div>
   );
-}
+};
 
 export default HomePage;

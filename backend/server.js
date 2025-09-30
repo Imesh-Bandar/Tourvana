@@ -9,6 +9,7 @@ import authRoutes from "./src/routes/Auth/UserRoute.js";
 import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
 import profileRoutes from "./src/routes/profile/profileRoutes.js";
 import adminRoutes from "./src/routes/admin/adminRoutes.js";
+import searchRoutes from "./src/routes/search/searchRoutes.js";
 import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
 import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute.js";
 import eventRoutes from "./src/routes/EventManager/EventRoutes.js";
@@ -52,6 +53,7 @@ app.use('/api/v1/auth/', authLimiter);
 // Routes
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/profile', profileRoutes);
+app.use('/api/v1/search', searchRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/admin/users', userManagementRoutes);
 app.use("/api/rooms", roomRoutes); // hotel-room booking rou
