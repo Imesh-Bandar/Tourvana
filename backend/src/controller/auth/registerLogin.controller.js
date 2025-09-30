@@ -14,15 +14,34 @@ import { sendEmail } from '../../mail/email.js';
  */
 export const register = async (req, res) => {
     try {
+        // Parse role-specific data if it comes as JSON strings (from FormData)
+        let parsedBody = { ...req.body };
+        
+        // Parse JSON strings for role-specific data
+        ['tour_guide', 'food_provider', 'event_manager', 'hotel_manager', 'tourist'].forEach(roleKey => {
+            if (parsedBody[roleKey] && typeof parsedBody[roleKey] === 'string') {
+                try {
+                    parsedBody[roleKey] = JSON.parse(parsedBody[roleKey]);
+                } catch (e) {
+                    console.error(`Failed to parse ${roleKey} data:`, e);
+                }
+            }
+        });
+
         const {
             name, email, password, role, contact_number,
             tour_guide, food_provider, event_manager, hotel_manager, tourist
-        } = req.body;
+        } = parsedBody;
 
         // Convert email to lowercase to ensure case-insensitive uniqueness
         const normalizedEmail = email.toLowerCase();
 
         console.log(`Registering user with role: ${role}`); // Log incoming role
+        console.log('Request body keys:', Object.keys(req.body));
+        console.log('Request files:', req.files ? Object.keys(req.files) : 'No files');
+        if (req.files && req.files.verification_documents) {
+            console.log('Verification documents count:', req.files.verification_documents.length);
+        }
 
         // Check if email already exists (case-insensitive)
         const existingUser = await User.findOne({ email: { $regex: new RegExp(`^${normalizedEmail}$`, 'i') } });
@@ -53,10 +72,23 @@ export const register = async (req, res) => {
         // Double check that primary_role is set before saving
         console.log(`User primary_role before save: ${newUser.primary_role}`);
 
+        // Handle file uploads if present
+        let uploadedFiles = [];
+        if (req.files && req.files.verification_documents) {
+            uploadedFiles = req.files.verification_documents.map(file => ({
+                filename: file.filename,
+                originalname: file.originalname,
+                path: file.path,
+                mimetype: file.mimetype,
+                size: file.size
+            }));
+            console.log(`Uploaded ${uploadedFiles.length} verification documents`);
+        }
+
         // Populate role-specific data based on selected role
         populateRoleSpecificData(newUser, role, {
             tour_guide, food_provider, event_manager, hotel_manager, tourist
-        });
+        }, uploadedFiles);
 
         // Generate email verification token (24 hour expiry)
         const verificationToken = crypto.randomBytes(32).toString('hex');
@@ -285,8 +317,9 @@ function initializeDefaultRoles() {
  * @param {Object} user - User document
  * @param {String} role - Primary role
  * @param {Object} roleData - Role-specific data
+ * @param {Array} uploadedFiles - Array of uploaded files
  */
-function populateRoleSpecificData(user, role, roleData) {
+function populateRoleSpecificData(user, role, roleData, uploadedFiles = []) {
     switch (role) {
         case 'admin':
             user.roles.admin = {
@@ -305,7 +338,7 @@ function populateRoleSpecificData(user, role, roleData) {
                     license_number: roleData.tour_guide.license_number || 'Pending',
                     specializations: roleData.tour_guide.specializations || [],
                     hourly_rate: roleData.tour_guide.hourly_rate || 0,
-                    verification_documents: roleData.tour_guide.verification_documents || []
+                    verification_documents: uploadedFiles.length > 0 ? uploadedFiles : []
                 };
             }
             break;
@@ -317,7 +350,8 @@ function populateRoleSpecificData(user, role, roleData) {
                     description: roleData.food_provider.description || '',
                     cuisine_type: roleData.food_provider.cuisine_type || [],
                     license_number: roleData.food_provider.license_number || 'Pending',
-                    delivery_areas: roleData.food_provider.delivery_areas || []
+                    delivery_areas: roleData.food_provider.delivery_areas || [],
+                    verification_documents: uploadedFiles.length > 0 ? uploadedFiles : []
                 };
             }
             break;
@@ -328,7 +362,8 @@ function populateRoleSpecificData(user, role, roleData) {
                     organization_name: roleData.event_manager.organization_name || 'Unnamed Organization',
                     description: roleData.event_manager.description || '',
                     license_number: roleData.event_manager.license_number || 'Pending',
-                    event_categories: roleData.event_manager.event_categories || []
+                    event_categories: roleData.event_manager.event_categories || [],
+                    verification_documents: uploadedFiles.length > 0 ? uploadedFiles : []
                 };
             }
             break;
@@ -339,7 +374,8 @@ function populateRoleSpecificData(user, role, roleData) {
                     hotel_name: roleData.hotel_manager.hotel_name || 'Unnamed Hotel',
                     description: roleData.hotel_manager.description || '',
                     license_number: roleData.hotel_manager.license_number || 'Pending',
-                    facilities: roleData.hotel_manager.facilities || []
+                    facilities: roleData.hotel_manager.facilities || [],
+                    verification_documents: uploadedFiles.length > 0 ? uploadedFiles : []
                 };
             }
             break;

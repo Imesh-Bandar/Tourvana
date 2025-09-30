@@ -38,6 +38,9 @@ import FoodProviderProfile from './pages/Profile/FoodProviderProfile';
 import EventManagerProfile from './pages/Profile/EventManagerProfile';
 import HotelManagerProfile from './pages/Profile/HotelManagerProfile';
 
+// Review Page
+import ReviewPage from './pages/Tourist/ReviewPage';
+
 // Booking Pages
 import CreateBookingPage from './pages/Booking/CreateBookingPage';
 import FoodOrderPage from './pages/Booking/FoodOrderPage';
@@ -47,6 +50,10 @@ import BookingRedirect from './components/Booking/BookingRedirect';
 
 // Food Pages
 import FoodPackagesPage from './pages/Food/FoodPackagesPage';
+import RestaurantMenuPage from './pages/Food/RestaurantMenuPage';
+import CartPage from './pages/Food/CartPage';
+import PackageDetailsPage from './pages/Food/PackageDetailsPage';
+import PackageBookingPage from './pages/Food/PackageBookingPage';
 
 // Browse Pages
 import FoodBrowsePage from './pages/Browse/FoodBrowsePage';
@@ -89,6 +96,18 @@ function App() {
           <Route path="/food-packages" element={
             <ProtectedRoute allowedRoles={['tourist']}>
               <FoodPackagesPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/restaurant/:providerId/menu" element={<RestaurantMenuPage />} />
+          <Route path="/cart" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <CartPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/package/:packageId" element={<PackageDetailsPage />} />
+          <Route path="/package-booking" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <PackageBookingPage />
             </ProtectedRoute>
           } />
 
@@ -166,6 +185,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['tourist']}>
                 <TouristProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/tourist/review"
+            element={
+              <ProtectedRoute allowedRoles={['tourist']}>
+                <ReviewPage />
               </ProtectedRoute>
             }
           />

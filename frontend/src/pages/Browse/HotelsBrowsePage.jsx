@@ -7,9 +7,12 @@ import {
   CalendarIcon,
   MapPinIcon,
   UserGroupIcon,
-  HomeIcon
+  HomeIcon,
+  SparklesIcon,
+  BuildingOfficeIcon
 } from '@heroicons/react/24/outline';
 import { searchAPI, hotelBookingAPI } from '../../services/api';
+import { getHeroImage, getCategoryIcon, getUnsplashImage } from '../../utils/imageUtils';
 
 const HotelsBrowsePage = () => {
   const navigate = useNavigate();
@@ -93,15 +96,17 @@ const HotelsBrowsePage = () => {
   };
 
   const handleBookRoom = (room) => {
-    setSelectedRoom(room);
-    setBookingForm({
-      check_in_date: filters.check_in_date || '',
-      check_out_date: filters.check_out_date || '',
-      number_of_guests: parseInt(filters.guests) || 1,
-      number_of_rooms: 1,
-      special_requests: ''
+    navigate('/hotel-booking', { 
+      state: { 
+        room, 
+        bookingData: {
+          check_in_date: filters.check_in_date || '',
+          check_out_date: filters.check_out_date || '',
+          number_of_guests: parseInt(filters.guests) || 1,
+          number_of_rooms: 1
+        }
+      } 
     });
-    setShowBookingModal(true);
   };
 
   const calculateNights = () => {
@@ -186,14 +191,51 @@ const HotelsBrowsePage = () => {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-4xl font-bold mb-4">Browse Hotels & Rooms</h1>
-          <p className="text-lg opacity-90">
-            Find the perfect accommodation for your stay
-          </p>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-purple-50">
+      {/* Enhanced Header */}
+      <div className="relative overflow-hidden">
+        <div 
+          className="absolute inset-0 bg-cover bg-center"
+          style={{
+            backgroundImage: `url(${getHeroImage('hotels')})`
+          }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/70"></div>
+        </div>
+        
+        <div className="relative container-custom py-24">
+          <div className="text-center text-white">
+            <div className="inline-flex items-center px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full text-sm font-medium mb-6 border border-white/20">
+              <SparklesIcon className="w-4 h-4 mr-2" />
+              Hotels & Accommodation
+            </div>
+            
+            <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
+              Find Your Perfect
+              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
+                Stay
+              </span>
+            </h1>
+            
+            <p className="text-xl md:text-2xl mb-8 max-w-3xl mx-auto leading-relaxed opacity-90">
+              Discover comfortable accommodations, luxury resorts, and budget-friendly options for your perfect trip
+            </p>
+            
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <div className="text-center">
+                <div className="text-2xl font-bold">{providers.length}+</div>
+                <div className="text-sm opacity-80">Hotels</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold">{rooms.length}+</div>
+                <div className="text-sm opacity-80">Rooms Available</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold">4.6</div>
+                <div className="text-sm opacity-80">Avg Rating</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
