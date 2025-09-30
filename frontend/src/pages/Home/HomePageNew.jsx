@@ -108,6 +108,20 @@ const HomePageNew = () => {
               Browse food, events, hotels, and tours from verified providers
             </p>
 
+            {/* Quick Action Button for Tourists */}
+            {user && user.role === 'tourist' && (
+              <div className="mb-8">
+                <button
+                  onClick={() => navigate('/tourist/book-service')}
+                  className="bg-white text-orange-600 px-8 py-4 rounded-full font-bold text-lg shadow-2xl hover:shadow-xl hover:scale-105 transition-all duration-300 inline-flex items-center gap-3"
+                >
+                  <ShoppingCartIcon className="w-6 h-6" />
+                  Book Your Perfect Service
+                  <span className="text-2xl">→</span>
+                </button>
+              </div>
+            )}
+
             {/* Service Type Filters */}
             <div className="flex justify-center gap-4 flex-wrap mt-12">
               {[

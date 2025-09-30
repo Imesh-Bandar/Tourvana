@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { authAPI } from '../../services/api';
-import BookingManagement from '../../components/Booking/BookingManagement';
+import { authAPI, profileAPI } from '../../services/api';
 import UnifiedBookingDashboard from '../../components/Booking/UnifiedBookingDashboard';
 
 const TouristProfile = () => {
@@ -28,27 +27,60 @@ const TouristProfile = () => {
 
   const fetchProfile = async () => {
     try {
-      const response = await authAPI.getCurrentUser();
-      if (response.success) {
-        // The API returns { success: true, user: {...} }, not response.data.user
-        const userData = response.user;
-        setProfile(userData);
+      setLoading(true);
+      
+      // Try to fetch from API first
+      try {
+        const response = await authAPI.getCurrentUser();
+        console.log('Profile response:', response);
         
-        // Use consistent roles structure like other profiles
-        setFormData({
-          name: userData.name || '',
-          contact_number: userData.contact_number || '',
-          nationality: userData.roles?.tourist?.nationality || '',
-          preferred_language: userData.roles?.tourist?.preferred_language || '',
-          interests: userData.roles?.tourist?.interests || [],
-        });
+        if (response.success) {
+          // Handle different response structures
+          const userData = response.user || response.data?.user || response.data;
+          console.log('User data:', userData);
+          
+          if (userData) {
+            setProfile(userData);
+            updateFormData(userData);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch (apiError) {
+        console.warn('API fetch failed, using context user:', apiError);
+      }
+      
+      // Fallback to user from context
+      if (user) {
+        console.log('Using user from context:', user);
+        setProfile(user);
+        updateFormData(user);
+      } else {
+        setError('No user data available. Please try logging in again.');
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
-      setError('Failed to load profile');
+      
+      // Last resort: use context user
+      if (user) {
+        setProfile(user);
+        updateFormData(user);
+      } else {
+        setError(error.message || 'Failed to load profile. Please try refreshing the page.');
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const updateFormData = (userData) => {
+    setFormData({
+      name: userData.name || '',
+      contact_number: userData.contact_number || '',
+      nationality: userData.roles?.tourist?.nationality || '',
+      preferred_language: userData.roles?.tourist?.preferred_language || '',
+      interests: userData.roles?.tourist?.interests || [],
+    });
   };
 
   const handleChange = (e) => {
@@ -62,47 +94,60 @@ const TouristProfile = () => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) {
+      e.preventDefault();
+    }
+    
     setSaving(true);
     setError('');
     setSuccess('');
 
     try {
-      const response = await authAPI.updateProfile({
-        name: formData.name,
-        contact_number: formData.contact_number,
-        tourist: {
-          nationality: formData.nationality,
-          preferred_language: formData.preferred_language,
-          interests: formData.interests,
-        },
-      });
+      console.log('Saving profile with data:', formData);
+      
+      // Create FormData for the update
+      const formDataToSend = new FormData();
+      formDataToSend.append('name', formData.name);
+      formDataToSend.append('contact_number', formData.contact_number);
+      
+      // Add tourist-specific fields
+      const touristData = {
+        nationality: formData.nationality,
+        preferred_language: formData.preferred_language,
+        interests: formData.interests,
+      };
+      formDataToSend.append('tourist', JSON.stringify(touristData));
+
+      console.log('Sending profile update...');
+      const response = await profileAPI.updateProfile(formDataToSend);
+      console.log('Profile update response:', response);
 
       if (response.success) {
         setSuccess('Profile updated successfully!');
         
         // Update the AuthContext user state with the updated data from backend
-        const updatedUser = response.data;
+        const updatedUser = response.data?.user || response.user || response.data;
+        console.log('Updated user data:', updatedUser);
+        
         if (updatedUser) {
           // Update the user in AuthContext
           updateUser(updatedUser);
           // Update local profile state
           setProfile(updatedUser);
           // Update form data to reflect changes
-          setFormData({
-            name: updatedUser.name || '',
-            contact_number: updatedUser.contact_number || '',
-            nationality: updatedUser.roles?.tourist?.nationality || '',
-            preferred_language: updatedUser.roles?.tourist?.preferred_language || '',
-            interests: updatedUser.roles?.tourist?.interests || [],
-          });
+          updateFormData(updatedUser);
         }
         
         setIsEditing(false);
+        
+        // Clear success message after 3 seconds
         setTimeout(() => setSuccess(''), 3000);
+      } else {
+        setError(response.message || 'Failed to update profile');
       }
     } catch (error) {
-      setError(error.message || 'Failed to update profile');
+      console.error('Profile update error:', error);
+      setError(error.message || 'Failed to update profile. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -110,19 +155,43 @@ const TouristProfile = () => {
 
   const handleCancel = () => {
     setIsEditing(false);
-    setFormData({
-      name: profile.name || '',
-      contact_number: profile.contact_number || '',
-      nationality: profile.roles?.tourist?.nationality || '',
-      preferred_language: profile.roles?.tourist?.preferred_language || '',
-      interests: profile.roles?.tourist?.interests || [],
-    });
+    if (profile) {
+      updateFormData(profile);
+    }
+    setError('');
+    setSuccess('');
   };
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500"></div>
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state with retry option
+  if (error && !profile) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center max-w-md">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-4">
+            <h2 className="text-xl font-semibold text-red-900 mb-2">Unable to Load Profile</h2>
+            <p className="text-red-700 mb-4">{error}</p>
+            <button
+              onClick={fetchProfile}
+              className="px-6 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700"
+            >
+              Try Again
+            </button>
+          </div>
+          <p className="text-gray-500 text-sm">
+            If the problem persists, please try logging out and back in.
+          </p>
+        </div>
       </div>
     );
   }
@@ -160,13 +229,19 @@ const TouristProfile = () => {
 
         {/* Success/Error Messages */}
         {success && (
-          <div className="mb-4 bg-green-50 border border-green-200 text-green-600 px-4 py-3 rounded-lg">
-            {success}
+          <div className="mb-4 bg-green-50 border-l-4 border-green-500 text-green-700 px-4 py-3 rounded-lg flex items-center gap-3 shadow-md animate-slide-down">
+            <svg className="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+            <span className="font-medium">{success}</span>
           </div>
         )}
         {error && (
-          <div className="mb-4 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg">
-            {error}
+          <div className="mb-4 bg-red-50 border-l-4 border-red-500 text-red-700 px-4 py-3 rounded-lg flex items-center gap-3 shadow-md animate-slide-down">
+            <svg className="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+            <span className="font-medium">{error}</span>
           </div>
         )}
 
@@ -196,16 +271,29 @@ const TouristProfile = () => {
               <div className="space-x-2">
                 <button
                   onClick={handleCancel}
-                  className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+                  disabled={saving}
+                  className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSubmit}
                   disabled={saving}
-                  className="px-6 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50"
+                  className="px-6 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
                 >
-                  {saving ? 'Saving...' : 'Save Changes'}
+                  {saving ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                      Save Changes
+                    </>
+                  )}
                 </button>
               </div>
             )}
