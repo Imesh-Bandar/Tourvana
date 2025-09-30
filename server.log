@@ -1,0 +1,11 @@
+nohup: ignoring input
+[dotenv@17.2.1] injecting env (35) from .env -- tip: ⚙️  enable debug logging with { debug: true }
+[dotenv@17.2.1] injecting env (0) from .env -- tip: 🔐 prevent building .env in docker: https://dotenvx.com/prebuild
+(node:4348) [MONGOOSE] Warning: Duplicate schema index on {"booking_id":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4348) [MONGOOSE] Warning: Duplicate schema index on {"order_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:4348) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:4348) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:4348) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+Database connected successfully
+Tourvana backend server is running at http://localhost:8085
