@@ -194,9 +194,9 @@ BookingSchema.virtual('provider', {
   justOne: true
 });
 
-// Generate unique booking ID
-BookingSchema.pre('save', async function(next) {
-  if (this.isNew) {
+// Generate a unique booking ID **before** validation so it satisfies the required rule
+BookingSchema.pre('validate', async function(next) {
+  if (this.isNew && !this.booking_id) {
     const count = await mongoose.models.Booking.countDocuments();
     this.booking_id = `BK${Date.now()}${String(count + 1).padStart(4, '0')}`;
   }
