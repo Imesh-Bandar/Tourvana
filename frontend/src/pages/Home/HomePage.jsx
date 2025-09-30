@@ -156,18 +156,14 @@ const HomePage = () => {
   // Handle provider card click
   const handleProviderClick = (provider) => {
     setSelectedProvider(provider);
-    // Here you could navigate to a detailed provider page
-    console.log('Provider clicked:', provider);
+    // Navigate to provider details page
+    navigate(`/providers/${provider.id}`);
   };
 
   // Handle category click
   const handleCategoryClick = (categoryKey) => {
-    const newFilters = {
-      ...filters,
-      provider_type: categoryKey,
-      search_query: ''
-    };
-    handleSearch(newFilters);
+    // Navigate to provider listing page with filters
+    navigate(`/providers?type=${categoryKey}`);
   };
 
   // Handle view all click

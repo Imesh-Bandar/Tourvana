@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { authAPI } from '../../services/api';
-import TouristBookingsTable from '../../components/Dashboard/TouristBookingsTable';
+import BookingManagement from '../../components/Booking/BookingManagement';
 
 const TouristProfile = () => {
   const { user, updateUser } = useAuth();
@@ -11,6 +11,7 @@ const TouristProfile = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [activeTab, setActiveTab] = useState('profile');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -110,7 +111,35 @@ const TouristProfile = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-6xl mx-auto">
+        {/* Tab Navigation */}
+        <div className="bg-white rounded-lg shadow-md mb-6">
+          <div className="border-b border-gray-200">
+            <nav className="flex space-x-8 px-6" aria-label="Tabs">
+              <button
+                onClick={() => setActiveTab('profile')}
+                className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'profile'
+                    ? 'border-cyan-500 text-cyan-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                Profile
+              </button>
+              <button
+                onClick={() => setActiveTab('bookings')}
+                className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'bookings'
+                    ? 'border-cyan-500 text-cyan-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                My Bookings
+              </button>
+            </nav>
+          </div>
+        </div>
+
         {/* Success/Error Messages */}
         {success && (
           <div className="mb-4 bg-green-50 border border-green-200 text-green-600 px-4 py-3 rounded-lg">
@@ -123,8 +152,11 @@ const TouristProfile = () => {
           </div>
         )}
 
-        {/* Profile Header */}
-        <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
+        {/* Tab Content */}
+        {activeTab === 'profile' ? (
+          <>
+            {/* Profile Header */}
+            <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center space-x-6">
               <div className="w-24 h-24 rounded-full bg-orange-100 flex items-center justify-center">
@@ -276,11 +308,11 @@ const TouristProfile = () => {
             </div>
           )}
         </div>
-
-        {/* Bookings Section */}
-        <div className="bg-white rounded-lg shadow-lg p-8">
-          <TouristBookingsTable />
-        </div>
+          </>
+        ) : (
+          /* Bookings Tab */
+          <BookingManagement userRole="tourist" />
+        )}
       </div>
     </div>
   );

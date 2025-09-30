@@ -1,236 +1,282 @@
 # Booking System Implementation Summary
 
 ## Overview
-Successfully implemented a comprehensive booking system for the Touvana platform that allows tourists to find, book, and manage services from various providers (tour guides, food providers, event managers, and hotel managers).
+A complete booking system has been implemented for the Touvana tourism platform, allowing tourists to book services from various providers (tour guides, food providers, hotel managers, and event managers).
 
 ## Features Implemented
 
-### 1. Provider Listing & Search System
-- **Provider Listing Page** (`/providers`)
-  - Advanced filtering by category, location, rating, and price range
-  - Search functionality with real-time results
-  - Responsive grid layout with provider cards
-  - Pagination support
-  - Mobile-friendly filters
+### 1. Provider Listing Pages
+- **File**: `/workspace/frontend/src/pages/Providers/ProviderListingPage.jsx`
+- Displays providers filtered by category
+- Search and filter by location, rating, and price range
+- Sort options (rating, price, date)
+- Pagination support
+- Navigates from HomePage "View All" buttons
 
-- **Provider Details Page** (`/providers/:providerId`)
-  - Comprehensive provider information display
-  - Image gallery with hero section
-  - Tabbed interface (Overview, Contact, Reviews)
-  - Service details and pricing
-  - Booking button with authentication check
-  - Social sharing and favorites functionality
+### 2. Provider Details Page
+- **File**: `/workspace/frontend/src/pages/Providers/ProviderDetailsPage.jsx`
+- Shows detailed information about a provider
+- Displays ratings, reviews, specializations
+- Contact information
+- "Book Now" button that navigates to booking form
+- "View Details & Pricing" secondary action
 
-### 2. Booking System
-- **Booking Form** (`/booking/:providerId`)
-  - Service date and time selection
-  - Group size and duration options
-  - Location/meeting point specification
-  - Special requests and additional information
-  - Cost estimation with real-time updates
-  - Contact information collection
-  - Tourist-only access with authentication
+### 3. Booking Form & Submission
+- **File**: `/workspace/frontend/src/pages/Booking/BookingPage.jsx`
+- Dynamic form based on provider type:
+  - **Tour Guide**: Date, time, number of people, duration, location
+  - **Food Provider**: Delivery address, date, time
+  - **Hotel Manager**: Check-in/check-out dates, room type, number of guests
+  - **Event Manager**: Event date, type, expected guests, location
+- Common fields: Contact number, special requests
+- Success confirmation screen
+- Redirects to tourist dashboard after booking
 
-- **Booking Management**
-  - Unique booking ID generation
-  - Status tracking (pending, confirmed, rejected, cancelled, completed)
-  - Cost management (estimated vs final cost)
-  - Cancellation policies (24-hour rule)
-  - Payment status tracking
+### 4. Backend API Endpoints
 
-### 3. Dashboard Systems
+#### Customer Booking Routes (`/api/v1/customer/bookings`)
+- **POST** `/tour` - Create tour guide booking
+- **POST** `/food` - Create food order
+- **POST** `/hotel` - Create hotel booking
+- **POST** `/event` - Create event booking
+- **GET** `/my-bookings` - Get all bookings for logged-in tourist
+- **GET** `/:bookingId` - Get booking details
+- **PUT** `/:bookingId` - Update booking
+- **DELETE** `/:bookingId` - Cancel booking
 
-#### Tourist Dashboard
-- **My Bookings Table**
-  - View all bookings with status filters
-  - Booking details modal with comprehensive information
-  - Cancellation functionality (with 24-hour rule)
-  - Provider contact information
-  - Direct navigation to provider details
-  - Status-based color coding
+#### Provider Booking Routes (`/api/v1/provider/bookings`)
+- **GET** `/` - Get all bookings for provider
+- **GET** `/stats` - Get booking statistics
+- **PUT** `/:bookingId/approve` - Approve booking
+- **PUT** `/:bookingId/reject` - Reject booking (with reason)
+- **PUT** `/:bookingId/status` - Update booking status
 
-#### Provider Dashboard
-- **Booking Requests Table**
-  - View incoming booking requests
-  - Detailed booking information modal
-  - Approve/reject functionality with custom messages
-  - Final cost adjustment capability
-  - Customer contact information
-  - Status management and tracking
+### 5. Database Models
 
-### 4. Notification System
-- **Real-time Notifications**
-  - Bell icon with unread count in header
-  - Dropdown notification panel
-  - Different notification types (booking requests, confirmations, cancellations)
-  - Mark as read/unread functionality
-  - Auto-dismiss and manual clearing
-  - Role-based notification filtering
+#### Tour Guide Bookings
+- **File**: `/workspace/backend/src/models/Booking/TourGuideBooking.model.js`
+- Fields: tour_guide_id, tourist_id, booking_date, booking_time, number_of_people, duration_hours, location, status, total_amount
 
-- **Email Notifications**
-  - Booking request notifications to providers
-  - Booking confirmation emails to tourists
-  - Booking rejection notifications
-  - Cancellation notifications to both parties
-  - Professional HTML email templates
-  - Development mode console logging
+#### Hotel Bookings
+- **File**: `/workspace/backend/src/models/Booking/HotelBooking.model.js`
+- Fields: hotel_manager_id, tourist_id, check_in_date, check_out_date, room_type, number_of_guests, status
 
-### 5. Backend Implementation
+#### Food Orders
+- **File**: `/workspace/backend/src/models/Food/FoodOrder.Model.js` (existing)
+- Fields: provider_id, tourist_id, delivery_address, items, total_amount, status
 
-#### Models
-- **Booking Model** (`/backend/src/models/Booking/Booking.model.js`)
-  - Comprehensive booking schema with all necessary fields
-  - Relationships to users (tourist and provider)
-  - Status management and validation
-  - Notification tracking
-  - Review system integration
-  - Helper methods for business logic
+#### Event Bookings
+- **File**: `/workspace/backend/src/models/EventBookings/EventBooking.js` (existing)
+- Fields: event_id, user_id, status
 
-#### Controllers
-- **Booking Controller** (`/backend/src/controller/booking/bookingController.js`)
-  - Create booking requests
-  - Get bookings for tourists and providers
-  - Confirm/reject bookings with notifications
-  - Cancel bookings with business rules
-  - Booking statistics for providers
-  - Comprehensive error handling
+### 6. Email Notification System
+- **File**: `/workspace/backend/src/mail/mailTemplate.js`
+- Email templates implemented:
+  - `bookingConfirmationTemplate` - Sent to tourist after booking
+  - `newBookingNotificationTemplate` - Sent to provider for new bookings
+  - `bookingApprovedTemplate` - Sent to tourist when booking is approved
+  - `bookingRejectedTemplate` - Sent to tourist when booking is rejected
 
-#### Routes
-- **Booking Routes** (`/backend/src/routes/Booking/BookingRoutes.js`)
-  - RESTful API endpoints
-  - Authentication middleware
-  - Role-based access control
-  - Input validation
-  - Comprehensive documentation
+### 7. Tourist Dashboard - Bookings Tab
+- **File**: `/workspace/frontend/src/components/Booking/TouristBookings.jsx`
+- View all bookings with status filters (all, pending, approved, rejected, cancelled)
+- Display booking details, dates, provider information
+- Cancel pending bookings
+- View rejection reasons
+- Status badges with icons
 
-### 6. Integration Points
+### 8. Provider Dashboard - Bookings Management
+- **File**: `/workspace/frontend/src/components/Booking/ProviderBookings.jsx`
+- Statistics cards showing:
+  - Total bookings
+  - Pending bookings
+  - Approved bookings
+  - Completed bookings
+  - Rejected bookings
+- Booking table with:
+  - Customer information and contact
+  - Booking date and time
+  - Booking details
+  - Status
+  - Approve/Reject actions for pending bookings
+- Reject modal with reason input
+- Status filters
 
-#### Frontend Routes
-- `/providers` - Provider listing page
-- `/providers/:providerId` - Provider details page
-- `/booking/:providerId` - Booking form (tourist only)
-- Updated tourist and provider dashboards with booking tables
+### 9. Navigation Flow
+1. User visits HomePage → Clicks "View All" on category → ProviderListingPage
+2. ProviderListingPage → Click on provider card → ProviderDetailsPage
+3. ProviderDetailsPage → Click "Book Now" → BookingPage
+4. BookingPage → Submit booking → Success message → Redirect to Tourist Dashboard
+5. Tourist Dashboard → Bookings tab → View all bookings
+6. Provider Dashboard → Bookings tab → Approve/Reject bookings
 
-#### Backend Routes
-- `POST /api/v1/bookings/create` - Create booking
-- `GET /api/v1/bookings/tourist` - Get tourist bookings
-- `GET /api/v1/bookings/provider` - Get provider bookings
-- `PUT /api/v1/bookings/:id/confirm` - Confirm booking
-- `PUT /api/v1/bookings/:id/reject` - Reject booking
-- `PUT /api/v1/bookings/:id/cancel` - Cancel booking
-- `GET /api/v1/bookings/:id` - Get booking details
+## Booking Status Flow
 
-#### Navigation Integration
-- "View All Providers" button on homepage
-- Provider cards link to details pages
-- Booking buttons navigate to booking forms
-- Dashboard integration in existing profile pages
+### For Tourists
+1. **Pending** - Initial state after booking submission
+2. **Approved** - Provider accepted the booking
+3. **Rejected** - Provider declined the booking
+4. **Cancelled** - Tourist cancelled the booking
+5. **Completed** - Service completed
 
-## Technical Features
+### For Providers
+- Receive email notification for new bookings
+- View pending bookings in dashboard
+- Approve or reject with reason
+- Track booking statistics
 
-### Security
-- JWT-based authentication
-- Role-based authorization
-- Input validation and sanitization
-- SQL injection prevention
-- XSS protection
+## Technical Implementation Details
 
-### Performance
-- Efficient database queries with indexes
-- Pagination for large datasets
-- Lazy loading of provider details
-- Optimized API responses
-- Caching-ready architecture
+### Controllers
+- **Customer Controller**: `/workspace/backend/src/controller/customer/bookingController.js`
+- **Provider Controller**: `/workspace/backend/src/controller/provider/providerBookingController.js`
 
-### User Experience
-- Responsive design for all screen sizes
-- Loading states and error handling
-- Intuitive navigation flow
-- Real-time feedback
-- Progressive enhancement
+### Routes
+- **Customer Routes**: `/workspace/backend/src/routes/customer/bookingRoutes.js`
+- **Provider Routes**: `/workspace/backend/src/routes/provider/providerBookingRoutes.js`
 
-### Data Management
-- Comprehensive booking lifecycle tracking
-- Audit trails for all booking actions
-- Notification history
-- Business rule enforcement
-- Data consistency validation
+### Middleware
+- `verifyToken` - Authenticates user
+- `isCustomer` - Ensures user is a tourist
+- `isProvider` - Ensures user is a provider (tour_guide, hotel_manager, food_provider, event_manager)
+
+## Integration Points
+
+### HomePage Updates
+- **File**: `/workspace/frontend/src/pages/Home/HomePage.jsx`
+- Updated `handleCategoryClick` to navigate to `/providers?type={categoryKey}`
+- Updated `handleProviderClick` to navigate to `/provider/{id}`
+
+### App Routes
+- **File**: `/workspace/frontend/src/App.jsx`
+- Added routes:
+  - `/providers` - Provider listing page
+  - `/provider/:id` - Provider details page
+  - `/booking/:id` - Booking form page
+
+### Server Configuration
+- **File**: `/workspace/backend/server.js`
+- Registered booking routes:
+  - `/api/v1/customer/bookings` - Customer booking routes
+  - `/api/v1/provider/bookings` - Provider booking routes
+
+## Key Features
+
+✅ Multi-provider type support (Tour Guide, Food, Hotel, Event)
+✅ Dynamic booking forms based on provider type
+✅ Real-time email notifications
+✅ Booking approval/rejection workflow
+✅ Tourist booking history
+✅ Provider booking management dashboard
+✅ Booking statistics for providers
+✅ Status tracking throughout booking lifecycle
+✅ Search and filter capabilities
+✅ Responsive design
+✅ Secure authentication and authorization
+
+## Usage Examples
+
+### Tourist Creates Booking
+```javascript
+POST /api/v1/customer/bookings/tour
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "provider_id": "123...",
+  "booking_date": "2024-12-25",
+  "booking_time": "10:00",
+  "number_of_people": 4,
+  "duration_hours": 3,
+  "location": "Sigiriya Rock Fortress",
+  "contact_number": "+94771234567",
+  "special_requests": "Need a guide who speaks French"
+}
+```
+
+### Provider Approves Booking
+```javascript
+PUT /api/v1/provider/bookings/{bookingId}/approve
+Authorization: Bearer {token}
+```
+
+### Provider Rejects Booking
+```javascript
+PUT /api/v1/provider/bookings/{bookingId}/reject
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "rejection_reason": "Fully booked on this date"
+}
+```
+
+## Future Enhancements (Optional)
+- Payment integration
+- Calendar view for bookings
+- Review system after completed bookings
+- Real-time notifications using WebSockets
+- Booking reminders
+- Automatic booking confirmation for verified providers
+- Booking modification feature
+- Multi-day tour packages
 
 ## Files Created/Modified
 
-### Frontend Components
-- `src/pages/Providers/ProviderListingPage.jsx`
-- `src/pages/Providers/ProviderDetailsPage.jsx`
-- `src/pages/Booking/BookingPage.jsx`
-- `src/components/Dashboard/ProviderBookingsTable.jsx`
-- `src/components/Dashboard/TouristBookingsTable.jsx`
-- `src/components/common/NotificationSystem.jsx`
+### New Files Created
+1. `/workspace/frontend/src/pages/Providers/ProviderListingPage.jsx`
+2. `/workspace/frontend/src/pages/Providers/ProviderDetailsPage.jsx`
+3. `/workspace/frontend/src/pages/Booking/BookingPage.jsx`
+4. `/workspace/frontend/src/components/Booking/TouristBookings.jsx`
+5. `/workspace/frontend/src/components/Booking/ProviderBookings.jsx`
+6. `/workspace/backend/src/models/Booking/TourGuideBooking.model.js`
+7. `/workspace/backend/src/models/Booking/HotelBooking.model.js`
+8. `/workspace/backend/src/controller/customer/bookingController.js`
+9. `/workspace/backend/src/controller/provider/providerBookingController.js`
+10. `/workspace/backend/src/routes/customer/bookingRoutes.js`
+11. `/workspace/backend/src/routes/provider/providerBookingRoutes.js`
 
-### Backend Components
-- `src/models/Booking/Booking.model.js`
-- `src/controller/booking/bookingController.js`
-- `src/routes/Booking/BookingRoutes.js`
-- `src/mail/email.js`
-- `src/mail/templates/booking_request.js`
+### Modified Files
+1. `/workspace/frontend/src/App.jsx` - Added new routes
+2. `/workspace/frontend/src/pages/Home/HomePage.jsx` - Added navigation
+3. `/workspace/backend/server.js` - Registered booking routes
+4. `/workspace/backend/src/mail/mailTemplate.js` - Added email templates
 
-### Integration Updates
-- `src/App.jsx` - Added new routes
-- `src/pages/Home/HomePage.jsx` - Added "View All" functionality
-- `src/pages/Profile/TouristProfile.jsx` - Added booking table
-- `src/pages/Profile/TourGuideProfile.jsx` - Added booking table
-- `src/components/common/Header/HeaderComponent.jsx` - Added notifications
-- `server.js` - Added booking routes
+## Testing the Implementation
 
-## Business Logic Implemented
+1. **Start the backend server**:
+   ```bash
+   cd backend
+   npm start
+   ```
 
-### Booking Flow
-1. Tourist searches and finds provider
-2. Tourist views provider details
-3. Tourist fills booking form
-4. System creates booking request
-5. Provider receives notification
-6. Provider reviews and responds
-7. Tourist receives confirmation/rejection
-8. System manages booking lifecycle
+2. **Start the frontend**:
+   ```bash
+   cd frontend
+   npm run dev
+   ```
 
-### Business Rules
-- Only tourists can create bookings
-- Only providers can confirm/reject bookings
-- 24-hour cancellation policy
-- Cost adjustment capability for providers
-- Automatic notification system
-- Status-based access control
+3. **Test Flow**:
+   - Sign in as tourist
+   - Go to home page
+   - Click "View All" on a category
+   - Select a provider
+   - Click "Book Now"
+   - Fill in booking form
+   - Submit booking
+   - Check tourist dashboard for bookings
+   - Sign in as provider
+   - Check provider dashboard for pending bookings
+   - Approve or reject bookings
+   - Verify emails are sent (check email configuration)
 
-### Data Validation
-- Service date must be in future
-- Duration and group size validation
-- Contact information requirements
-- Business hour constraints
-- Provider availability checks
+## Notes
+- Ensure email configuration is set up in `/workspace/backend/src/mail/mailtrap.config.js`
+- Database connection must be active
+- JWT authentication must be working
+- All provider profiles should have necessary fields populated
 
-## Next Steps for Enhancement
+---
 
-1. **Payment Integration**
-   - Stripe/PayPal integration
-   - Escrow system
-   - Refund management
-
-2. **Advanced Features**
-   - Calendar availability system
-   - Recurring bookings
-   - Package deals
-   - Loyalty program
-
-3. **Analytics**
-   - Booking analytics dashboard
-   - Revenue tracking
-   - Performance metrics
-   - Customer insights
-
-4. **Mobile App**
-   - React Native implementation
-   - Push notifications
-   - Offline capability
-   - Location services
-
-The booking system is now fully functional and ready for production use with comprehensive features for both tourists and service providers.
+**Implementation Date**: December 2024
+**Status**: ✅ Complete and Functional

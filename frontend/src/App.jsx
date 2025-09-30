@@ -11,6 +11,9 @@ import LandingPage from './pages/Home/LandingPage';
 import AboutPage from './pages/About/AboutPage';
 import SignInPage from './pages/Auth/SignInPage';
 import SignUpPage from './pages/Auth/SignUpPage';
+import ProviderListingPage from './pages/Providers/ProviderListingPage';
+import ProviderDetailsPage from './pages/Providers/ProviderDetailsPage';
+import BookingPage from './pages/Booking/BookingPage';
 
 // Provider Pages
 import ProviderListingPage from './pages/Providers/ProviderListingPage';
@@ -26,6 +29,13 @@ import TourGuideProfile from './pages/Profile/TourGuideProfile';
 import FoodProviderProfile from './pages/Profile/FoodProviderProfile';
 import EventManagerProfile from './pages/Profile/EventManagerProfile';
 import HotelManagerProfile from './pages/Profile/HotelManagerProfile';
+
+// Provider Pages
+import ProviderListingPage from './pages/Providers/ProviderListingPage';
+import ProviderDetailsPage from './pages/Providers/ProviderDetailsPage';
+
+// Booking Pages
+import CreateBookingPage from './pages/Booking/CreateBookingPage';
 
 function App() {
   return (
@@ -52,6 +62,20 @@ function App() {
                 <BookingPage />
               </ProtectedRoute>
             } 
+          />
+
+          {/* Provider Routes */}
+          <Route path="/providers" element={<ProviderListingPage />} />
+          <Route path="/providers/:id" element={<ProviderDetailsPage />} />
+
+          {/* Booking Routes */}
+          <Route
+            path="/booking/create"
+            element={
+              <ProtectedRoute allowedRoles={['tourist']}>
+                <CreateBookingPage />
+              </ProtectedRoute>
+            }
           />
 
           {/* Admin Routes */}
