@@ -29,7 +29,7 @@ const createTransporter = () => {
 };
 
 // Send notification email
-export const sendEmail = async ({ to, subject, template, data }) => {
+export const sendNotificationEmail = async ({ to, subject, template, data }) => {
   try {
     const transporter = createTransporter();
     
@@ -96,7 +96,11 @@ export const sendWelcomeEmail = async (userEmail, userName) => {
   }
 };
 
+// Alias for backward compatibility
+export const sendEmail = sendNotificationEmail;
+
 export default {
   sendEmail,
+  sendNotificationEmail,
   sendWelcomeEmail
 };

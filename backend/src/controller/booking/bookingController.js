@@ -61,7 +61,7 @@ export const createBooking = async (req, res) => {
         }
 
         // Create booking
-        const booking = new GeneralGeneralBooking({
+        const booking = new GeneralBooking({
             tourist_id: req.user.userId,
             provider_id,
             provider_type,
@@ -91,7 +91,7 @@ export const createBooking = async (req, res) => {
         try {
             await sendNotificationEmail({
                 to: provider.email,
-                subject: 'New GeneralBooking Request',
+                subject: 'New Booking Request',
                 template: 'booking_request',
                 data: {
                     provider_name: provider.name,
@@ -112,16 +112,16 @@ export const createBooking = async (req, res) => {
         }
 
         // Populate the booking with user details for response
-        const populatedGeneralBooking = await GeneralGeneralBooking.findById(booking._id)
+        const populatedBooking = await GeneralBooking.findById(booking._id)
             .populate('tourist_id', 'name email contact_number')
             .populate('provider_id', 'name email contact_number');
 
         res.status(201).json({
             success: true,
-            message: 'GeneralBooking request created successfully',
+            message: 'Booking request created successfully',
             data: {
                 booking_id: booking.booking_id,
-                booking: populatedGeneralBooking
+                booking: populatedBooking
             }
         });
 
@@ -130,7 +130,7 @@ export const createBooking = async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Error creating booking',
-            error: process.env.NODE_ENV === 'development' ? error.message : 'GeneralBooking creation failed'
+            error: process.env.NODE_ENV === 'development' ? error.message : 'Booking creation failed'
         });
     }
 };
@@ -164,7 +164,7 @@ export const getTouristBookings = async (req, res) => {
         ]);
 
         // Format bookings for response
-        const formattedGeneralBookings = bookings.map(booking => ({
+        const formattedBookings = bookings.map(booking => ({
             ...booking.toObject(),
             can_cancel: booking.canBeCancelled(),
             is_upcoming: booking.isUpcoming(),
@@ -174,7 +174,7 @@ export const getTouristBookings = async (req, res) => {
         res.status(200).json({
             success: true,
             data: {
-                bookings: formattedGeneralBookings,
+                bookings: formattedBookings,
                 pagination: {
                     currentPage: pageNum,
                     totalPages: Math.ceil(totalCount / pageSize),
@@ -223,7 +223,7 @@ export const getProviderBookings = async (req, res) => {
         ]);
 
         // Format bookings for response
-        const formattedGeneralBookings = bookings.map(booking => ({
+        const formattedBookings = bookings.map(booking => ({
             ...booking.toObject(),
             duration_text: booking.getDurationText(),
             is_upcoming: booking.isUpcoming()
@@ -232,7 +232,7 @@ export const getProviderBookings = async (req, res) => {
         res.status(200).json({
             success: true,
             data: {
-                bookings: formattedGeneralBookings,
+                bookings: formattedBookings,
                 pagination: {
                     currentPage: pageNum,
                     totalPages: Math.ceil(totalCount / pageSize),
@@ -296,7 +296,7 @@ export const confirmBooking = async (req, res) => {
             const provider = await User.findById(req.user.userId);
             await sendNotificationEmail({
                 to: booking.tourist_id.email,
-                subject: 'GeneralBooking Confirmed',
+                subject: 'Booking Confirmed',
                 template: 'booking_confirmed',
                 data: {
                     tourist_name: booking.tourist_id.name,
@@ -317,7 +317,7 @@ export const confirmBooking = async (req, res) => {
 
         res.status(200).json({
             success: true,
-            message: 'GeneralBooking confirmed successfully',
+            message: 'Booking confirmed successfully',
             data: { booking }
         });
 
@@ -357,7 +357,7 @@ export const rejectBooking = async (req, res) => {
 
         // Update booking
         booking.status = 'rejected';
-        booking.provider_response = provider_response || 'GeneralBooking not available';
+        booking.provider_response = provider_response || 'Booking not available';
         booking.provider_response_date = new Date();
 
         // Add notification record
@@ -390,7 +390,7 @@ export const rejectBooking = async (req, res) => {
 
         res.status(200).json({
             success: true,
-            message: 'GeneralBooking rejected',
+            message: 'Booking rejected',
             data: { booking }
         });
 
@@ -422,7 +422,7 @@ export const cancelBooking = async (req, res) => {
         if (!booking) {
             return res.status(404).json({
                 success: false,
-                message: 'GeneralBooking not found'
+                message: 'Booking not found'
             });
         }
 
@@ -465,7 +465,7 @@ export const cancelBooking = async (req, res) => {
         try {
             await sendNotificationEmail({
                 to: recipient.email,
-                subject: 'GeneralBooking Cancelled',
+                subject: 'Booking Cancelled',
                 template: 'booking_cancelled',
                 data: {
                     recipient_name: recipient.name,
@@ -482,7 +482,7 @@ export const cancelBooking = async (req, res) => {
 
         res.status(200).json({
             success: true,
-            message: 'GeneralBooking cancelled successfully',
+            message: 'Booking cancelled successfully',
             data: { booking }
         });
 
@@ -512,7 +512,7 @@ export const getBookingDetails = async (req, res) => {
         if (!booking) {
             return res.status(404).json({
                 success: false,
-                message: 'GeneralBooking not found'
+                message: 'Booking not found'
             });
         }
 
@@ -528,7 +528,7 @@ export const getBookingDetails = async (req, res) => {
         }
 
         // Format booking for response
-        const formattedGeneralBooking = {
+        const formattedBooking = {
             ...booking.toObject(),
             can_cancel: booking.canBeCancelled(),
             is_upcoming: booking.isUpcoming(),
@@ -537,7 +537,7 @@ export const getBookingDetails = async (req, res) => {
 
         res.status(200).json({
             success: true,
-            data: { booking: formattedGeneralBooking }
+            data: { booking: formattedBooking }
         });
 
     } catch (error) {
