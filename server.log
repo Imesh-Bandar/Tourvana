@@ -1,11 +1,24 @@
-nohup: ignoring input
-[dotenv@17.2.1] injecting env (35) from .env -- tip: ⚙️  enable debug logging with { debug: true }
-[dotenv@17.2.1] injecting env (0) from .env -- tip: 🔐 prevent building .env in docker: https://dotenvx.com/prebuild
-(node:4348) [MONGOOSE] Warning: Duplicate schema index on {"booking_id":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+[dotenv@17.2.1] injecting env (35) from .env -- tip: 🔐 prevent building .env in docker: https://dotenvx.com/prebuild
+[dotenv@17.2.1] injecting env (0) from .env -- tip: ⚙️  enable debug logging with { debug: true }
+(node:6781) [MONGOOSE] Warning: Duplicate schema index on {"booking_id":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:4348) [MONGOOSE] Warning: Duplicate schema index on {"order_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
-(node:4348) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
-(node:4348) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
-(node:4348) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:6781) [MONGOOSE] Warning: Duplicate schema index on {"order_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:6781) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:6781) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
+(node:6781) [MONGOOSE] Warning: Duplicate schema index on {"booking_number":1} found. This is often due to declaring an index using both "index: true" and "schema.index()". Please remove the duplicate index definition.
 Database connected successfully
 Tourvana backend server is running at http://localhost:8085
+Registering user with role: tourist
+User primary_role before save: tourist
+User after save - primary_role: tourist
+Error sending email: TypeError: nodemailer.createTransporter is not a function
+    at createTransporter (file:///workspace/backend/src/mail/email.js:15:23)
+    at sendNotificationEmail (file:///workspace/backend/src/mail/email.js:36:25)
+    at register (file:///workspace/backend/src/controller/auth/registerLogin.controller.js:75:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+Failed to send verification email: TypeError: nodemailer.createTransporter is not a function
+    at createTransporter (file:///workspace/backend/src/mail/email.js:15:23)
+    at sendNotificationEmail (file:///workspace/backend/src/mail/email.js:36:25)
+    at register (file:///workspace/backend/src/controller/auth/registerLogin.controller.js:75:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+User found, has password_hash: true
