@@ -35,7 +35,7 @@ app.use('/uploads', express.static('uploads'));
 // Security middleware
 app.use(helmet());
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || '*',
+  origin: '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   credentials: true // Important for cookies to work with CORS
 }));
