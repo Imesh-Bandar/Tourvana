@@ -308,3 +308,93 @@ export const orderStatusUpdateTemplate = (data) => {
     </html>
   `;
 };
+
+export const emailVerificationTemplate = (data) => {
+  const roleDescriptions = {
+    tourist: 'traveler and explorer',
+    tour_guide: 'tour guide',
+    food_provider: 'food provider',
+    event_manager: 'event manager',
+    hotel_manager: 'hotel manager'
+  };
+
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Verify Your Email - Welcome to Touvana</title>
+      <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #06b6d4, #0891b2); color: white; padding: 30px; border-radius: 8px 8px 0 0; text-align: center; }
+        .logo { font-size: 28px; font-weight: bold; margin-bottom: 10px; }
+        .content { background: #f0f9ff; padding: 30px; }
+        .verification-box { background: white; padding: 25px; border-radius: 8px; margin: 20px 0; text-align: center; border: 1px solid #e0f2fe; }
+        .verify-button { display: inline-block; background: #06b6d4; color: white; padding: 15px 30px; text-decoration: none; border-radius: 6px; font-weight: bold; margin: 20px 0; }
+        .verify-button:hover { background: #0891b2; }
+        .details { background: white; padding: 20px; border-radius: 6px; margin: 20px 0; }
+        .warning { background: #fef3c7; border: 1px solid #fcd34d; padding: 15px; border-radius: 6px; margin: 20px 0; }
+        .footer { background: #374151; color: white; padding: 20px; text-align: center; border-radius: 0 0 8px 8px; }
+        .footer a { color: #93c5fd; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <div class="logo">🌍 Touvana</div>
+          <h1>Welcome to Touvana!</h1>
+          <p>Verify your email to get started</p>
+        </div>
+        
+        <div class="content">
+          <p>Hello ${data.name},</p>
+          
+          <p>Thank you for joining Touvana as a <strong>${roleDescriptions[data.role] || data.role}</strong>! We're excited to have you as part of our community.</p>
+          
+          <div class="verification-box">
+            <h3>🔐 Email Verification Required</h3>
+            <p>To complete your registration and start using Touvana, please verify your email address by clicking the button below:</p>
+            
+            <a href="${data.verification_url}" class="verify-button">Verify My Email</a>
+            
+            <p style="margin-top: 20px; font-size: 14px; color: #666;">
+              Or copy and paste this link into your browser:<br>
+              <a href="${data.verification_url}" style="word-break: break-all; color: #06b6d4;">${data.verification_url}</a>
+            </p>
+          </div>
+          
+          <div class="details">
+            <h3>What happens next?</h3>
+            <ul>
+              <li><strong>Verification:</strong> Click the verification button above</li>
+              ${data.role !== 'tourist' ? '<li><strong>Account Review:</strong> Our team will review your application</li>' : ''}
+              <li><strong>Get Started:</strong> Access your dashboard and start exploring</li>
+              <li><strong>Connect:</strong> ${data.role === 'tourist' ? 'Find amazing experiences' : 'Start serving customers'}</li>
+            </ul>
+          </div>
+          
+          <div class="warning">
+            <strong>⏰ Important:</strong> This verification link will expire in 24 hours. If you don't verify your email within this time, you'll need to register again.
+          </div>
+          
+          <p>If you didn't create an account with Touvana, please ignore this email or contact our support team if you have concerns.</p>
+          
+          <p>Welcome aboard!<br>
+          The Touvana Team</p>
+        </div>
+        
+        <div class="footer">
+          <p>&copy; 2024 Touvana. All rights reserved.</p>
+          <p>
+            <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/support">Support</a> | 
+            <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/privacy">Privacy Policy</a> | 
+            <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/terms">Terms of Service</a>
+          </p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+};

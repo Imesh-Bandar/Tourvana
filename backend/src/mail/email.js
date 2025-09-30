@@ -4,7 +4,8 @@ import {
   bookingConfirmedTemplate, 
   bookingRejectedTemplate, 
   bookingCancelledTemplate,
-  orderStatusUpdateTemplate
+  orderStatusUpdateTemplate,
+  emailVerificationTemplate
 } from './templates/booking_request.js';
 
 // Create transporter (using console for development)
@@ -51,6 +52,9 @@ export const sendEmail = async ({ to, subject, template, data }) => {
         break;
       case 'order_status_update':
         htmlContent = orderStatusUpdateTemplate(data);
+        break;
+      case 'email_verification':
+        htmlContent = emailVerificationTemplate(data);
         break;
       default:
         htmlContent = `<p>Notification: ${data.message || 'No message provided'}</p>`;

@@ -15,6 +15,10 @@ import {
     editProfile
 } from '../../controller/auth/auth.controller.js';
 import {
+    verifyEmail,
+    resendVerificationEmail
+} from '../../controller/auth/registerLogin.controller.js';
+import {
     registerValidation,
     loginValidation,
     forgotPasswordValidation,
@@ -23,6 +27,7 @@ import {
     validate
 } from '../../utils/validator.js';
 import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
+import { uploadMultiple, handleUploadError } from '../../middleware/upload.js';
 import User from '../../models/Auth/User.Model.js';
 
 const router = express.Router();
@@ -36,7 +41,7 @@ const router = express.Router();
  */
 
 
-router.post('/register', registerValidation, validate, register);
+router.post('/register', uploadMultiple, handleUploadError, registerValidation, validate, register);
 
 /**
  * @route POST /api/auth/login
@@ -119,6 +124,22 @@ router.post('/forgot-password', forgotPasswordValidation, validate, forgotPasswo
  * @access Public
  */
 router.post('/reset-password/:token', resetPasswordValidation, validate, resetPassword);
+
+// ======== Email Verification Routes ========
+
+/**
+ * @route GET /api/v1/auth/verify-email
+ * @desc Verify user email with token
+ * @access Public
+ */
+router.get('/verify-email', verifyEmail);
+
+/**
+ * @route POST /api/v1/auth/resend-verification
+ * @desc Resend verification email
+ * @access Public
+ */
+router.post('/resend-verification', resendVerificationEmail);
 
 /**
  * @route GET /api/auth/admin/users

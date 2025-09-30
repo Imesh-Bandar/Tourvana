@@ -1,4 +1,5 @@
 import React from 'react';
+import FileUpload from '../common/FileUpload';
 
 const RoleDetailsForm = ({ formData, setFormData }) => {
   const handleRoleDataChange = (role, field, value) => {
@@ -14,6 +15,10 @@ const RoleDetailsForm = ({ formData, setFormData }) => {
   const handleArrayChange = (role, field, value) => {
     const arr = value.split(',').map(item => item.trim()).filter(item => item);
     handleRoleDataChange(role, field, arr);
+  };
+
+  const handleFileUpload = (role, field, files) => {
+    handleRoleDataChange(role, field, files);
   };
 
   switch (formData.role) {
@@ -82,6 +87,18 @@ const RoleDetailsForm = ({ formData, setFormData }) => {
               placeholder="50"
             />
           </div>
+          <div>
+            <FileUpload
+              label="Verification Documents"
+              accept="image/*,application/pdf"
+              multiple={true}
+              maxFiles={5}
+              maxSize={10}
+              required={true}
+              onChange={(files) => handleFileUpload('tour_guide', 'verification_documents', files)}
+              helperText="Upload your tour guide license, certifications, ID copy, and any other relevant documents. Accepted formats: Images (JPEG, PNG) and PDF files."
+            />
+          </div>
         </div>
       );
 
@@ -138,6 +155,17 @@ const RoleDetailsForm = ({ formData, setFormData }) => {
               placeholder="Downtown, Midtown"
             />
           </div>
+          <div>
+            <FileUpload
+              label="Business Documents"
+              accept="image/*,application/pdf"
+              multiple={true}
+              maxFiles={5}
+              maxSize={10}
+              onChange={(files) => handleFileUpload('food_provider', 'verification_documents', files)}
+              helperText="Upload your business license, food handler's permit, health certificates, and other relevant documents."
+            />
+          </div>
         </div>
       );
 
@@ -185,6 +213,17 @@ const RoleDetailsForm = ({ formData, setFormData }) => {
               placeholder="Concerts, Festivals, Workshops"
             />
           </div>
+          <div>
+            <FileUpload
+              label="Business Documents"
+              accept="image/*,application/pdf"
+              multiple={true}
+              maxFiles={5}
+              maxSize={10}
+              onChange={(files) => handleFileUpload('event_manager', 'verification_documents', files)}
+              helperText="Upload your event management license, business registration, insurance certificates, and other relevant documents."
+            />
+          </div>
         </div>
       );
 
@@ -230,6 +269,17 @@ const RoleDetailsForm = ({ formData, setFormData }) => {
               onChange={(e) => handleArrayChange('hotel_manager', 'facilities', e.target.value)}
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
               placeholder="Swimming Pool, Fitness Center, Free Wi-Fi"
+            />
+          </div>
+          <div>
+            <FileUpload
+              label="Hotel Documents"
+              accept="image/*,application/pdf"
+              multiple={true}
+              maxFiles={5}
+              maxSize={10}
+              onChange={(files) => handleFileUpload('hotel_manager', 'verification_documents', files)}
+              helperText="Upload your hotel license, tourism board registration, safety certificates, and other relevant documents."
             />
           </div>
         </div>
