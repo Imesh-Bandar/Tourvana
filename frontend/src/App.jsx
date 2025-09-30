@@ -29,6 +29,7 @@ import AdminDashboard from './pages/Admin/AdminDashboard';
 
 // Dashboard Pages
 import TouristDashboard from './pages/Tourist/TouristDashboard';
+import BookServicePage from './pages/Tourist/BookServicePage';
 import TourGuideDashboard from './pages/TourGuide/TourGuideDashboard';
 import FoodProviderDashboard from './pages/FoodProvider/FoodProviderDashboard';
 import EventManagerDashboard from './pages/EventManager/EventManagerDashboard';
@@ -150,6 +151,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['tourist']}>
                 <TouristDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/tourist/book-service"
+            element={
+              <ProtectedRoute allowedRoles={['tourist']}>
+                <BookServicePage />
               </ProtectedRoute>
             }
           />
