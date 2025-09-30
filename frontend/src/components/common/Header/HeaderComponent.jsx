@@ -32,7 +32,7 @@ function HeaderComponent() {
           {/* Navigation Links */}
           <div className="hidden md:flex items-center space-x-8">
             <Link to="/" className="text-gray-700 hover:text-gray-900 transition-colors">
-              Discover
+              Home
             </Link>
             <Link to="/about" className="text-gray-700 hover:text-gray-900 transition-colors">
               About Us
@@ -42,7 +42,10 @@ function HeaderComponent() {
             </Link>
             
             {isAuthenticated && (
-              <Link to={getDashboardLink()} className="text-gray-700 hover:text-gray-900 transition-colors">
+              <Link 
+                to={getDashboardLink()} 
+                className="text-gray-700 hover:text-gray-900 transition-colors font-medium"
+              >
                 Dashboard
               </Link>
             )}

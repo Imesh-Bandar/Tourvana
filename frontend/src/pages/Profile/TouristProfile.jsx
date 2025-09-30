@@ -3,10 +3,21 @@ import { useAuth } from '../../context/AuthContext';
 import { authAPI } from '../../services/api';
 
 const TouristProfile = () => {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const [formData, setFormData] = useState({
+    name: '',
+    contact_number: '',
+    nationality: '',
+    preferred_language: '',
+    interests: [],
+  });
 
   useEffect(() => {
     fetchProfile();
@@ -17,12 +28,72 @@ const TouristProfile = () => {
       const response = await authAPI.getCurrentUser();
       if (response.success) {
         setProfile(response.data.user);
+        setFormData({
+          name: response.data.user.name || '',
+          contact_number: response.data.user.contact_number || '',
+          nationality: response.data.user.tourist_data?.nationality || '',
+          preferred_language: response.data.user.tourist_data?.preferred_language || '',
+          interests: response.data.user.tourist_data?.interests || [],
+        });
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
+      setError('Failed to load profile');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleInterestsChange = (e) => {
+    const interests = e.target.value.split(',').map(item => item.trim()).filter(item => item);
+    setFormData(prev => ({ ...prev, interests }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    setSuccess('');
+
+    try {
+      const response = await authAPI.updateProfile({
+        name: formData.name,
+        contact_number: formData.contact_number,
+        tourist_data: {
+          nationality: formData.nationality,
+          preferred_language: formData.preferred_language,
+          interests: formData.interests,
+        },
+      });
+
+      if (response.success) {
+        setSuccess('Profile updated successfully!');
+        setProfile(response.data);
+        updateUser(response.data);
+        setIsEditing(false);
+        setTimeout(() => setSuccess(''), 3000);
+      }
+    } catch (error) {
+      setError(error.message || 'Failed to update profile');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setIsEditing(false);
+    setFormData({
+      name: profile.name || '',
+      contact_number: profile.contact_number || '',
+      nationality: profile.tourist_data?.nationality || '',
+      preferred_language: profile.tourist_data?.preferred_language || '',
+      interests: profile.tourist_data?.interests || [],
+    });
   };
 
   if (loading) {
@@ -36,6 +107,18 @@ const TouristProfile = () => {
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
+        {/* Success/Error Messages */}
+        {success && (
+          <div className="mb-4 bg-green-50 border border-green-200 text-green-600 px-4 py-3 rounded-lg">
+            {success}
+          </div>
+        )}
+        {error && (
+          <div className="mb-4 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg">
+            {error}
+          </div>
+        )}
+
         {/* Profile Header */}
         <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
           <div className="flex items-center justify-between mb-6">
@@ -44,55 +127,150 @@ const TouristProfile = () => {
                 <span className="text-3xl text-orange-600">👤</span>
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">{profile?.name || 'Imesh'}</h1>
+                <h1 className="text-2xl font-bold text-gray-900">{profile?.name}</h1>
                 <p className="text-gray-600">{profile?.email}</p>
               </div>
             </div>
-            <button
-              onClick={() => setIsEditing(!isEditing)}
-              className="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200"
-            >
-              Edit Profile
-            </button>
+            {!isEditing ? (
+              <button
+                onClick={() => setIsEditing(true)}
+                className="px-6 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700"
+              >
+                Edit Profile
+              </button>
+            ) : (
+              <div className="space-x-2">
+                <button
+                  onClick={handleCancel}
+                  className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSubmit}
+                  disabled={saving}
+                  className="px-6 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50"
+                >
+                  {saving ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Personal Information */}
         <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
           <h2 className="text-xl font-semibold text-gray-900 mb-6">Personal Information</h2>
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
-              <p className="text-gray-900">{profile?.name || 'Sophia Clark'}</p>
+          {isEditing ? (
+            <form className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Name</label>
+                <input
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                <input
+                  type="email"
+                  value={profile?.email}
+                  disabled
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Contact Number</label>
+                <input
+                  type="tel"
+                  name="contact_number"
+                  value={formData.contact_number}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Nationality</label>
+                <input
+                  type="text"
+                  name="nationality"
+                  value={formData.nationality}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Preferred Language</label>
+                <input
+                  type="text"
+                  name="preferred_language"
+                  value={formData.preferred_language}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
+                />
+              </div>
+            </form>
+          ) : (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                <p className="text-gray-900">{profile?.name || 'Not provided'}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <p className="text-gray-900">{profile?.email}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Contact Number</label>
+                <p className="text-gray-900">{profile?.contact_number || 'Not provided'}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Nationality</label>
+                <p className="text-gray-900">{profile?.tourist_data?.nationality || 'Not provided'}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Preferred Language</label>
+                <p className="text-gray-900">{profile?.tourist_data?.preferred_language || 'Not provided'}</p>
+              </div>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <p className="text-gray-900">{profile?.email || 'sophia.clark@email.com'}</p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Nationality</label>
-              <p className="text-gray-900">{profile?.tourist_data?.nationality || 'American'}</p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Preferred Language</label>
-              <p className="text-gray-900">{profile?.tourist_data?.preferred_language || 'English'}</p>
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Interests */}
         <div className="bg-white rounded-lg shadow-lg p-8">
           <h2 className="text-xl font-semibold text-gray-900 mb-6">Interests</h2>
-          <div className="flex flex-wrap gap-3">
-            {['Hiking', 'Photography', 'Local Cuisine', 'Historical Sites', 'Wildlife'].map((interest) => (
-              <span
-                key={interest}
-                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-full text-sm"
-              >
-                {interest}
-              </span>
-            ))}
-          </div>
+          {isEditing ? (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Interests (comma-separated)
+              </label>
+              <input
+                type="text"
+                value={formData.interests.join(', ')}
+                onChange={handleInterestsChange}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
+                placeholder="Hiking, Photography, Local Cuisine"
+              />
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-3">
+              {profile?.tourist_data?.interests?.length > 0 ? (
+                profile.tourist_data.interests.map((interest, index) => (
+                  <span
+                    key={index}
+                    className="px-4 py-2 bg-gray-100 text-gray-700 rounded-full text-sm"
+                  >
+                    {interest}
+                  </span>
+                ))
+              ) : (
+                <p className="text-gray-500">No interests added yet</p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -3,9 +3,23 @@ import { useAuth } from '../../context/AuthContext';
 import { authAPI } from '../../services/api';
 
 const FoodProviderProfile = () => {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
+  const [isEditing, setIsEditing] = useState(false);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const [formData, setFormData] = useState({
+    name: '',
+    contact_number: '',
+    business_name: '',
+    description: '',
+    cuisine_type: [],
+    license_number: '',
+    delivery_areas: [],
+  });
 
   useEffect(() => {
     fetchProfile();
@@ -15,12 +29,65 @@ const FoodProviderProfile = () => {
     try {
       const response = await authAPI.getCurrentUser();
       if (response.success) {
-        setProfile(response.data.user);
+        const userData = response.data.user;
+        setProfile(userData);
+        setFormData({
+          name: userData.name || '',
+          contact_number: userData.contact_number || '',
+          business_name: userData.roles?.food_provider?.business_name || '',
+          description: userData.roles?.food_provider?.description || '',
+          cuisine_type: userData.roles?.food_provider?.cuisine_type || [],
+          license_number: userData.roles?.food_provider?.license_number || '',
+          delivery_areas: userData.roles?.food_provider?.delivery_areas || [],
+        });
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
+      setError('Failed to load profile');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleArrayChange = (field, value) => {
+    const arr = value.split(',').map(item => item.trim()).filter(item => item);
+    setFormData(prev => ({ ...prev, [field]: arr }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    setSuccess('');
+
+    try {
+      const response = await authAPI.updateProfile({
+        name: formData.name,
+        contact_number: formData.contact_number,
+        food_provider: {
+          business_name: formData.business_name,
+          description: formData.description,
+          cuisine_type: formData.cuisine_type,
+          license_number: formData.license_number,
+          delivery_areas: formData.delivery_areas,
+        },
+      });
+
+      if (response.success) {
+        setSuccess('Profile updated successfully!');
+        fetchProfile();
+        setIsEditing(false);
+        setTimeout(() => setSuccess(''), 3000);
+      }
+    } catch (error) {
+      setError(error.message || 'Failed to update profile');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -35,173 +102,149 @@ const FoodProviderProfile = () => {
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
+        {success && (
+          <div className="mb-4 bg-green-50 border border-green-200 text-green-600 px-4 py-3 rounded-lg">
+            {success}
+          </div>
+        )}
+        {error && (
+          <div className="mb-4 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg">
+            {error}
+          </div>
+        )}
+
         {/* Profile Header */}
         <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
-          <div className="flex items-center space-x-6 mb-6">
-            <div className="w-32 h-32 rounded-full bg-pink-100 flex items-center justify-center">
-              <span className="text-5xl">👩‍🍳</span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-6">
+              <div className="w-32 h-32 rounded-full bg-pink-100 flex items-center justify-center">
+                <span className="text-5xl">👩‍🍳</span>
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">
+                  {profile?.roles?.food_provider?.business_name || profile?.name}
+                </h1>
+                <p className="text-gray-600">Food Provider</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Mandi Food</h1>
-              <p className="text-gray-600">Authentic Italian Cuisine</p>
-            </div>
+            {!isEditing ? (
+              <button
+                onClick={() => setIsEditing(true)}
+                className="px-6 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700"
+              >
+                Edit Profile
+              </button>
+            ) : (
+              <div className="space-x-2">
+                <button
+                  onClick={() => setIsEditing(false)}
+                  className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSubmit}
+                  disabled={saving}
+                  className="px-6 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50"
+                >
+                  {saving ? 'Saving...' : 'Save'}
+                </button>
+              </div>
+            )}
           </div>
-          <button className="w-full md:w-auto px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
-            Edit Profile
-          </button>
         </div>
 
         {/* About Section */}
         <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
           <h2 className="text-xl font-semibold text-gray-900 mb-4">About</h2>
-          <div className="space-y-4">
-            <div>
-              <h3 className="text-sm font-medium text-gray-700 mb-2">Cuisine Type</h3>
-              <p className="text-gray-900">Italian</p>
-            </div>
-            <div>
-              <h3 className="text-sm font-medium text-gray-700 mb-2">License Number</h3>
-              <p className="text-gray-900">1234567890</p>
-            </div>
-            <div>
-              <h3 className="text-sm font-medium text-gray-700 mb-2">Delivery Areas</h3>
-              <p className="text-gray-900">Downtown, Midtown</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Reviews Section */}
-        <div className="bg-white rounded-lg shadow-lg p-8">
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">Reviews</h2>
-          
-          <div className="mb-6">
-            <div className="flex items-center space-x-4 mb-2">
-              <span className="text-5xl font-bold text-gray-900">4.5</span>
+          {isEditing ? (
+            <div className="space-y-4">
               <div>
-                <div className="flex text-yellow-400">
-                  ★★★★☆
-                </div>
-                <p className="text-sm text-gray-600">120 reviews</p>
-              </div>
-            </div>
-            
-            <div className="space-y-2">
-              {[
-                { stars: 5, percentage: 40 },
-                { stars: 4, percentage: 30 },
-                { stars: 3, percentage: 15 },
-                { stars: 2, percentage: 10 },
-                { stars: 1, percentage: 5 },
-              ].map((item) => (
-                <div key={item.stars} className="flex items-center space-x-3">
-                  <span className="text-sm text-gray-600 w-4">{item.stars}</span>
-                  <div className="flex-1 bg-gray-200 rounded-full h-2">
-                    <div
-                      className="bg-black h-2 rounded-full"
-                      style={{ width: `${item.percentage}%` }}
-                    ></div>
-                  </div>
-                  <span className="text-sm text-gray-600 w-10">{item.percentage}%</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Comment Input */}
-          <div className="mb-6">
-            <div className="flex items-center space-x-4">
-              <div className="flex-1">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Business Name</label>
                 <input
                   type="text"
-                  placeholder="Comment"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
+                  name="business_name"
+                  value={formData.business_name}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-cyan-500"
                 />
               </div>
-              <button className="p-2 text-gray-600 hover:text-gray-900">
-                ▶
-              </button>
-            </div>
-          </div>
-
-          {/* Reviews List */}
-          <div className="space-y-6">
-            <div>
-              <div className="flex items-start space-x-4">
-                <div className="w-12 h-12 rounded-full bg-gray-200 flex-shrink-0"></div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between mb-1">
-                    <h4 className="font-semibold text-gray-900">Sophia Clark</h4>
-                    <span className="text-sm text-gray-500">1 month ago</span>
-                  </div>
-                  <div className="flex text-yellow-400 mb-2 text-sm">★★★★★</div>
-                  <p className="text-gray-700 mb-2">
-                    Maria's Kitchen is a gem! The pasta is homemade and the sauces are bursting with flavor. Highly recommend the lasagna!
-                  </p>
-                  <div className="flex items-center space-x-4 text-sm text-gray-600">
-                    <button className="flex items-center space-x-1 hover:text-gray-900">
-                      <span>👍</span>
-                      <span>15</span>
-                    </button>
-                    <button className="flex items-center space-x-1 hover:text-gray-900">
-                      <span>👎</span>
-                      <span>2</span>
-                    </button>
-                  </div>
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                <textarea
+                  name="description"
+                  value={formData.description}
+                  onChange={handleChange}
+                  rows="4"
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-cyan-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Cuisine Type (comma-separated)</label>
+                <input
+                  type="text"
+                  value={formData.cuisine_type.join(', ')}
+                  onChange={(e) => handleArrayChange('cuisine_type', e.target.value)}
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-cyan-500"
+                  placeholder="Italian, Sri Lankan"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">License Number</label>
+                <input
+                  type="text"
+                  name="license_number"
+                  value={formData.license_number}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-cyan-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Delivery Areas (comma-separated)</label>
+                <input
+                  type="text"
+                  value={formData.delivery_areas.join(', ')}
+                  onChange={(e) => handleArrayChange('delivery_areas', e.target.value)}
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-cyan-500"
+                  placeholder="Downtown, Midtown"
+                />
               </div>
             </div>
-
-            <div>
-              <div className="flex items-start space-x-4">
-                <div className="w-12 h-12 rounded-full bg-gray-200 flex-shrink-0"></div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between mb-1">
-                    <h4 className="font-semibold text-gray-900">Ethan Bennett</h4>
-                    <span className="text-sm text-gray-500">2 months ago</span>
-                  </div>
-                  <div className="flex text-yellow-400 mb-2 text-sm">★★★★☆</div>
-                  <p className="text-gray-700 mb-2">
-                    The food was good, but the delivery was a bit late. The tiramisu was a highlight.
-                  </p>
-                  <div className="flex items-center space-x-4 text-sm text-gray-600">
-                    <button className="flex items-center space-x-1 hover:text-gray-900">
-                      <span>👍</span>
-                      <span>8</span>
-                    </button>
-                    <button className="flex items-center space-x-1 hover:text-gray-900">
-                      <span>👎</span>
-                      <span>1</span>
-                    </button>
-                  </div>
-                </div>
+          ) : (
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-sm font-medium text-gray-700 mb-2">Description</h3>
+                <p className="text-gray-900">{profile?.roles?.food_provider?.description || 'No description provided'}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-gray-700 mb-2">Cuisine Type</h3>
+                <p className="text-gray-900">{profile?.roles?.food_provider?.cuisine_type?.join(', ') || 'Not specified'}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-gray-700 mb-2">License Number</h3>
+                <p className="text-gray-900">{profile?.roles?.food_provider?.license_number || 'Not provided'}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-gray-700 mb-2">Delivery Areas</h3>
+                <p className="text-gray-900">{profile?.roles?.food_provider?.delivery_areas?.join(', ') || 'Not specified'}</p>
               </div>
             </div>
+          )}
+        </div>
 
-            <div>
-              <div className="flex items-start space-x-4">
-                <div className="w-12 h-12 rounded-full bg-gray-200 flex-shrink-0"></div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between mb-1">
-                    <h4 className="font-semibold text-gray-900">Olivia Carter</h4>
-                    <span className="text-sm text-gray-500">3 months ago</span>
-                  </div>
-                  <div className="flex text-yellow-400 mb-2 text-sm">★★★★★</div>
-                  <p className="text-gray-700 mb-2">
-                    Absolutely delicious! The best Italian food I've had in the city. The service was excellent as well.
-                  </p>
-                  <div className="flex items-center space-x-4 text-sm text-gray-600">
-                    <button className="flex items-center space-x-1 hover:text-gray-900">
-                      <span>👍</span>
-                      <span>20</span>
-                    </button>
-                    <button className="flex items-center space-x-1 hover:text-gray-900">
-                      <span>👎</span>
-                      <span>3</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
+        {/* Verification Status */}
+        <div className="bg-white rounded-lg shadow-lg p-8">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">Verification Status</h2>
+          <div className="flex items-center space-x-2">
+            <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+              profile?.roles?.food_provider?.approval_status === 'approved' 
+                ? 'bg-green-100 text-green-800' 
+                : profile?.roles?.food_provider?.approval_status === 'rejected'
+                ? 'bg-red-100 text-red-800'
+                : 'bg-yellow-100 text-yellow-800'
+            }`}>
+              {profile?.roles?.food_provider?.approval_status || 'pending'}
+            </span>
           </div>
         </div>
       </div>
