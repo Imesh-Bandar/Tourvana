@@ -1,345 +1,401 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAPI } from '../../hooks/useAPI';
-import ProviderCard from '../../components/Cards/ProviderCard';
-import Pagination from '../../components/common/Pagination';
+import { Link } from 'react-router-dom';
+import api from '../../services/api';
+import { toast } from 'react-hot-toast';
+import { StarIcon, MapPinIcon } from '@heroicons/react/24/solid';
 import {
+  UserIcon,
+  BuildingStorefrontIcon,
+  CalendarDaysIcon,
+  MusicalNoteIcon,
   MagnifyingGlassIcon,
   FunnelIcon,
-  MapPinIcon,
-  StarIcon,
+  CheckCircleIcon,
+  HomeModernIcon,
   AdjustmentsHorizontalIcon
 } from '@heroicons/react/24/outline';
 
 const ProviderListingPage = () => {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const providerType = searchParams.get('type') || 'all';
-  
-  const {
-    providers,
-    searchLoading,
-    searchError,
-    searchPagination,
-    searchProviders
-  } = useAPI();
+  const [providers, setProviders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedTypes, setSelectedTypes] = useState([]);
+  const [selectedRatings, setSelectedRatings] = useState([]);
+  const [selectedLocations, setSelectedLocations] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const [filters, setFilters] = useState({
-    provider_type: providerType,
-    location: '',
-    search_query: '',
-    min_rating: '',
-    price_range: '',
-    sort_by: 'rating',
-    sort_order: 'desc'
-  });
-
-  const [showFilters, setShowFilters] = useState(false);
-
-  // Fetch providers when filters change
   useEffect(() => {
-    searchProviders(filters, 1);
-  }, [filters]);
+    fetchProviders();
+  }, [currentPage, selectedTypes, selectedRatings, selectedLocations]);
 
-  // Handle search input change
-  const handleSearchChange = (e) => {
-    setFilters(prev => ({
-      ...prev,
-      search_query: e.target.value
-    }));
-  };
+  const fetchProviders = async () => {
+    try {
+      setLoading(true);
+      const response = await api.search.searchProviders({
+        page: currentPage,
+        limit: 12,
+        provider_types: selectedTypes.length > 0 ? selectedTypes : undefined,
+        ratings: selectedRatings.length > 0 ? selectedRatings : undefined,
+        locations: selectedLocations.length > 0 ? selectedLocations : undefined,
+        search: searchTerm || undefined
+      });
 
-  // Handle location filter change
-  const handleLocationChange = (e) => {
-    setFilters(prev => ({
-      ...prev,
-      location: e.target.value
-    }));
-  };
+      console.log('API Response:', response); // Debug log
 
-  // Handle rating filter change
-  const handleRatingChange = (rating) => {
-    setFilters(prev => ({
-      ...prev,
-      min_rating: rating === prev.min_rating ? '' : rating
-    }));
-  };
+      if (response.success) {
+        // Ensure providers is always an array
+        const providersArray = Array.isArray(response.data) ? response.data :
+          (response.data?.providers ? response.data.providers : []);
 
-  // Handle price range filter change
-  const handlePriceRangeChange = (priceRange) => {
-    setFilters(prev => ({
-      ...prev,
-      price_range: priceRange === prev.price_range ? '' : priceRange
-    }));
-  };
-
-  // Handle sort change
-  const handleSortChange = (sortBy) => {
-    setFilters(prev => ({
-      ...prev,
-      sort_by: sortBy,
-      sort_order: prev.sort_by === sortBy && prev.sort_order === 'desc' ? 'asc' : 'desc'
-    }));
-  };
-
-  // Handle page change
-  const handlePageChange = (page) => {
-    searchProviders(filters, page);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  // Handle provider click
-  const handleProviderClick = (provider) => {
-    navigate(`/providers/${provider.id}`);
-  };
-
-  // Handle view details
-  const handleViewDetails = (provider) => {
-    navigate(`/providers/${provider.id}`, { state: { provider } });
-  };
-
-  // Handle book now
-  const handleBookNow = (provider) => {
-    navigate(`/providers/${provider.id}/book`, { state: { provider } });
-  };
-
-  // Clear all filters
-  const handleClearFilters = () => {
-    setFilters({
-      provider_type: providerType,
-      location: '',
-      search_query: '',
-      min_rating: '',
-      price_range: '',
-      sort_by: 'rating',
-      sort_order: 'desc'
-    });
-  };
-
-  const getCategoryTitle = () => {
-    switch (providerType) {
-      case 'food_provider':
-        return 'Food Providers';
-      case 'tour_guide':
-        return 'Tour Guides';
-      case 'event_manager':
-        return 'Event Managers';
-      case 'hotel_manager':
-        return 'Hotels & Accommodations';
-      default:
-        return 'All Providers';
+        setProviders(providersArray);
+        setTotalPages(response.pagination?.totalPages || 1);
+      } else {
+        console.error('Error fetching providers:', response.message);
+        setProviders([]);
+      }
+    } catch (error) {
+      console.error('Failed to fetch providers:', error);
+      toast.error('Failed to load providers');
+      setProviders([]);
+    } finally {
+      setLoading(false);
     }
   };
 
+  const handleSearch = (e) => {
+    e.preventDefault();
+    setCurrentPage(1);
+    fetchProviders();
+  };
+
+  const handleTypeFilter = (type) => {
+    if (selectedTypes.includes(type)) {
+      setSelectedTypes(selectedTypes.filter(t => t !== type));
+    } else {
+      setSelectedTypes([...selectedTypes, type]);
+    }
+    setCurrentPage(1);
+  };
+
+  const handleRatingFilter = (rating) => {
+    if (selectedRatings.includes(rating)) {
+      setSelectedRatings(selectedRatings.filter(r => r !== rating));
+    } else {
+      setSelectedRatings([...selectedRatings, rating]);
+    }
+    setCurrentPage(1);
+  };
+
+  const handleLocationFilter = (location) => {
+    if (selectedLocations.includes(location)) {
+      setSelectedLocations(selectedLocations.filter(l => l !== location));
+    } else {
+      setSelectedLocations([...selectedLocations, location]);
+    }
+    setCurrentPage(1);
+  };
+
+  const getProviderIcon = (type) => {
+    switch (type) {
+      case 'tour_guide':
+        return <UserIcon className="w-5 h-5" />;
+      case 'food_provider':
+        return <BuildingStorefrontIcon className="w-5 h-5" />;
+      case 'event_manager':
+        return <CalendarDaysIcon className="w-5 h-5" />;
+      case 'hotel_manager':
+        return <HomeModernIcon className="w-5 h-5" />;
+      default:
+        return <UserIcon className="w-5 h-5" />;
+    }
+  };
+
+  const getProviderType = (type) => {
+    switch (type) {
+      case 'tour_guide':
+        return 'Tour Guide';
+      case 'food_provider':
+        return 'Food Provider';
+      case 'event_manager':
+        return 'Event Manager';
+      case 'hotel_manager':
+        return 'Hotel Manager';
+      default:
+        return type;
+    }
+  };
+
+  const locations = [
+    'Colombo', 'Kandy', 'Galle', 'Nuwara Eliya', 'Jaffna', 'Negombo', 'Anuradhapura'
+  ];
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header Section */}
-      <div className="bg-gradient-to-r from-orange-500 to-pink-500 text-white py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-4xl font-bold mb-4">{getCategoryTitle()}</h1>
-          <p className="text-lg opacity-90">
-            Find the perfect service provider for your needs
-          </p>
+    <div className="min-h-screen bg-gray-50 pt-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Page Header */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Find Service Providers</h1>
+          <p className="text-gray-600">Discover and connect with our network of verified service providers</p>
         </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Search and Filter Bar */}
-        <div className="bg-white rounded-lg shadow-md p-4 mb-6">
-          <div className="flex flex-col md:flex-row gap-4">
-            {/* Search Input */}
-            <div className="flex-1 relative">
-              <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search providers..."
-                value={filters.search_query}
-                onChange={handleSearchChange}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              />
-            </div>
+        <div className="flex flex-col lg:flex-row gap-8">
+          {/* Sidebar Filters */}
+          <div className="lg:w-1/4">
+            <div className="bg-white rounded-xl shadow-sm p-6">
+              <div className="mb-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                  <FunnelIcon className="w-5 h-5 mr-2" />
+                  Filters
+                </h3>
 
-            {/* Location Filter */}
-            <div className="relative w-full md:w-64">
-              <MapPinIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Location"
-                value={filters.location}
-                onChange={handleLocationChange}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              />
-            </div>
+                {/* Provider Type Filter */}
+                <div className="mb-6">
+                  <h4 className="text-sm font-medium text-gray-700 mb-3">Provider Type</h4>
+                  <div className="space-y-2">
+                    {['tour_guide', 'food_provider', 'event_manager', 'hotel_manager'].map((type) => (
+                      <label key={type} className="flex items-center">
+                        <input
+                          type="checkbox"
+                          className="rounded text-orange-500 focus:ring-orange-500 mr-2"
+                          checked={selectedTypes.includes(type)}
+                          onChange={() => handleTypeFilter(type)}
+                        />
+                        <span className="text-gray-700">{getProviderType(type)}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
 
-            {/* Filter Toggle Button */}
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-            >
-              <FunnelIcon className="w-5 h-5" />
-              <span>Filters</span>
-            </button>
-          </div>
-
-          {/* Advanced Filters */}
-          {showFilters && (
-            <div className="mt-4 pt-4 border-t border-gray-200">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {/* Rating Filter */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Minimum Rating
-                  </label>
-                  <div className="flex gap-2">
-                    {[3, 4, 5].map((rating) => (
-                      <button
-                        key={rating}
-                        onClick={() => handleRatingChange(rating.toString())}
-                        className={`flex items-center gap-1 px-3 py-2 rounded-lg border transition-colors ${
-                          filters.min_rating === rating.toString()
-                            ? 'bg-orange-500 text-white border-orange-500'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                        }`}
-                      >
-                        <StarIcon className="w-4 h-4" />
-                        <span>{rating}+</span>
-                      </button>
+                <div className="mb-6">
+                  <h4 className="text-sm font-medium text-gray-700 mb-3">Rating</h4>
+                  <div className="space-y-2">
+                    {[5, 4, 3, 2, 1].map((rating) => (
+                      <label key={rating} className="flex items-center">
+                        <input
+                          type="checkbox"
+                          className="rounded text-orange-500 focus:ring-orange-500 mr-2"
+                          checked={selectedRatings.includes(rating)}
+                          onChange={() => handleRatingFilter(rating)}
+                        />
+                        <div className="flex items-center">
+                          {[...Array(rating)].map((_, i) => (
+                            <StarIcon key={i} className="w-4 h-4 text-yellow-400" />
+                          ))}
+                          {[...Array(5 - rating)].map((_, i) => (
+                            <StarIcon key={i} className="w-4 h-4 text-gray-300" />
+                          ))}
+                          <span className="ml-1 text-gray-700">{rating}+</span>
+                        </div>
+                      </label>
                     ))}
                   </div>
                 </div>
 
-                {/* Price Range Filter */}
+                {/* Location Filter */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Price Range
-                  </label>
-                  <div className="flex gap-2">
-                    {['low', 'medium', 'high'].map((range) => (
-                      <button
-                        key={range}
-                        onClick={() => handlePriceRangeChange(range)}
-                        className={`px-3 py-2 rounded-lg border transition-colors ${
-                          filters.price_range === range
-                            ? 'bg-orange-500 text-white border-orange-500'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                        }`}
-                      >
-                        {range === 'low' ? '$' : range === 'medium' ? '$$' : '$$$'}
-                      </button>
+                  <h4 className="text-sm font-medium text-gray-700 mb-3">Location</h4>
+                  <div className="space-y-2">
+                    {locations.map((location) => (
+                      <label key={location} className="flex items-center">
+                        <input
+                          type="checkbox"
+                          className="rounded text-orange-500 focus:ring-orange-500 mr-2"
+                          checked={selectedLocations.includes(location)}
+                          onChange={() => handleLocationFilter(location)}
+                        />
+                        <span className="text-gray-700">{location}</span>
+                      </label>
                     ))}
                   </div>
-                </div>
-
-                {/* Sort Options */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Sort By
-                  </label>
-                  <select
-                    value={filters.sort_by}
-                    onChange={(e) => handleSortChange(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                  >
-                    <option value="rating">Rating</option>
-                    <option value="created_at">Newest First</option>
-                    <option value="name">Name</option>
-                  </select>
                 </div>
               </div>
+            </div>
+          </div>
 
-              {/* Clear Filters Button */}
-              <div className="mt-4 flex justify-end">
+          {/* Main Content */}
+          <div className="lg:w-3/4 space-y-6">
+            {/* Search Bar */}
+            <div className="bg-white rounded-xl shadow-sm p-4">
+              <form onSubmit={handleSearch} className="flex gap-2">
+                <div className="flex-1 relative">
+                  <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Search providers by name, services..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                  />
+                </div>
                 <button
-                  onClick={handleClearFilters}
-                  className="text-orange-600 hover:text-orange-700 font-medium text-sm"
+                  type="submit"
+                  className="px-6 py-3 bg-orange-500 text-white font-medium rounded-lg hover:bg-orange-600 transition-colors"
                 >
-                  Clear All Filters
+                  Search
                 </button>
-              </div>
+              </form>
             </div>
-          )}
-        </div>
 
-        {/* Results Header */}
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-semibold text-gray-900">
-            {searchPagination.totalCount} providers found
-          </h2>
-          <div className="text-sm text-gray-600">
-            Page {searchPagination.currentPage} of {searchPagination.totalPages}
-          </div>
-        </div>
-
-        {/* Error Display */}
-        {searchError && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-            <p className="text-red-600 text-sm">{searchError}</p>
-          </div>
-        )}
-
-        {/* Loading State */}
-        {searchLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {[...Array(8)].map((_, index) => (
-              <div key={index} className="bg-white rounded-xl shadow-md overflow-hidden animate-pulse">
-                <div className="h-48 bg-gray-200"></div>
-                <div className="p-4">
-                  <div className="h-4 bg-gray-200 rounded mb-2"></div>
-                  <div className="h-3 bg-gray-200 rounded mb-4"></div>
-                  <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : providers.length > 0 ? (
-          <>
             {/* Providers Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
-              {providers.map((provider) => (
-                <ProviderCard
-                  key={provider.id}
-                  provider={provider}
-                  onClick={handleProviderClick}
-                  onViewDetails={handleViewDetails}
-                  onBook={handleBookNow}
-                  showDetails={true}
-                  showActions={true}
-                />
-              ))}
-            </div>
+            {loading ? (
+              <div className="flex justify-center py-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+              </div>
+            ) : (
+              <>
+                {providers && providers.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    {Array.isArray(providers) && providers.map((provider) => (
+                      <div key={provider._id} className="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+                        <Link to={`/providers/${provider._id}`} className="block">
+                          {/* Header with cover image */}
+                          <div className="relative h-24 bg-gradient-to-r from-orange-500 to-orange-600">
+                            {/* Verified badge */}
+                            {provider.verified && (
+                              <div className="absolute top-2 right-2 bg-white rounded-full p-1">
+                                <CheckCircleIcon className="w-5 h-5 text-green-500" />
+                              </div>
+                            )}
+                          </div>
 
-            {/* Pagination */}
-            <Pagination
-              currentPage={searchPagination.currentPage}
-              totalPages={searchPagination.totalPages}
-              totalCount={searchPagination.totalCount}
-              pageSize={searchPagination.pageSize}
-              onPageChange={handlePageChange}
-            />
-          </>
-        ) : (
-          /* No Results */
-          <div className="text-center py-16">
-            <div className="max-w-md mx-auto">
-              <MapPinIcon className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                No providers found
-              </h3>
-              <p className="text-gray-600 mb-6">
-                Try adjusting your search criteria or clear filters to see more results.
-              </p>
-              <button
-                onClick={handleClearFilters}
-                className="bg-orange-500 text-white px-6 py-2 rounded-lg hover:bg-orange-600 transition-colors"
-              >
-                Clear Filters
-              </button>
-            </div>
+                          {/* Provider avatar */}
+                          <div className="relative px-6 pb-6">
+                            <div className="absolute -top-12 left-6">
+                              <div className="bg-white rounded-full p-1 shadow-md">
+                                <div className="w-20 h-20 rounded-full overflow-hidden bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center">
+                                  {provider.profile_picture ? (
+                                    <img
+                                      src={provider.profile_picture}
+                                      alt={provider.name}
+                                      className="w-full h-full object-cover"
+                                      onError={(e) => {
+                                        e.target.onerror = null;
+                                        e.target.src = 'https://via.placeholder.com/80?text=User';
+                                      }}
+                                    />
+                                  ) : (
+                                    <div className="bg-orange-500 text-white w-10 h-10 rounded-full flex items-center justify-center">
+                                      {getProviderIcon(provider.primary_role)}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Provider info */}
+                            <div className="pt-10">
+                              <h3 className="text-lg font-semibold text-gray-900 mb-1">{provider.name}</h3>
+
+                              <div className="flex items-center text-sm text-gray-500 mb-2">
+                                <div className="flex items-center">
+                                  {getProviderIcon(provider.primary_role)}
+                                  <span className="ml-1">{getProviderType(provider.primary_role)}</span>
+                                </div>
+                                {provider.location && (
+                                  <div className="flex items-center ml-4">
+                                    <MapPinIcon className="w-4 h-4 text-gray-400" />
+                                    <span className="ml-1">{provider.location}</span>
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="flex items-center mb-3">
+                                <div className="flex items-center">
+                                  {[...Array(5)].map((_, i) => (
+                                    <StarIcon
+                                      key={i}
+                                      className={`w-4 h-4 ${i < (provider.avg_rating || 0) ? 'text-yellow-400' : 'text-gray-300'}`}
+                                    />
+                                  ))}
+                                  <span className="ml-1 text-sm text-gray-500">
+                                    ({provider.reviews_count || 0} reviews)
+                                  </span>
+                                </div>
+                              </div>
+
+                              {provider.bio && (
+                                <p className="text-sm text-gray-600 line-clamp-2">{provider.bio}</p>
+                              )}
+
+                              {/* Provider specializations or services */}
+                              {provider.specializations && provider.specializations.length > 0 && (
+                                <div className="mt-3 flex flex-wrap gap-1">
+                                  {provider.specializations.slice(0, 3).map((spec, index) => (
+                                    <span key={index} className="inline-block px-2 py-1 bg-orange-50 text-orange-700 text-xs rounded">
+                                      {spec}
+                                    </span>
+                                  ))}
+                                  {provider.specializations.length > 3 && (
+                                    <span className="inline-block px-2 py-1 bg-gray-50 text-gray-600 text-xs rounded">
+                                      +{provider.specializations.length - 3} more
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+
+                              {/* View profile button */}
+                              <div className="mt-4">
+                                <div className="px-4 py-2 bg-orange-100 text-orange-600 text-sm text-center rounded-lg font-medium hover:bg-orange-200 transition-colors">
+                                  View Profile
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-xl shadow-sm py-12 px-6 text-center">
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">No providers found</h3>
+                    <p className="text-gray-600">
+                      Try adjusting your filters or search terms to find what you're looking for.
+                    </p>
+                  </div>
+                )}
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="flex justify-center mt-8">
+                    <nav className="inline-flex rounded-md shadow">
+                      <button
+                        onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                        disabled={currentPage === 1}
+                        className="px-4 py-2 bg-white border border-gray-300 rounded-l-md text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                      >
+                        Previous
+                      </button>
+                      {Array.from({ length: totalPages }, (_, i) => (
+                        <button
+                          key={i}
+                          onClick={() => setCurrentPage(i + 1)}
+                          className={`px-4 py-2 border text-sm font-medium ${currentPage === i + 1
+                            ? 'bg-orange-500 text-white border-orange-500'
+                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                            }`}
+                        >
+                          {i + 1}
+                        </button>
+                      ))}
+                      <button
+                        onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                        disabled={currentPage === totalPages}
+                        className="px-4 py-2 bg-white border border-gray-300 rounded-r-md text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                      >
+                        Next
+                      </button>
+                    </nav>
+                  </div>
+                )}
+              </>
+            )}
+
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
-};
-
-export default ProviderListingPage;
+}
+export default ProviderListingPage

@@ -23,7 +23,7 @@ const BookServicePage = () => {
   const [loading, setLoading] = useState(false);
   const [services, setServices] = useState([]);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-  
+
   const [filters, setFilters] = useState({
     service_type: 'all',
     search_query: '',
@@ -63,7 +63,7 @@ const BookServicePage = () => {
     try {
       setLoading(true);
       const response = await searchAPI.getAllServices(filters);
-      
+
       if (response.success) {
         setServices(response.data.services || []);
         setPagination(response.data.pagination || pagination);
@@ -149,7 +149,7 @@ const BookServicePage = () => {
             <p className="text-xl opacity-90 mb-8">
               Discover and book amazing experiences from local providers
             </p>
-            
+
             {/* Quick Search Bar */}
             <div className="max-w-3xl mx-auto">
               <div className="bg-white rounded-2xl shadow-2xl p-6">
@@ -212,11 +212,10 @@ const BookServicePage = () => {
               <button
                 key={type.value}
                 onClick={() => handleFilterChange('service_type', type.value)}
-                className={`flex items-center gap-2 px-5 py-3 rounded-lg font-medium transition-all ${
-                  filters.service_type === type.value
-                    ? 'bg-orange-500 text-white shadow-md transform scale-105'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
+                className={`flex items-center gap-2 px-5 py-3 rounded-lg font-medium transition-all ${filters.service_type === type.value
+                  ? 'bg-orange-500 text-white shadow-md transform scale-105'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
               >
                 <span className="text-xl">{type.icon}</span>
                 <span>{type.label}</span>
@@ -283,11 +282,10 @@ const BookServicePage = () => {
                       <button
                         key={rating}
                         onClick={() => handleFilterChange('min_rating', rating.toString())}
-                        className={`flex items-center gap-1 px-3 py-2 rounded-lg border transition-all ${
-                          filters.min_rating === rating.toString()
-                            ? 'bg-orange-500 text-white border-orange-500'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                        }`}
+                        className={`flex items-center gap-1 px-3 py-2 rounded-lg border transition-all ${filters.min_rating === rating.toString()
+                          ? 'bg-orange-500 text-white border-orange-500'
+                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                          }`}
                       >
                         <StarIcon className="w-4 h-4" />
                         <span>{rating}+</span>
@@ -402,7 +400,7 @@ const BookServicePage = () => {
                           </span>
                         </div>
                       )}
-                      
+
                       <div className="flex items-center gap-1 text-sm">
                         <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
                         <span className="font-semibold text-gray-900">
@@ -473,11 +471,10 @@ const BookServicePage = () => {
                         <button
                           key={pageNum}
                           onClick={() => handlePageChange(pageNum)}
-                          className={`px-4 py-2 rounded-lg font-medium ${
-                            pagination.currentPage === pageNum
-                              ? 'bg-orange-500 text-white'
-                              : 'border border-gray-300 hover:bg-gray-50'
-                          }`}
+                          className={`px-4 py-2 rounded-lg font-medium ${pagination.currentPage === pageNum
+                            ? 'bg-orange-500 text-white'
+                            : 'border border-gray-300 hover:bg-gray-50'
+                            }`}
                         >
                           {pageNum}
                         </button>

@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import TourGuideBooking from '../../models/Booking/TourGuideBooking.model.js';
 import TripPackage from '../../models/TourGuide/TripPackage.model.js';
 import User from '../../models/Auth/User.Model.js';
@@ -8,9 +9,12 @@ import { sendEmail } from '../../mail/email.js';
  */
 export const createTourGuideBooking = async (req, res) => {
   try {
+    console.log('Received booking request:', req.body);
+    console.log('User from token:', req.user);
+
     const {
       tour_guide_id,
-      booking_type,
+      booking_type = 'custom',
       trip_package_id,
       destination,
       start_date,
@@ -33,12 +37,36 @@ export const createTourGuideBooking = async (req, res) => {
       emergency_contact
     } = req.body;
 
+    // Validate required fields
+    if (!tour_guide_id || !destination || !start_date || !end_date || !contact_name || !contact_email || !contact_phone) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing required fields: tour_guide_id, destination, start_date, end_date, contact_name, contact_email, contact_phone'
+      });
+    }
+
     // Validate tourist
-    const tourist = await User.findById(req.user.userId);
+    const touristId = req.user.userId || req.user.id || req.user._id;
+    if (!touristId) {
+      return res.status(401).json({
+        success: false,
+        message: 'User ID not found in token'
+      });
+    }
+
+    const tourist = await User.findById(touristId);
     if (!tourist || tourist.primary_role !== 'tourist') {
       return res.status(403).json({
         success: false,
         message: 'Only tourists can create bookings'
+      });
+    }
+
+    // Validate tour guide ID format
+    if (!mongoose.Types.ObjectId.isValid(tour_guide_id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid tour guide ID format'
       });
     }
 
@@ -73,14 +101,14 @@ export const createTourGuideBooking = async (req, res) => {
 
     let base_price = 0;
     let packageData = null;
-    let tourType = null;
+    let tourType = 'custom';
 
     // Handle package booking
-    if (booking_type === 'package') {
-      if (!trip_package_id) {
+    if (booking_type === 'package' && trip_package_id) {
+      if (!mongoose.Types.ObjectId.isValid(trip_package_id)) {
         return res.status(400).json({
           success: false,
-          message: 'Trip package ID is required for package bookings'
+          message: 'Invalid trip package ID format'
         });
       }
 
@@ -99,41 +127,24 @@ export const createTourGuideBooking = async (req, res) => {
         });
       }
 
-      // Check group size
-      if (number_of_people < tripPackage.min_group_size || number_of_people > tripPackage.max_group_size) {
-        return res.status(400).json({
-          success: false,
-          message: `Group size must be between ${tripPackage.min_group_size} and ${tripPackage.max_group_size}`
-        });
-      }
-
-      // Calculate price with discount
-      base_price = tripPackage.calculatePrice(number_of_people);
+      base_price = tripPackage.price_per_person * (number_of_people || 1);
       packageData = {
         trip_package_id: tripPackage._id,
         package_name: tripPackage.package_name
       };
       tourType = tripPackage.tour_type;
-
-      // Update package booking count
-      tripPackage.total_bookings += 1;
-      await tripPackage.save();
-    } else if (booking_type === 'custom') {
-      // For custom bookings, price will be quoted by tour guide
-      base_price = 0;
-      tourType = 'custom';
     }
 
     // Create booking
     const bookingData = {
-      tourist_id: req.user.userId,
+      tourist_id: touristId,
       tour_guide_id,
       booking_type,
       destination,
       tour_type: tourType,
       start_date: startDate,
       end_date: endDate,
-      number_of_people,
+      number_of_people: number_of_people || 1,
       travelers: travelers || [],
       contact_name,
       contact_email,
@@ -158,49 +169,34 @@ export const createTourGuideBooking = async (req, res) => {
       bookingData.package_name = packageData.package_name;
     }
 
+    console.log('Creating booking with data:', bookingData);
+
     const booking = new TourGuideBooking(bookingData);
     await booking.save();
 
-    // Send notification email to tour guide
-    try {
-      await sendEmail({
-        to: tourGuide.email,
-        subject: 'New Tour Booking Received',
-        template: 'tour_booking_notification',
-        data: {
-          guide_name: tourGuide.name,
-          tourist_name: tourist.name,
-          booking_number: booking.booking_number,
-          destination,
-          start_date: startDate.toLocaleDateString(),
-          end_date: endDate.toLocaleDateString(),
-          number_of_people,
-          booking_type: booking_type === 'package' ? 'Package Tour' : 'Custom Tour'
-        }
-      });
-    } catch (emailError) {
-      console.error('Failed to send notification email:', emailError);
-    }
+    console.log('Booking created successfully:', booking._id);
 
-    // Send confirmation email to tourist
-    try {
-      await sendEmail({
-        to: contact_email,
-        subject: 'Tour Booking Request Submitted',
-        template: 'tour_booking_confirmation',
-        data: {
-          tourist_name: contact_name,
-          guide_name: tourGuide.name,
-          booking_number: booking.booking_number,
-          destination,
-          start_date: startDate.toLocaleDateString(),
-          end_date: endDate.toLocaleDateString(),
-          number_of_people
-        }
-      });
-    } catch (emailError) {
-      console.error('Failed to send confirmation email:', emailError);
-    }
+    // Send notification emails (async, don't wait)
+    setImmediate(async () => {
+      try {
+        await sendEmail({
+          to: tourGuide.email,
+          subject: 'New Tour Booking Received',
+          template: 'tour_booking_notification',
+          data: {
+            guide_name: tourGuide.name,
+            tourist_name: tourist.name,
+            booking_number: booking.booking_number,
+            destination,
+            start_date: startDate.toLocaleDateString(),
+            end_date: endDate.toLocaleDateString(),
+            number_of_people: number_of_people || 1
+          }
+        });
+      } catch (emailError) {
+        console.error('Failed to send notification email:', emailError);
+      }
+    });
 
     // Populate and return booking
     const populatedBooking = await TourGuideBooking.findById(booking._id)
@@ -216,6 +212,25 @@ export const createTourGuideBooking = async (req, res) => {
 
   } catch (error) {
     console.error('Create tour guide booking error:', error);
+
+    // Handle specific ObjectId cast errors
+    if (error.name === 'CastError' && error.kind === 'ObjectId') {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid ID format provided',
+        error: `Invalid ${error.path}: ${error.value}`
+      });
+    }
+
+    // Handle validation errors
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({
+        success: false,
+        message: 'Validation error',
+        error: Object.values(error.errors).map(e => e.message).join(', ')
+      });
+    }
+
     res.status(500).json({
       success: false,
       message: 'Error creating tour booking',
@@ -371,9 +386,9 @@ export const getTourBookingDetails = async (req, res) => {
 export const updateTourBookingStatus = async (req, res) => {
   try {
     const { bookingId } = req.params;
-    const { 
-      status, 
-      guide_response, 
+    const {
+      status,
+      guide_response,
       custom_quote,
       custom_quote_details,
       transportation_cost,
@@ -410,8 +425,8 @@ export const updateTourBookingStatus = async (req, res) => {
     if (additional_charges !== undefined) booking.additional_charges = additional_charges;
 
     // Recalculate total if costs updated
-    if (transportation_cost !== undefined || accommodation_cost !== undefined || 
-        meals_cost !== undefined || additional_charges !== undefined || custom_quote !== undefined) {
+    if (transportation_cost !== undefined || accommodation_cost !== undefined ||
+      meals_cost !== undefined || additional_charges !== undefined || custom_quote !== undefined) {
       if (custom_quote !== undefined) {
         booking.base_price = custom_quote;
       }
@@ -625,10 +640,10 @@ export const cancelTourBooking = async (req, res) => {
     res.status(200).json({
       success: true,
       message: 'Booking cancelled successfully',
-      data: { 
-        booking, 
+      data: {
+        booking,
         cancellation_charges: cancellationCharges,
-        refund_amount: refundAmount 
+        refund_amount: refundAmount
       }
     });
 

@@ -16,7 +16,7 @@ const foodBookingSchema = new mongoose.Schema({
     ref: 'User',
     required: [true, 'Provider ID is required']
   },
-  
+
   // Food items ordered
   items: [{
     menu_item_id: {
@@ -42,13 +42,13 @@ const foodBookingSchema = new mongoose.Schema({
       default: ''
     }
   }],
-  
+
   // Package (if applicable)
   package_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'FoodPackage'
   },
-  
+
   // Booking details
   booking_date: {
     type: Date,
@@ -60,24 +60,23 @@ const foodBookingSchema = new mongoose.Schema({
   },
   service_type: {
     type: String,
-    enum: ['delivery', 'pickup', 'catering', 'dine-in'],
-    required: [true, 'Service type is required']
+    enum: ['delivery', 'pickup'],
+    default: 'delivery'
   },
-  
+
   // Delivery/Location details
   delivery_address: {
     street: String,
     city: String,
     state: String,
-    postal_code: String,
-    country: String,
-    full_address: String
+    zipCode: String,
+    country: String
   },
   location_notes: {
     type: String,
     default: ''
   },
-  
+
   // Contact information
   contact_name: {
     type: String,
@@ -91,7 +90,7 @@ const foodBookingSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Contact phone is required']
   },
-  
+
   // Dietary requirements
   dietary_restrictions: {
     type: [String],
@@ -101,18 +100,18 @@ const foodBookingSchema = new mongoose.Schema({
     type: [String],
     default: []
   },
-  
+
   // Special requests
   special_requests: {
     type: String,
     default: ''
   },
-  
+
   // Pricing
   subtotal: {
     type: Number,
     required: true,
-    min: 0
+    default: 0
   },
   delivery_fee: {
     type: Number,
@@ -129,16 +128,16 @@ const foodBookingSchema = new mongoose.Schema({
   total_amount: {
     type: Number,
     required: true,
-    min: 0
+    default: 0
   },
-  
+
   // Status tracking
   status: {
     type: String,
-    enum: ['pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery', 'delivered', 'completed', 'cancelled', 'rejected'],
+    enum: ['pending', 'confirmed', 'preparing', 'ready', 'delivered', 'cancelled'],
     default: 'pending'
   },
-  
+
   // Provider response
   provider_response: {
     type: String,
@@ -148,14 +147,32 @@ const foodBookingSchema = new mongoose.Schema({
     type: Date
   },
   estimated_preparation_time: {
-    type: Number, // in minutes
-    default: 0
+    type: String
   },
-  
+  confirmed_at: {
+    type: Date
+  },
+  prepared_at: {
+    type: Date
+  },
+  delivered_at: {
+    type: Date
+  },
+  cancelled_at: {
+    type: Date
+  },
+  cancellation_reason: {
+    type: String
+  },
+  cancelled_by: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
+
   // Payment
   payment_status: {
     type: String,
-    enum: ['pending', 'paid', 'refunded', 'failed'],
+    enum: ['pending', 'paid', 'failed', 'refunded'],
     default: 'pending'
   },
   payment_method: {
@@ -163,7 +180,7 @@ const foodBookingSchema = new mongoose.Schema({
     enum: ['cash', 'card', 'online', 'wallet'],
     default: 'cash'
   },
-  
+
   // Rating and review (after completion)
   rating: {
     type: Number,
@@ -177,59 +194,35 @@ const foodBookingSchema = new mongoose.Schema({
   review_date: {
     type: Date
   },
-  
+
   // Tracking
   order_number: {
     type: String,
-    unique: true
-  },
-  cancellation_reason: {
-    type: String
-  },
-  cancelled_at: {
-    type: Date
-  },
-  cancelled_by: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
+    unique: true,
+    default: function () {
+      return 'FB' + Date.now() + Math.floor(Math.random() * 1000);
+    }
   }
 }, {
-  timestamps: true,
-  toJSON: { virtuals: true },
-  toObject: { virtuals: true }
+  timestamps: true
 });
 
 // Indexes
-foodBookingSchema.index({ tourist_id: 1, createdAt: -1 });
-foodBookingSchema.index({ provider_id: 1, createdAt: -1 });
-foodBookingSchema.index({ status: 1 });
-foodBookingSchema.index({ booking_date: 1 });
+foodBookingSchema.index({ tourist_id: 1 });
+foodBookingSchema.index({ provider_id: 1 });
 foodBookingSchema.index({ order_number: 1 });
+foodBookingSchema.index({ booking_date: 1 });
+foodBookingSchema.index({ status: 1 });
 
-// Generate unique order number
-foodBookingSchema.pre('save', async function(next) {
-  if (this.isNew && !this.order_number) {
-    const count = await mongoose.models.FoodBooking.countDocuments();
-    this.order_number = `FO${Date.now()}${String(count + 1).padStart(4, '0')}`;
-  }
-  next();
-});
-
-// Virtual for order reference
-foodBookingSchema.virtual('order_reference').get(function() {
-  return this.order_number || `FO${this._id.toString().slice(-8).toUpperCase()}`;
-});
-
-// Method to calculate total
-foodBookingSchema.methods.calculateTotal = function() {
-  this.total_amount = this.subtotal + this.delivery_fee + this.tax - this.discount;
-  return this.total_amount;
+// Method to check if booking can be cancelled
+foodBookingSchema.methods.canBeCancelled = function () {
+  return ['pending', 'confirmed'].includes(this.status);
 };
 
-// Method to check if can be cancelled
-foodBookingSchema.methods.canBeCancelled = function() {
-  return ['pending', 'confirmed'].includes(this.status) && 
-         new Date(this.booking_date) > new Date();
+// Calculate total amount
+foodBookingSchema.methods.calculateTotal = function () {
+  this.total_amount = this.subtotal + this.delivery_fee + this.tax - this.discount;
+  return this.total_amount;
 };
 
 const FoodBooking = mongoose.model('FoodBooking', foodBookingSchema);

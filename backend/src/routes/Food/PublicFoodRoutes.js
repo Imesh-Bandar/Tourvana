@@ -1,16 +1,11 @@
 import express from 'express';
 import {
-  getAllPublicFoodItems,
-  getFoodItemById,
-  getFoodItemsByProvider,
-  getFeaturedFoodItems,
-  getFoodCategories,
-  getCuisineTypes,
-  searchFoodItems,
-  getAllPublicFoodPackages,
-  getFoodPackageById,
-  getFoodPackagesByProvider
-} from '../../controller/Food/PublicFoodController.js';
+  getAllFoodItemsForTourists,
+  getFoodItemsByCategoryForTourists,
+  getFoodItemsByProviderForTourists,
+  getFoodItemByIdForTourists,
+  searchFoodItemsForTourists
+} from '../../controller/Food/foodMenu.controller.js';
 
 const router = express.Router();
 
@@ -19,38 +14,19 @@ const router = express.Router();
  * For tourists to browse food items
  */
 
-// GET /api/v1/public/food - Get all food items with filters
-router.get('/', getAllPublicFoodItems);
+// GET /api/v1/public/food/menu/all - Get all food items with filters
+router.get('/menu/all', getAllFoodItemsForTourists);
 
-// GET /api/v1/public/food/search - Advanced search for food items
-router.get('/search', searchFoodItems);
+// GET /api/v1/public/food/menu/category - Get food items by category
+router.get('/menu/category', getFoodItemsByCategoryForTourists);
 
-// GET /api/v1/public/food/featured - Get featured food items
-router.get('/featured', getFeaturedFoodItems);
+// GET /api/v1/public/food/menu/provider/:providerId - Get food items by provider
+router.get('/menu/provider/:providerId', getFoodItemsByProviderForTourists);
 
-// GET /api/v1/public/food/categories - Get all food categories
-router.get('/categories', getFoodCategories);
+// GET /api/v1/public/food/menu/item/:id - Get food item by ID
+router.get('/menu/item/:id', getFoodItemByIdForTourists);
 
-// GET /api/v1/public/food/cuisine-types - Get all cuisine types
-router.get('/cuisine-types', getCuisineTypes);
-
-/**
- * Public Food Package Routes (must come before generic :id route)
- */
-
-// GET /api/v1/public/food/packages - Get all food packages
-router.get('/packages', getAllPublicFoodPackages);
-
-// GET /api/v1/public/food/packages/provider/:providerId - Get packages by provider
-router.get('/packages/provider/:providerId', getFoodPackagesByProvider);
-
-// GET /api/v1/public/food/packages/:id - Get food package by ID
-router.get('/packages/:id', getFoodPackageById);
-
-// GET /api/v1/public/food/provider/:providerId - Get food items by provider
-router.get('/provider/:providerId', getFoodItemsByProvider);
-
-// GET /api/v1/public/food/:id - Get food item by ID (must come last)
-router.get('/:id', getFoodItemById);
+// GET /api/v1/public/food/menu/search - Advanced search for food items
+router.get('/menu/search', searchFoodItemsForTourists);
 
 export default router;
