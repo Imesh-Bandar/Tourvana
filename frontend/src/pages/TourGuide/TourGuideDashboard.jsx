@@ -3,6 +3,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { tourGuideBookingAPI } from '../../services/api';
 import api from '../../services/api';
 import GalleryManager from '../../components/Provider/GalleryManager';
+import PackageModal from '../../components/TourGuide/PackageModal';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -28,6 +29,9 @@ const TourGuideDashboard = () => {
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [showBookingDetails, setShowBookingDetails] = useState(false);
+  const [showPackageModal, setShowPackageModal] = useState(false);
+  const [selectedPackage, setSelectedPackage] = useState(null);
+  const [isEditingPackage, setIsEditingPackage] = useState(false);
 
   const [stats, setStats] = useState({
     totalBookings: 0,
@@ -67,9 +71,10 @@ const TourGuideDashboard = () => {
   const fetchPackages = async () => {
     try {
       setLoading(true);
-      // Note: Need to create this endpoint
-      // const response = await api.get('/tour-guide/packages/all');
-      setPackages([]);
+      const response = await api.get('/trip-packages/guide/my-packages');
+      if (response.data.success) {
+        setPackages(response.data.data.packages);
+      }
     } catch (error) {
       console.error('Error fetching packages:', error);
     } finally {
@@ -247,6 +252,75 @@ const TourGuideDashboard = () => {
     booking.destination?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const handleCreatePackage = () => {
+    setSelectedPackage(null);
+    setIsEditingPackage(false);
+    setShowPackageModal(true);
+  };
+
+  const handleEditPackage = (pkg) => {
+    setSelectedPackage(pkg);
+    setIsEditingPackage(true);
+    setShowPackageModal(true);
+  };
+
+  const handleDeletePackage = async (packageId) => {
+    if (!confirm('Are you sure you want to delete this package?')) return;
+
+    try {
+      const response = await api.delete(`/trip-packages/${packageId}`);
+      if (response.data.success) {
+        alert('Package deleted successfully!');
+        fetchPackages();
+      }
+    } catch (error) {
+      console.error('Error deleting package:', error);
+      alert('Failed to delete package');
+    }
+  };
+
+  const handleSavePackage = async (packageData) => {
+    try {
+      let response;
+      if (isEditingPackage && selectedPackage) {
+        response = await api.put(`/trip-packages/${selectedPackage._id}`, packageData);
+      } else {
+        response = await api.post('/trip-packages', packageData);
+      }
+
+      if (response.data.success) {
+        alert(`Package ${isEditingPackage ? 'updated' : 'created'} successfully!`);
+        setShowPackageModal(false);
+        fetchPackages();
+      }
+    } catch (error) {
+      console.error('Error saving package:', error);
+      alert('Failed to save package');
+    }
+  };
+
+  const downloadReport = async (reportType, format = 'pdf') => {
+    try {
+      const response = await api.get(`/tour-guide/reports/${reportType}`, {
+        params: { format },
+        responseType: 'blob'
+      });
+
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${reportType}_report_${Date.now()}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error downloading report:', error);
+      alert('Failed to download report');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       {/* Header */}
@@ -374,6 +448,21 @@ const TourGuideDashboard = () => {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
                 />
+              </div>
+
+              <div className="flex gap-2">
+                <button 
+                  onClick={() => downloadReport('bookings')}
+                  className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
+                >
+                  📊 Booking Report
+                </button>
+                <button 
+                  onClick={() => downloadReport('income')}
+                  className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center gap-2"
+                >
+                  💰 Income Report
+                </button>
               </div>
 
               <div className="flex gap-2 overflow-x-auto">
@@ -518,20 +607,112 @@ const TourGuideDashboard = () => {
         <div className="space-y-6">
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-bold">Trip Packages</h2>
-            <button className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2">
-              <PlusIcon className="w-5 h-5" />
-              Add Package
-            </button>
+            <div className="flex gap-2">
+              <button 
+                onClick={() => downloadReport('packages')}
+                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
+              >
+                📊 Package Report
+              </button>
+              <button 
+                onClick={handleCreatePackage}
+                className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2"
+              >
+                <PlusIcon className="w-5 h-5" />
+                Add Package
+              </button>
+            </div>
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <p className="text-gray-500 text-center py-8">
-              Trip package management interface
-              <br />
-              <span className="text-sm">Create and manage your tour packages, itineraries, and pricing</span>
-              <br />
-              <span className="text-sm">API: POST /api/v1/tour-guide/packages/create</span>
-            </p>
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+            {loading ? (
+              <div className="flex items-center justify-center p-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+              </div>
+            ) : packages.length === 0 ? (
+              <div className="p-8 text-center text-gray-500">
+                <div className="mb-4">
+                  <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2M4 13h2m13-8l-4 4m0 0l-4-4m4 4V3" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No packages yet</h3>
+                <p className="text-gray-500 mb-4">Create your first tour package to start attracting customers</p>
+                <button 
+                  onClick={handleCreatePackage}
+                  className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                >
+                  Create Package
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
+                {packages.map((pkg) => (
+                  <div key={pkg._id} className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
+                    {pkg.images && pkg.images.length > 0 && (
+                      <img 
+                        src={pkg.images[0]} 
+                        alt={pkg.package_name}
+                        className="w-full h-48 object-cover"
+                      />
+                    )}
+                    <div className="p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <h3 className="text-lg font-semibold text-gray-900">{pkg.package_name}</h3>
+                        <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                          pkg.is_active 
+                            ? 'bg-green-100 text-green-800' 
+                            : 'bg-red-100 text-red-800'
+                        }`}>
+                          {pkg.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                      
+                      <p className="text-gray-600 text-sm mb-2">{pkg.destination}</p>
+                      <p className="text-gray-500 text-sm mb-3 line-clamp-2">{pkg.description}</p>
+                      
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="text-sm text-gray-500">
+                          {pkg.duration?.days || 0} days, {pkg.duration?.nights || 0} nights
+                        </span>
+                        <span className="text-lg font-bold text-orange-600">
+                          ${pkg.price_per_person}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between items-center mb-3">
+                        <div className="flex items-center gap-1">
+                          <span className="text-yellow-400">★</span>
+                          <span className="text-sm text-gray-600">
+                            {pkg.average_rating?.toFixed(1) || '0.0'} ({pkg.total_reviews || 0})
+                          </span>
+                        </div>
+                        <span className="text-sm text-gray-500 capitalize">
+                          {pkg.tour_type}
+                        </span>
+                      </div>
+
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => handleEditPackage(pkg)}
+                          className="flex-1 px-3 py-2 bg-blue-500 text-white text-sm rounded-lg hover:bg-blue-600 flex items-center justify-center gap-1"
+                        >
+                          <PencilIcon className="w-4 h-4" />
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => handleDeletePackage(pkg._id)}
+                          className="flex-1 px-3 py-2 bg-red-500 text-white text-sm rounded-lg hover:bg-red-600 flex items-center justify-center gap-1"
+                        >
+                          <TrashIcon className="w-4 h-4" />
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -702,6 +883,15 @@ const TourGuideDashboard = () => {
           </div>
         </div>
       )}
+
+      {/* Package Modal */}
+      <PackageModal
+        isOpen={showPackageModal}
+        onClose={() => setShowPackageModal(false)}
+        onSave={handleSavePackage}
+        package={selectedPackage}
+        isEditing={isEditingPackage}
+      />
     </div>
   );
 };
