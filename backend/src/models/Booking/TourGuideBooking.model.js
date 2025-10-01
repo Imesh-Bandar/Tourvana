@@ -5,96 +5,90 @@ import mongoose from 'mongoose';
  * Handles tour guide and trip package bookings
  */
 const tourGuideBookingSchema = new mongoose.Schema({
+  // Booking reference
+  booking_number: {
+    type: String,
+    unique: true,
+    default: function () {
+      return 'TG' + Date.now() + Math.floor(Math.random() * 1000);
+    }
+  },
+
   // References
   tourist_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: [true, 'Tourist ID is required']
+    required: true
   },
   tour_guide_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: [true, 'Tour guide ID is required']
+    required: true
   },
-  
+
   // Booking type
   booking_type: {
     type: String,
     enum: ['package', 'custom'],
-    required: [true, 'Booking type is required']
+    required: true
   },
-  
+
   // Trip package (if package booking)
   trip_package_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'TripPackage'
   },
-  package_name: {
-    type: String
-  },
-  
+  package_name: String,
+
   // Trip details
   destination: {
     type: String,
-    required: [true, 'Destination is required']
+    required: true
   },
   tour_type: {
     type: String,
-    enum: ['adventure', 'cultural', 'historical', 'nature', 'city', 'food', 'photography', 'custom']
+    enum: ['adventure', 'cultural', 'historical', 'nature', 'city', 'food', 'photography', 'custom'],
+    default: 'custom'
   },
-  
+
   // Dates
   start_date: {
     type: Date,
-    required: [true, 'Start date is required']
+    required: true
   },
   end_date: {
     type: Date,
-    required: [true, 'End date is required']
+    required: true
   },
-  duration_days: {
+
+  // Group details
+  number_of_people: {
     type: Number,
     required: true,
     min: 1
   },
-  
-  // Group details
-  number_of_people: {
-    type: Number,
-    required: [true, 'Number of people is required'],
-    min: 1
-  },
   travelers: [{
-    name: {
-      type: String,
-      required: true
-    },
-    age: {
-      type: Number
-    },
-    gender: {
-      type: String,
-      enum: ['male', 'female', 'other']
-    },
-    special_requirements: {
-      type: String
-    }
+    name: String,
+    age: Number,
+    passport_number: String,
+    dietary_requirements: [String],
+    special_needs: String
   }],
-  
+
   // Contact information (primary contact)
   contact_name: {
     type: String,
-    required: [true, 'Contact name is required']
+    required: true
   },
   contact_email: {
     type: String,
-    required: [true, 'Contact email is required']
+    required: true
   },
   contact_phone: {
     type: String,
-    required: [true, 'Contact phone is required']
+    required: true
   },
-  
+
   // Preferences and requirements
   language_preference: {
     type: String,
@@ -114,19 +108,10 @@ const tourGuideBookingSchema = new mongoose.Schema({
   },
   accommodation_preference: {
     type: String,
-    enum: ['budget', 'standard', 'luxury', 'no_preference'],
+    enum: ['no_preference', 'budget', 'mid_range', 'luxury'],
     default: 'no_preference'
   },
-  
-  // Custom tour details (for custom bookings)
-  custom_itinerary: {
-    type: String
-  },
-  custom_activities: {
-    type: [String],
-    default: []
-  },
-  
+
   // Services included
   transportation_required: {
     type: Boolean,
@@ -140,13 +125,32 @@ const tourGuideBookingSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
-  
+  custom_itinerary: {
+    type: String,
+    default: ''
+  },
+  custom_activities: {
+    type: [String],
+    default: []
+  },
+
+  // Emergency contact
+  emergency_contact: {
+    name: String,
+    phone: String,
+    relationship: String
+  },
+
   // Pricing
   base_price: {
     type: Number,
-    required: true,
-    min: 0
+    default: 0
   },
+  custom_quote: {
+    type: Number,
+    default: 0
+  },
+  custom_quote_details: String,
   transportation_cost: {
     type: Number,
     default: 0
@@ -163,222 +167,123 @@ const tourGuideBookingSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
-  discount: {
-    type: Number,
-    default: 0
-  },
-  tax: {
-    type: Number,
-    default: 0
-  },
   total_amount: {
     type: Number,
-    required: true,
-    min: 0
-  },
-  advance_payment: {
-    type: Number,
     default: 0
   },
-  
+
   // Status tracking
   status: {
     type: String,
-    enum: ['pending', 'confirmed', 'in_progress', 'completed', 'cancelled', 'rejected'],
+    enum: ['pending', 'confirmed', 'rejected', 'in_progress', 'completed', 'cancelled'],
     default: 'pending'
   },
-  
+
   // Guide response
   guide_response: {
     type: String,
     default: ''
   },
-  response_date: {
-    type: Date
-  },
-  custom_quote: {
-    type: Number
-  },
-  custom_quote_details: {
-    type: String
-  },
-  
-  // Payment
-  payment_status: {
-    type: String,
-    enum: ['pending', 'advance_paid', 'fully_paid', 'refunded', 'failed'],
-    default: 'pending'
-  },
-  payment_method: {
-    type: String,
-    enum: ['cash', 'card', 'online', 'bank_transfer'],
-    default: 'online'
-  },
-  payment_date: {
-    type: Date
-  },
-  
+  response_date: Date,
+
   // Trip tracking
   trip_started: {
     type: Boolean,
     default: false
   },
-  trip_start_time: {
-    type: Date
-  },
+  trip_start_time: Date,
   trip_completed: {
     type: Boolean,
     default: false
   },
-  trip_completion_time: {
-    type: Date
+  trip_completion_time: Date,
+
+  // Cancellation
+  cancelled_at: Date,
+  cancelled_by: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
   },
-  
-  // Meeting point
-  meeting_point: {
-    location: {
-      type: String
-    },
-    latitude: {
-      type: Number
-    },
-    longitude: {
-      type: Number
-    },
-    instructions: {
-      type: String
-    }
+  cancellation_reason: String,
+  cancellation_charges: {
+    type: Number,
+    default: 0
   },
-  
+  refund_amount: {
+    type: Number,
+    default: 0
+  },
+
   // Rating and review (after trip)
   rating: {
     type: Number,
     min: 1,
     max: 5
   },
-  review: {
-    type: String,
-    default: ''
-  },
-  review_date: {
-    type: Date
-  },
+  review: String,
   tour_guide_rating: {
     type: Number,
     min: 1,
     max: 5
   },
-  
-  // Booking reference
-  booking_number: {
-    type: String,
-    unique: true
-  },
-  
-  // Cancellation
-  cancellation_reason: {
-    type: String
-  },
-  cancelled_at: {
-    type: Date
-  },
-  cancelled_by: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
-  },
-  refund_amount: {
-    type: Number,
-    default: 0
-  },
-  cancellation_charges: {
-    type: Number,
-    default: 0
-  },
-  
-  // Emergency contact
-  emergency_contact: {
-    name: String,
-    phone: String,
-    relationship: String
-  }
+  review_date: Date
 }, {
-  timestamps: true,
-  toJSON: { virtuals: true },
-  toObject: { virtuals: true }
+  timestamps: true
 });
 
 // Indexes
-tourGuideBookingSchema.index({ tourist_id: 1, createdAt: -1 });
-tourGuideBookingSchema.index({ tour_guide_id: 1, createdAt: -1 });
-tourGuideBookingSchema.index({ status: 1 });
-tourGuideBookingSchema.index({ start_date: 1, end_date: 1 });
+tourGuideBookingSchema.index({ tourist_id: 1 });
+tourGuideBookingSchema.index({ tour_guide_id: 1 });
 tourGuideBookingSchema.index({ booking_number: 1 });
+tourGuideBookingSchema.index({ status: 1 });
+tourGuideBookingSchema.index({ start_date: 1 });
 
-// Generate unique booking number
-tourGuideBookingSchema.pre('save', async function(next) {
-  if (this.isNew) {
-    if (!this.booking_number) {
-      const count = await mongoose.models.TourGuideBooking?.countDocuments() || 0;
-      this.booking_number = `TG${Date.now()}${String(count + 1).padStart(4, '0')}`;
-    }
-    
-    // Calculate duration in days
-    const start = new Date(this.start_date);
-    const end = new Date(this.end_date);
-    this.duration_days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
-  }
-  next();
-});
-
-// Virtual for booking reference
-tourGuideBookingSchema.virtual('booking_reference').get(function() {
-  return this.booking_number || `TG${this._id.toString().slice(-8).toUpperCase()}`;
-});
-
-// Method to calculate total
-tourGuideBookingSchema.methods.calculateTotal = function() {
-  this.total_amount = this.base_price + 
-                      this.transportation_cost + 
-                      this.accommodation_cost + 
-                      this.meals_cost + 
-                      this.additional_charges + 
-                      this.tax - 
-                      this.discount;
+// Method to calculate total amount
+tourGuideBookingSchema.methods.calculateTotal = function () {
+  const baseAmount = this.custom_quote || this.base_price || 0;
+  this.total_amount = baseAmount +
+    this.transportation_cost +
+    this.accommodation_cost +
+    this.meals_cost +
+    this.additional_charges;
   return this.total_amount;
 };
 
-// Method to check if can be cancelled
-tourGuideBookingSchema.methods.canBeCancelled = function() {
+// Method to check if booking can be cancelled
+tourGuideBookingSchema.methods.canBeCancelled = function () {
+  if (['cancelled', 'completed'].includes(this.status)) {
+    return false;
+  }
+
+  // Check if trip start is more than 24 hours away
+  const startDate = new Date(this.start_date);
   const now = new Date();
-  const tripStart = new Date(this.start_date);
-  const daysUntilTrip = (tripStart - now) / (1000 * 60 * 60 * 24);
-  
-  return ['pending', 'confirmed'].includes(this.status) && daysUntilTrip > 1;
+  const hoursUntilStart = (startDate - now) / (1000 * 60 * 60);
+
+  return hoursUntilStart > 24;
 };
 
 // Method to calculate cancellation charges
-tourGuideBookingSchema.methods.calculateCancellationCharges = function() {
+tourGuideBookingSchema.methods.calculateCancellationCharges = function () {
   const now = new Date();
-  const tripStart = new Date(this.start_date);
-  const daysUntilTrip = (tripStart - now) / (1000 * 60 * 60 * 24);
-  
-  if (daysUntilTrip > 14) {
-    return 0; // Free cancellation
-  } else if (daysUntilTrip > 7) {
-    return this.total_amount * 0.25; // 25% charges
-  } else if (daysUntilTrip > 3) {
-    return this.total_amount * 0.50; // 50% charges
-  } else {
-    return this.total_amount * 0.75; // 75% charges
+  const startDate = new Date(this.start_date);
+  const hoursUntilStart = (startDate - now) / (1000 * 60 * 60);
+
+  if (hoursUntilStart > 168) { // More than 7 days
+    return 0;
+  } else if (hoursUntilStart > 72) { // 3-7 days
+    return this.total_amount * 0.25;
+  } else if (hoursUntilStart > 24) { // 1-3 days
+    return this.total_amount * 0.50;
+  } else { // Less than 24 hours
+    return this.total_amount * 0.75;
   }
 };
 
-// Method to calculate refund
-tourGuideBookingSchema.methods.calculateRefund = function() {
-  const charges = this.calculateCancellationCharges();
-  return this.total_amount - charges;
+// Method to calculate refund amount
+tourGuideBookingSchema.methods.calculateRefund = function () {
+  const cancellationCharges = this.calculateCancellationCharges();
+  return Math.max(0, this.total_amount - cancellationCharges);
 };
 
-const TourGuideBooking = mongoose.model('TourGuideBooking', tourGuideBookingSchema);
-
-export default TourGuideBooking;
+export default mongoose.model('TourGuideBooking', tourGuideBookingSchema);

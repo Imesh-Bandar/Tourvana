@@ -1,6 +1,5 @@
 import FoodBooking from '../../models/Booking/FoodBooking.model.js';
-import FoodMenu from '../../models/Food/FoodMenu.Model.js';
-import FoodPackage from '../../models/Food/FoodPackages.Model.js';
+import FoodItem from '../../models/Food/FoodMenu.Model.js';
 import User from '../../models/Auth/User.Model.js';
 import { sendEmail } from '../../mail/email.js';
 
@@ -17,16 +16,14 @@ export const createFoodBooking = async (req, res) => {
       delivery_time,
       service_type,
       delivery_address,
-      location_notes,
       contact_name,
       contact_email,
       contact_phone,
+      special_requests,
       dietary_restrictions,
       allergies,
-      special_requests,
       delivery_fee,
-      tax,
-      discount
+      tax
     } = req.body;
 
     // Validate tourist
@@ -34,7 +31,7 @@ export const createFoodBooking = async (req, res) => {
     if (!tourist || tourist.primary_role !== 'tourist') {
       return res.status(403).json({
         success: false,
-        message: 'Only tourists can create bookings'
+        message: 'Only tourists can create food bookings'
       });
     }
 
@@ -47,77 +44,63 @@ export const createFoodBooking = async (req, res) => {
       });
     }
 
-    // Validate and calculate items total
+    // Calculate subtotal from items
     let subtotal = 0;
-    const validatedItems = [];
+    const bookingItems = [];
 
-    if (items && items.length > 0) {
-      for (const item of items) {
-        const menuItem = await FoodMenu.findById(item.menu_item_id);
-        if (!menuItem) {
-          return res.status(404).json({
-            success: false,
-            message: `Menu item ${item.menu_item_id} not found`
-          });
-        }
-
-        if (!menuItem.is_available) {
-          return res.status(400).json({
-            success: false,
-            message: `Menu item "${menuItem.name}" is not available`
-          });
-        }
-
-        const itemPrice = parseFloat(menuItem.price) * item.quantity;
-        subtotal += itemPrice;
-
-        validatedItems.push({
-          menu_item_id: menuItem._id,
-          name: menuItem.name,
-          quantity: item.quantity,
-          price: parseFloat(menuItem.price),
-          special_instructions: item.special_instructions || ''
-        });
-      }
-    }
-
-    // If package is selected, add package price
-    if (package_id) {
-      const foodPackage = await FoodPackage.findById(package_id);
-      if (!foodPackage) {
+    for (const item of items) {
+      const foodItem = await FoodItem.findById(item.menu_item_id);
+      if (!foodItem) {
         return res.status(404).json({
           success: false,
-          message: 'Food package not found'
+          message: `Food item not found: ${item.menu_item_id}`
         });
       }
-      subtotal += parseFloat(foodPackage.price);
+
+      if (!foodItem.is_available) {
+        return res.status(400).json({
+          success: false,
+          message: `Food item "${foodItem.name}" is not available`
+        });
+      }
+
+      const itemTotal = foodItem.price * item.quantity;
+      subtotal += itemTotal;
+
+      bookingItems.push({
+        menu_item_id: foodItem._id,
+        name: foodItem.name,
+        quantity: item.quantity,
+        price: foodItem.price,
+        special_instructions: item.special_instructions || ''
+      });
     }
 
     // Calculate total
-    const total_amount = subtotal + (delivery_fee || 0) + (tax || 0) - (discount || 0);
+    const totalAmount = subtotal + (delivery_fee || 0) + (tax || 0);
 
     // Create booking
     const booking = new FoodBooking({
       tourist_id: req.user.userId,
       provider_id,
-      items: validatedItems,
-      package_id: package_id || undefined,
-      booking_date: new Date(booking_date),
+      items: bookingItems,
+      package_id,
+      booking_date,
       delivery_time,
-      service_type,
-      delivery_address: delivery_address || {},
-      location_notes: location_notes || '',
+      service_type: service_type || 'delivery',
+      delivery_address: typeof delivery_address === 'string'
+        ? { street: delivery_address }
+        : delivery_address,
       contact_name,
       contact_email,
       contact_phone,
+      special_requests: special_requests || '',
       dietary_restrictions: dietary_restrictions || [],
       allergies: allergies || [],
-      special_requests: special_requests || '',
       subtotal,
       delivery_fee: delivery_fee || 0,
       tax: tax || 0,
-      discount: discount || 0,
-      total_amount
+      total_amount: totalAmount
     });
 
     await booking.save();
@@ -126,16 +109,15 @@ export const createFoodBooking = async (req, res) => {
     try {
       await sendEmail({
         to: provider.email,
-        subject: 'New Food Order Received',
+        subject: 'New Food Order',
         template: 'food_order_notification',
         data: {
           provider_name: provider.name,
           tourist_name: tourist.name,
           order_number: booking.order_number,
-          booking_date: booking.booking_date.toLocaleDateString(),
-          delivery_time: booking.delivery_time,
-          total_amount: booking.total_amount,
-          items: validatedItems
+          total_amount: totalAmount,
+          delivery_date: booking_date,
+          delivery_time
         }
       });
     } catch (emailError) {
@@ -146,8 +128,7 @@ export const createFoodBooking = async (req, res) => {
     const populatedBooking = await FoodBooking.findById(booking._id)
       .populate('tourist_id', 'name email contact_number')
       .populate('provider_id', 'name email contact_number roles')
-      .populate('items.menu_item_id')
-      .populate('package_id');
+      .populate('items.menu_item_id', 'name description image_url');
 
     res.status(201).json({
       success: true,
@@ -182,9 +163,8 @@ export const getTouristFoodBookings = async (req, res) => {
 
     const [bookings, totalCount] = await Promise.all([
       FoodBooking.find(filter)
-        .populate('provider_id', 'name email contact_number profile_picture roles')
-        .populate('items.menu_item_id')
-        .populate('package_id')
+        .populate('provider_id', 'name email contact_number roles')
+        .populate('items.menu_item_id', 'name image_url')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(pageSize),
@@ -231,9 +211,8 @@ export const getProviderFoodBookings = async (req, res) => {
 
     const [bookings, totalCount] = await Promise.all([
       FoodBooking.find(filter)
-        .populate('tourist_id', 'name email contact_number profile_picture')
-        .populate('items.menu_item_id')
-        .populate('package_id')
+        .populate('tourist_id', 'name email contact_number')
+        .populate('items.menu_item_id', 'name image_url')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(pageSize),
@@ -271,10 +250,9 @@ export const getFoodBookingDetails = async (req, res) => {
     const { bookingId } = req.params;
 
     const booking = await FoodBooking.findById(bookingId)
-      .populate('tourist_id', 'name email contact_number profile_picture')
-      .populate('provider_id', 'name email contact_number profile_picture roles')
-      .populate('items.menu_item_id')
-      .populate('package_id');
+      .populate('tourist_id', 'name email contact_number')
+      .populate('provider_id', 'name email contact_number roles')
+      .populate('items.menu_item_id', 'name description image_url price');
 
     if (!booking) {
       return res.status(404).json({
@@ -335,8 +313,17 @@ export const updateFoodBookingStatus = async (req, res) => {
       booking.provider_response = provider_response;
       booking.response_date = new Date();
     }
+
     if (estimated_preparation_time) {
       booking.estimated_preparation_time = estimated_preparation_time;
+    }
+
+    if (status === 'confirmed') {
+      booking.confirmed_at = new Date();
+    } else if (status === 'preparing') {
+      booking.prepared_at = new Date();
+    } else if (status === 'delivered') {
+      booking.delivered_at = new Date();
     }
 
     await booking.save();
@@ -353,8 +340,7 @@ export const updateFoodBookingStatus = async (req, res) => {
           provider_name: provider.name,
           order_number: booking.order_number,
           status,
-          provider_response,
-          estimated_preparation_time
+          provider_response
         }
       });
     } catch (emailError) {
@@ -410,7 +396,7 @@ export const cancelFoodBooking = async (req, res) => {
     if (!booking.canBeCancelled()) {
       return res.status(400).json({
         success: false,
-        message: 'This booking cannot be cancelled'
+        message: 'This booking cannot be cancelled (already preparing or delivered)'
       });
     }
 
@@ -420,23 +406,6 @@ export const cancelFoodBooking = async (req, res) => {
     booking.cancelled_by = req.user.userId;
 
     await booking.save();
-
-    // Send notification to the other party
-    const recipient = isTourist ? booking.provider_id : booking.tourist_id;
-    try {
-      await sendEmail({
-        to: recipient.email,
-        subject: 'Food Order Cancelled',
-        template: 'food_order_cancelled',
-        data: {
-          recipient_name: recipient.name,
-          order_number: booking.order_number,
-          cancellation_reason: booking.cancellation_reason
-        }
-      });
-    } catch (emailError) {
-      console.error('Failed to send cancellation email:', emailError);
-    }
 
     res.status(200).json({
       success: true,
@@ -474,10 +443,10 @@ export const addFoodBookingReview = async (req, res) => {
       });
     }
 
-    if (booking.status !== 'completed' && booking.status !== 'delivered') {
+    if (booking.status !== 'delivered') {
       return res.status(400).json({
         success: false,
-        message: 'You can only review completed orders'
+        message: 'You can only review delivered orders'
       });
     }
 

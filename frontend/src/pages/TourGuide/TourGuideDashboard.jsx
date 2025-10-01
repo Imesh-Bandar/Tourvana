@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { tourGuideBookingAPI } from '../../services/api';
 import api from '../../services/api';
+import GalleryManager from '../../components/Provider/GalleryManager';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -51,7 +52,7 @@ const TourGuideDashboard = () => {
       setLoading(true);
       const params = selectedStatus !== 'all' ? { status: selectedStatus } : {};
       const response = await tourGuideBookingAPI.getGuideBookings(params);
-      
+
       if (response.success) {
         setBookings(response.data.bookings);
         calculateStats(response.data.bookings);
@@ -79,9 +80,13 @@ const TourGuideDashboard = () => {
   const fetchGallery = async () => {
     try {
       setLoading(true);
-      // Note: Need to create this endpoint
-      // const response = await api.get('/tour-guide/gallery/all');
-      setGallery([]);
+      const response = await api.gallery.getGalleryImages();
+
+      if (response.success) {
+        setGallery(response.data || []);
+      } else {
+        console.error('Failed to fetch gallery images:', response.message);
+      }
     } catch (error) {
       console.error('Error fetching gallery:', error);
     } finally {
@@ -104,11 +109,11 @@ const TourGuideDashboard = () => {
 
   const handleAcceptBooking = async (bookingId, isCustom) => {
     let response;
-    
+
     if (isCustom) {
       const quote = prompt('Enter custom quote amount:');
       const details = prompt('Enter quote details (optional):');
-      
+
       if (!quote) return;
 
       try {
@@ -169,7 +174,7 @@ const TourGuideDashboard = () => {
 
     try {
       const response = await tourGuideBookingAPI.startTrip(bookingId);
-      
+
       if (response.success) {
         alert('Trip started successfully!');
         fetchBookings();
@@ -185,7 +190,7 @@ const TourGuideDashboard = () => {
 
     try {
       const response = await tourGuideBookingAPI.completeTrip(bookingId);
-      
+
       if (response.success) {
         alert('Trip completed successfully!');
         fetchBookings();
@@ -317,41 +322,37 @@ const TourGuideDashboard = () => {
           <nav className="flex -mb-px">
             <button
               onClick={() => setActiveTab('bookings')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'bookings'
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'bookings'
                   ? 'border-orange-500 text-orange-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
+                }`}
             >
               Bookings
             </button>
             <button
               onClick={() => setActiveTab('packages')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'packages'
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'packages'
                   ? 'border-orange-500 text-orange-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
+                }`}
             >
               Trip Packages
             </button>
             <button
               onClick={() => setActiveTab('gallery')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'gallery'
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'gallery'
                   ? 'border-orange-500 text-orange-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
+                }`}
             >
               Photo Gallery
             </button>
             <button
               onClick={() => setActiveTab('itinerary')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'itinerary'
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'itinerary'
                   ? 'border-orange-500 text-orange-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
+                }`}
             >
               Itinerary
             </button>
@@ -380,11 +381,10 @@ const TourGuideDashboard = () => {
                   <button
                     key={status}
                     onClick={() => setSelectedStatus(status)}
-                    className={`px-4 py-2 rounded-lg font-medium whitespace-nowrap ${
-                      selectedStatus === status
+                    className={`px-4 py-2 rounded-lg font-medium whitespace-nowrap ${selectedStatus === status
                         ? 'bg-orange-500 text-white'
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
+                      }`}
                   >
                     {status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ')}
                   </button>
@@ -539,23 +539,11 @@ const TourGuideDashboard = () => {
       {/* Gallery Tab */}
       {activeTab === 'gallery' && (
         <div className="space-y-6">
-          <div className="flex justify-between items-center">
+          <div className="flex justify-between items-center mb-4">
             <h2 className="text-xl font-bold">Photo Gallery</h2>
-            <button className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2">
-              <PhotoIcon className="w-5 h-5" />
-              Upload Photos
-            </button>
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <p className="text-gray-500 text-center py-8">
-              Photo gallery management
-              <br />
-              <span className="text-sm">Upload and organize your trip photos</span>
-              <br />
-              <span className="text-sm">API: POST /api/v1/tour-guide/gallery/upload</span>
-            </p>
-          </div>
+          <GalleryManager />
         </div>
       )}
 
