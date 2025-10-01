@@ -5,74 +5,51 @@ import mongoose from 'mongoose';
  * Handles event registrations and bookings
  */
 const eventBookingSchema = new mongoose.Schema({
-  // References
+  booking_id: {
+    type: String,
+    unique: true,
+    default: function () {
+      return 'EB' + Date.now() + Math.floor(Math.random() * 1000);
+    }
+  },
   tourist_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: [true, 'Tourist ID is required']
+    required: true
   },
   event_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Event',
-    required: [true, 'Event ID is required']
+    required: true
   },
   event_manager_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: [true, 'Event manager ID is required']
+    required: true
   },
-  
-  // Booking details
   number_of_tickets: {
     type: Number,
-    required: [true, 'Number of tickets is required'],
+    required: true,
     min: 1
   },
-  
-  // Attendee information
   attendees: [{
-    name: {
-      type: String,
-      required: true
-    },
-    email: {
-      type: String
-    },
-    phone: {
-      type: String
-    },
-    age_group: {
-      type: String,
-      enum: ['child', 'adult', 'senior']
-    },
-    special_requirements: {
-      type: String,
-      default: ''
-    }
+    name: { type: String, required: true },
+    email: String,
+    age: Number,
+    special_requirements: String
   }],
-  
-  // Contact information (primary contact)
   contact_name: {
     type: String,
-    required: [true, 'Contact name is required']
+    required: true
   },
   contact_email: {
     type: String,
-    required: [true, 'Contact email is required']
+    required: true
   },
   contact_phone: {
     type: String,
-    required: [true, 'Contact phone is required']
+    required: true
   },
-  
-  // Ticket details
-  ticket_type: {
-    type: String,
-    enum: ['general', 'vip', 'premium', 'early_bird', 'group'],
-    default: 'general'
-  },
-  
-  // Special requests
   special_requests: {
     type: String,
     default: ''
@@ -81,48 +58,33 @@ const eventBookingSchema = new mongoose.Schema({
     type: [String],
     default: []
   },
-  accessibility_requirements: {
+  accessibility_needs: {
     type: [String],
     default: []
   },
-  
-  // Pricing
-  price_per_ticket: {
+  ticket_price: {
     type: Number,
-    required: true,
-    min: 0
-  },
-  subtotal: {
-    type: Number,
-    required: true,
-    min: 0
-  },
-  booking_fee: {
-    type: Number,
-    default: 0
-  },
-  tax: {
-    type: Number,
-    default: 0
-  },
-  discount: {
-    type: Number,
-    default: 0
+    required: true
   },
   total_amount: {
     type: Number,
-    required: true,
-    min: 0
+    required: true
   },
-  
-  // Status tracking
-  status: {
+  payment_status: {
     type: String,
-    enum: ['pending', 'confirmed', 'cancelled', 'rejected', 'checked_in', 'completed'],
+    enum: ['pending', 'paid', 'failed', 'refunded'],
     default: 'pending'
   },
-  
-  // Manager response
+  payment_method: {
+    type: String,
+    enum: ['card', 'cash', 'bank_transfer', 'online'],
+    default: 'online'
+  },
+  status: {
+    type: String,
+    enum: ['pending', 'confirmed', 'cancelled', 'checked_in', 'completed'],
+    default: 'pending'
+  },
   manager_response: {
     type: String,
     default: ''
@@ -130,42 +92,22 @@ const eventBookingSchema = new mongoose.Schema({
   response_date: {
     type: Date
   },
-  
-  // Payment
-  payment_status: {
-    type: String,
-    enum: ['pending', 'paid', 'refunded', 'failed'],
-    default: 'pending'
-  },
-  payment_method: {
-    type: String,
-    enum: ['cash', 'card', 'online', 'wallet'],
-    default: 'online'
-  },
-  payment_date: {
+  confirmed_at: {
     type: Date
   },
-  
-  // Tickets
-  ticket_numbers: {
-    type: [String],
-    default: []
-  },
-  qr_codes: {
-    type: [String],
-    default: []
-  },
-  
-  // Check-in tracking
-  checked_in: {
-    type: Boolean,
-    default: false
-  },
-  check_in_time: {
+  checked_in_at: {
     type: Date
   },
-  
-  // Rating and review (after event)
+  cancelled_at: {
+    type: Date
+  },
+  cancellation_reason: {
+    type: String
+  },
+  cancelled_by: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
   rating: {
     type: Number,
     min: 1,
@@ -177,95 +119,30 @@ const eventBookingSchema = new mongoose.Schema({
   },
   review_date: {
     type: Date
-  },
-  
-  // Booking reference
-  booking_number: {
-    type: String,
-    unique: true
-  },
-  
-  // Cancellation
-  cancellation_reason: {
-    type: String
-  },
-  cancelled_at: {
-    type: Date
-  },
-  cancelled_by: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
-  },
-  refund_amount: {
-    type: Number,
-    default: 0
   }
 }, {
-  timestamps: true,
-  toJSON: { virtuals: true },
-  toObject: { virtuals: true }
+  timestamps: true
 });
 
 // Indexes
-eventBookingSchema.index({ tourist_id: 1, createdAt: -1 });
-eventBookingSchema.index({ event_id: 1, createdAt: -1 });
-eventBookingSchema.index({ event_manager_id: 1, createdAt: -1 });
+eventBookingSchema.index({ tourist_id: 1 });
+eventBookingSchema.index({ event_id: 1 });
+eventBookingSchema.index({ event_manager_id: 1 });
+eventBookingSchema.index({ confirmation_code: 1 });
 eventBookingSchema.index({ status: 1 });
-eventBookingSchema.index({ booking_number: 1 });
 
-// Generate unique booking number
-eventBookingSchema.pre('save', async function(next) {
-  if (this.isNew && !this.booking_number) {
-    const count = await mongoose.models.EventBooking?.countDocuments() || 0;
-    this.booking_number = `EB${Date.now()}${String(count + 1).padStart(4, '0')}`;
+// Method to check if booking can be cancelled
+eventBookingSchema.methods.canBeCancelled = function () {
+  if (['cancelled', 'completed', 'checked_in'].includes(this.status)) {
+    return false;
   }
-  
-  // Generate ticket numbers if not present
-  if (this.isNew && this.ticket_numbers.length === 0) {
-    for (let i = 0; i < this.number_of_tickets; i++) {
-      this.ticket_numbers.push(`TK${Date.now()}${String(i + 1).padStart(3, '0')}`);
-    }
-  }
-  
-  next();
-});
 
-// Virtual for booking reference
-eventBookingSchema.virtual('booking_reference').get(function() {
-  return this.booking_number || `EB${this._id.toString().slice(-8).toUpperCase()}`;
-});
-
-// Method to calculate total
-eventBookingSchema.methods.calculateTotal = function() {
-  this.total_amount = this.subtotal + this.booking_fee + this.tax - this.discount;
-  return this.total_amount;
-};
-
-// Method to check if can be cancelled
-eventBookingSchema.methods.canBeCancelled = function() {
-  // Can cancel up to 48 hours before event (assuming event date is in Event model)
-  return ['pending', 'confirmed'].includes(this.status);
-};
-
-// Method to calculate refund amount
-eventBookingSchema.methods.calculateRefund = function(eventDate) {
-  if (!eventDate) return 0;
-  
+  // Check if event is more than 24 hours away
+  const eventDate = new Date(this.event_id.event_date);
   const now = new Date();
-  const event = new Date(eventDate);
-  const hoursUntilEvent = (event - now) / (1000 * 60 * 60);
-  
-  if (hoursUntilEvent > 168) { // 7 days
-    return this.total_amount; // Full refund
-  } else if (hoursUntilEvent > 48) { // 2 days
-    return this.total_amount * 0.75; // 75% refund
-  } else if (hoursUntilEvent > 24) { // 1 day
-    return this.total_amount * 0.50; // 50% refund
-  } else {
-    return 0; // No refund
-  }
+  const hoursUntilEvent = (eventDate - now) / (1000 * 60 * 60);
+
+  return hoursUntilEvent > 24;
 };
 
-const EventBooking = mongoose.model('EventBooking', eventBookingSchema);
-
-export default EventBooking;
+export default mongoose.model('EventBooking', eventBookingSchema);

@@ -21,6 +21,7 @@ const ProviderProfilePage = () => {
   const [services, setServices] = useState([]);
   const [selectedService, setSelectedService] = useState(null);
   const [showBookingModal, setShowBookingModal] = useState(false);
+  const [bookingLoading, setBookingLoading] = useState(false);
 
   useEffect(() => {
     fetchProviderProfile();
@@ -30,7 +31,7 @@ const ProviderProfilePage = () => {
     try {
       setLoading(true);
       const response = await searchAPI.getProviderProfile(providerId);
-      
+
       if (response.success) {
         setProvider(response.data.provider);
         setServices(response.data.services || []);
@@ -57,82 +58,29 @@ const ProviderProfilePage = () => {
     setShowBookingModal(true);
   };
 
-  const handleSubmitBooking = async () => {
-    if (!selectedService) return;
-
+  const handleSubmitBooking = async (bookingData) => {
     try {
-      let bookingData;
+      setBookingLoading(true);
       let response;
 
-      switch (selectedService.service_type) {
-        case 'food':
-          bookingData = {
-            provider_id: providerId,
-            items: [{
-              item_id: selectedService.id,
-              name: selectedService.name,
-              quantity: 1,
-              price: selectedService.price
-            }],
-            service_type: 'delivery',
-            delivery_address: 'Your address',
-            special_requests: ''
-          };
-          response = await foodBookingAPI.createBooking(bookingData);
-          break;
-
-        case 'event':
-          bookingData = {
-            event_id: selectedService.id,
-            provider_id: providerId,
-            number_of_tickets: 1,
-            booking_date: new Date().toISOString(),
-            special_requests: ''
-          };
-          response = await eventBookingAPI.createBooking(bookingData);
-          break;
-
-        case 'hotel':
-          const checkIn = prompt('Enter check-in date (YYYY-MM-DD):');
-          const checkOut = prompt('Enter check-out date (YYYY-MM-DD):');
-          
-          if (!checkIn || !checkOut) {
-            alert('Check-in and check-out dates are required');
-            return;
-          }
-
-          bookingData = {
-            hotel_id: providerId,
-            room_id: selectedService.id,
-            check_in_date: checkIn,
-            check_out_date: checkOut,
-            number_of_guests: 1,
-            number_of_rooms: 1,
-            special_requests: ''
-          };
-          response = await hotelBookingAPI.createBooking(bookingData);
-          break;
-
-        case 'tour':
-          const tourDate = prompt('Enter tour date (YYYY-MM-DD):');
-          
-          if (!tourDate) {
-            alert('Tour date is required');
-            return;
-          }
-
-          bookingData = {
-            tour_guide_id: providerId,
-            start_date: tourDate,
-            number_of_people: 1,
-            destination: 'City Tour',
-            special_requests: ''
-          };
+      switch (provider.primary_role) {
+        case 'tour_guide':
           response = await tourGuideBookingAPI.createBooking(bookingData);
           break;
+        case 'food_provider':
+          response = await foodBookingAPI.createBooking(bookingData);
+          break;
+        case 'event_manager':
+          response = await eventBookingAPI.createBooking(bookingData);
+          break;
+        case 'hotel_manager':
+          response = await hotelBookingAPI.createBooking(bookingData);
+          break;
+        default:
+          throw new Error('Unsupported provider type');
       }
 
-      if (response && response.success) {
+      if (response.success) {
         alert('Booking successful! Check your dashboard for details.');
         setShowBookingModal(false);
         navigate('/tourist/dashboard');
@@ -140,6 +88,8 @@ const ProviderProfilePage = () => {
     } catch (error) {
       console.error('Booking error:', error);
       alert(error.message || 'Failed to create booking');
+    } finally {
+      setBookingLoading(false);
     }
   };
 
@@ -352,16 +302,16 @@ const ProviderProfilePage = () => {
                   <div className="h-40 bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center">
                     <span className="text-5xl">{getServiceIcon(service.service_type)}</span>
                   </div>
-                  
+
                   <div className="p-4">
                     <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold mb-2 ${getServiceBadgeColor(service.service_type)}`}>
                       {service.service_type.charAt(0).toUpperCase() + service.service_type.slice(1)}
                     </span>
-                    
+
                     <h3 className="font-semibold text-lg text-gray-900 mb-2">
                       {service.name}
                     </h3>
-                    
+
                     <p className="text-sm text-gray-600 mb-3 line-clamp-2">
                       {service.description}
                     </p>
@@ -380,11 +330,10 @@ const ProviderProfilePage = () => {
                     <button
                       onClick={() => handleBookService(service)}
                       disabled={service.availability === false}
-                      className={`w-full px-4 py-2 rounded-lg font-semibold transition-colors ${
-                        service.availability === false
-                          ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                          : 'bg-orange-500 text-white hover:bg-orange-600'
-                      }`}
+                      className={`w-full px-4 py-2 rounded-lg font-semibold transition-colors ${service.availability === false
+                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                        : 'bg-orange-500 text-white hover:bg-orange-600'
+                        }`}
                     >
                       {service.availability === false ? 'Unavailable' : 'Book Now'}
                     </button>
@@ -401,7 +350,7 @@ const ProviderProfilePage = () => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl max-w-md w-full p-6">
             <h2 className="text-2xl font-bold mb-4">Confirm Booking</h2>
-            
+
             <div className="mb-6">
               <p className="text-gray-700 mb-2">
                 <strong>Service:</strong> {selectedService.name}
@@ -425,10 +374,21 @@ const ProviderProfilePage = () => {
                 Cancel
               </button>
               <button
-                onClick={handleSubmitBooking}
+                onClick={() => handleSubmitBooking({
+                  provider_id: providerId,
+                  items: [{
+                    item_id: selectedService.id,
+                    name: selectedService.name,
+                    quantity: 1,
+                    price: selectedService.price
+                  }],
+                  service_type: 'delivery',
+                  delivery_address: 'Your address',
+                  special_requests: ''
+                })}
                 className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
               >
-                Confirm
+                {bookingLoading ? 'Processing...' : 'Confirm'}
               </button>
             </div>
           </div>

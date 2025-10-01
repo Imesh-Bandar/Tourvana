@@ -10,7 +10,7 @@ const BookingRedirect = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { providerId, id } = useParams();
-  
+
   // Get provider from state or fetch if not available
   const provider = location.state?.provider;
 
@@ -18,7 +18,7 @@ const BookingRedirect = () => {
     const redirectToCorrectBookingPage = async () => {
       try {
         let providerData = provider;
-        
+
         // If provider data is not available in state, fetch it
         if (!providerData) {
           const providerIdToUse = providerId || id;
@@ -41,13 +41,13 @@ const BookingRedirect = () => {
           'food_provider': '/booking/food-order',
           'event_manager': '/booking/event-booking',
           'hotel_manager': '/booking/hotel-booking',
-          'tour_guide': '/booking/create'
+          'tour_guide': '/booking/tour-guide'
         };
 
         const targetRoute = bookingRoutes[providerData.primary_role] || '/booking/create';
-        
+
         // Navigate to the correct booking page with provider data
-        navigate(targetRoute, { 
+        navigate(targetRoute, {
           state: { provider: providerData },
           replace: true // Replace current history entry to avoid back button issues
         });

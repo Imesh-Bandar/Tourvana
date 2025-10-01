@@ -22,7 +22,7 @@ const HotelsBrowsePage = () => {
   const [selectedRoom, setSelectedRoom] = useState(null);
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  
+
   const [filters, setFilters] = useState({
     search_query: '',
     location: '',
@@ -55,7 +55,7 @@ const HotelsBrowsePage = () => {
         provider_type: 'hotel_manager',
         ...filters
       });
-      
+
       if (response.success) {
         setProviders(response.data.providers || []);
         // Fetch rooms from all providers
@@ -71,18 +71,28 @@ const HotelsBrowsePage = () => {
   const fetchAllRooms = async (providersList) => {
     try {
       const allRooms = [];
+      // Track seen room IDs to prevent duplicates
+      const seenRoomIds = new Set();
+
       for (const provider of providersList) {
         try {
           const response = await searchAPI.getProviderItems(provider.id, {
             type: 'hotel'
           });
           if (response.success && response.data.items) {
-            const roomsWithProvider = response.data.items.map(room => ({
-              ...room,
-              provider_id: provider.id,
-              hotel_name: provider.roles?.hotel_manager?.hotel_name || provider.name,
-              hotel_location: provider.roles?.hotel_manager?.location || 'Location TBA'
-            }));
+            const roomsWithProvider = response.data.items
+              .filter(room => {
+                // Filter out any room with an ID we've already seen
+                if (room.id && seenRoomIds.has(room.id)) return false;
+                if (room.id) seenRoomIds.add(room.id);
+                return true;
+              })
+              .map(room => ({
+                ...room,
+                provider_id: provider.id,
+                hotel_name: provider.roles?.hotel_manager?.hotel_name || provider.name,
+                hotel_location: provider.roles?.hotel_manager?.location || 'Location TBA'
+              }));
             allRooms.push(...roomsWithProvider);
           }
         } catch (err) {
@@ -96,16 +106,16 @@ const HotelsBrowsePage = () => {
   };
 
   const handleBookRoom = (room) => {
-    navigate('/hotel-booking', { 
-      state: { 
-        room, 
+    navigate('/hotel-booking', {
+      state: {
+        room,
         bookingData: {
           check_in_date: filters.check_in_date || '',
           check_out_date: filters.check_out_date || '',
           number_of_guests: parseInt(filters.guests) || 1,
           number_of_rooms: 1
         }
-      } 
+      }
     });
   };
 
@@ -145,7 +155,7 @@ const HotelsBrowsePage = () => {
       };
 
       const response = await hotelBookingAPI.createBooking(bookingData);
-      
+
       if (response.success) {
         alert(`Hotel booked successfully! Booking ID: ${response.data.booking.booking_number}`);
         setShowBookingModal(false);
@@ -194,7 +204,7 @@ const HotelsBrowsePage = () => {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-purple-50">
       {/* Enhanced Header */}
       <div className="relative overflow-hidden">
-        <div 
+        <div
           className="absolute inset-0 bg-cover bg-center"
           style={{
             backgroundImage: `url(${getHeroImage('hotels')})`
@@ -202,25 +212,25 @@ const HotelsBrowsePage = () => {
         >
           <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/70"></div>
         </div>
-        
+
         <div className="relative container-custom py-24">
           <div className="text-center text-white">
             <div className="inline-flex items-center px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full text-sm font-medium mb-6 border border-white/20">
               <SparklesIcon className="w-4 h-4 mr-2" />
               Hotels & Accommodation
             </div>
-            
+
             <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
               Find Your Perfect
               <span className="block text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
                 Stay
               </span>
             </h1>
-            
+
             <p className="text-xl md:text-2xl mb-8 max-w-3xl mx-auto leading-relaxed opacity-90">
               Discover comfortable accommodations, luxury resorts, and budget-friendly options for your perfect trip
             </p>
-            
+
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <div className="text-center">
                 <div className="text-2xl font-bold">{providers.length}+</div>
@@ -250,7 +260,7 @@ const HotelsBrowsePage = () => {
                 type="text"
                 placeholder="Search hotels..."
                 value={filters.search_query}
-                onChange={(e) => setFilters({...filters, search_query: e.target.value})}
+                onChange={(e) => setFilters({ ...filters, search_query: e.target.value })}
                 className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
@@ -262,7 +272,7 @@ const HotelsBrowsePage = () => {
                 type="text"
                 placeholder="Location..."
                 value={filters.location}
-                onChange={(e) => setFilters({...filters, location: e.target.value})}
+                onChange={(e) => setFilters({ ...filters, location: e.target.value })}
                 className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
               />
             </div>
@@ -274,7 +284,7 @@ const HotelsBrowsePage = () => {
                 type="date"
                 placeholder="Check-in"
                 value={filters.check_in_date}
-                onChange={(e) => setFilters({...filters, check_in_date: e.target.value})}
+                onChange={(e) => setFilters({ ...filters, check_in_date: e.target.value })}
                 className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
               />
             </div>
@@ -286,7 +296,7 @@ const HotelsBrowsePage = () => {
                 type="date"
                 placeholder="Check-out"
                 value={filters.check_out_date}
-                onChange={(e) => setFilters({...filters, check_out_date: e.target.value})}
+                onChange={(e) => setFilters({ ...filters, check_out_date: e.target.value })}
                 className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
               />
             </div>
@@ -307,7 +317,7 @@ const HotelsBrowsePage = () => {
                 <label className="block text-sm font-medium mb-2">Room Type</label>
                 <select
                   value={filters.room_type}
-                  onChange={(e) => setFilters({...filters, room_type: e.target.value})}
+                  onChange={(e) => setFilters({ ...filters, room_type: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg"
                 >
                   <option value="">All Types</option>
@@ -327,7 +337,7 @@ const HotelsBrowsePage = () => {
                     type="number"
                     min="1"
                     value={filters.guests}
-                    onChange={(e) => setFilters({...filters, guests: e.target.value})}
+                    onChange={(e) => setFilters({ ...filters, guests: e.target.value })}
                     className="w-full pl-10 pr-4 py-2 border rounded-lg"
                   />
                 </div>
@@ -339,12 +349,11 @@ const HotelsBrowsePage = () => {
                   {['$', '$$', '$$$'].map((range, idx) => (
                     <button
                       key={range}
-                      onClick={() => setFilters({...filters, price_range: ['low', 'medium', 'high'][idx]})}
-                      className={`px-4 py-2 rounded-lg border ${
-                        filters.price_range === ['low', 'medium', 'high'][idx]
-                          ? 'bg-blue-500 text-white'
-                          : 'bg-white hover:bg-gray-50'
-                      }`}
+                      onClick={() => setFilters({ ...filters, price_range: ['low', 'medium', 'high'][idx] })}
+                      className={`px-4 py-2 rounded-lg border ${filters.price_range === ['low', 'medium', 'high'][idx]
+                        ? 'bg-blue-500 text-white'
+                        : 'bg-white hover:bg-gray-50'
+                        }`}
                     >
                       {range}
                     </button>
@@ -358,12 +367,11 @@ const HotelsBrowsePage = () => {
                   {[3, 4, 5].map((rating) => (
                     <button
                       key={rating}
-                      onClick={() => setFilters({...filters, min_rating: rating.toString()})}
-                      className={`flex items-center gap-1 px-3 py-2 rounded-lg border ${
-                        filters.min_rating === rating.toString()
-                          ? 'bg-blue-500 text-white'
-                          : 'bg-white hover:bg-gray-50'
-                      }`}
+                      onClick={() => setFilters({ ...filters, min_rating: rating.toString() })}
+                      className={`flex items-center gap-1 px-3 py-2 rounded-lg border ${filters.min_rating === rating.toString()
+                        ? 'bg-blue-500 text-white'
+                        : 'bg-white hover:bg-gray-50'
+                        }`}
                     >
                       <StarIcon className="w-4 h-4" />
                       {rating}+
@@ -395,13 +403,13 @@ const HotelsBrowsePage = () => {
                   <p className="text-sm text-slate-600 mb-3">
                     {room.room_type || 'Standard'} Room #{room.room_number || 'N/A'}
                   </p>
-                  
+
                   <div className="space-y-2 mb-4">
                     <div className="flex items-center gap-2 text-sm text-slate-600">
                       <MapPinIcon className="w-4 h-4" />
                       <span className="truncate">{room.hotel_location}</span>
                     </div>
-                    
+
                     <div className="flex items-center gap-2 text-sm text-slate-600">
                       <UserGroupIcon className="w-4 h-4" />
                       <span>Max {room.max_occupancy || 2} guests</span>
@@ -521,7 +529,7 @@ const HotelsBrowsePage = () => {
                   <input
                     type="date"
                     value={bookingForm.check_in_date}
-                    onChange={(e) => setBookingForm({...bookingForm, check_in_date: e.target.value})}
+                    onChange={(e) => setBookingForm({ ...bookingForm, check_in_date: e.target.value })}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
                     required
                   />
@@ -532,7 +540,7 @@ const HotelsBrowsePage = () => {
                   <input
                     type="date"
                     value={bookingForm.check_out_date}
-                    onChange={(e) => setBookingForm({...bookingForm, check_out_date: e.target.value})}
+                    onChange={(e) => setBookingForm({ ...bookingForm, check_out_date: e.target.value })}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
                     required
                   />
@@ -547,7 +555,7 @@ const HotelsBrowsePage = () => {
                     min="1"
                     max={selectedRoom.max_occupancy || 10}
                     value={bookingForm.number_of_guests}
-                    onChange={(e) => setBookingForm({...bookingForm, number_of_guests: e.target.value})}
+                    onChange={(e) => setBookingForm({ ...bookingForm, number_of_guests: e.target.value })}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -558,7 +566,7 @@ const HotelsBrowsePage = () => {
                     type="number"
                     min="1"
                     value={bookingForm.number_of_rooms}
-                    onChange={(e) => setBookingForm({...bookingForm, number_of_rooms: e.target.value})}
+                    onChange={(e) => setBookingForm({ ...bookingForm, number_of_rooms: e.target.value })}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -568,7 +576,7 @@ const HotelsBrowsePage = () => {
                 <label className="block text-sm font-medium mb-2">Special Requests (Optional)</label>
                 <textarea
                   value={bookingForm.special_requests}
-                  onChange={(e) => setBookingForm({...bookingForm, special_requests: e.target.value})}
+                  onChange={(e) => setBookingForm({ ...bookingForm, special_requests: e.target.value })}
                   className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
                   rows="3"
                   placeholder="Any special requirements..."

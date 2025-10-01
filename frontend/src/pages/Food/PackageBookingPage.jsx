@@ -1,38 +1,89 @@
-import React, { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import React, { useState, useContext } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { AuthContext } from '../../context/AuthContext';
+import api from '../../services/api';
+import { toast } from 'react-hot-toast';
 import {
   ArrowLeftIcon,
-  MapPinIcon,
+  CalendarDaysIcon,
   ClockIcon,
-  CreditCardIcon,
-  TruckIcon,
-  BuildingStorefrontIcon,
-  UserIcon,
-  CheckIcon
+  UserGroupIcon
 } from '@heroicons/react/24/outline';
-import { foodBookingAPI } from '../../services/api';
-import { getUnsplashImage } from '../../utils/imageUtils';
 
 const PackageBookingPage = () => {
-  const location = useLocation();
   const navigate = useNavigate();
-  
-  const [packageData] = useState(location.state?.package || null);
-  const [serviceType, setServiceType] = useState('delivery');
-  const [deliveryAddress, setDeliveryAddress] = useState('');
-  const [contactNumber, setContactNumber] = useState('');
-  const [specialRequests, setSpecialRequests] = useState('');
+  const location = useLocation();
+  const { user } = useContext(AuthContext);
+
+  const packageData = location.state?.package;
+  const provider = location.state?.provider;
+
   const [loading, setLoading] = useState(false);
+  const [bookingDetails, setBookingDetails] = useState({
+    booking_date: '',
+    delivery_time: '',
+    service_type: 'delivery',
+    delivery_address: '',
+    contact_name: user?.name || '',
+    contact_email: user?.email || '',
+    contact_phone: '',
+    special_requests: '',
+    dietary_restrictions: [],
+    allergies: []
+  });
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setBookingDetails(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleArrayInputChange = (name, value) => {
+    const values = value.split(',').map(item => item.trim()).filter(Boolean);
+    setBookingDetails(prev => ({
+      ...prev,
+      [name]: values
+    }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const bookingData = {
+        package_id: packageData._id,
+        ...bookingDetails,
+        payment_method: 'cash'
+      };
+
+      const response = await api.foodBooking.createPackageBooking(bookingData);
+
+      if (response.success) {
+        toast.success('Package booking created successfully!');
+        setTimeout(() => {
+          navigate('/tourist/dashboard');
+        }, 2000);
+      }
+    } catch (err) {
+      console.error('Error creating package booking:', err);
+      toast.error(err.message || 'Failed to create booking. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (!packageData) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Package Not Found</h2>
-          <p className="text-gray-600 mb-6">Please select a package to book.</p>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">No Package Selected</h2>
+          <p className="text-gray-600 mb-4">Please select a package to continue with booking.</p>
           <button
             onClick={() => navigate('/food-packages')}
-            className="btn-primary px-6 py-3 font-semibold"
+            className="bg-orange-500 text-white px-6 py-2 rounded-lg hover:bg-orange-600 transition-colors"
           >
             Browse Packages
           </button>
@@ -41,257 +92,267 @@ const PackageBookingPage = () => {
     );
   }
 
-  const getDeliveryFee = () => {
-    return serviceType === 'delivery' ? 3.99 : 0;
-  };
-
-  const getTax = () => {
-    const subtotal = packageData.discounted_price || packageData.total_price;
-    return (subtotal + getDeliveryFee()) * 0.08; // 8% tax
-  };
-
-  const getTotal = () => {
-    const subtotal = packageData.discounted_price || packageData.total_price;
-    return subtotal + getDeliveryFee() + getTax();
-  };
-
-  const handleBooking = async () => {
-    if (serviceType === 'delivery' && !deliveryAddress) {
-      alert('Please enter a delivery address');
-      return;
-    }
-
-    if (!contactNumber) {
-      alert('Please enter your contact number');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const bookingData = {
-        package_id: packageData._id,
-        service_type: serviceType,
-        delivery_address: serviceType === 'delivery' ? deliveryAddress : 'N/A',
-        contact_number: contactNumber,
-        special_requests: specialRequests,
-        total_amount: getTotal()
-      };
-
-      // Use food booking API for package bookings
-      const response = await foodBookingAPI.createBooking(bookingData);
-      
-      if (response.success) {
-        alert(`Package booked successfully! Order ID: ${response.data.booking.booking_number}`);
-        navigate('/tourist/dashboard');
-      }
-    } catch (error) {
-      console.error('Booking error:', error);
-      alert(error.message || 'Failed to book package');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const packageImage = getUnsplashImage('food', 400, 200, 'food-package');
-  const discount = packageData.discounted_price ? 
-    Math.round(((packageData.total_price - packageData.discounted_price) / packageData.total_price) * 100) : 0;
-
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-white shadow-sm border-b">
-        <div className="max-w-4xl mx-auto px-6 py-4">
-          <div className="flex items-center gap-4">
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
             <button
               onClick={() => navigate(-1)}
-              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              className="flex items-center text-gray-600 hover:text-gray-900 transition-colors"
             >
-              <ArrowLeftIcon className="w-6 h-6 text-gray-600" />
+              <ArrowLeftIcon className="w-5 h-5 mr-2" />
+              <span>Back</span>
             </button>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Book Package</h1>
-              <p className="text-gray-600">Complete your order details</p>
-            </div>
+            <h1 className="text-2xl font-bold text-gray-900">Book Package</h1>
+            <div className="w-20"></div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-6 py-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Booking Form */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Package Summary */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-              <div className="flex">
-                <div className="w-32 h-32 flex-shrink-0">
-                  <img
-                    src={packageData.image_url || packageImage}
-                    alt={packageData.display_name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="flex-1 p-6">
-                  <div className="flex justify-between items-start mb-2">
-                    <h3 className="text-xl font-semibold text-gray-900">
-                      {packageData.display_name || packageData.package_name}
-                    </h3>
-                    {discount > 0 && (
-                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-red-500 text-white">
-                        {discount}% OFF
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-gray-600 text-sm mb-3">
-                    {packageData.description || 'Delicious meal package'}
-                  </p>
-                  <div className="flex items-center gap-4 text-sm text-gray-500">
-                    <div className="flex items-center gap-1">
-                      <ClockIcon className="w-4 h-4" />
-                      <span>30-45 min</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                      <span>4.5 rating</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="lg:col-span-2">
+            <div className="bg-white rounded-lg shadow-md p-6">
+              <h2 className="text-xl font-bold text-gray-900 mb-6">Booking Details</h2>
 
-            {/* Service Type Selection */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Service Type</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {[
-                  { value: 'delivery', label: 'Delivery', icon: TruckIcon, desc: 'Delivered to your door' },
-                  { value: 'pickup', label: 'Pickup', icon: BuildingStorefrontIcon, desc: 'Collect from restaurant' },
-                  { value: 'dine_in', label: 'Dine In', icon: UserIcon, desc: 'Eat at restaurant' }
-                ].map((option) => {
-                  const Icon = option.icon;
-                  return (
-                    <button
-                      key={option.value}
-                      onClick={() => setServiceType(option.value)}
-                      className={`p-4 rounded-lg border-2 transition-colors text-left ${
-                        serviceType === option.value
-                          ? 'border-orange-500 bg-orange-50'
-                          : 'border-gray-200 hover:border-gray-300'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 mb-2">
-                        <Icon className={`w-6 h-6 ${serviceType === option.value ? 'text-orange-500' : 'text-gray-400'}`} />
-                        <span className="font-semibold">{option.label}</span>
-                      </div>
-                      <p className="text-sm text-gray-600">{option.desc}</p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Contact Information */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Contact Information</h3>
-              <div className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Service Type */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Contact Number *
+                    Service Type *
                   </label>
-                  <input
-                    type="tel"
-                    placeholder="Enter your phone number..."
-                    value={contactNumber}
-                    onChange={(e) => setContactNumber(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                    required
-                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <label className="flex items-center">
+                      <input
+                        type="radio"
+                        name="service_type"
+                        value="delivery"
+                        checked={bookingDetails.service_type === 'delivery'}
+                        onChange={handleInputChange}
+                        className="mr-2"
+                      />
+                      Delivery
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="radio"
+                        name="service_type"
+                        value="pickup"
+                        checked={bookingDetails.service_type === 'pickup'}
+                        onChange={handleInputChange}
+                        className="mr-2"
+                      />
+                      Pickup
+                    </label>
+                  </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Delivery Address */}
-            {serviceType === 'delivery' && (
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Delivery Address</h3>
-                <div className="relative">
-                  <MapPinIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <textarea
-                    placeholder="Enter your complete delivery address..."
-                    value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
-                    rows={3}
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none"
-                    required
-                  />
+                {/* Date and Time */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Booking Date *
+                    </label>
+                    <input
+                      type="date"
+                      name="booking_date"
+                      value={bookingDetails.booking_date}
+                      onChange={handleInputChange}
+                      min={new Date().toISOString().split('T')[0]}
+                      required
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      {bookingDetails.service_type === 'delivery' ? 'Delivery' : 'Pickup'} Time *
+                    </label>
+                    <input
+                      type="time"
+                      name="delivery_time"
+                      value={bookingDetails.delivery_time}
+                      onChange={handleInputChange}
+                      required
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                    />
+                  </div>
                 </div>
-              </div>
-            )}
 
-            {/* Special Requests */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Special Requests</h3>
-              <textarea
-                placeholder="Any special instructions for your order..."
-                value={specialRequests}
-                onChange={(e) => setSpecialRequests(e.target.value)}
-                rows={3}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none"
-              />
+                {/* Delivery Address */}
+                {bookingDetails.service_type === 'delivery' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Delivery Address *
+                    </label>
+                    <textarea
+                      name="delivery_address"
+                      value={bookingDetails.delivery_address}
+                      onChange={handleInputChange}
+                      required
+                      rows="3"
+                      placeholder="Enter your complete delivery address..."
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                    ></textarea>
+                  </div>
+                )}
+
+                {/* Contact Information */}
+                <div className="space-y-4">
+                  <h3 className="font-semibold text-gray-900">Contact Information</h3>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        name="contact_name"
+                        value={bookingDetails.contact_name}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Phone Number *
+                      </label>
+                      <input
+                        type="tel"
+                        name="contact_phone"
+                        value={bookingDetails.contact_phone}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Email *
+                    </label>
+                    <input
+                      type="email"
+                      name="contact_email"
+                      value={bookingDetails.contact_email}
+                      onChange={handleInputChange}
+                      required
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                    />
+                  </div>
+                </div>
+
+                {/* Special Requirements */}
+                <div className="space-y-4">
+                  <h3 className="font-semibold text-gray-900">Special Requirements</h3>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Dietary Restrictions
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g., Vegetarian, Gluten-free (comma separated)"
+                      value={bookingDetails.dietary_restrictions.join(', ')}
+                      onChange={(e) => handleArrayInputChange('dietary_restrictions', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Allergies
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g., Nuts, Dairy, Shellfish (comma separated)"
+                      value={bookingDetails.allergies.join(', ')}
+                      onChange={(e) => handleArrayInputChange('allergies', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Special Requests
+                    </label>
+                    <textarea
+                      name="special_requests"
+                      value={bookingDetails.special_requests}
+                      onChange={handleInputChange}
+                      rows="3"
+                      placeholder="Any special instructions or requests..."
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                    ></textarea>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loading ? 'Creating Booking...' : 'Confirm Booking'}
+                </button>
+              </form>
             </div>
           </div>
 
-          {/* Order Summary */}
+          {/* Package Summary */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sticky top-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Order Summary</h3>
-              
-              <div className="space-y-3 mb-6">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Package Price</span>
-                  <span className="font-semibold">
-                    ${(packageData.discounted_price || packageData.total_price).toFixed(2)}
-                  </span>
+            <div className="bg-white rounded-lg shadow-md p-6 sticky top-4">
+              <h3 className="text-lg font-bold text-gray-900 mb-4">Package Summary</h3>
+
+              <div className="mb-4">
+                <h4 className="font-semibold text-gray-900 mb-2">
+                  {packageData.package_name}
+                </h4>
+                <p className="text-sm text-gray-600 mb-3">
+                  {packageData.description}
+                </p>
+              </div>
+
+              <div className="space-y-2 mb-4 text-sm">
+                <div className="flex items-center text-gray-600">
+                  <UserGroupIcon className="w-4 h-4 mr-2" />
+                  <span>Serves {packageData.serves || 2}</span>
                 </div>
-                
-                {serviceType === 'delivery' && (
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Delivery Fee</span>
-                    <span className="font-semibold">${getDeliveryFee().toFixed(2)}</span>
-                  </div>
-                )}
-                
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Tax</span>
-                  <span className="font-semibold">${getTax().toFixed(2)}</span>
-                </div>
-                
-                <div className="border-t pt-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-lg font-semibold">Total</span>
-                    <span className="text-2xl font-bold text-orange-600">
-                      ${getTotal().toFixed(2)}
-                    </span>
-                  </div>
+                <div className="flex items-center text-gray-600">
+                  <ClockIcon className="w-4 h-4 mr-2" />
+                  <span>{packageData.preparation_time || '30-45 min'}</span>
                 </div>
               </div>
 
-              <button
-                onClick={handleBooking}
-                disabled={loading || !packageData.is_available || (serviceType === 'delivery' && !deliveryAddress) || !contactNumber}
-                className="w-full btn-primary py-4 font-semibold text-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {loading ? (
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                ) : (
-                  <>
-                    <CreditCardIcon className="w-5 h-5" />
-                    Complete Booking
-                  </>
+              <div className="border-t pt-4">
+                <div className="flex justify-between items-center mb-2">
+                  <span>Package Price:</span>
+                  <span className="font-semibold">${packageData.total_price || packageData.price}</span>
+                </div>
+                {bookingDetails.service_type === 'delivery' && (
+                  <div className="flex justify-between items-center mb-2">
+                    <span>Delivery Fee:</span>
+                    <span>$5.00</span>
+                  </div>
                 )}
-              </button>
-
-              <div className="mt-4 text-center text-sm text-gray-500">
-                <p>Estimated preparation: 30-45 minutes</p>
+                <div className="flex justify-between items-center mb-2">
+                  <span>Tax (8%):</span>
+                  <span>${((packageData.total_price || packageData.price) * 0.08).toFixed(2)}</span>
+                </div>
+                <div className="border-t pt-2">
+                  <div className="flex justify-between items-center font-bold text-lg">
+                    <span>Total:</span>
+                    <span>${(
+                      (packageData.total_price || packageData.price) +
+                      (bookingDetails.service_type === 'delivery' ? 5 : 0) +
+                      ((packageData.total_price || packageData.price) * 0.08)
+                    ).toFixed(2)}</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

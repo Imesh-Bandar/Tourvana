@@ -11,9 +11,11 @@ import fs from 'fs';
 const uploadDir = 'uploads/';
 const profileDir = 'uploads/profiles/';
 const documentsDir = 'uploads/documents/';
+const servicesDir = 'uploads/services/';
+const galleryDir = 'uploads/gallery/';
 
 // Ensure directories exist
-[uploadDir, profileDir, documentsDir].forEach(dir => {
+[uploadDir, profileDir, documentsDir, servicesDir, galleryDir].forEach(dir => {
     if (!fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
     }
@@ -23,14 +25,18 @@ const documentsDir = 'uploads/documents/';
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
         let uploadPath = profileDir; // default to profiles
-        
+
         // Determine upload path based on file field name
         if (file.fieldname === 'verification_documents') {
             uploadPath = documentsDir;
         } else if (file.fieldname === 'profile_picture') {
             uploadPath = profileDir;
+        } else if (file.fieldname === 'service_image' || file.fieldname === 'service_images') {
+            uploadPath = servicesDir;
+        } else if (file.fieldname === 'gallery_image' || file.fieldname === 'gallery_images') {
+            uploadPath = galleryDir;
         }
-        
+
         cb(null, uploadPath);
     },
     filename: (req, file, cb) => {
@@ -45,7 +51,7 @@ const storage = multer.diskStorage({
 // File filter for images
 const imageFilter = (req, file, cb) => {
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-    
+
     if (allowedTypes.includes(file.mimetype)) {
         cb(null, true);
     } else {
@@ -59,7 +65,7 @@ const documentFilter = (req, file, cb) => {
         'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp',
         'application/pdf'
     ];
-    
+
     if (allowedTypes.includes(file.mimetype)) {
         cb(null, true);
     } else {
@@ -87,6 +93,15 @@ const documentUpload = multer({
 // Middleware functions
 export const uploadProfilePicture = profileUpload.single('profile_picture');
 export const uploadVerificationDocuments = documentUpload.array('verification_documents', 5); // Max 5 documents
+
+// Service image upload middleware
+export const uploadServiceImage = profileUpload.single('service_image');
+export const uploadServiceImages = profileUpload.array('service_images', 10); // Max 10 service images
+
+// Gallery image upload middleware
+export const uploadGalleryImage = profileUpload.single('gallery_image');
+export const uploadGalleryImages = profileUpload.array('gallery_images', 20); // Max 20 gallery images
+
 export const uploadMultiple = multer({
     storage: storage,
     limits: {
@@ -95,7 +110,9 @@ export const uploadMultiple = multer({
     fileFilter: documentFilter
 }).fields([
     { name: 'profile_picture', maxCount: 1 },
-    { name: 'verification_documents', maxCount: 5 }
+    { name: 'verification_documents', maxCount: 5 },
+    { name: 'service_images', maxCount: 10 },
+    { name: 'gallery_images', maxCount: 20 }
 ]);
 
 // Error handling middleware
@@ -120,14 +137,14 @@ export const handleUploadError = (error, req, res, next) => {
             });
         }
     }
-    
+
     if (error.message.includes('Invalid file type')) {
         return res.status(400).json({
             success: false,
             message: error.message
         });
     }
-    
+
     return res.status(500).json({
         success: false,
         message: 'File upload error',
@@ -151,7 +168,7 @@ export const deleteFile = (filePath) => {
 // Utility function to get file URL
 export const getFileUrl = (filePath) => {
     if (!filePath) return '';
-    
+
     // Convert file path to URL
     const baseUrl = process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 8085}`;
     return `${baseUrl}/${filePath.replace(/\\/g, '/')}`;
@@ -160,6 +177,10 @@ export const getFileUrl = (filePath) => {
 export default {
     uploadProfilePicture,
     uploadVerificationDocuments,
+    uploadServiceImage,
+    uploadServiceImages,
+    uploadGalleryImage,
+    uploadGalleryImages,
     uploadMultiple,
     handleUploadError,
     deleteFile,
