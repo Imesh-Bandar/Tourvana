@@ -40,6 +40,7 @@
   background: rgba(255, 255, 255, 0.1);
   padding: 20px 24px;
   border-radius: 12px;
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.2);
   transition: transform 0.3s ease;
@@ -150,56 +151,56 @@
   .page-header {
     padding: 40px 16px;
   }
-  
+
   .header-content h1 {
     font-size: 36px;
   }
-  
+
   .header-content p {
     font-size: 16px;
   }
-  
+
   .header-stats {
     gap: 20px;
   }
-  
+
   .stat-card {
     padding: 16px 20px;
   }
-  
+
   .stat-icon {
     font-size: 24px;
   }
-  
+
   .stat-number {
     font-size: 20px;
   }
-  
+
   .stat-label {
     font-size: 12px;
   }
-  
+
   .alert-container {
     padding: 16px;
   }
-  
+
   .page-footer {
     padding: 40px 16px;
   }
-  
+
   .footer-content h3 {
     font-size: 24px;
   }
-  
+
   .features-grid {
     grid-template-columns: 1fr;
     gap: 20px;
   }
-  
+
   .feature-card {
     padding: 24px 16px;
   }
-  
+
   .feature-icon {
     font-size: 36px;
   }
@@ -209,12 +210,12 @@
   .header-content h1 {
     font-size: 28px;
   }
-  
+
   .header-stats {
     flex-direction: column;
     align-items: center;
   }
-  
+
   .stat-card {
     width: 100%;
     max-width: 280px;

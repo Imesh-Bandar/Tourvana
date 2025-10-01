@@ -3,7 +3,8 @@ import { useAuth } from '../../context/AuthContext';
 import { foodPackageAPI, foodBookingAPI } from '../../services/api';
 import Alert from '../common/Alert';
 import './FoodPackageBooking.css';
-
+import { SparklesIcon } from '@heroicons/react/24/outline'
+import { Leaf } from 'lucide-react';
 const FoodPackageBooking = ({ packageId, onBookingComplete }) => {
   const { user } = useAuth();
   const [packageData, setPackageData] = useState(null);
