@@ -10,7 +10,8 @@ import {
   ClockIcon,
   CameraIcon,
   GlobeAltIcon,
-  CurrencyDollarIcon
+  CurrencyDollarIcon,
+  CheckCircleIcon
 } from '@heroicons/react/24/outline';
 
 const ToursBrowsePage = () => {
@@ -250,12 +251,18 @@ const ToursBrowsePage = () => {
   const submitBooking = async () => {
     if (!selectedTour) return;
 
+    if (!bookingData.tour_date) {
+      alert('Please select a tour date');
+      return;
+    }
+
     try {
       const booking = {
         tour_guide_id: selectedTour.guide.id || 'guide_' + selectedTour._id,
+        booking_type: 'custom',
         tour_type: selectedTour.tour_type,
         destination: selectedTour.location,
-        tour_date: bookingData.tour_date,
+        tour_date: bookingData.tour_date, // This will be used as both start_date and end_date
         number_of_travelers: bookingData.number_of_travelers,
         total_amount: calculateTotalPrice(),
         traveler_names: bookingData.traveler_names.filter(name => name.trim()),
@@ -269,6 +276,7 @@ const ToursBrowsePage = () => {
         }
       };
 
+      console.log('Submitting booking:', booking);
       const response = await tourGuideBookingAPI.createBooking(booking);
       
       if (response.success) {
@@ -278,7 +286,7 @@ const ToursBrowsePage = () => {
       }
     } catch (error) {
       console.error('Error booking tour:', error);
-      alert('Failed to book tour. Please try again.');
+      alert(error.message || 'Failed to book tour. Please try again.');
     }
   };
 
@@ -475,131 +483,199 @@ const ToursBrowsePage = () => {
         </div>
       </div>
 
-      {/* Booking Modal */}
+      {/* Enhanced Booking Modal */}
       {showBookingModal && selectedTour && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h2 className="text-xl font-bold text-gray-900">{selectedTour.title}</h2>
-                  <p className="text-gray-600">{selectedTour.location}</p>
-                  <p className="text-sm text-gray-500">Duration: {selectedTour.duration} hours</p>
+              <div className="flex justify-between items-start mb-6">
+                <div className="flex items-start gap-4">
+                  <div className="w-16 h-16 bg-gradient-to-br from-orange-400 to-pink-500 rounded-lg flex items-center justify-center">
+                    <span className="text-2xl">🗺️</span>
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold text-gray-900">{selectedTour.title}</h2>
+                    <p className="text-gray-600 flex items-center gap-2 mt-1">
+                      <MapPinIcon className="w-4 h-4" />
+                      {selectedTour.location}
+                    </p>
+                    <p className="text-sm text-gray-500 flex items-center gap-2 mt-1">
+                      <ClockIcon className="w-4 h-4" />
+                      Duration: {selectedTour.duration} hours
+                    </p>
+                    <p className="text-sm text-gray-500 flex items-center gap-2 mt-1">
+                      <UserGroupIcon className="w-4 h-4" />
+                      Max {selectedTour.max_group_size} people
+                    </p>
+                  </div>
                 </div>
                 <button
                   onClick={() => setShowBookingModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-gray-400 hover:text-gray-600 text-2xl font-bold w-8 h-8 flex items-center justify-center"
                 >
                   ×
                 </button>
               </div>
 
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Tour Date</label>
-                  <input
-                    type="date"
-                    value={bookingData.tour_date}
-                    onChange={(e) => setBookingData(prev => ({...prev, tour_date: e.target.value}))}
-                    min={new Date().toISOString().split('T')[0]}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Number of Travelers</label>
-                  <select
-                    value={bookingData.number_of_travelers}
-                    onChange={(e) => updateTravelerCount(parseInt(e.target.value))}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                  >
-                    {[...Array(Math.min(selectedTour.max_group_size, 10))].map((_, i) => (
-                      <option key={i + 1} value={i + 1}>{i + 1} traveler{i > 0 ? 's' : ''}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Traveler Names</label>
-                  {bookingData.traveler_names.map((name, index) => (
-                    <input
-                      key={index}
-                      type="text"
-                      placeholder={`Traveler ${index + 1} name`}
-                      value={name}
-                      onChange={(e) => updateTravelerNames(index, e.target.value)}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 mb-2"
-                      required
-                    />
+              {/* Tour Highlights */}
+              <div className="mb-6 p-4 bg-orange-50 rounded-lg">
+                <h3 className="font-semibold text-gray-900 mb-2">Tour Highlights</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {selectedTour.highlights.slice(0, 4).map((highlight, index) => (
+                    <div key={index} className="flex items-center gap-2 text-sm text-gray-700">
+                      <CheckCircleIcon className="w-4 h-4 text-green-500" />
+                      {highlight}
+                    </div>
                   ))}
                 </div>
+              </div>
+
+              <div className="space-y-6">
+                {/* Booking Form */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <CalendarDaysIcon className="w-4 h-4 inline mr-1" />
+                      Tour Date *
+                    </label>
+                    <input
+                      type="date"
+                      value={bookingData.tour_date}
+                      onChange={(e) => setBookingData(prev => ({...prev, tour_date: e.target.value}))}
+                      min={new Date().toISOString().split('T')[0]}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <UserGroupIcon className="w-4 h-4 inline mr-1" />
+                      Number of Travelers *
+                    </label>
+                    <select
+                      value={bookingData.number_of_travelers}
+                      onChange={(e) => updateTravelerCount(parseInt(e.target.value))}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                    >
+                      {[...Array(Math.min(selectedTour.max_group_size, 10))].map((_, i) => (
+                        <option key={i + 1} value={i + 1}>
+                          {i + 1} traveler{i > 0 ? 's' : ''} - ${(selectedTour.price_per_person * (i + 1)).toFixed(2)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Preferred Language</label>
-                  <select
-                    value={bookingData.preferred_language}
-                    onChange={(e) => setBookingData(prev => ({...prev, preferred_language: e.target.value}))}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                  >
-                    {selectedTour.languages.map((language, index) => (
-                      <option key={index} value={language}>{language}</option>
+                  <label className="block text-sm font-medium text-gray-700 mb-3">
+                    Traveler Information *
+                  </label>
+                  <div className="space-y-3">
+                    {bookingData.traveler_names.map((name, index) => (
+                      <div key={index} className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-sm font-semibold">
+                          {index + 1}
+                        </div>
+                        <input
+                          type="text"
+                          placeholder={`Full name of traveler ${index + 1}`}
+                          value={name}
+                          onChange={(e) => updateTravelerNames(index, e.target.value)}
+                          className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                          required
+                        />
+                      </div>
                     ))}
-                  </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <GlobeAltIcon className="w-4 h-4 inline mr-1" />
+                      Preferred Language
+                    </label>
+                    <select
+                      value={bookingData.preferred_language}
+                      onChange={(e) => setBookingData(prev => ({...prev, preferred_language: e.target.value}))}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                    >
+                      {selectedTour.languages.map((language, index) => (
+                        <option key={index} value={language}>{language}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      <MapPinIcon className="w-4 h-4 inline mr-1" />
+                      Pickup Location
+                    </label>
+                    <input
+                      type="text"
+                      placeholder={`Default: ${selectedTour.meeting_point}`}
+                      value={bookingData.pickup_location}
+                      onChange={(e) => setBookingData(prev => ({...prev, pickup_location: e.target.value}))}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                    />
+                  </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Pickup Location (Optional)</label>
-                  <input
-                    type="text"
-                    placeholder={`Default: ${selectedTour.meeting_point}`}
-                    value={bookingData.pickup_location}
-                    onChange={(e) => setBookingData(prev => ({...prev, pickup_location: e.target.value}))}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Special Requests</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Special Requests
+                  </label>
                   <textarea
                     value={bookingData.special_requests}
                     onChange={(e) => setBookingData(prev => ({...prev, special_requests: e.target.value}))}
-                    placeholder="Any special requirements or requests..."
+                    placeholder="Any dietary restrictions, accessibility needs, or special requests..."
                     rows="3"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                   />
                 </div>
 
-                <div className="border-t pt-4">
-                  <div className="space-y-2 mb-4">
+                {/* Pricing Summary */}
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <h3 className="font-semibold text-gray-900 mb-3">Booking Summary</h3>
+                  <div className="space-y-2">
                     <div className="flex justify-between text-sm">
-                      <span>Price per person:</span>
-                      <span>${selectedTour.price_per_person}</span>
+                      <span className="text-gray-600">Price per person:</span>
+                      <span className="font-medium">${selectedTour.price_per_person}</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span>Number of travelers:</span>
-                      <span>{bookingData.number_of_travelers}</span>
+                      <span className="text-gray-600">Number of travelers:</span>
+                      <span className="font-medium">{bookingData.number_of_travelers}</span>
                     </div>
-                    <div className="flex justify-between items-center font-semibold">
-                      <span>Total Amount:</span>
-                      <span className="text-xl text-orange-600">${calculateTotalPrice().toFixed(2)}</span>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Duration:</span>
+                      <span className="font-medium">{selectedTour.duration} hours</span>
+                    </div>
+                    <div className="border-t pt-2 mt-2">
+                      <div className="flex justify-between items-center">
+                        <span className="text-lg font-semibold text-gray-900">Total Amount:</span>
+                        <span className="text-2xl font-bold text-orange-600">${calculateTotalPrice().toFixed(2)}</span>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => setShowBookingModal(false)}
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={submitBooking}
-                      disabled={!bookingData.tour_date}
-                      className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      Confirm Booking
-                    </button>
-                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-4 pt-2">
+                  <button
+                    onClick={() => setShowBookingModal(false)}
+                    className="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={submitBooking}
+                    disabled={!bookingData.tour_date || bookingData.traveler_names.some(name => !name.trim())}
+                    className="flex-2 px-8 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors flex items-center justify-center gap-2"
+                  >
+                    <CheckCircleIcon className="w-5 h-5" />
+                    Confirm Booking
+                  </button>
                 </div>
               </div>
             </div>

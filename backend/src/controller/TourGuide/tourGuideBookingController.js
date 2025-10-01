@@ -19,12 +19,16 @@ export const createTourGuideBooking = async (req, res) => {
       destination,
       start_date,
       end_date,
+      tour_date, // Alternative field name for single-day tours
       number_of_people,
+      number_of_travelers, // Alternative field name
       travelers,
+      traveler_names, // Alternative field name
       contact_name,
       contact_email,
       contact_phone,
       language_preference,
+      preferred_language, // Alternative field name
       special_requests,
       dietary_requirements,
       accessibility_requirements,
@@ -34,14 +38,49 @@ export const createTourGuideBooking = async (req, res) => {
       meals_required,
       custom_itinerary,
       custom_activities,
-      emergency_contact
+      emergency_contact,
+      tour_type,
+      total_amount,
+      pickup_location,
+      tour_details
     } = req.body;
 
+    // Handle alternative field names and set defaults
+    const finalStartDate = start_date || tour_date;
+    const finalEndDate = end_date || tour_date;
+    const finalNumberOfPeople = number_of_people || number_of_travelers || 1;
+    const finalLanguagePreference = language_preference || preferred_language || 'English';
+    
+    // Handle traveler names conversion
+    let finalTravelers = travelers || [];
+    if (traveler_names && Array.isArray(traveler_names)) {
+      finalTravelers = traveler_names.filter(name => name && name.trim()).map(name => ({ name: name.trim() }));
+    }
+
+    // Get user info for contact details if not provided
+    const user = await User.findById(req.user.userId);
+    const finalContactName = contact_name || user.name;
+    const finalContactEmail = contact_email || user.email;
+    const finalContactPhone = contact_phone || user.contact_number || user.phone;
+
     // Validate required fields
-    if (!tour_guide_id || !destination || !start_date || !end_date || !contact_name || !contact_email || !contact_phone) {
+    if (!tour_guide_id || !destination || !finalStartDate) {
       return res.status(400).json({
         success: false,
-        message: 'Missing required fields: tour_guide_id, destination, start_date, end_date, contact_name, contact_email, contact_phone'
+        message: 'Missing required fields: tour_guide_id, destination, and start_date (or tour_date)',
+        received_fields: Object.keys(req.body)
+      });
+    }
+
+    if (!finalContactName || !finalContactEmail) {
+      return res.status(400).json({
+        success: false,
+        message: 'Contact information is required. Please provide contact_name and contact_email, or ensure your profile has this information.',
+        user_profile: {
+          name: user.name,
+          email: user.email,
+          contact_number: user.contact_number
+        }
       });
     }
 
@@ -62,26 +101,44 @@ export const createTourGuideBooking = async (req, res) => {
       });
     }
 
-    // Validate tour guide ID format
+    // Handle tour guide ID validation and mock ID conversion
+    let finalTourGuideId = tour_guide_id;
+    
     if (!mongoose.Types.ObjectId.isValid(tour_guide_id)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid tour guide ID format'
-      });
+      // For demo purposes, if it's a mock ID, try to find any tour guide
+      if (tour_guide_id.startsWith('guide_')) {
+        const anyTourGuide = await User.findOne({ primary_role: 'tour_guide' });
+        if (anyTourGuide) {
+          // Use the first available tour guide for demo bookings
+          finalTourGuideId = anyTourGuide._id.toString();
+        } else {
+          return res.status(400).json({
+            success: false,
+            message: 'No tour guides available in the system. Please contact an administrator.'
+          });
+        }
+      } else {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid tour guide ID format. Expected MongoDB ObjectId.',
+          provided_id: tour_guide_id
+        });
+      }
     }
 
     // Validate tour guide
-    const tourGuide = await User.findById(tour_guide_id);
+    const tourGuide = await User.findById(finalTourGuideId);
     if (!tourGuide || tourGuide.primary_role !== 'tour_guide') {
       return res.status(404).json({
         success: false,
-        message: 'Tour guide not found'
+        message: 'Tour guide not found or user is not a tour guide',
+        tour_guide_id: finalTourGuideId
       });
     }
 
     // Validate dates
-    const startDate = new Date(start_date);
-    const endDate = new Date(end_date);
+    const startDate = new Date(finalStartDate);
+    const endDate = new Date(finalEndDate);
     const now = new Date();
     now.setHours(0, 0, 0, 0);
 
@@ -92,10 +149,10 @@ export const createTourGuideBooking = async (req, res) => {
       });
     }
 
-    if (endDate <= startDate) {
+    if (endDate < startDate) {
       return res.status(400).json({
         success: false,
-        message: 'End date must be after start date'
+        message: 'End date must be on or after start date'
       });
     }
 
@@ -127,7 +184,7 @@ export const createTourGuideBooking = async (req, res) => {
         });
       }
 
-      base_price = tripPackage.price_per_person * (number_of_people || 1);
+      base_price = tripPackage.price_per_person * finalNumberOfPeople;
       packageData = {
         trip_package_id: tripPackage._id,
         package_name: tripPackage.package_name
@@ -135,21 +192,24 @@ export const createTourGuideBooking = async (req, res) => {
       tourType = tripPackage.tour_type;
     }
 
+    // Use total_amount from frontend if provided, otherwise calculate from base_price
+    const finalTotalAmount = total_amount || base_price;
+
     // Create booking
     const bookingData = {
       tourist_id: touristId,
-      tour_guide_id,
+      tour_guide_id: finalTourGuideId,
       booking_type,
       destination,
-      tour_type: tourType,
+      tour_type: tour_type || tourType,
       start_date: startDate,
       end_date: endDate,
-      number_of_people: number_of_people || 1,
-      travelers: travelers || [],
-      contact_name,
-      contact_email,
-      contact_phone,
-      language_preference: language_preference || 'English',
+      number_of_people: finalNumberOfPeople,
+      travelers: finalTravelers,
+      contact_name: finalContactName,
+      contact_email: finalContactEmail,
+      contact_phone: finalContactPhone || 'Not provided',
+      language_preference: finalLanguagePreference,
       special_requests: special_requests || '',
       dietary_requirements: dietary_requirements || [],
       accessibility_requirements: accessibility_requirements || [],
@@ -157,10 +217,10 @@ export const createTourGuideBooking = async (req, res) => {
       transportation_required: transportation_required || false,
       accommodation_required: accommodation_required || false,
       meals_required: meals_required || false,
-      custom_itinerary: custom_itinerary || '',
+      custom_itinerary: custom_itinerary || pickup_location || '',
       custom_activities: custom_activities || [],
-      base_price,
-      total_amount: base_price,
+      base_price: finalTotalAmount,
+      total_amount: finalTotalAmount,
       emergency_contact: emergency_contact || {}
     };
 
