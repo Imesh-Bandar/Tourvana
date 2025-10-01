@@ -416,6 +416,24 @@ export const foodProviderAPI = {
       body: JSON.stringify(statusData),
     });
   },
+
+  // Get all meal packages
+  getAllMealPackages: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/food-provider/packages/all?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Get all meal packages
+  getAllOrders: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/food-provider/orders/all?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
 };
 
 // Search APIs

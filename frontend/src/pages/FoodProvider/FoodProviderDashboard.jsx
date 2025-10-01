@@ -16,9 +16,11 @@ import {
   SparklesIcon,
   BuildingStorefrontIcon
 } from '@heroicons/react/24/outline';
+import { useNavigate } from 'react-router-dom';
 
 const FoodProviderDashboard = () => {
   const { user } = useContext(AuthContext);
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('orders');
   const [orders, setOrders] = useState([]);
   const [menuItems, setMenuItems] = useState([]);
@@ -161,7 +163,15 @@ const FoodProviderDashboard = () => {
     try {
       setLoading(true);
       // For now, using dummy data
-      setPackages(dummyPackages);
+      const response = await foodProviderAPI.getAllMealPackages();
+      // const response = await api.get('/food-provider/package/all', {
+      //   params: { provider_id: provider._id }
+      // });
+
+      if (response.success) {
+        setPackages(response.data.packages || []);
+      }
+
     } catch (error) {
       console.error('Error fetching packages:', error);
     } finally {
@@ -778,87 +788,85 @@ const FoodProviderDashboard = () => {
       {activeTab === 'menu' && (
         <div className="space-y-6">
           <div className="flex justify-between items-center">
-            <h2 className="text-xl font-bold text-gray-900">Menu Items</h2>
+            <div className="flex-1 relative">
+              <input
+                type="text"
+                placeholder="Search menu items..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border rounded-lg"
+              />
+              <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            </div>
             <button
-              onClick={() => {
-                resetMenuForm();
-                setShowMenuForm(true);
-              }}
-              className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+              onClick={() => navigate('/food-provider/menu/add')}
+              className="ml-4 px-4 py-2 bg-orange-500 text-white rounded-lg flex items-center gap-2"
             >
               <PlusIcon className="w-5 h-5" />
               Add Menu Item
             </button>
           </div>
 
-          {/* Search */}
-          <div className="relative">
-            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search menu items..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-            />
-          </div>
-
-          {/* Menu Items Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {loading ? (
-              <div className="col-span-3 flex justify-center p-12">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
-              </div>
-            ) : filteredMenuItems.length === 0 ? (
-              <div className="col-span-3 text-center py-12 text-gray-500">
-                No menu items found. Add your first menu item!
-              </div>
-            ) : (
-              filteredMenuItems.map((item) => (
-                <div key={item._id} className="bg-white rounded-xl shadow-sm overflow-hidden">
-                  <div className="p-6">
-                    <div className="flex justify-between items-start mb-3">
-                      <h3 className="text-lg font-semibold text-gray-900">{item.name}</h3>
-                      <span className={`px-2 py-1 rounded text-xs font-semibold ${item.is_available
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
-                        }`}>
+          <div className="bg-white rounded-lg shadow overflow-hidden">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {filteredMenuItems.map((item) => (
+                  <tr key={item._id}>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        {item.image_url && (
+                          <img 
+                            src={item.image_url} 
+                            alt={item.name}
+                            className="w-10 h-10 rounded-full object-cover mr-3"
+                            onError={(e) => e.target.src = '/placeholder-food.jpg'}
+                          />
+                        )}
+                        <div>
+                          <div className="text-sm font-medium text-gray-900">{item.name}</div>
+                          <div className="text-sm text-gray-500">{item.description}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {item.category}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      ${parseFloat(item.price.$numberDecimal || item.price).toFixed(2)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
+                        ${item.is_available ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                         {item.is_available ? 'Available' : 'Unavailable'}
                       </span>
-                    </div>
-
-                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">{item.description}</p>
-
-                    <div className="mb-3">
-                      <span className="inline-block px-3 py-1 bg-gray-100 text-gray-700 text-xs rounded-full">
-                        {item.category}
-                      </span>
-                    </div>
-
-                    <p className="text-2xl font-bold text-orange-600 mb-4">
-                      ${parseFloat(item.price).toFixed(2)}
-                    </p>
-
-                    <div className="flex gap-2">
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <button
-                        onClick={() => startEdit(item)}
-                        className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center justify-center gap-2"
+                        onClick={() => navigate(`/food-provider/menu/edit/${item._id}`)}
+                        className="text-blue-600 hover:text-blue-900 mx-2"
                       >
-                        <PencilIcon className="w-4 h-4" />
                         Edit
                       </button>
                       <button
                         onClick={() => handleDeleteMenuItem(item._id)}
-                        className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 flex items-center justify-center gap-2"
+                        className="text-red-600 hover:text-red-900 mx-2"
                       >
-                        <TrashIcon className="w-4 h-4" />
                         Delete
                       </button>
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
@@ -1071,6 +1079,17 @@ const FoodProviderDashboard = () => {
                     required
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Item Image *</label>
+                <input
+                  type="text"
+                  value={menuFormData.image_url}
+                  onChange={(e) => setMenuFormData({ ...menuFormData, image_url: e.target.value })}
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                  required
+                />
               </div>
 
               <div>
@@ -1394,3 +1413,85 @@ const FoodProviderDashboard = () => {
 };
 
 export default FoodProviderDashboard;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
