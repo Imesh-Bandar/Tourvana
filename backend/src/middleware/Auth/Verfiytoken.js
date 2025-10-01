@@ -98,8 +98,6 @@ export const isAdmin = (req, res, next) => {
     next();
 };
 
- 
-
 // Check if tour guide is approved
 export const isTourGuideApproved = (req, res, next) => {
     if (req.user.primary_role !== 'tour_guide') {
@@ -165,7 +163,6 @@ export const isTourGuide = (req, res, next) => {
     next();
 }
 
-
 // Check if hotel manager is approved
 export const isHotelManager = (req, res, next) => {
     if (req.user.primary_role !== 'hotel_manager') {
@@ -173,7 +170,7 @@ export const isHotelManager = (req, res, next) => {
             success: false,
             message: 'This resource is only for hotel manager'
         });
-    }   
+    }
     if (req.user.roles.hotel_manager.approval_status !== 'approved') {
         return res.status(403).json({
             success: false,
@@ -209,7 +206,7 @@ export const validateLocation = (req, res, next) => {
 // Validate date range parameters
 export const validateDateRange = (req, res, next) => {
     const { start_date, end_date } = req.query;
-    
+
     if (start_date) {
         const startDate = new Date(start_date);
         if (isNaN(startDate.getTime())) {
@@ -219,7 +216,7 @@ export const validateDateRange = (req, res, next) => {
             });
         }
     }
-    
+
     if (end_date) {
         const endDate = new Date(end_date);
         if (isNaN(endDate.getTime())) {
@@ -229,7 +226,7 @@ export const validateDateRange = (req, res, next) => {
             });
         }
     }
-    
+
     if (start_date && end_date) {
         const startDate = new Date(start_date);
         const endDate = new Date(end_date);
@@ -240,6 +237,64 @@ export const validateDateRange = (req, res, next) => {
             });
         }
     }
-    
+
     next();
+};
+
+// Middleware to protect routes requiring authentication
+// Verifies JWT token, extracts user info and adds to request object
+export const protect = async (req, res, next) => {
+    try {
+        let token;
+
+        // Check if token exists in authorization header
+        if (
+            req.headers.authorization &&
+            req.headers.authorization.startsWith('Bearer')
+        ) {
+            // Extract token from Bearer scheme
+            token = req.headers.authorization.split(' ')[1];
+        } else if (req.cookies && req.cookies.token) {
+            // Or get token from cookies
+            token = req.cookies.token;
+        }
+
+        // If no token is found, return unauthorized error
+        if (!token) {
+            return res.status(401).json({
+                success: false,
+                message: 'Not authorized to access this route',
+            });
+        }
+
+        try {
+            // Verify the token
+            const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+            // Find user by ID from decoded token
+            const user = await User.findById(decoded.id);
+
+            if (!user) {
+                return res.status(404).json({
+                    success: false,
+                    message: 'User not found',
+                });
+            }
+
+            // Add user to request object
+            req.user = user;
+            next();
+        } catch (error) {
+            return res.status(401).json({
+                success: false,
+                message: 'Token is invalid or expired',
+            });
+        }
+    } catch (error) {
+        console.error('Auth middleware error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Server error in authentication',
+        });
+    }
 };

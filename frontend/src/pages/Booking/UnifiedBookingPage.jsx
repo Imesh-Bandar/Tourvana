@@ -264,7 +264,7 @@ const UnifiedBookingPage = () => {
         <div className="text-center">
           <h2 className="text-2xl font-bold text-gray-900 mb-4">Please log in to view bookings</h2>
           <button
-            onClick={() => navigate('/auth/signin')}
+            onClick={() => navigate('/signin')}
             className="px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
           >
             Sign In

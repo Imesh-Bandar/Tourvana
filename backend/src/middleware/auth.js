@@ -149,6 +149,34 @@ export const isAdmin = (req, res, next) => {
     next();
 };
 
+/**
+ * Middleware to authorize routes based on user roles
+ * @param {...String} roles - Allowed roles that can access the route
+ * @returns {Function} Express middleware function
+ */
+export const authorizeRoles = (...roles) => {
+    return (req, res, next) => {
+        if (!req.user) {
+            return res.status(401).json({
+                success: false,
+                message: "Please login first to access this resource"
+            });
+        }
+
+        // Get the user's role (either primary_role or role field)
+        const userRole = req.user.primary_role || req.user.role;
+
+        if (!roles.includes(userRole)) {
+            return res.status(403).json({
+                success: false,
+                message: `Role (${userRole}) is not allowed to access this resource`
+            });
+        }
+
+        next();
+    };
+};
+
 export default {
     verifyToken,
     isTourist,
@@ -156,6 +184,6 @@ export default {
     isTourGuide,
     isEventManager,
     isHotelManager,
-    isAdmin
+    isAdmin,
+    authorizeRoles
 };
- 

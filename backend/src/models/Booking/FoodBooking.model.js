@@ -225,6 +225,15 @@ foodBookingSchema.methods.calculateTotal = function () {
   return this.total_amount;
 };
 
-const FoodBooking = mongoose.model('FoodBooking', foodBookingSchema);
+// Use the singleton pattern to prevent model overwriting
+// First, check if the model is already defined
+let FoodBooking;
+try {
+  // If the model is already registered, this will retrieve the existing model
+  FoodBooking = mongoose.model('FoodBooking');
+} catch (e) {
+  // If the model doesn't exist yet, define it
+  FoodBooking = mongoose.model('FoodBooking', foodBookingSchema);
+}
 
 export default FoodBooking;
