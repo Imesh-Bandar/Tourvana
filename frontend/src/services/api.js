@@ -36,13 +36,19 @@ const buildHeaders = (includeAuth = false) => {
 // Generic API call handler
 const apiCall = async (endpoint, options = {}) => {
   try {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    const fetchOptions = {
       ...options,
-      headers: {
-        ...buildHeaders(options.auth),
-        ...options.headers,
-      },
-    });
+      headers: options.rawBody ?
+        { 'Authorization': options.auth ? `Bearer ${getAuthToken()}` : undefined, ...options.headers } :
+        { ...buildHeaders(options.auth), ...options.headers },
+    };
+
+    // If using raw body (FormData), don't stringify it
+    if (options.body && !options.rawBody) {
+      fetchOptions.body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
+    }
+
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, fetchOptions);
 
     const data = await response.json();
 
@@ -262,7 +268,7 @@ export const adminAPI = {
 
   // Download user report as CSV
   downloadUserReportCSV: async (params = {}) => {
-    const queryString = new URLSearchParams({...params, format: 'csv'}).toString();
+    const queryString = new URLSearchParams({ ...params, format: 'csv' }).toString();
     const token = getAuthToken();
     const headers = {};
     if (token) {
@@ -292,7 +298,7 @@ export const adminAPI = {
 
   // Download booking report as CSV
   downloadBookingReportCSV: async (params = {}) => {
-    const queryString = new URLSearchParams({...params, format: 'csv'}).toString();
+    const queryString = new URLSearchParams({ ...params, format: 'csv' }).toString();
     const token = getAuthToken();
     const headers = {};
     if (token) {
@@ -322,7 +328,7 @@ export const adminAPI = {
 
   // Download provider report as CSV
   downloadProviderReportCSV: async (params = {}) => {
-    const queryString = new URLSearchParams({...params, format: 'csv'}).toString();
+    const queryString = new URLSearchParams({ ...params, format: 'csv' }).toString();
     const token = getAuthToken();
     const headers = {};
     if (token) {
@@ -365,16 +371,43 @@ export const adminAPI = {
 
 // Food Provider APIs
 export const foodProviderAPI = {
-  // Get all menu items
+  // Get all menu items (public access)
   getAllMenuItems: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/food-provider/menu/all?${queryString}`, {
       method: 'GET',
-      auth: true,
+      // Remove auth: true to make this public
     });
   },
 
-  // Create food item
+  // Get all food packages (public access)
+  getAllPackages: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/food-provider/packages/all?${queryString}`, {
+      method: 'GET',
+      // Remove auth: true to make this public
+    });
+  },
+
+  // Get menu items by provider (public access)
+  getMenuItemsByProvider: async (providerId, params = {}) => {
+    const queryString = new URLSearchParams({ provider_id: providerId, ...params }).toString();
+    return apiCall(`/food-provider/menu/all?${queryString}`, {
+      method: 'GET',
+      // Remove auth: true to make this public
+    });
+  },
+
+  // Get packages by provider (public access)
+  getPackagesByProvider: async (providerId, params = {}) => {
+    const queryString = new URLSearchParams({ provider_id: providerId, ...params }).toString();
+    return apiCall(`/food-provider/packages/all?${queryString}`, {
+      method: 'GET',
+      // Remove auth: true to make this public
+    });
+  },
+
+  // Provider-only operations (require auth)
   createMenuItem: async (itemData) => {
     return apiCall('/food-provider/menu/create', {
       method: 'POST',
@@ -383,7 +416,6 @@ export const foodProviderAPI = {
     });
   },
 
-  // Update food item
   updateMenuItem: async (itemId, itemData) => {
     return apiCall(`/food-provider/menu/update/${itemId}`, {
       method: 'PUT',
@@ -392,7 +424,6 @@ export const foodProviderAPI = {
     });
   },
 
-  // Delete food item
   deleteMenuItem: async (itemId) => {
     return apiCall(`/food-provider/menu/delete/${itemId}`, {
       method: 'DELETE',
@@ -400,7 +431,6 @@ export const foodProviderAPI = {
     });
   },
 
-  // Search by category
   searchByCategory: async (category) => {
     return apiCall(`/food-provider/menu/category/search/?category=${category}`, {
       method: 'GET',
@@ -408,12 +438,18 @@ export const foodProviderAPI = {
     });
   },
 
-  // Update order status
   updateOrderStatus: async (orderId, statusData) => {
     return apiCall(`/food-provider/orders/update/${orderId}`, {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(statusData),
+    });
+  },
+
+  // Get package by ID (public access)
+  getPackageByIdPublic: async (packageId) => {
+    return apiCall(`/food-provider/packages/public/${packageId}`, {
+      method: 'GET',
     });
   },
 };
@@ -584,7 +620,7 @@ export const bookingAPI = {
 // Food Booking APIs
 export const foodBookingAPI = {
   // Create food booking
-  createBooking: async (bookingData) => {
+  createFoodBooking: async (bookingData) => {
     return apiCall('/food/bookings', {
       method: 'POST',
       auth: true,
@@ -838,83 +874,54 @@ export const hotelBookingAPI = {
 
 // Tour Guide Booking APIs
 export const tourGuideBookingAPI = {
-  // Create tour guide booking
   createBooking: async (bookingData) => {
-    return apiCall('/tours/bookings', {
+    return await apiCall('/tours/bookings', {
       method: 'POST',
-      auth: true,
-      body: JSON.stringify(bookingData),
+      headers: buildHeaders(true),
+      body: JSON.stringify(bookingData)
     });
   },
-
-  // Get tourist tour bookings
   getTouristBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/tours/bookings/tourist?${queryString}`, {
+    return await apiCall(`/tours/bookings/tourist?${queryString}`, {
       method: 'GET',
-      auth: true,
+      headers: buildHeaders(true)
     });
   },
-
-  // Get guide tour bookings
   getGuideBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/tours/bookings/guide?${queryString}`, {
+    return await apiCall(`/tours/bookings/guide?${queryString}`, {
       method: 'GET',
-      auth: true,
+      headers: buildHeaders(true)
     });
   },
-
-  // Get booking details
   getBookingDetails: async (bookingId) => {
-    return apiCall(`/tours/bookings/${bookingId}`, {
+    return await apiCall(`/tours/bookings/${bookingId}`, {
       method: 'GET',
-      auth: true,
+      headers: buildHeaders(true)
     });
   },
-
-  // Update booking status (Guide)
-  updateStatus: async (bookingId, data) => {
-    return apiCall(`/tours/bookings/${bookingId}/status`, {
+  updateBookingStatus: async (bookingId, statusData) => {
+    return await apiCall(`/tours/bookings/${bookingId}/status`, {
       method: 'PUT',
-      auth: true,
-      body: JSON.stringify(data),
+      headers: buildHeaders(true),
+      body: JSON.stringify(statusData)
     });
   },
-
-  // Start trip
-  startTrip: async (bookingId) => {
-    return apiCall(`/tours/bookings/${bookingId}/start`, {
-      method: 'POST',
-      auth: true,
-    });
-  },
-
-  // Complete trip
-  completeTrip: async (bookingId) => {
-    return apiCall(`/tours/bookings/${bookingId}/complete`, {
-      method: 'POST',
-      auth: true,
-    });
-  },
-
-  // Cancel booking
-  cancelBooking: async (bookingId, data = {}) => {
-    return apiCall(`/tours/bookings/${bookingId}/cancel`, {
+  cancelBooking: async (bookingId, reason) => {
+    return await apiCall(`/tours/bookings/${bookingId}/cancel`, {
       method: 'PUT',
-      auth: true,
-      body: JSON.stringify(data),
+      headers: buildHeaders(true),
+      body: JSON.stringify({ cancellation_reason: reason })
     });
   },
-
-  // Add review
   addReview: async (bookingId, reviewData) => {
-    return apiCall(`/tours/bookings/${bookingId}/review`, {
+    return await apiCall(`/tours/bookings/${bookingId}/review`, {
       method: 'POST',
-      auth: true,
-      body: JSON.stringify(reviewData),
+      headers: buildHeaders(true),
+      body: JSON.stringify(reviewData)
     });
-  },
+  }
 };
 
 // Provider Booking APIs (Generic system)
@@ -989,57 +996,106 @@ export const providerBookingAPI = {
   },
 };
 
-// Generic HTTP methods for flexibility
-const api = {
-  get: async (endpoint, options = {}) => {
-    const params = options.params || {};
-    const queryString = Object.keys(params).length > 0 
-      ? '?' + new URLSearchParams(params).toString() 
-      : '';
-    
-    return apiCall(`${endpoint}${queryString}`, {
+// Cart APIs
+export const cartAPI = {
+  // Get user's cart
+  getCart: async () => {
+    return apiCall('/cart', {
       method: 'GET',
-      auth: options.auth !== false, // Default to true for authenticated requests
-      ...options,
+      auth: true,
     });
   },
 
-  post: async (endpoint, data = {}, options = {}) => {
-    return apiCall(endpoint, {
+  // Add item to cart
+  addToCart: async (itemData) => {
+    return apiCall('/cart/add', {
       method: 'POST',
-      auth: options.auth !== false,
-      body: JSON.stringify(data),
-      ...options,
+      auth: true,
+      body: JSON.stringify(itemData),
     });
   },
 
-  put: async (endpoint, data = {}, options = {}) => {
-    return apiCall(endpoint, {
+  // Update cart item quantity
+  updateCartItem: async (itemData) => {
+    return apiCall('/cart/update', {
       method: 'PUT',
-      auth: options.auth !== false,
-      body: JSON.stringify(data),
-      ...options,
+      auth: true,
+      body: JSON.stringify(itemData),
     });
   },
 
-  delete: async (endpoint, options = {}) => {
-    return apiCall(endpoint, {
+  // Remove item from cart
+  removeFromCart: async (itemId, itemType) => {
+    return apiCall(`/cart/remove/${itemType}/${itemId}`, {
       method: 'DELETE',
-      auth: options.auth !== false,
-      ...options,
+      auth: true,
     });
   },
 
-  patch: async (endpoint, data = {}, options = {}) => {
-    return apiCall(endpoint, {
-      method: 'PATCH',
-      auth: options.auth !== false,
-      body: JSON.stringify(data),
-      ...options,
+  // Clear entire cart
+  clearCart: async () => {
+    return apiCall('/cart/clear', {
+      method: 'DELETE',
+      auth: true,
     });
   },
 
-  // Include all API collections for convenience
+  // Get cart item count
+  getCartCount: async () => {
+    return apiCall('/cart/count', {
+      method: 'GET',
+      auth: true,
+    });
+  },
+};
+
+// Provider Gallery APIs
+export const galleryAPI = {
+  // Get provider gallery images
+  getGalleryImages: async () => {
+    return apiCall('/provider/gallery', {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  // Upload single gallery image
+  uploadGalleryImage: async (formData) => {
+    return apiCall('/provider/gallery/upload', {
+      method: 'POST',
+      auth: true,
+      headers: {
+        'Content-Type': undefined // Let browser set the content type for FormData
+      },
+      body: formData,
+      rawBody: true
+    });
+  },
+
+  // Upload multiple gallery images
+  uploadGalleryImages: async (formData) => {
+    return apiCall('/provider/gallery/upload-multiple', {
+      method: 'POST',
+      auth: true,
+      headers: {
+        'Content-Type': undefined // Let browser set the content type for FormData
+      },
+      body: formData,
+      rawBody: true
+    });
+  },
+
+  // Delete gallery image
+  deleteGalleryImage: async (imageId) => {
+    return apiCall(`/provider/gallery/${imageId}`, {
+      method: 'DELETE',
+      auth: true,
+    });
+  },
+};
+
+// Main API export object
+const api = {
   auth: authAPI,
   profile: profileAPI,
   admin: adminAPI,
@@ -1052,6 +1108,45 @@ const api = {
   hotelBooking: hotelBookingAPI,
   tourGuideBooking: tourGuideBookingAPI,
   providerBooking: providerBookingAPI,
+  cart: cartAPI,
+  gallery: galleryAPI,
+
+  // Provider Reports API
+  providerReports: {
+    // Get booking report
+    getBookingReport: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/provider/reports/bookings?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+
+    // Get income report
+    getIncomeReport: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/provider/reports/income?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+
+    // Download booking report as CSV
+    downloadBookingReportCSV: (params = {}) => {
+      const queryParams = new URLSearchParams({ ...params, format: 'csv' }).toString();
+      const token = getAuthToken();
+      // Return the URL for direct download
+      return `${API_BASE_URL}/provider/reports/bookings?${queryParams}&token=${token}`;
+    },
+
+    // Download income report as CSV
+    downloadIncomeReportCSV: (params = {}) => {
+      const queryParams = new URLSearchParams({ ...params, format: 'csv' }).toString();
+      const token = getAuthToken();
+      // Return the URL for direct download
+      return `${API_BASE_URL}/provider/reports/income?${queryParams}&token=${token}`;
+    },
+  },
 };
 
 export default api;

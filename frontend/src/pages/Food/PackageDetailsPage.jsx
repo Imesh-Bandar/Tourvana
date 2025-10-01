@@ -1,58 +1,114 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useContext } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../context/AuthContext';
+import { foodProviderAPI } from '../../services/api';
+import api from '../../services/api';
+import { toast } from 'react-hot-toast';
 import {
   ArrowLeftIcon,
-  StarIcon,
-  MapPinIcon,
   ClockIcon,
+  UserGroupIcon,
+  CurrencyDollarIcon,
   ShoppingCartIcon,
-  HeartIcon,
-  ShareIcon,
+  StarIcon,
   CheckIcon,
-  CurrencyDollarIcon
+  TagIcon
 } from '@heroicons/react/24/outline';
-import { HeartIcon as HeartSolidIcon } from '@heroicons/react/24/solid';
-import { getUnsplashImage, getCategoryIcon } from '../../utils/imageUtils';
 
 const PackageDetailsPage = () => {
   const { packageId } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
-  
-  const [packageData, setPackageData] = useState(location.state?.package || null);
-  const [loading, setLoading] = useState(!packageData);
-  const [isFavorite, setIsFavorite] = useState(false);
+  const { user } = useContext(AuthContext);
+
+  const [packageData, setPackageData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [addingToCart, setAddingToCart] = useState(false);
 
   useEffect(() => {
-    if (!packageData) {
-      // Fetch package details if not passed via state
-      fetchPackageDetails();
-    }
-  }, [packageId, packageData]);
+    fetchPackageDetails();
+  }, [packageId]);
 
   const fetchPackageDetails = async () => {
     try {
       setLoading(true);
-      // Add API call to fetch package details
-      // const response = await foodPackageAPI.getPackageDetails(packageId);
-      // if (response.success) {
-      //   setPackageData(response.data.package);
-      // }
+
+      // Use the correct API endpoint for package details
+      const response = await foodProviderAPI.getPackageByIdPublic(packageId);
+
+      if (response.success) {
+        setPackageData(response.data);
+      } else {
+        toast.error('Package not found');
+        navigate('/browse/food');
+      }
     } catch (error) {
       console.error('Error fetching package details:', error);
+      toast.error('Failed to load package details');
+      navigate('/browse/food');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleBookPackage = () => {
-    navigate('/package-booking', { state: { package: packageData } });
+  const formatPrice = (price) => {
+    if (typeof price === 'object' && price?.$numberDecimal) {
+      return parseFloat(price.$numberDecimal).toFixed(2);
+    }
+    return parseFloat(price || 0).toFixed(2);
+  };
+
+  const addToCart = async () => {
+    if (!user) {
+      toast.error('Please login to add items to cart');
+      navigate('/signin');
+      return;
+    }
+
+    try {
+      setAddingToCart(true);
+
+      const cartItem = {
+        item_type: 'package',
+        item_id: packageData._id,
+        quantity: 1,
+        special_instructions: ''
+      };
+
+      const response = await api.cart.addToCart(cartItem);
+
+      if (response.success) {
+        toast.success(`${packageData.display_name || packageData.package_name} added to cart`);
+      }
+    } catch (error) {
+      console.error('Error adding to cart:', error);
+      toast.error(error.message || 'Failed to add package to cart');
+    } finally {
+      setAddingToCart(false);
+    }
+  };
+
+  const bookPackage = () => {
+    if (!user) {
+      toast.error('Please login to book this package');
+      navigate('/signin');
+      return;
+    }
+
+    navigate('/package-booking', {
+      state: {
+        packageData,
+        provider: packageData.provider_id
+      }
+    });
   };
 
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading package details...</p>
+        </div>
       </div>
     );
   }
@@ -62,259 +118,190 @@ const PackageDetailsPage = () => {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Package Not Found</h2>
-          <p className="text-gray-600 mb-6">The package you're looking for doesn't exist.</p>
+          <p className="text-gray-600 mb-4">The package you're looking for doesn't exist.</p>
           <button
-            onClick={() => navigate('/food-packages')}
-            className="btn-primary px-6 py-3 font-semibold"
+            onClick={() => navigate('/browse/food')}
+            className="bg-orange-500 text-white px-6 py-2 rounded-lg hover:bg-orange-600 transition-colors"
           >
-            Browse Packages
+            Browse Food Packages
           </button>
         </div>
       </div>
     );
   }
 
-  const packageImage = getUnsplashImage('food', 1200, 400, 'food-package');
-  const discount = packageData.discounted_price ? 
-    Math.round(((packageData.total_price - packageData.discounted_price) / packageData.total_price) * 100) : 0;
+  const originalPrice = formatPrice(packageData.total_price);
+  const discountedPrice = formatPrice(packageData.discounted_price);
+  const hasDiscount = packageData.discounted_price && parseFloat(discountedPrice) < parseFloat(originalPrice);
+  const savings = hasDiscount ? (parseFloat(originalPrice) - parseFloat(discountedPrice)).toFixed(2) : 0;
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header with Package Image */}
-      <div className="relative">
-        <div className="h-96 relative overflow-hidden">
-          <img
-            src={packageData.image_url || packageImage}
-            alt={packageData.display_name}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
-          
-          {/* Back Button */}
+      {/* Header */}
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <button
             onClick={() => navigate(-1)}
-            className="absolute top-6 left-6 p-3 bg-white/90 backdrop-blur-sm rounded-full shadow-lg hover:bg-white transition-colors"
+            className="flex items-center text-gray-600 hover:text-gray-900 transition-colors"
           >
-            <ArrowLeftIcon className="w-6 h-6 text-gray-800" />
+            <ArrowLeftIcon className="w-5 h-5 mr-2" />
+            <span>Back</span>
           </button>
-
-          {/* Action Buttons */}
-          <div className="absolute top-6 right-6 flex gap-3">
-            <button
-              onClick={() => setIsFavorite(!isFavorite)}
-              className="p-3 bg-white/90 backdrop-blur-sm rounded-full shadow-lg hover:bg-white transition-colors"
-            >
-              {isFavorite ? (
-                <HeartSolidIcon className="w-6 h-6 text-red-500" />
-              ) : (
-                <HeartIcon className="w-6 h-6 text-gray-800" />
-              )}
-            </button>
-            <button className="p-3 bg-white/90 backdrop-blur-sm rounded-full shadow-lg hover:bg-white transition-colors">
-              <ShareIcon className="w-6 h-6 text-gray-800" />
-            </button>
-          </div>
-
-          {/* Package Info Overlay */}
-          <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
-            <div className="max-w-4xl mx-auto">
-              <div className="flex items-center gap-3 mb-4">
-                {discount > 0 && (
-                  <span className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-bold bg-red-500 text-white">
-                    {discount}% OFF
-                  </span>
-                )}
-                <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold ${
-                  packageData.is_available 
-                    ? 'bg-green-500/90 text-white' 
-                    : 'bg-red-500/90 text-white'
-                }`}>
-                  {packageData.is_available ? '✓ Available' : '✗ Unavailable'}
-                </span>
-              </div>
-              
-              <h1 className="text-4xl font-bold mb-2">
-                {packageData.display_name || packageData.package_name}
-              </h1>
-              <p className="text-lg opacity-90 mb-4">
-                {packageData.description || 'Delicious meal package with multiple items'}
-              </p>
-              
-              <div className="flex items-center gap-6 text-sm">
-                <div className="flex items-center gap-2">
-                  <StarIcon className="w-5 h-5 text-yellow-400 fill-yellow-400" />
-                  <span className="font-semibold">4.5</span>
-                  <span className="opacity-75">(89 reviews)</span>
-                </div>
-                
-                <div className="flex items-center gap-2">
-                  <ClockIcon className="w-5 h-5" />
-                  <span>30-45 min preparation</span>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="max-w-4xl mx-auto px-6 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Package Details */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Provider Info */}
-            {packageData.provider_id && (
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Restaurant Information</h3>
-                <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 bg-orange-500 rounded-xl flex items-center justify-center">
-                    <span className="text-white text-xl font-bold">
-                      {packageData.provider_id.name?.charAt(0) || 'R'}
-                    </span>
-                  </div>
-                  <div className="flex-1">
-                    <h4 className="font-semibold text-gray-900">{packageData.provider_id.name}</h4>
-                    <p className="text-gray-600 text-sm">
-                      {packageData.provider_id.description || 'Quality food provider'}
-                    </p>
-                    {packageData.provider_id.location && (
-                      <div className="flex items-center gap-1 text-sm text-gray-500 mt-1">
-                        <MapPinIcon className="w-4 h-4" />
-                        {packageData.provider_id.location}
-                      </div>
-                    )}
-                  </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Package Image */}
+          <div className="space-y-4">
+            <div className="relative">
+              <img
+                src={packageData.image_url || 'https://via.placeholder.com/600x400?text=Package+Image'}
+                alt={packageData.display_name || packageData.package_name}
+                className="w-full h-96 object-cover rounded-xl shadow-lg"
+                onError={(e) => {
+                  e.target.src = 'https://via.placeholder.com/600x400?text=Package+Image';
+                }}
+              />
+              {!packageData.is_available && (
+                <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-xl">
+                  <span className="text-white text-xl font-bold">Currently Unavailable</span>
                 </div>
-              </div>
-            )}
-
-            {/* Package Items */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">What's Included</h3>
-              <div className="space-y-3">
-                {packageData.food_items?.map((item, index) => (
-                  <div key={index} className="flex items-center gap-4 p-3 bg-gray-50 rounded-lg">
-                    <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-                      <span className="text-orange-600 font-bold">x{item.quantity}</span>
-                    </div>
-                    <div className="flex-1">
-                      <h4 className="font-medium text-gray-900">
-                        {item.item_id?.name || 'Food Item'}
-                      </h4>
-                      <p className="text-sm text-gray-600">
-                        {item.item_id?.description || 'Delicious food item'}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-sm font-semibold text-orange-600">
-                        ${((item.item_id?.price || 10) * item.quantity).toFixed(2)}
-                      </div>
-                    </div>
-                  </div>
-                )) || (
-                  <div className="text-center py-8 text-gray-500">
-                    <p>Package items information not available</p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Package Features */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Package Features</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-green-500" />
-                  <span className="text-gray-700">Fresh Ingredients</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-green-500" />
-                  <span className="text-gray-700">Fast Delivery</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-green-500" />
-                  <span className="text-gray-700">Quality Guarantee</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-green-500" />
-                  <span className="text-gray-700">Special Packaging</span>
-                </div>
-              </div>
+              )}
             </div>
           </div>
 
-          {/* Booking Summary */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sticky top-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Package Summary</h3>
-              
-              <div className="space-y-4 mb-6">
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600">Package Price</span>
-                  {packageData.discounted_price ? (
-                    <div className="text-right">
-                      <div className="text-sm line-through text-gray-400">
-                        ${parseFloat(packageData.total_price).toFixed(2)}
-                      </div>
-                      <div className="font-semibold text-orange-600">
-                        ${parseFloat(packageData.discounted_price).toFixed(2)}
+          {/* Package Details */}
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                {packageData.display_name || packageData.package_name}
+              </h1>
+
+              {/* Provider Info */}
+              {packageData.provider_id && (
+                <div className="flex items-center text-gray-600 mb-4">
+                  <span className="text-sm">By </span>
+                  <span className="font-medium text-orange-600 ml-1">
+                    {packageData.provider_id.roles?.food_provider?.business_name || packageData.provider_id.name}
+                  </span>
+                </div>
+              )}
+
+              {/* Package Type */}
+              <div className="inline-flex items-center px-3 py-1 bg-orange-100 text-orange-800 text-sm font-medium rounded-full mb-4">
+                <TagIcon className="w-4 h-4 mr-1" />
+                {packageData.package_type?.replace('_', ' ')?.toUpperCase() || 'MEAL PACKAGE'}
+              </div>
+            </div>
+
+            {/* Pricing */}
+            <div className="bg-gray-50 rounded-lg p-6">
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-lg font-medium text-gray-900">Package Price</span>
+                <div className="text-right">
+                  {hasDiscount ? (
+                    <div>
+                      <div className="text-2xl font-bold text-orange-600">${discountedPrice}</div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-lg text-gray-500 line-through">${originalPrice}</span>
+                        <span className="bg-red-100 text-red-800 text-xs font-medium px-2 py-1 rounded">
+                          Save ${savings}
+                        </span>
                       </div>
                     </div>
                   ) : (
-                    <span className="font-semibold text-orange-600">
-                      ${parseFloat(packageData.total_price).toFixed(2)}
-                    </span>
+                    <div className="text-2xl font-bold text-orange-600">${originalPrice}</div>
                   )}
                 </div>
-                
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Delivery Fee</span>
-                  <span className="font-semibold">$3.99</span>
-                </div>
-                
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Tax</span>
-                  <span className="font-semibold">
-                    ${(((packageData.discounted_price || packageData.total_price) + 3.99) * 0.08).toFixed(2)}
-                  </span>
-                </div>
-                
-                <div className="border-t pt-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-lg font-semibold">Total</span>
-                    <span className="text-2xl font-bold text-orange-600">
-                      ${(((packageData.discounted_price || packageData.total_price) + 3.99) * 1.08).toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-
-                {discount > 0 && (
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-                    <div className="text-center">
-                      <div className="text-green-600 font-semibold">You Save</div>
-                      <div className="text-2xl font-bold text-green-600">
-                        ${(packageData.total_price - packageData.discounted_price).toFixed(2)}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <button
-                onClick={handleBookPackage}
-                disabled={!packageData.is_available}
-                className="w-full btn-primary py-4 font-semibold text-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <ShoppingCartIcon className="w-5 h-5" />
-                {packageData.is_available ? 'Book This Package' : 'Currently Unavailable'}
-              </button>
-
-              <div className="mt-4 text-center text-sm text-gray-500">
-                <p>✓ Instant confirmation</p>
-                <p>✓ Secure payment</p>
-                <p>✓ 24/7 support</p>
               </div>
             </div>
+
+            {/* Package Items */}
+            <div>
+              <h3 className="text-xl font-bold text-gray-900 mb-4">Package Includes</h3>
+              <div className="space-y-3">
+                {packageData.food_items?.map((item, index) => {
+                  // Skip items with null item_id
+                  if (!item.item_id) return null;
+
+                  return (
+                    <div key={index} className="flex items-center justify-between p-4 bg-white rounded-lg border border-gray-200">
+                      <div className="flex items-center space-x-4">
+                        {item.item_id.image_url && (
+                          <img
+                            src={item.item_id.image_url}
+                            alt={item.item_id.name}
+                            className="w-16 h-16 object-cover rounded-lg"
+                            onError={(e) => {
+                              e.target.src = 'https://via.placeholder.com/64x64?text=Food';
+                            }}
+                          />
+                        )}
+                        <div>
+                          <h4 className="font-medium text-gray-900">{item.item_id.name}</h4>
+                          <p className="text-sm text-gray-600">{item.item_id.description}</p>
+                          <div className="flex items-center space-x-2 mt-1">
+                            <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
+                              {item.category_in_package}
+                            </span>
+                            {item.item_id.dietary_info?.map((info, idx) => (
+                              <span key={idx} className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
+                                {info.replace('_', ' ')}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-sm font-medium text-gray-900">Qty: {item.quantity}</div>
+                        <div className="text-sm text-gray-600">
+                          ${formatPrice(item.item_id.price)} each
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="space-y-4 pt-6 border-t">
+              {packageData.is_available ? (
+                <div className="flex space-x-4">
+                  <button
+                    onClick={addToCart}
+                    disabled={addingToCart}
+                    className="flex-1 bg-gray-100 text-gray-900 px-6 py-3 rounded-lg font-medium hover:bg-gray-200 transition-colors flex items-center justify-center disabled:opacity-50"
+                  >
+                    <ShoppingCartIcon className="w-5 h-5 mr-2" />
+                    {addingToCart ? 'Adding...' : 'Add to Cart'}
+                  </button>
+                  <button
+                    onClick={bookPackage}
+                    className="flex-1 bg-orange-500 text-white px-6 py-3 rounded-lg font-medium hover:bg-orange-600 transition-colors"
+                  >
+                    Book Now
+                  </button>
+                </div>
+              ) : (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-center">
+                  <p className="text-red-700 font-medium">This package is currently unavailable</p>
+                  <p className="text-red-600 text-sm mt-1">Please check back later or contact the provider</p>
+                </div>
+              )}
+            </div>
+
+            {/* Provider Contact */}
+            {packageData.provider_id && (
+              <div className="bg-white border border-gray-200 rounded-lg p-4">
+                <h4 className="font-medium text-gray-900 mb-2">Provider Contact</h4>
+                <div className="space-y-1 text-sm text-gray-600">
+                  <p>📧 {packageData.provider_id.email}</p>
+                  <p>📞 {packageData.provider_id.contact_number}</p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

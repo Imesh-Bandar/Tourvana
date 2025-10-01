@@ -1,250 +1,468 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../context/AuthContext';
+import { foodProviderAPI } from '../../services/api';
+import api from '../../services/api';
+import { toast } from 'react-hot-toast';
 import {
   MagnifyingGlassIcon,
   FunnelIcon,
   StarIcon,
-  ShoppingCartIcon,
   MapPinIcon,
+  ShoppingCartIcon,
   PlusIcon,
-  MinusIcon,
-  XMarkIcon
+  TagIcon,
+  CurrencyDollarIcon
 } from '@heroicons/react/24/outline';
-import { searchAPI, foodBookingAPI } from '../../services/api';
-import AdvancedFilters from '../../components/common/AdvancedFilters';
-import { getUnsplashImage, getCategoryIcon } from '../../utils/imageUtils';
 
 const FoodBrowsePage = () => {
   const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
+
   const [loading, setLoading] = useState(false);
-  const [providers, setProviders] = useState([]);
+  const [activeTab, setActiveTab] = useState('packages');
+  const [packages, setPackages] = useState([]);
+  const [menuItems, setMenuItems] = useState([]);
+  const [cartCount, setCartCount] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
-  
+
   const [filters, setFilters] = useState({
     search_query: '',
-    location: '',
-    cuisine_type: '',
-    dietary_restrictions: [],
-    price_range: '',
-    service_type: '',
-    sort_by: 'rating',
-    sort_order: 'desc',
-    min_rating: '',
     category: '',
-    preparation_time: '',
+    min_price: '',
+    max_price: '',
+    dietary_info: '',
     is_available: true
   });
 
   useEffect(() => {
-    fetchFoodProviders();
-  }, [filters]);
+    fetchFoodData();
+    if (user) {
+      fetchCartCount();
+    }
+  }, [activeTab, filters, user]);
 
-  const fetchFoodProviders = async () => {
+  const fetchFoodData = async () => {
     try {
       setLoading(true);
-      const response = await searchAPI.searchProviders({
-        provider_type: 'food_provider',
-        ...filters
-      });
-      
-      if (response.success) {
-        setProviders(response.data.providers || []);
+
+      if (activeTab === 'packages') {
+        const response = await foodProviderAPI.getAllPackages(filters);
+        if (response.success) {
+          setPackages(response.data || []);
+        }
+      } else {
+        const response = await foodProviderAPI.getAllMenuItems(filters);
+        if (response.success) {
+          setMenuItems(response.data || []);
+        }
       }
     } catch (error) {
-      console.error('Error fetching food providers:', error);
+      console.error('Error fetching food data:', error);
+      toast.error('Failed to load food items');
     } finally {
       setLoading(false);
     }
   };
 
-  const viewProviderMenu = (providerId) => {
-    navigate(`/restaurant/${providerId}/menu`);
+  const fetchCartCount = async () => {
+    try {
+      const response = await api.cart.getCartCount();
+      if (response.success) {
+        setCartCount(response.data.count);
+      }
+    } catch (error) {
+      console.error('Error fetching cart count:', error);
+    }
   };
 
-
-  const getProviderBadge = (provider) => {
-    const cuisine = provider.roles?.food_provider?.cuisine_type || 'Food';
-    return cuisine;
+  const handleFilterChange = (key, value) => {
+    setFilters(prev => ({ ...prev, [key]: value }));
   };
 
-  const getUnsplashFoodImage = (cuisine, businessName) => {
-    const cuisineQuery = cuisine || 'restaurant,food';
-    const seed = businessName ? businessName.charCodeAt(0) : Math.floor(Math.random() * 1000);
-    return `https://source.unsplash.com/600x400/?${cuisineQuery},restaurant&sig=${seed}`;
+  const addToCart = async (item, type = 'food_item') => {
+    if (!user) {
+      toast.error('Please login to add items to cart');
+      navigate('/signin');
+      return;
+    }
+
+    try {
+      const cartItem = {
+        item_type: type === 'package' ? 'package' : 'food_item',
+        item_id: item._id,
+        quantity: 1,
+        special_instructions: ''
+      };
+
+      const response = await api.cart.addToCart(cartItem);
+
+      if (response.success) {
+        toast.success(`${item.name || item.display_name} added to cart`);
+        fetchCartCount(); // Update cart count
+      }
+    } catch (error) {
+      console.error('Error adding to cart:', error);
+      toast.error(error.message || 'Failed to add item to cart');
+    }
+  };
+
+  const proceedToCheckout = () => {
+    navigate('/cart');
+  };
+
+  const getTotalCartItems = () => {
+    return cart.reduce((total, item) => total + item.quantity, 0);
+  };
+
+  const getTotalCartAmount = () => {
+    return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
+  };
+
+  const getItemPrice = (item) => {
+    if (item.discounted_price?.$numberDecimal) {
+      return parseFloat(item.discounted_price.$numberDecimal);
+    }
+    if (item.total_price?.$numberDecimal) {
+      return parseFloat(item.total_price.$numberDecimal);
+    }
+    return parseFloat(item.price || 0);
+  };
+
+  const formatPrice = (price) => {
+    return typeof price === 'number' ? price.toFixed(2) : parseFloat(price || 0).toFixed(2);
+  };
+
+  const clearFilters = () => {
+    setFilters({
+      search_query: '',
+      category: '',
+      min_price: '',
+      max_price: '',
+      dietary_info: '',
+      is_available: true
+    });
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-orange-50">
-      {/* Enhanced Header */}
-      <div className="relative overflow-hidden">
-        <div 
-          className="absolute inset-0 bg-cover bg-center"
-          style={{
-            backgroundImage: `url(${getUnsplashImage('food', 1920, 600, 'restaurant-food')})`
-          }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/70"></div>
-        </div>
-        
-        <div className="relative container-custom py-24">
-          <div className="text-center text-white">
-            <div className="inline-flex items-center px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full text-sm font-medium mb-6 border border-white/20">
-              <span className="text-2xl mr-2">{getCategoryIcon('food_provider')}</span>
-              Browse Food & Restaurants
-            </div>
-            
-            <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
-              Discover Delicious
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-red-400">
-                Food & Dining
-              </span>
-            </h1>
-            
-            <p className="text-xl md:text-2xl mb-8 max-w-3xl mx-auto leading-relaxed opacity-90">
-              Order from local restaurants, discover new cuisines, and enjoy fresh meals delivered to your door
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-orange-500 to-pink-500 text-white py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <h1 className="text-4xl font-bold mb-4">Delicious Food & Packages</h1>
+            <p className="text-xl opacity-90 mb-6">
+              Discover amazing food packages and individual items from local providers
             </p>
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+
+            <div className="flex justify-center space-x-4">
               <div className="text-center">
-                <div className="text-2xl font-bold">{providers.length}+</div>
-                <div className="text-sm opacity-80">Restaurants</div>
+                <div className="text-2xl font-bold">{packages.length}</div>
+                <div className="text-sm opacity-80">Food Packages</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold">500+</div>
+                <div className="text-2xl font-bold">{menuItems.length}</div>
                 <div className="text-sm opacity-80">Menu Items</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold">4.8</div>
-                <div className="text-sm opacity-80">Avg Rating</div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="container-custom py-8 -mt-12 relative z-10">
-        {/* Advanced Filters */}
-        <AdvancedFilters
-          onFiltersChange={setFilters}
-          initialFilters={filters}
-          filterType="food"
-          className="mb-8"
-        />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Cart Summary */}
+        {user && cartCount > 0 && (
+          <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                <ShoppingCartIcon className="w-6 h-6 text-orange-600" />
+                <span className="font-medium text-orange-900">
+                  {cartCount} items in cart
+                </span>
+              </div>
+              <button
+                onClick={proceedToCheckout}
+                className="bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition-colors"
+              >
+                View Cart
+              </button>
+            </div>
+          </div>
+        )}
 
+        {/* Tabs and Filters */}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
+          {/* Tab Navigation */}
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex space-x-4">
+              <button
+                onClick={() => setActiveTab('packages')}
+                className={`px-4 py-2 rounded-lg font-medium transition-colors ${activeTab === 'packages'
+                  ? 'bg-orange-500 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+              >
+                Food Packages ({packages.length})
+              </button>
+              <button
+                onClick={() => setActiveTab('items')}
+                className={`px-4 py-2 rounded-lg font-medium transition-colors ${activeTab === 'items'
+                  ? 'bg-orange-500 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+              >
+                Individual Items ({menuItems.length})
+              </button>
+            </div>
 
-        {/* Providers Grid */}
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
+            >
+              <FunnelIcon className="w-5 h-5" />
+              {showFilters ? 'Hide' : 'Show'} Filters
+            </button>
+          </div>
+
+          {/* Search */}
+          <div className="relative mb-4">
+            <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <input
+              type="text"
+              placeholder={`Search ${activeTab}...`}
+              value={filters.search_query}
+              onChange={(e) => handleFilterChange('search_query', e.target.value)}
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+            />
+          </div>
+
+          {/* Advanced Filters */}
+          {showFilters && (
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-4 border-t">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                <input
+                  type="text"
+                  placeholder="e.g., breakfast, lunch"
+                  value={filters.category}
+                  onChange={(e) => handleFilterChange('category', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Min Price ($)</label>
+                <input
+                  type="number"
+                  placeholder="0"
+                  value={filters.min_price}
+                  onChange={(e) => handleFilterChange('min_price', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Max Price ($)</label>
+                <input
+                  type="number"
+                  placeholder="Any"
+                  value={filters.max_price}
+                  onChange={(e) => handleFilterChange('max_price', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Dietary Info</label>
+                <input
+                  type="text"
+                  placeholder="e.g., vegetarian, gluten_free"
+                  value={filters.dietary_info}
+                  onChange={(e) => handleFilterChange('dietary_info', e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+
+              <div className="md:col-span-4 flex justify-end">
+                <button
+                  onClick={clearFilters}
+                  className="px-4 py-2 text-gray-600 hover:text-gray-900"
+                >
+                  Clear All Filters
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Content */}
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {providers.map((provider) => {
-              const cuisineType = provider.roles?.food_provider?.cuisine_type?.[0] || 'restaurant';
-              const imageUrl = getUnsplashImage('food', 400, 300, cuisineType);
-              
-              return (
-                <div
-                  key={provider.id}
-                  className="card-enhanced group cursor-pointer"
-                  onClick={() => viewProviderMenu(provider.id)}
-                >
-                  <div className="relative h-56 overflow-hidden">
-                    <img
-                      src={imageUrl}
-                      alt={provider.roles?.food_provider?.business_name || provider.name}
-                      className="card-image group-hover:scale-105"
-                      onError={(e) => {
-                        e.target.src = getUnsplashImage('food', 400, 300, 'restaurant');
-                      }}
-                    />
-                    
-                    {/* Gradient Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent"></div>
-                    
-                    {/* Cuisine Badge */}
-                    <div className="absolute top-4 left-4">
-                      <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-white/90 backdrop-blur-sm text-gray-800 shadow-lg border border-white/20">
-                        <span className="mr-1.5">{getCategoryIcon(cuisineType)}</span>
-                        {cuisineType.charAt(0).toUpperCase() + cuisineType.slice(1)}
-                      </span>
-                    </div>
-
-                    {/* Rating Badge */}
-                    <div className="absolute top-4 right-4">
-                      <div className="flex items-center gap-1 px-2.5 py-1 bg-white/90 backdrop-blur-sm rounded-full shadow-lg border border-white/20">
-                        <StarIcon className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
-                        <span className="text-xs font-semibold text-gray-800">4.5</span>
-                      </div>
-                    </div>
-
-                    {/* Delivery Badge */}
-                    <div className="absolute bottom-4 right-4">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-500/90 text-white backdrop-blur-sm shadow-lg">
-                        🚚 Delivery Available
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="card-padding">
-                    <div className="mb-3">
-                      <h3 className="heading-tertiary text-gray-900 mb-1">
-                        {provider.roles?.food_provider?.business_name || provider.name}
-                      </h3>
-                      <p className="text-small text-gray-600 line-clamp-2">
-                        {provider.roles?.food_provider?.description || 'Delicious food awaits! Fresh ingredients, authentic flavors, and exceptional service.'}
-                      </p>
-                    </div>
-
-                    {/* Cuisine Types */}
-                    {provider.roles?.food_provider?.cuisine_type && (
-                      <div className="flex flex-wrap gap-1 mb-4">
-                        {provider.roles.food_provider.cuisine_type.slice(0, 3).map((cuisine, index) => (
-                          <span
-                            key={index}
-                            className="inline-block px-2 py-1 text-xs font-medium bg-orange-100 text-orange-700 rounded-full"
-                          >
-                            {cuisine}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Delivery Areas */}
-                    {provider.roles?.food_provider?.delivery_areas && (
-                      <div className="flex items-center gap-2 text-small text-gray-600 mb-4">
-                        <MapPinIcon className="w-4 h-4 text-blue-500" />
-                        <span className="truncate font-medium">
-                          Delivers to: {provider.roles.food_provider.delivery_areas.slice(0, 2).join(', ')}
-                          {provider.roles.food_provider.delivery_areas.length > 2 && ` +${provider.roles.food_provider.delivery_areas.length - 2} more`}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {activeTab === 'packages' ? (
+              packages.length === 0 ? (
+                <div className="col-span-full text-center py-12">
+                  <p className="text-gray-500">No food packages found</p>
+                </div>
+              ) : (
+                packages.map((pkg) => (
+                  <div key={pkg._id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
+                    <div className="h-48 bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center relative">
+                      <span className="text-6xl">🍽️</span>
+                      <div className="absolute top-3 right-3">
+                        <span className="bg-orange-100 text-orange-700 px-2 py-1 rounded-full text-xs font-semibold">
+                          PACKAGE
                         </span>
                       </div>
-                    )}
+                      {!pkg.is_available && (
+                        <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+                          <span className="text-white font-bold">UNAVAILABLE</span>
+                        </div>
+                      )}
+                    </div>
 
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        viewProviderMenu(provider.id);
-                      }}
-                      className="btn-primary w-full font-semibold"
-                    >
-                      View Menu & Order
-                    </button>
+                    <div className="p-4">
+                      <h3 className="text-lg font-bold text-gray-900 mb-2">{pkg.display_name}</h3>
+                      <p className="text-sm text-gray-600 mb-3 capitalize">{pkg.package_type.replace('_', ' ')}</p>
+
+                      <div className="mb-3">
+                        <p className="text-xs text-gray-500">Includes {pkg.food_items?.length || 0} items</p>
+                      </div>
+
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center space-x-2">
+                          {pkg.discounted_price?.$numberDecimal && (
+                            <span className="text-lg line-through text-gray-400">
+                              ${formatPrice(pkg.total_price?.$numberDecimal)}
+                            </span>
+                          )}
+                          <span className="text-xl font-bold text-orange-600">
+                            ${formatPrice(getItemPrice(pkg))}
+                          </span>
+                        </div>
+                        <div className="flex items-center">
+                          <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+                          <span className="text-sm font-medium text-gray-700 ml-1">4.5</span>
+                        </div>
+                      </div>
+
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => navigate(`/package/${pkg._id}`)}
+                          className="flex-1 px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm font-medium"
+                        >
+                          View Details
+                        </button>
+                        <button
+                          onClick={() => addToCart(pkg, 'package')}
+                          disabled={!pkg.is_available}
+                          className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-1 ${pkg.is_available
+                            ? 'bg-orange-500 text-white hover:bg-orange-600'
+                            : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                            }`}
+                        >
+                          <PlusIcon className="w-4 h-4" />
+                          Add to Cart
+                        </button>
+                      </div>
+                    </div>
                   </div>
+                ))
+              )
+            ) : (
+              menuItems.length === 0 ? (
+                <div className="col-span-full text-center py-12">
+                  <p className="text-gray-500">No menu items found</p>
                 </div>
-              );
-            })}
-          </div>
-        )}
+              ) : (
+                menuItems.map((item) => (
+                  <div key={item._id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
+                    <div className="h-48 bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center relative">
+                      <span className="text-6xl">🍲</span>
+                      <div className="absolute top-3 right-3">
+                        <span className={`px-2 py-1 rounded-full text-xs font-semibold ${item.is_available
+                          ? 'bg-green-100 text-green-700'
+                          : 'bg-red-100 text-red-700'
+                          }`}>
+                          {item.is_available ? 'AVAILABLE' : 'UNAVAILABLE'}
+                        </span>
+                      </div>
+                    </div>
 
-        {!loading && providers.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-gray-500 text-lg">No food providers found</p>
-            <p className="text-gray-400 text-sm mt-2">Try adjusting your filters</p>
+                    <div className="p-4">
+                      <h3 className="text-lg font-bold text-gray-900 mb-2">{item.name}</h3>
+                      <p className="text-sm text-gray-600 mb-3 line-clamp-2">{item.description}</p>
+
+                      <div className="mb-3">
+                        <span className="inline-block px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full capitalize">
+                          {item.category}
+                        </span>
+                      </div>
+
+                      {item.dietary_info && item.dietary_info.length > 0 && (
+                        <div className="mb-3">
+                          <div className="flex flex-wrap gap-1">
+                            {item.dietary_info.slice(0, 2).map((info, index) => (
+                              <span key={index} className="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">
+                                {info.replace('_', ' ')}
+                              </span>
+                            ))}
+                            {item.dietary_info.length > 2 && (
+                              <span className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-full">
+                                +{item.dietary_info.length - 2} more
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between mb-4">
+                        <span className="text-xl font-bold text-green-600">
+                          ${formatPrice(item.price)}
+                        </span>
+                        <div className="flex items-center">
+                          <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+                          <span className="text-sm font-medium text-gray-700 ml-1">4.2</span>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => addToCart(item, 'food_item')}
+                        disabled={!item.is_available}
+                        className={`w-full px-4 py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2 ${item.is_available
+                          ? 'bg-green-500 text-white hover:bg-green-600'
+                          : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                          }`}
+                      >
+                        <PlusIcon className="w-4 h-4" />
+                        {item.is_available ? 'Add to Cart' : 'Unavailable'}
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )
+            )}
           </div>
         )}
       </div>
 
+      {/* Floating Cart Button */}
+      {user && cartCount > 0 && (
+        <div className="fixed bottom-6 right-6 z-50">
+          <button
+            onClick={proceedToCheckout}
+            className="bg-orange-500 text-white p-4 rounded-full shadow-lg hover:bg-orange-600 transition-colors flex items-center space-x-2"
+          >
+            <ShoppingCartIcon className="w-6 h-6" />
+            <span className="bg-red-500 text-white text-xs rounded-full w-6 h-6 flex items-center justify-center">
+              {cartCount}
+            </span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };

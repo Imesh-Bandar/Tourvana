@@ -5,68 +5,36 @@ import {
   getManagerEventBookings,
   getEventBookingDetails,
   updateEventBookingStatus,
+  checkInToEvent,
   cancelEventBooking,
-  checkInEvent,
   addEventBookingReview
 } from '../../controller/EventManager/eventBookingController.js';
-import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
+import { verifyToken, isTourist, isEventManager } from '../../middleware/auth.js';
 
 const router = express.Router();
 
-/**
- * @route POST /api/v1/events/bookings
- * @desc Create a new event booking
- * @access Private (Tourist)
- */
-router.post('/', verifyToken, createEventBooking);
+// Create event booking (tourists only)
+router.post('/', verifyToken, isTourist, createEventBooking);
 
-/**
- * @route GET /api/v1/events/bookings/tourist
- * @desc Get all event bookings for authenticated tourist
- * @access Private (Tourist)
- */
-router.get('/tourist', verifyToken, getTouristEventBookings);
+// Get tourist event bookings (tourists only)
+router.get('/tourist', verifyToken, isTourist, getTouristEventBookings);
 
-/**
- * @route GET /api/v1/events/bookings/manager
- * @desc Get all event bookings for authenticated event manager
- * @access Private (Event Manager)
- */
-router.get('/manager', verifyToken, getManagerEventBookings);
+// Get manager event bookings (event managers only)
+router.get('/manager', verifyToken, isEventManager, getManagerEventBookings);
 
-/**
- * @route GET /api/v1/events/bookings/:bookingId
- * @desc Get event booking details by ID
- * @access Private (Tourist or Manager)
- */
+// Get booking details (tourist or manager who owns the booking)
 router.get('/:bookingId', verifyToken, getEventBookingDetails);
 
-/**
- * @route PUT /api/v1/events/bookings/:bookingId/status
- * @desc Update event booking status
- * @access Private (Event Manager)
- */
-router.put('/:bookingId/status', verifyToken, updateEventBookingStatus);
+// Update booking status (event managers only)
+router.put('/:bookingId/status', verifyToken, isEventManager, updateEventBookingStatus);
 
-/**
- * @route PUT /api/v1/events/bookings/:bookingId/cancel
- * @desc Cancel event booking
- * @access Private (Tourist or Manager)
- */
+// Check-in to event (event managers only)
+router.post('/:bookingId/checkin', verifyToken, isEventManager, checkInToEvent);
+
+// Cancel booking (tourist or manager who owns the booking)
 router.put('/:bookingId/cancel', verifyToken, cancelEventBooking);
 
-/**
- * @route POST /api/v1/events/bookings/:bookingId/checkin
- * @desc Check in to event
- * @access Private (Event Manager)
- */
-router.post('/:bookingId/checkin', verifyToken, checkInEvent);
-
-/**
- * @route POST /api/v1/events/bookings/:bookingId/review
- * @desc Add review to event booking
- * @access Private (Tourist)
- */
-router.post('/:bookingId/review', verifyToken, addEventBookingReview);
+// Add review (tourists only)
+router.post('/:bookingId/review', verifyToken, isTourist, addEventBookingReview);
 
 export default router;

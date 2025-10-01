@@ -6,42 +6,31 @@
 import express from "express";
 
 import {
-  getAllFoodItems,
-  getFoodItemById,
-  getFoodItemsByCategory,
+  getAllMenuItems,
   createFoodItem,
   updateFoodItem,
   deleteFoodItem,
-  getFoodCategoryCount,
+  getFoodItemById,
+  searchByCategory,
+  toggleAvailability,
+  getAllFoodItemsForTourists,
 } from "../../controller/Food/foodMenu.controller.js";
 
-import {
-  verifyToken,
-  isFoodProviderApproved,
-} from "../../middleware/Auth/Verfiytoken.js";
- 
+import { verifyToken, isFoodProvider } from "../../middleware/auth.js";
 
 const router = express.Router();
 
-// Get all food items for the logged-in provider
-router.get("/all", verifyToken, isFoodProviderApproved, getAllFoodItems);
+// Public routes (no authentication required)
+router.get("/all", getAllFoodItemsForTourists); // Public access for browsing
 
-// Get a single food item by ID
-router.get("/:id", verifyToken, isFoodProviderApproved, getFoodItemById);
-
-// Get food items by Category
-router.get("/category/search", verifyToken, isFoodProviderApproved, getFoodItemsByCategory);
-
-// Create a new food item
-router.post("/create", verifyToken, isFoodProviderApproved, createFoodItem);
-
-// Update a food item by ID
-router.put("/update/:id", verifyToken, isFoodProviderApproved, updateFoodItem);
-
-// Delete a food item by ID
-router.delete("/delete/:id", verifyToken, isFoodProviderApproved, deleteFoodItem);
-
-// Get category-wise food item count (plus total)
-router.get("/stats/categories", verifyToken, isFoodProviderApproved, getFoodCategoryCount);
+// Protected routes (require authentication)
+router.get("/my-items", verifyToken, isFoodProvider, getAllMenuItems);
+router.post("/create", verifyToken, isFoodProvider, createFoodItem);
+router.put("/update/:id", verifyToken, isFoodProvider, updateFoodItem);
+router.delete("/delete/:id", verifyToken, isFoodProvider, deleteFoodItem);
+router.get("/:id", verifyToken, isFoodProvider, getFoodItemById);
+router.get("/category/search", verifyToken, isFoodProvider, searchByCategory);
+router.patch("/:id/toggle-availability", verifyToken, isFoodProvider, toggleAvailability);
 
 export default router;
+ 

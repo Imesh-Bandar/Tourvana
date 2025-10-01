@@ -1,9 +1,6 @@
 import User from '../../models/Auth/User.Model.js';
-//import FoodItem from '../../models/FoodItem.Model.js';
- 
-import Event from '../../models/Event.Mode';
-import FoodItem from '../../models/FoodItem.Model.js';
-import Hotel from '../../models/Hotel.Model.js';
+import Event from '../../models/EventManager/Event.model.js';
+import FoodItem from '../../models/Food/FoodMenu.Model.js';
 
 
 // Helper function to check if location string matches search location
@@ -11,11 +8,11 @@ const matchesLocation = (searchLocation, providerLocation) => {
     if (!searchLocation || !providerLocation) {
         return true; // If no location filter, include all
     }
-    
+
     // Simple string matching - can be enhanced with fuzzy matching or geocoding
     const searchLower = searchLocation.toLowerCase().trim();
     const providerLower = providerLocation.toLowerCase().trim();
-    
+
     // Check if provider location contains the search location
     return providerLower.includes(searchLower) || searchLower.includes(providerLower);
 };
@@ -329,6 +326,9 @@ export const getProviderDetails = async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Error fetching provider details'
+        });
+    }
+};
         });
     }
 };
