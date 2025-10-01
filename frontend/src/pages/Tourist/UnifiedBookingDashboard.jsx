@@ -41,12 +41,12 @@ const UnifiedBookingDashboard = () => {
       setLoading(true);
       const params = selectedStatus !== 'all' ? { status: selectedStatus } : {};
 
-      // Fetch all booking types in parallel
+      // Fetch all booking types in parallel using the correct API methods
       const [toursRes, eventsRes, foodRes, hotelsRes] = await Promise.all([
-        api.tourGuideBooking.getMyBookings(params).catch(() => ({ success: false, data: { bookings: [] } })),
-        api.eventBooking.getMyBookings(params).catch(() => ({ success: false, data: { bookings: [] } })),
-        api.foodBooking.getMyBookings(params).catch(() => ({ success: false, data: { bookings: [] } })),
-        api.hotelBooking.getMyBookings(params).catch(() => ({ success: false, data: { bookings: [] } }))
+        api.tourGuideBooking.getTouristBookings(params).catch(() => ({ success: false, data: { bookings: [] } })),
+        api.eventBooking.getTouristBookings(params).catch(() => ({ success: false, data: { bookings: [] } })),
+        api.foodBooking.getTouristBookings(params).catch(() => ({ success: false, data: { bookings: [] } })),
+        api.hotelBooking.getTouristBookings(params).catch(() => ({ success: false, data: { bookings: [] } }))
       ]);
 
       setBookings({

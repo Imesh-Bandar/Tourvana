@@ -46,7 +46,7 @@ const ProviderDetailPage = () => {
 
       // Fetch gallery images
       try {
-        const galleryResponse = await api.get(`/provider/${providerId}/gallery`);
+        const galleryResponse = await api.helpers.getProviderGallery(providerId);
         if (galleryResponse.success) {
           setGallery(galleryResponse.data.images || []);
         }
@@ -63,26 +63,32 @@ const ProviderDetailPage = () => {
 
   const fetchProviderOfferings = async () => {
     try {
+      // For now, we'll just set empty packages since we need proper API endpoints
+      // TODO: Implement provider-specific package fetching endpoints
+      setPackages([]);
+      
+      /* Placeholder for when provider-specific endpoints are available:
       let response;
       
       switch (providerType) {
         case 'tour_guide':
-          response = await api.get(`/trip-packages?tour_guide_id=${providerId}`);
+          response = await fetch(`${API_BASE_URL}/trip-packages?tour_guide_id=${providerId}`);
           break;
         case 'food_provider':
           response = await api.foodProvider.getProviderMenu(providerId);
           break;
         case 'event_manager':
-          response = await api.get(`/Event-Manager?event_manager_id=${providerId}`);
+          response = await fetch(`${API_BASE_URL}/Event-Manager?event_manager_id=${providerId}`);
           break;
         case 'hotel_manager':
-          response = await api.get(`/rooms?manager_id=${providerId}`);
+          response = await fetch(`${API_BASE_URL}/rooms?manager_id=${providerId}`);
           break;
       }
 
       if (response && response.success) {
         setPackages(response.data.packages || response.data.items || response.data.events || response.data.rooms || []);
       }
+      */
     } catch (error) {
       console.log('No offerings found');
     }

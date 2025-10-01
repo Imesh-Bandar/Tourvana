@@ -41,13 +41,13 @@ const PackageDetailView = () => {
 
       switch (type) {
         case 'tour':
-          response = await api.get(`/trip-packages/${id}`);
+          response = await api.helpers.getTripPackage(id);
           break;
         case 'food':
           response = await api.foodPackage.getPackageById(id);
           break;
         case 'hotel':
-          response = await api.get(`/packages/${id}`);
+          response = await api.helpers.getRoomPackage(id);
           break;
         default:
           throw new Error('Invalid package type');
