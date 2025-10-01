@@ -122,7 +122,7 @@ const TourGuideDashboard = () => {
       if (!quote) return;
 
       try {
-        response = await tourGuideBookingAPI.updateStatus(bookingId, {
+        response = await tourGuideBookingAPI.updateBookingStatus(bookingId, {
           status: 'confirmed',
           custom_quote: parseFloat(quote),
           custom_quote_details: details || '',
@@ -137,7 +137,7 @@ const TourGuideDashboard = () => {
       if (!confirm('Accept this booking?')) return;
 
       try {
-        response = await tourGuideBookingAPI.updateStatus(bookingId, {
+        response = await tourGuideBookingAPI.updateBookingStatus(bookingId, {
           status: 'confirmed',
           guide_response: 'Booking confirmed! Looking forward to guiding you.'
         });
@@ -159,7 +159,7 @@ const TourGuideDashboard = () => {
     if (!reason) return;
 
     try {
-      const response = await tourGuideBookingAPI.updateStatus(bookingId, {
+      const response = await tourGuideBookingAPI.updateBookingStatus(bookingId, {
         status: 'rejected',
         guide_response: reason
       });

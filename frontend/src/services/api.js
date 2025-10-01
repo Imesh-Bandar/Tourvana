@@ -156,6 +156,13 @@ export const profileAPI = {
     });
   },
 
+  // Get profile by ID (public access for provider details)
+  getProfileById: async (userId) => {
+    return apiCall(`/search/providers/${userId}`, {
+      method: 'GET',
+    });
+  },
+
   // Update user profile with file uploads
   updateProfile: async (formData) => {
     // For FormData, don't set Content-Type header, let browser set it
@@ -908,6 +915,18 @@ export const tourGuideBookingAPI = {
       body: JSON.stringify(statusData)
     });
   },
+  startTrip: async (bookingId) => {
+    return await apiCall(`/tours/bookings/${bookingId}/start`, {
+      method: 'PUT',
+      headers: buildHeaders(true)
+    });
+  },
+  completeTrip: async (bookingId) => {
+    return await apiCall(`/tours/bookings/${bookingId}/complete`, {
+      method: 'PUT',
+      headers: buildHeaders(true)
+    });
+  },
   cancelBooking: async (bookingId, reason) => {
     return await apiCall(`/tours/bookings/${bookingId}/cancel`, {
       method: 'PUT',
@@ -1096,6 +1115,39 @@ export const galleryAPI = {
 
 // Main API export object
 const api = {
+  // Generic HTTP methods
+  get: async (endpoint, params = {}) => {
+    const queryString = Object.keys(params).length > 0 ? `?${new URLSearchParams(params).toString()}` : '';
+    return apiCall(`${endpoint}${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  post: async (endpoint, data = {}) => {
+    return apiCall(endpoint, {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  put: async (endpoint, data = {}) => {
+    return apiCall(endpoint, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  delete: async (endpoint) => {
+    return apiCall(endpoint, {
+      method: 'DELETE',
+      auth: true,
+    });
+  },
+
+  // Specific service APIs
   auth: authAPI,
   profile: profileAPI,
   admin: adminAPI,

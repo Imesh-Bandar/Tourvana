@@ -82,6 +82,12 @@ const HeaderComponent = () => {
     { name: 'All Providers', href: '/providers', icon: MagnifyingGlassIcon },
   ];
 
+  // Add user-specific navigation items
+  const userNavigationItems = user ? [
+    ...navigationItems,
+    { name: 'My Bookings', href: '/bookings', icon: BookOpenIcon }
+  ] : navigationItems;
+
   const isActivePage = (path) => {
     return location.pathname === path;
   };
@@ -102,7 +108,7 @@ const HeaderComponent = () => {
 
           {/* Navigation - Desktop */}
           <nav className="hidden md:flex space-x-8">
-            {navigationItems.map((item) => (
+            {userNavigationItems.map((item) => (
               <Link
                 key={item.name}
                 to={item.href}
@@ -241,7 +247,7 @@ const HeaderComponent = () => {
         {isMenuOpen && (
           <div className="md:hidden border-t border-gray-200 py-4">
             <nav className="space-y-2">
-              {navigationItems.map((item) => (
+              {userNavigationItems.map((item) => (
                 <Link
                   key={item.name}
                   to={item.href}
