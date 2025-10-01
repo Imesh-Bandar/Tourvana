@@ -1147,6 +1147,213 @@ const api = {
       return `${API_BASE_URL}/provider/reports/income?${queryParams}&token=${token}`;
     },
   },
+  
+  // Enhanced Reports API with PDF support
+  reports: {
+    // Tour Guide Reports
+    getTourGuideReport: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/reports/tour-guide/bookings?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    downloadTourGuideReportPDF: (params = {}) => {
+      const queryParams = new URLSearchParams({ ...params, format: 'pdf' }).toString();
+      const token = getAuthToken();
+      window.open(`${API_BASE_URL}/reports/tour-guide/bookings?${queryParams}&token=${token}`, '_blank');
+    },
+    
+    // Event Manager Reports
+    getEventManagerReport: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/reports/event-manager/bookings?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    downloadEventManagerReportPDF: (params = {}) => {
+      const queryParams = new URLSearchParams({ ...params, format: 'pdf' }).toString();
+      const token = getAuthToken();
+      window.open(`${API_BASE_URL}/reports/event-manager/bookings?${queryParams}&token=${token}`, '_blank');
+    },
+    
+    exportEventTicketOrders: async (eventId, format = 'pdf') => {
+      const queryParams = new URLSearchParams({ format }).toString();
+      if (format === 'pdf') {
+        const token = getAuthToken();
+        window.open(`${API_BASE_URL}/reports/event-manager/event/${eventId}/tickets?${queryParams}&token=${token}`, '_blank');
+      } else {
+        return apiCall(`/reports/event-manager/event/${eventId}/tickets?${queryParams}`, {
+          method: 'GET',
+          auth: true,
+        });
+      }
+    },
+    
+    // Food Provider Reports
+    getFoodProviderReport: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/reports/food-provider/income?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    downloadFoodProviderReportPDF: (params = {}) => {
+      const queryParams = new URLSearchParams({ ...params, format: 'pdf' }).toString();
+      const token = getAuthToken();
+      window.open(`${API_BASE_URL}/reports/food-provider/income?${queryParams}&token=${token}`, '_blank');
+    },
+    
+    // Hotel Manager Reports
+    getHotelManagerReport: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/reports/hotel-manager/income?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    downloadHotelManagerReportPDF: (params = {}) => {
+      const queryParams = new URLSearchParams({ ...params, format: 'pdf' }).toString();
+      const token = getAuthToken();
+      window.open(`${API_BASE_URL}/reports/hotel-manager/income?${queryParams}&token=${token}`, '_blank');
+    },
+  },
+  
+  // Event Management API (for Event Managers)
+  eventManagement: {
+    // Get all events for the manager
+    getMyEvents: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/event-manager/events/my?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    // Create new event
+    createEvent: async (eventData) => {
+      return apiCall('/event-manager/events', {
+        method: 'POST',
+        auth: true,
+        body: eventData,
+      });
+    },
+    
+    // Update event
+    updateEvent: async (eventId, eventData) => {
+      return apiCall(`/event-manager/events/${eventId}`, {
+        method: 'PUT',
+        auth: true,
+        body: eventData,
+      });
+    },
+    
+    // Delete event
+    deleteEvent: async (eventId) => {
+      return apiCall(`/event-manager/events/${eventId}`, {
+        method: 'DELETE',
+        auth: true,
+      });
+    },
+    
+    // Get event statistics
+    getEventStatistics: async (eventId) => {
+      return apiCall(`/event-manager/events/${eventId}/statistics`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+  },
+  
+  // Trip Package Management API (for Tour Guides)
+  tripPackages: {
+    // Get all packages for the guide
+    getMyPackages: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/tour-guide/packages/my?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    // Create new package
+    createPackage: async (packageData) => {
+      return apiCall('/tour-guide/packages', {
+        method: 'POST',
+        auth: true,
+        body: packageData,
+      });
+    },
+    
+    // Update package
+    updatePackage: async (packageId, packageData) => {
+      return apiCall(`/tour-guide/packages/${packageId}`, {
+        method: 'PUT',
+        auth: true,
+        body: packageData,
+      });
+    },
+    
+    // Delete package
+    deletePackage: async (packageId) => {
+      return apiCall(`/tour-guide/packages/${packageId}`, {
+        method: 'DELETE',
+        auth: true,
+      });
+    },
+  },
+  
+  // Room Management API (for Hotel Managers)
+  roomManagement: {
+    // Get all rooms for the manager
+    getMyRooms: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/hotel-manager/rooms/my?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    // Create new room
+    createRoom: async (roomData) => {
+      return apiCall('/hotel-manager/rooms', {
+        method: 'POST',
+        auth: true,
+        body: roomData,
+      });
+    },
+    
+    // Update room
+    updateRoom: async (roomId, roomData) => {
+      return apiCall(`/hotel-manager/rooms/${roomId}`, {
+        method: 'PUT',
+        auth: true,
+        body: roomData,
+      });
+    },
+    
+    // Delete room
+    deleteRoom: async (roomId) => {
+      return apiCall(`/hotel-manager/rooms/${roomId}`, {
+        method: 'DELETE',
+        auth: true,
+      });
+    },
+    
+    // Get room availability
+    checkRoomAvailability: async (roomId, params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/hotel-manager/rooms/${roomId}/availability?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+  },
 };
 
 export default api;
