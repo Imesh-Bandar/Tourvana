@@ -15,22 +15,23 @@ import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute
 import eventRoutes from "./src/routes/EventManager/EventRoutes.js";
 import eventBookingRoutes from "./src/routes/Booking/EventBooking.Routes.js";
 import bookingRoutes from "./src/routes/Booking/BookingRoutes.js";
-import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js"; 
+import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js";
 import foodOrderRoutes from "./src/routes/Food/FoodOrderRoute.js";
 import foodPackageRoutes from "./src/routes/Food/FoodPackagesRoute.js";
 import foodReviewRoutes from "./src/routes/Food/FoodReviewRoute.js";
 import customerBookingRoutes from "./src/routes/customer/bookingRoutes.js";
 import providerBookingRoutes from "./src/routes/provider/providerBookingRoutes.js";
+import providerReportRoutes from "./src/routes/provider/reportRoutes.js";
+import galleryRoutes from "./src/routes/provider/galleryRoutes.js";
 import providerBookingRoutesV2 from "./src/routes/Booking/ProviderBookingRoutes.js";
 import foodBookingRoutes from "./src/routes/Food/FoodBookingRoute.js";
 import eventBookingRoutesV2 from "./src/routes/EventManager/EventBookingRoutes.js";
 import hotelBookingRoutes from "./src/routes/Hotel_Manager/HotelBookingRoutes.js";
 import tourGuideBookingRoutes from "./src/routes/TourGuide/TourGuideBookingRoutes.js";
-
-// Public API routes
-import publicFoodRoutes from "./src/routes/Food/PublicFoodRoutes.js";
-import publicHotelRoutes from "./src/routes/Hotel_Manager/PublicHotelRoutes.js";
 import tripPackageRoutes from "./src/routes/TourGuide/TripPackageRoutes.js";
+import publicFoodRoutes from "./src/routes/Public/FoodRoutes.js";
+import publicHotelRoutes from "./src/routes/Public/HotelRoutes.js";
+import cartRoutes from "./src/routes/Cart/cartRoutes.js";
 
 // Error handling middleware
 import { globalErrorHandler } from "./src/middleware/errorHandler.js";
@@ -71,7 +72,7 @@ app.use('/api/v1/profile', profileRoutes);
 app.use('/api/v1/search', searchRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/admin/users', userManagementRoutes);
-app.use("/api/rooms", roomRoutes); // hotel-room booking rou
+app.use("/api/rooms", roomRoutes);
 app.use("/api/packages", packageRoutes);
 app.use('/api/v1/Event-Manager', eventRoutes);
 app.use('/api/v1/event-bookings', eventBookingRoutes);
@@ -82,17 +83,19 @@ app.use('/api/v1/food-provider/packages', foodPackageRoutes);
 app.use('/api/v1/food-provider/reviews', foodReviewRoutes);
 app.use('/api/v1/customer/bookings', customerBookingRoutes);
 app.use('/api/v1/provider/bookings', providerBookingRoutes);
+app.use('/api/v1/provider/reports', providerReportRoutes);
+app.use('/api/v1/provider/gallery', galleryRoutes);
 app.use('/api/v1/provider-bookings', providerBookingRoutesV2);
 app.use('/api/v1/food/bookings', foodBookingRoutes);
 app.use('/api/v1/events/bookings', eventBookingRoutesV2);
 app.use('/api/v1/hotels/bookings', hotelBookingRoutes);
 app.use('/api/v1/tours/bookings', tourGuideBookingRoutes);
+app.use('/api/v1/trip-packages', tripPackageRoutes);
+app.use('/api/v1/cart', cartRoutes);
 
 // Public API routes (no authentication required)
 app.use('/api/v1/public/food', publicFoodRoutes);
 app.use('/api/v1/public/hotels', publicHotelRoutes);
-app.use('/api/v1/trip-packages', tripPackageRoutes);
-
 
 // Root route
 app.get("/", (req, res) => {

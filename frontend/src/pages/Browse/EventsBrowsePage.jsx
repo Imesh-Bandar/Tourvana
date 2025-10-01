@@ -19,7 +19,7 @@ const EventsBrowsePage = () => {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  
+
   const [filters, setFilters] = useState({
     search_query: '',
     location: '',
@@ -47,7 +47,7 @@ const EventsBrowsePage = () => {
         provider_type: 'event_manager',
         ...filters
       });
-      
+
       if (response.success) {
         setProviders(response.data.providers || []);
         // Fetch events from all providers
@@ -104,7 +104,7 @@ const EventsBrowsePage = () => {
       };
 
       const response = await eventBookingAPI.createBooking(bookingData);
-      
+
       if (response.success) {
         alert(`Event booked successfully! Booking ID: ${response.data.booking.booking_number}`);
         setShowBookingModal(false);
@@ -175,7 +175,7 @@ const EventsBrowsePage = () => {
                 type="text"
                 placeholder="Search events..."
                 value={filters.search_query}
-                onChange={(e) => setFilters({...filters, search_query: e.target.value})}
+                onChange={(e) => setFilters({ ...filters, search_query: e.target.value })}
                 className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
               />
             </div>
@@ -187,7 +187,7 @@ const EventsBrowsePage = () => {
                 type="text"
                 placeholder="Enter location..."
                 value={filters.location}
-                onChange={(e) => setFilters({...filters, location: e.target.value})}
+                onChange={(e) => setFilters({ ...filters, location: e.target.value })}
                 className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
               />
             </div>
@@ -195,7 +195,7 @@ const EventsBrowsePage = () => {
             {/* Event Type */}
             <select
               value={filters.event_type}
-              onChange={(e) => setFilters({...filters, event_type: e.target.value})}
+              onChange={(e) => setFilters({ ...filters, event_type: e.target.value })}
               className="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
             >
               <option value="">All Event Types</option>
@@ -224,7 +224,7 @@ const EventsBrowsePage = () => {
                 <input
                   type="date"
                   value={filters.date_from}
-                  onChange={(e) => setFilters({...filters, date_from: e.target.value})}
+                  onChange={(e) => setFilters({ ...filters, date_from: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg"
                 />
               </div>
@@ -234,7 +234,7 @@ const EventsBrowsePage = () => {
                 <input
                   type="date"
                   value={filters.date_to}
-                  onChange={(e) => setFilters({...filters, date_to: e.target.value})}
+                  onChange={(e) => setFilters({ ...filters, date_to: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg"
                 />
               </div>
@@ -245,12 +245,11 @@ const EventsBrowsePage = () => {
                   {['$', '$$', '$$$'].map((range, idx) => (
                     <button
                       key={range}
-                      onClick={() => setFilters({...filters, price_range: ['low', 'medium', 'high'][idx]})}
-                      className={`px-4 py-2 rounded-lg border ${
-                        filters.price_range === ['low', 'medium', 'high'][idx]
+                      onClick={() => setFilters({ ...filters, price_range: ['low', 'medium', 'high'][idx] })}
+                      className={`px-4 py-2 rounded-lg border ${filters.price_range === ['low', 'medium', 'high'][idx]
                           ? 'bg-purple-500 text-white'
                           : 'bg-white hover:bg-gray-50'
-                      }`}
+                        }`}
                     >
                       {range}
                     </button>
@@ -264,12 +263,11 @@ const EventsBrowsePage = () => {
                   {[3, 4, 5].map((rating) => (
                     <button
                       key={rating}
-                      onClick={() => setFilters({...filters, min_rating: rating.toString()})}
-                      className={`flex items-center gap-1 px-3 py-2 rounded-lg border ${
-                        filters.min_rating === rating.toString()
+                      onClick={() => setFilters({ ...filters, min_rating: rating.toString() })}
+                      className={`flex items-center gap-1 px-3 py-2 rounded-lg border ${filters.min_rating === rating.toString()
                           ? 'bg-purple-500 text-white'
                           : 'bg-white hover:bg-gray-50'
-                      }`}
+                        }`}
                     >
                       <StarIcon className="w-4 h-4" />
                       {rating}+
@@ -288,10 +286,10 @@ const EventsBrowsePage = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredEvents.map((event) => (
+            {events.map((event, index) => (
               <div
-                key={event.id}
-                className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow"
+                key={event._id || event.id || `event-${index}`}
+                className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow"
               >
                 <div className="h-48 bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center">
                   <span className="text-6xl">{getEventTypeIcon(event.type)}</span>
@@ -301,20 +299,20 @@ const EventsBrowsePage = () => {
                   <p className="text-sm text-gray-600 mb-3 line-clamp-2">
                     {event.description || 'An exciting event you won\'t want to miss!'}
                   </p>
-                  
+
                   <div className="space-y-2 mb-4">
                     <div className="flex items-center gap-2 text-sm text-gray-600">
                       <CalendarIcon className="w-4 h-4" />
                       <span>{event.start_date ? formatDate(event.start_date) : 'TBA'}</span>
                     </div>
-                    
+
                     {event.start_date && (
                       <div className="flex items-center gap-2 text-sm text-gray-600">
                         <ClockIcon className="w-4 h-4" />
                         <span>{formatTime(event.start_date)}</span>
                       </div>
                     )}
-                    
+
                     <div className="flex items-center gap-2 text-sm text-gray-600">
                       <MapPinIcon className="w-4 h-4" />
                       <span className="truncate">{event.location || 'Location TBA'}</span>
@@ -419,7 +417,7 @@ const EventsBrowsePage = () => {
                   type="number"
                   min="1"
                   value={bookingForm.number_of_tickets}
-                  onChange={(e) => setBookingForm({...bookingForm, number_of_tickets: e.target.value})}
+                  onChange={(e) => setBookingForm({ ...bookingForm, number_of_tickets: e.target.value })}
                   className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
                 />
               </div>
@@ -428,7 +426,7 @@ const EventsBrowsePage = () => {
                 <label className="block text-sm font-medium mb-2">Special Requests (Optional)</label>
                 <textarea
                   value={bookingForm.special_requests}
-                  onChange={(e) => setBookingForm({...bookingForm, special_requests: e.target.value})}
+                  onChange={(e) => setBookingForm({ ...bookingForm, special_requests: e.target.value })}
                   className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
                   rows="3"
                   placeholder="Any special requirements or questions..."

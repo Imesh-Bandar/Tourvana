@@ -16,8 +16,10 @@ import { getFileUrl } from '../../middleware/upload.js';
 export const searchProviders = async (req, res) => {
     try {
         const {
-            provider_type, // 'all', 'food_provider', 'tour_guide', 'event_manager', 'hotel_manager'
-            location,
+            provider_type, // Single provider type (legacy support)
+            provider_types, // Array of provider types
+            locations, // Array of locations
+            ratings, // Array of minimum ratings
             date,
             search_query,
             min_rating = 0,
@@ -36,8 +38,14 @@ export const searchProviders = async (req, res) => {
             verification_status: 'verified'
         };
 
-        // Add provider type filter
-        if (provider_type && provider_type !== 'all') {
+        // Add provider type filter - supports both legacy single type and new array of types
+        if (provider_types) {
+            // Convert to array if it's a string (single value from query param)
+            const typesArray = Array.isArray(provider_types) ? provider_types : [provider_types];
+            if (typesArray.length > 0) {
+                baseFilter.primary_role = { $in: typesArray };
+            }
+        } else if (provider_type && provider_type !== 'all') {
             baseFilter.primary_role = provider_type;
         }
 
@@ -54,13 +62,58 @@ export const searchProviders = async (req, res) => {
             ];
         }
 
-        // Add location filter (basic text search for now)
-        if (location) {
+        // Add location filter - support both legacy location param and new array
+        if (locations) {
+            // Convert to array if it's a string
+            const locationsArray = Array.isArray(locations) ? locations : [locations];
+
+            if (locationsArray.length > 0) {
+                const locationQueries = [];
+
+                locationsArray.forEach(loc => {
+                    locationQueries.push(
+                        { 'roles.food_provider.location': { $regex: loc, $options: 'i' } },
+                        { 'roles.food_provider.delivery_areas': { $regex: loc, $options: 'i' } },
+                        { 'roles.tour_guide.locations_served': { $regex: loc, $options: 'i' } },
+                        { 'roles.event_manager.location': { $regex: loc, $options: 'i' } },
+                        { 'roles.hotel_manager.location': { $regex: loc, $options: 'i' } },
+                        { address: { $regex: loc, $options: 'i' } }
+                    );
+                });
+
+                baseFilter.$or = baseFilter.$or || [];
+                baseFilter.$or = [...baseFilter.$or, ...locationQueries];
+            }
+        } else if (location) {
+            // Legacy support
             baseFilter.$or = baseFilter.$or || [];
             baseFilter.$or.push(
+                { 'roles.food_provider.location': { $regex: location, $options: 'i' } },
                 { 'roles.food_provider.delivery_areas': { $regex: location, $options: 'i' } },
-                { 'roles.hotel_manager.facilities': { $regex: location, $options: 'i' } }
+                { 'roles.tour_guide.locations_served': { $regex: location, $options: 'i' } },
+                { 'roles.event_manager.location': { $regex: location, $options: 'i' } },
+                { 'roles.hotel_manager.location': { $regex: location, $options: 'i' } },
+                { address: { $regex: location, $options: 'i' } }
             );
+        }
+
+        // Handle ratings filter
+        if (ratings && (Array.isArray(ratings) || typeof ratings === 'string')) {
+            const ratingsArray = Array.isArray(ratings) ? ratings : [ratings];
+            if (ratingsArray.length > 0) {
+                // Convert string ratings to numbers and filter out invalid values
+                const validRatings = ratingsArray
+                    .map(r => parseInt(r))
+                    .filter(r => !isNaN(r) && r >= 1 && r <= 5);
+
+                if (validRatings.length > 0) {
+                    const minRatingValue = Math.min(...validRatings);
+                    baseFilter.rating = { $gte: minRatingValue };
+                }
+            }
+        } else if (min_rating) {
+            // Legacy support
+            baseFilter.rating = { $gte: parseFloat(min_rating) };
         }
 
         // Calculate pagination
@@ -117,7 +170,7 @@ export const searchProviders = async (req, res) => {
                 },
                 filters: {
                     provider_type,
-                    location,
+                    locations,
                     date,
                     search_query,
                     min_rating,
@@ -282,8 +335,8 @@ export const getSearchSuggestions = async (req, res) => {
             verification_status: 'verified',
             name: { $regex: query, $options: 'i' }
         })
-        .select('name primary_role')
-        .limit(5);
+            .select('name primary_role')
+            .limit(5);
 
         nameMatches.forEach(match => {
             suggestions.push({
@@ -300,8 +353,8 @@ export const getSearchSuggestions = async (req, res) => {
             verification_status: 'verified',
             'roles.food_provider.business_name': { $regex: query, $options: 'i' }
         })
-        .select('roles.food_provider.business_name')
-        .limit(3);
+            .select('roles.food_provider.business_name')
+            .limit(3);
 
         businessMatches.forEach(match => {
             if (match.roles?.food_provider?.business_name) {
@@ -426,7 +479,7 @@ async function formatProviderDetails(provider) {
                     .limit(10)
                     .lean();
                 break;
-            
+
             case 'hotel_manager':
                 // Get hotel rooms - assuming there's a Room model
                 try {
@@ -453,7 +506,7 @@ async function formatProviderDetails(provider) {
                     ];
                 }
                 break;
-            
+
             case 'event_manager':
                 // Get events
                 try {
@@ -482,7 +535,7 @@ async function formatProviderDetails(provider) {
                     ];
                 }
                 break;
-            
+
             case 'tour_guide':
                 // Get tour packages or popular destinations
                 items = [
@@ -516,7 +569,7 @@ async function formatProviderDetails(provider) {
             license_number: roleData.license_number || '',
             approval_status: roleData.approval_status || 'pending',
             approval_date: roleData.approval_date,
-            verification_documents: roleData.verification_documents 
+            verification_documents: roleData.verification_documents
                 ? roleData.verification_documents.map(doc => getFileUrl(doc))
                 : [],
             last_login: provider.last_login,
@@ -588,7 +641,7 @@ export const getProviderItems = async (req, res) => {
                     if (category) {
                         foodFilter.category = category;
                     }
-                    
+
                     [items, totalCount] = await Promise.all([
                         FoodItem.find(foodFilter)
                             .select('name description price category image_url ingredients dietary_info')
@@ -598,7 +651,7 @@ export const getProviderItems = async (req, res) => {
                         FoodItem.countDocuments(foodFilter)
                     ]);
                     break;
-                
+
                 case 'hotel_manager':
                     try {
                         const Room = (await import('../../models/Hotel_Manager/Room.model.js')).default;
@@ -606,7 +659,7 @@ export const getProviderItems = async (req, res) => {
                         if (category) {
                             roomFilter.room_type = category;
                         }
-                        
+
                         [items, totalCount] = await Promise.all([
                             Room.find(roomFilter)
                                 .select('room_type price_per_night capacity amenities images description')
@@ -644,7 +697,7 @@ export const getProviderItems = async (req, res) => {
                         items = items.slice(skip, skip + pageSize);
                     }
                     break;
-                
+
                 case 'event_manager':
                     try {
                         const Event = (await import('../../models/Events/Event.model.js')).default;
@@ -652,7 +705,7 @@ export const getProviderItems = async (req, res) => {
                         if (category) {
                             eventFilter.category = category;
                         }
-                        
+
                         [items, totalCount] = await Promise.all([
                             Event.find(eventFilter)
                                 .select('title description price date_time location category max_participants image_url')
@@ -696,7 +749,7 @@ export const getProviderItems = async (req, res) => {
                         items = items.slice(skip, skip + pageSize);
                     }
                     break;
-                
+
                 case 'tour_guide':
                     const roleData = provider.roles?.tour_guide || {};
                     // Generate tour packages based on specializations
@@ -714,7 +767,7 @@ export const getProviderItems = async (req, res) => {
                     totalCount = items.length;
                     items = items.slice(skip, skip + pageSize);
                     break;
-                
+
                 default:
                     items = [];
                     totalCount = 0;

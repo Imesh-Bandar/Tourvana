@@ -8,57 +8,29 @@ import {
   cancelFoodBooking,
   addFoodBookingReview
 } from '../../controller/Food/foodBookingController.js';
-import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
+import { verifyToken, isTourist, isFoodProvider } from '../../middleware/auth.js';
 
 const router = express.Router();
 
-/**
- * @route POST /api/v1/food/bookings
- * @desc Create a new food booking
- * @access Private (Tourist)
- */
-router.post('/', verifyToken, createFoodBooking);
+// Create food booking (tourists only)
+router.post('/', verifyToken, isTourist, createFoodBooking);
 
-/**
- * @route GET /api/v1/food/bookings/tourist
- * @desc Get all food bookings for authenticated tourist
- * @access Private (Tourist)
- */
-router.get('/tourist', verifyToken, getTouristFoodBookings);
+// Get tourist food bookings (tourists only)
+router.get('/tourist', verifyToken, isTourist, getTouristFoodBookings);
 
-/**
- * @route GET /api/v1/food/bookings/provider
- * @desc Get all food bookings for authenticated provider
- * @access Private (Food Provider)
- */
-router.get('/provider', verifyToken, getProviderFoodBookings);
+// Get provider food bookings (food providers only)
+router.get('/provider', verifyToken, isFoodProvider, getProviderFoodBookings);
 
-/**
- * @route GET /api/v1/food/bookings/:bookingId
- * @desc Get food booking details by ID
- * @access Private (Tourist or Provider)
- */
+// Get booking details (tourist or provider who owns the booking)
 router.get('/:bookingId', verifyToken, getFoodBookingDetails);
 
-/**
- * @route PUT /api/v1/food/bookings/:bookingId/status
- * @desc Update food booking status
- * @access Private (Food Provider)
- */
-router.put('/:bookingId/status', verifyToken, updateFoodBookingStatus);
+// Update booking status (food providers only)
+router.put('/:bookingId/status', verifyToken, isFoodProvider, updateFoodBookingStatus);
 
-/**
- * @route PUT /api/v1/food/bookings/:bookingId/cancel
- * @desc Cancel food booking
- * @access Private (Tourist or Provider)
- */
+// Cancel booking (tourist or provider who owns the booking)
 router.put('/:bookingId/cancel', verifyToken, cancelFoodBooking);
 
-/**
- * @route POST /api/v1/food/bookings/:bookingId/review
- * @desc Add review to food booking
- * @access Private (Tourist)
- */
-router.post('/:bookingId/review', verifyToken, addFoodBookingReview);
+// Add review (tourists only)
+router.post('/:bookingId/review', verifyToken, isTourist, addFoodBookingReview);
 
 export default router;

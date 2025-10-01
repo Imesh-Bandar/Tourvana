@@ -6,33 +6,32 @@
 import express from "express";
 
 import {
-  getAllMealPackages,
-  getMealPackageById,
-  createMealPackage,
-  updateMealPackage,
-  deleteMealPackage
+  getAllPackages,
+  createPackage,
+  updatePackage,
+  deletePackage,
+  getPackageById,
+  getAllPackagesForTourists,
+  getPackageByIdForTourists
 } from "../../controller/Food/foodPackages.controller.js";
 
 import {
   verifyToken,
-  isFoodProviderApproved
-} from "../../middleware/Auth/Verfiytoken.js";
+  isFoodProvider
+} from "../../middleware/auth.js";
 
 const router = express.Router();
 
-// Get all meal packages for the logged-in provider
-router.get("/all", verifyToken, isFoodProviderApproved, getAllMealPackages);
+// Public routes (no authentication required)
+router.get("/all", getAllPackagesForTourists); // Public access for browsing
+router.get("/public/:id", getPackageByIdForTourists); // Public access for package details
 
-// Get a single meal package by ID
-router.get("/:id", verifyToken, isFoodProviderApproved, getMealPackageById);
-
-// Create a new meal package
-router.post("/create", verifyToken, isFoodProviderApproved, createMealPackage);
-
-// Update a meal package by ID
-router.put("/update/:id", verifyToken, isFoodProviderApproved, updateMealPackage);
-
-// Delete a meal package by ID
-router.delete("/delete/:id", verifyToken, isFoodProviderApproved, deleteMealPackage);
+// Protected routes (require authentication)
+router.get("/my-packages", verifyToken, isFoodProvider, getAllPackages);
+router.post("/create", verifyToken, isFoodProvider, createPackage);
+router.put("/update/:id", verifyToken, isFoodProvider, updatePackage);
+router.delete("/delete/:id", verifyToken, isFoodProvider, deletePackage);
+router.get("/:id", verifyToken, isFoodProvider, getPackageById);
 
 export default router;
+

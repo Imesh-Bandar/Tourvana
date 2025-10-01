@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
+import { toast } from 'react-hot-toast';
 import Alert from '../../components/common/Alert';
 import {
   CalendarDaysIcon,
@@ -51,7 +52,7 @@ const HotelBookingPage = () => {
     // Update guests array when number of guests changes
     const currentGuests = bookingDetails.guests;
     const newGuests = [];
-    
+
     for (let i = 0; i < bookingDetails.number_of_guests; i++) {
       if (currentGuests[i]) {
         newGuests.push(currentGuests[i]);
@@ -65,7 +66,7 @@ const HotelBookingPage = () => {
         });
       }
     }
-    
+
     setBookingDetails(prev => ({
       ...prev,
       guests: newGuests
@@ -79,7 +80,7 @@ const HotelBookingPage = () => {
       const response = await api.get('/rooms', {
         params: { manager_id: provider._id }
       });
-      
+
       if (response.success) {
         setRooms(response.data.rooms || []);
       }
@@ -171,19 +172,18 @@ const HotelBookingPage = () => {
     const lateCheckoutFee = bookingDetails.late_checkout_requested ? 25 : 0;
     const tax = subtotal * 0.12; // 12% tax
     const serviceCharge = subtotal * 0.05; // 5% service charge
-    
+
     return subtotal + earlyCheckinFee + lateCheckoutFee + tax + serviceCharge;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError(null);
 
     try {
       const selectedRoomsArray = getSelectedRoomsArray();
       if (selectedRoomsArray.length === 0) {
-        setError('Please select at least one room');
+        toast.error('Please select at least one room');
         return;
       }
 
@@ -206,14 +206,14 @@ const HotelBookingPage = () => {
       const response = await api.hotelBooking.createBooking(bookingData);
 
       if (response.success) {
-        setSuccess(true);
+        toast.success('Hotel booking submitted successfully! You will receive a confirmation email.');
         setTimeout(() => {
           navigate('/tourist/dashboard');
         }, 2000);
       }
     } catch (err) {
       console.error('Error creating hotel booking:', err);
-      setError(err.message || 'Failed to create hotel booking. Please try again.');
+      toast.error(err.message || 'Failed to create hotel booking. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -280,9 +280,9 @@ const HotelBookingPage = () => {
       {/* Alert Messages */}
       {error && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-          <Alert 
-            type="error" 
-            message={error} 
+          <Alert
+            type="error"
+            message={error}
             onClose={() => setError(null)}
             autoClose={true}
             duration={5000}
@@ -295,7 +295,7 @@ const HotelBookingPage = () => {
           {/* Rooms List */}
           <div className="lg:col-span-2">
             <h2 className="text-xl font-bold text-gray-900 mb-6">Available Rooms</h2>
-            
+
             {roomsLoading ? (
               <div className="text-center py-8">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mx-auto"></div>
@@ -309,7 +309,7 @@ const HotelBookingPage = () => {
               <div className="space-y-6">
                 {rooms.map((room) => {
                   const selectedCount = selectedRooms[room._id] || 0;
-                  
+
                   return (
                     <div key={room._id} className="bg-white rounded-lg shadow-md overflow-hidden">
                       <div className="flex">
@@ -335,7 +335,7 @@ const HotelBookingPage = () => {
                               <div className="text-sm text-gray-500">per night</div>
                             </div>
                           </div>
-                          
+
                           <div className="grid grid-cols-2 gap-4 text-sm mb-4">
                             <div className="flex items-center text-gray-700">
                               <UserGroupIcon className="w-4 h-4 mr-2" />
@@ -346,7 +346,7 @@ const HotelBookingPage = () => {
                               <span>{room.location}</span>
                             </div>
                           </div>
-                          
+
                           {room.amenities && room.amenities.length > 0 && (
                             <div className="mb-4">
                               <p className="text-sm font-medium text-gray-900 mb-2">Amenities:</p>
@@ -359,7 +359,7 @@ const HotelBookingPage = () => {
                               </div>
                             </div>
                           )}
-                          
+
                           <div className="flex items-center justify-between">
                             {selectedCount > 0 ? (
                               <div className="flex items-center space-x-3">
@@ -381,16 +381,15 @@ const HotelBookingPage = () => {
                               <button
                                 onClick={() => handleRoomSelection(room._id, true)}
                                 disabled={!room.is_available}
-                                className={`px-6 py-2 rounded-lg transition-colors ${
-                                  room.is_available
+                                className={`px-6 py-2 rounded-lg transition-colors ${room.is_available
                                     ? 'bg-orange-500 text-white hover:bg-orange-600'
                                     : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                                }`}
+                                  }`}
                               >
                                 {room.is_available ? 'Select Room' : 'Not Available'}
                               </button>
                             )}
-                            
+
                             {selectedCount > 0 && (
                               <div className="flex items-center text-green-600">
                                 <CheckIcon className="w-5 h-5 mr-1" />
@@ -411,7 +410,7 @@ const HotelBookingPage = () => {
           <div className="lg:col-span-1">
             <div className="bg-white rounded-lg shadow-md p-6 sticky top-4">
               <h3 className="text-lg font-bold text-gray-900 mb-4">Booking Details</h3>
-              
+
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Check-in/Check-out Dates */}
                 <div className="grid grid-cols-2 gap-3">
@@ -470,7 +469,7 @@ const HotelBookingPage = () => {
                 {/* Contact Information */}
                 <div className="space-y-3">
                   <h4 className="font-semibold text-gray-900">Contact Information</h4>
-                  
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Full Name *
@@ -551,7 +550,7 @@ const HotelBookingPage = () => {
                 {/* Additional Options */}
                 <div className="space-y-3">
                   <h4 className="font-semibold text-gray-900">Additional Options</h4>
-                  
+
                   <div className="flex items-center">
                     <input
                       type="checkbox"
@@ -564,7 +563,7 @@ const HotelBookingPage = () => {
                       Early Check-in (+$20)
                     </label>
                   </div>
-                  
+
                   <div className="flex items-center">
                     <input
                       type="checkbox"

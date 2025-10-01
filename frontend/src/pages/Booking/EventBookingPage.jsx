@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
+import { toast } from 'react-hot-toast';
 import Alert from '../../components/common/Alert';
 import {
   CalendarDaysIcon,
@@ -49,7 +50,7 @@ const EventBookingPage = () => {
     // Update attendees array when number of tickets changes
     const currentAttendees = bookingDetails.attendees;
     const newAttendees = [];
-    
+
     for (let i = 0; i < bookingDetails.number_of_tickets; i++) {
       if (currentAttendees[i]) {
         newAttendees.push(currentAttendees[i]);
@@ -62,7 +63,7 @@ const EventBookingPage = () => {
         });
       }
     }
-    
+
     setBookingDetails(prev => ({
       ...prev,
       attendees: newAttendees
@@ -76,7 +77,7 @@ const EventBookingPage = () => {
       const response = await api.get('/Event-Manager/events', {
         params: { manager_id: provider._id }
       });
-      
+
       if (response.success) {
         setEvents(response.data.events || []);
       }
@@ -98,7 +99,7 @@ const EventBookingPage = () => {
 
 
   //fetch("http://localhost:5000/api/Event-Manager/events?manager_id=64a7f0f4c8b4f2b1d6e4c3a9")
-   
+
 
   const handleAttendeeChange = (index, field, value) => {
     setBookingDetails(prev => {
@@ -152,11 +153,10 @@ const EventBookingPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError(null);
 
     try {
       if (!selectedEvent) {
-        setError('Please select an event');
+        toast.error('Please select an event');
         return;
       }
 
@@ -175,14 +175,14 @@ const EventBookingPage = () => {
       const response = await api.eventBooking.createBooking(bookingData);
 
       if (response.success) {
-        setSuccess(true);
+        toast.success('Event booking confirmed! You will receive your tickets via email.');
         setTimeout(() => {
           navigate('/tourist/dashboard');
         }, 2000);
       }
     } catch (err) {
       console.error('Error creating event booking:', err);
-      setError(err.message || 'Failed to create event booking. Please try again.');
+      toast.error(err.message || 'Failed to create event booking. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -249,9 +249,9 @@ const EventBookingPage = () => {
       {/* Alert Messages */}
       {error && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-          <Alert 
-            type="error" 
-            message={error} 
+          <Alert
+            type="error"
+            message={error}
             onClose={() => setError(null)}
             autoClose={true}
             duration={5000}
@@ -264,7 +264,7 @@ const EventBookingPage = () => {
           {/* Events List */}
           <div className="lg:col-span-2">
             <h2 className="text-xl font-bold text-gray-900 mb-6">Available Events</h2>
-            
+
             {eventsLoading ? (
               <div className="text-center py-8">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mx-auto"></div>
@@ -279,13 +279,12 @@ const EventBookingPage = () => {
                 {events.map((event) => {
                   const availableTickets = getAvailableTickets(event);
                   const isSelected = selectedEvent?._id === event._id;
-                  
+
                   return (
                     <div
                       key={event._id}
-                      className={`bg-white rounded-lg shadow-md overflow-hidden cursor-pointer transition-all ${
-                        isSelected ? 'ring-2 ring-orange-500' : 'hover:shadow-lg'
-                      }`}
+                      className={`bg-white rounded-lg shadow-md overflow-hidden cursor-pointer transition-all ${isSelected ? 'ring-2 ring-orange-500' : 'hover:shadow-lg'
+                        }`}
                       onClick={() => setSelectedEvent(event)}
                     >
                       {event.image_url && (
@@ -308,7 +307,7 @@ const EventBookingPage = () => {
                             <div className="text-sm text-gray-500">per ticket</div>
                           </div>
                         </div>
-                        
+
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                           <div className="flex items-center text-gray-700">
                             <CalendarDaysIcon className="w-4 h-4 mr-2" />
@@ -316,7 +315,7 @@ const EventBookingPage = () => {
                           </div>
                           <div className="flex items-center text-gray-700">
                             <ClockIcon className="w-4 h-4 mr-2" />
-                            <span>{new Date(event.start_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                            <span>{new Date(event.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                           </div>
                           <div className="flex items-center text-gray-700">
                             <MapPinIcon className="w-4 h-4 mr-2" />
@@ -327,7 +326,7 @@ const EventBookingPage = () => {
                             <span>{availableTickets} available</span>
                           </div>
                         </div>
-                        
+
                         {event.category && (
                           <div className="mt-3">
                             <span className="inline-block px-3 py-1 bg-orange-100 text-orange-700 text-sm rounded-full">
@@ -335,7 +334,7 @@ const EventBookingPage = () => {
                             </span>
                           </div>
                         )}
-                        
+
                         {availableTickets === 0 && (
                           <div className="mt-3">
                             <span className="inline-block px-3 py-1 bg-red-100 text-red-700 text-sm rounded-full">
@@ -343,7 +342,7 @@ const EventBookingPage = () => {
                             </span>
                           </div>
                         )}
-                        
+
                         {isSelected && (
                           <div className="mt-4 p-3 bg-orange-50 rounded-lg">
                             <p className="text-orange-700 font-medium">✓ Selected for booking</p>
@@ -361,7 +360,7 @@ const EventBookingPage = () => {
           <div className="lg:col-span-1">
             <div className="bg-white rounded-lg shadow-md p-6 sticky top-4">
               <h3 className="text-lg font-bold text-gray-900 mb-4">Booking Details</h3>
-              
+
               {selectedEvent ? (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   {/* Event Summary */}
@@ -369,7 +368,7 @@ const EventBookingPage = () => {
                     <h4 className="font-semibold text-gray-900 mb-2">{selectedEvent.title}</h4>
                     <p className="text-sm text-gray-600 mb-2">
                       {new Date(selectedEvent.event_date).toLocaleDateString()} at{' '}
-                      {new Date(selectedEvent.start_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                      {new Date(selectedEvent.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </p>
                     <p className="text-sm text-gray-600">{selectedEvent.location}</p>
                   </div>
@@ -406,7 +405,7 @@ const EventBookingPage = () => {
                   {/* Contact Information */}
                   <div className="space-y-3">
                     <h4 className="font-semibold text-gray-900">Contact Information</h4>
-                    
+
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
                         Full Name *

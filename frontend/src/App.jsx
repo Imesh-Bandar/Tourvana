@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import HeaderComponent from './components/common/Header/HeaderComponent';
@@ -18,7 +19,6 @@ import SignUpPage from './pages/Auth/SignUpPage';
 import ProviderListingPage from './pages/Providers/ProviderListingPage';
 import ProviderDetailsPage from './pages/Providers/ProviderDetailsPage';
 import ProviderProfilePage from './pages/Providers/ProviderProfilePage';
-import BookingPage from './pages/Booking/BookingPage';
 
 // Admin
 import AdminDashboard from './pages/Admin/AdminDashboard';
@@ -38,6 +38,7 @@ import FoodProviderProfile from './pages/Profile/FoodProviderProfile';
 import EventManagerProfile from './pages/Profile/EventManagerProfile';
 import HotelManagerProfile from './pages/Profile/HotelManagerProfile';
 import UnifiedProfilePage from './pages/Profile/UnifiedProfilePage';
+import ReportsPage from './pages/Profile/ReportsPage';
 
 // Review Page
 import ReviewPage from './pages/Tourist/ReviewPage';
@@ -47,6 +48,7 @@ import CreateBookingPage from './pages/Booking/CreateBookingPage';
 import FoodOrderPage from './pages/Booking/FoodOrderPage';
 import EventBookingPage from './pages/Booking/EventBookingPage';
 import HotelBookingPage from './pages/Booking/HotelBookingPage';
+import TourGuideBookingPage from './pages/Booking/TourGuideBookingPage';
 import BookingRedirect from './components/Booking/BookingRedirect';
 
 // Food Pages
@@ -67,6 +69,26 @@ function App() {
     <AuthProvider>
       <Router>
         <HeaderComponent />
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 4000,
+            style: {
+              background: '#363636',
+              color: '#fff',
+            },
+            success: {
+              duration: 3000,
+              theme: {
+                primary: 'green',
+                secondary: 'black',
+              },
+            },
+            error: {
+              duration: 5000,
+            },
+          }}
+        />
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<HomePageNew />} />
@@ -83,203 +105,150 @@ function App() {
           <Route path="/browse/hotels" element={<HotelsBrowsePage />} />
           <Route path="/browse/tours" element={<ToursBrowsePage />} />
 
-          {/* Provider Routes */}
+          {/* Provider Routes - Fixed */}
           <Route path="/providers" element={<ProviderListingPage />} />
           <Route path="/providers/:id" element={<ProviderDetailsPage />} />
           <Route path="/provider/:providerId" element={<ProviderProfilePage />} />
-          <Route path="/providers/:id/book" element={
-            <ProtectedRoute allowedRoles={['tourist']}>
-              <BookingRedirect />
-            </ProtectedRoute>
-          } />
 
-          {/* Food Routes */}
-          <Route path="/food-packages" element={
-            <ProtectedRoute allowedRoles={['tourist']}>
-              <FoodPackagesPage />
-            </ProtectedRoute>
-          } />
+          {/* Food Routes - Available to all users */}
+          <Route path="/food-packages" element={<FoodPackagesPage />} />
           <Route path="/restaurant/:providerId/menu" element={<RestaurantMenuPage />} />
+          <Route path="/package/:packageId" element={<PackageDetailsPage />} />
+
+          {/* Protected Food Routes */}
           <Route path="/cart" element={
             <ProtectedRoute allowedRoles={['tourist']}>
               <CartPage />
             </ProtectedRoute>
           } />
-          <Route path="/package/:packageId" element={<PackageDetailsPage />} />
           <Route path="/package-booking" element={
             <ProtectedRoute allowedRoles={['tourist']}>
               <PackageBookingPage />
             </ProtectedRoute>
           } />
 
-          {/* Booking Routes */}
-          <Route
-            path="/booking/:providerId"
-            element={
-              <ProtectedRoute allowedRoles={['tourist']}>
-                <BookingRedirect />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/booking/create"
-            element={
-              <ProtectedRoute allowedRoles={['tourist']}>
-                <CreateBookingPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/booking/food-order"
-            element={
-              <ProtectedRoute allowedRoles={['tourist']}>
-                <FoodOrderPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/booking/event-booking"
-            element={
-              <ProtectedRoute allowedRoles={['tourist']}>
-                <EventBookingPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/booking/hotel-booking"
-            element={
-              <ProtectedRoute allowedRoles={['tourist']}>
-                <HotelBookingPage />
-              </ProtectedRoute>
-            }
-          />
+          {/* Booking Routes - Protected */}
+          <Route path="/booking/:providerId" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <BookingRedirect />
+            </ProtectedRoute>
+          } />
+          <Route path="/booking/create" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <CreateBookingPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/booking/food-order" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <FoodOrderPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/booking/event-booking" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <EventBookingPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/booking/hotel-booking" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <HotelBookingPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/booking/tour-guide" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <TourGuideBookingPage />
+            </ProtectedRoute>
+          } />
 
           {/* Admin Routes */}
-          <Route
-            path="/admin/dashboard"
-            element={
-              <ProtectedRoute allowedRoles={['admin']}>
-                <AdminDashboard />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/admin/dashboard" element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <AdminDashboard />
+            </ProtectedRoute>
+          } />
 
           {/* Unified Profile Route */}
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute allowedRoles={['tourist', 'tour_guide', 'food_provider', 'event_manager', 'hotel_manager','admin']}>
-                <UnifiedProfilePage />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/profile" element={
+            <ProtectedRoute allowedRoles={['tourist', 'tour_guide', 'food_provider', 'event_manager', 'hotel_manager', 'admin']}>
+              <UnifiedProfilePage />
+            </ProtectedRoute>
+          } />
+
+          {/* Provider Reports Route */}
+          <Route path="/provider/reports" element={
+            <ProtectedRoute allowedRoles={['tour_guide', 'food_provider', 'event_manager', 'hotel_manager']}>
+              <ReportsPage />
+            </ProtectedRoute>
+          } />
 
           {/* Tourist Routes */}
-          <Route
-            path="/tourist/dashboard"
-            element={
-              <ProtectedRoute allowedRoles={['tourist']}>
-                <TouristDashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/tourist/book-service"
-            element={
-              <ProtectedRoute allowedRoles={['tourist']}>
-                <BookServicePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/tourist/profile"
-            element={
-              <ProtectedRoute allowedRoles={['tourist']}>
-                <TouristProfile />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/tourist/review"
-            element={
-              <ProtectedRoute allowedRoles={['tourist']}>
-                <ReviewPage />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/tourist/dashboard" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <TouristDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/tourist/book-service" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <BookServicePage />
+            </ProtectedRoute>
+          } />
+          <Route path="/tourist/profile" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <TouristProfile />
+            </ProtectedRoute>
+          } />
+          <Route path="/tourist/review" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <ReviewPage />
+            </ProtectedRoute>
+          } />
 
           {/* Tour Guide Routes */}
-          <Route
-            path="/tour-guide/dashboard"
-            element={
-              <ProtectedRoute allowedRoles={['tour_guide']}>
-                <TourGuideDashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/tour-guide/profile"
-            element={
-              <ProtectedRoute allowedRoles={['tour_guide']}>
-                <TourGuideProfile />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/tour-guide/dashboard" element={
+            <ProtectedRoute allowedRoles={['tour_guide']}>
+              <TourGuideDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/tour-guide/profile" element={
+            <ProtectedRoute allowedRoles={['tour_guide']}>
+              <TourGuideProfile />
+            </ProtectedRoute>
+          } />
 
           {/* Food Provider Routes */}
-          <Route
-            path="/food-provider/dashboard"
-            element={
-              <ProtectedRoute allowedRoles={['food_provider']}>
-                {/* <FoodProviderDashboard /> */}
-                <FoodProviderDashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/food-provider/profile"
-            element={
-              <ProtectedRoute allowedRoles={['food_provider']}>
-                <FoodProviderProfile />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/food-provider/dashboard" element={
+            <ProtectedRoute allowedRoles={['food_provider']}>
+              <FoodProviderDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/food-provider/profile" element={
+            <ProtectedRoute allowedRoles={['food_provider']}>
+              <FoodProviderProfile />
+            </ProtectedRoute>
+          } />
 
           {/* Event Manager Routes */}
-          <Route
-            path="/event-manager/dashboard"
-            element={
-              <ProtectedRoute allowedRoles={['event_manager']}>
-                <EventManagerDashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/event-manager/profile"
-            element={
-              <ProtectedRoute allowedRoles={['event_manager']}>
-                <EventManagerProfile />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/event-manager/dashboard" element={
+            <ProtectedRoute allowedRoles={['event_manager']}>
+              <EventManagerDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/event-manager/profile" element={
+            <ProtectedRoute allowedRoles={['event_manager']}>
+              <EventManagerProfile />
+            </ProtectedRoute>
+          } />
 
           {/* Hotel Manager Routes */}
-          <Route
-            path="/hotel-manager/dashboard"
-            element={
-              <ProtectedRoute allowedRoles={['hotel_manager']}>
-                <HotelManagerDashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/hotel-manager/profile"
-            element={
-              <ProtectedRoute allowedRoles={['hotel_manager']}>
-                <HotelManagerProfile />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/hotel-manager/dashboard" element={
+            <ProtectedRoute allowedRoles={['hotel_manager']}>
+              <HotelManagerDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/hotel-manager/profile" element={
+            <ProtectedRoute allowedRoles={['hotel_manager']}>
+              <HotelManagerProfile />
+            </ProtectedRoute>
+          } />
 
           {/* Unauthorized Route */}
           <Route path="/unauthorized" element={
