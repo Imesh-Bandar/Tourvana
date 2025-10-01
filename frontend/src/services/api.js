@@ -1199,6 +1199,354 @@ const api = {
       return `${API_BASE_URL}/provider/reports/income?${queryParams}&token=${token}`;
     },
   },
+  
+  // Enhanced Reports API with PDF support
+  reports: {
+    // Tour Guide Reports
+    getTourGuideReport: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/reports/tour-guide/bookings?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    downloadTourGuideReportPDF: async (params = {}) => {
+      const queryParams = new URLSearchParams({ ...params, format: 'pdf' }).toString();
+      const token = getAuthToken();
+      
+      // Use fetch with proper headers instead of window.open
+      const response = await fetch(`${API_BASE_URL}/reports/tour-guide/bookings?${queryParams}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tour-guide-report-${Date.now()}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      } else {
+        throw new Error('Failed to download report');
+      }
+    },
+    
+    // Event Manager Reports
+    getEventManagerReport: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/reports/event-manager/bookings?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    downloadEventManagerReportPDF: async (params = {}) => {
+      const queryParams = new URLSearchParams({ ...params, format: 'pdf' }).toString();
+      const token = getAuthToken();
+      
+      const response = await fetch(`${API_BASE_URL}/reports/event-manager/bookings?${queryParams}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `event-manager-report-${Date.now()}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      } else {
+        throw new Error('Failed to download report');
+      }
+    },
+    
+    exportEventTicketOrders: async (eventId, format = 'pdf') => {
+      const queryParams = new URLSearchParams({ format }).toString();
+      const token = getAuthToken();
+      
+      if (format === 'pdf') {
+        const response = await fetch(`${API_BASE_URL}/reports/event-manager/event/${eventId}/tickets?${queryParams}`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        if (response.ok) {
+          const blob = await response.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `event-tickets-${eventId}-${Date.now()}.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(a);
+        } else {
+          throw new Error('Failed to download tickets');
+        }
+      } else {
+        return apiCall(`/reports/event-manager/event/${eventId}/tickets?${queryParams}`, {
+          method: 'GET',
+          auth: true,
+        });
+      }
+    },
+    
+    // Food Provider Reports
+    getFoodProviderReport: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/reports/food-provider/income?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    downloadFoodProviderReportPDF: async (params = {}) => {
+      const queryParams = new URLSearchParams({ ...params, format: 'pdf' }).toString();
+      const token = getAuthToken();
+      
+      const response = await fetch(`${API_BASE_URL}/reports/food-provider/income?${queryParams}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `food-provider-report-${Date.now()}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      } else {
+        throw new Error('Failed to download report');
+      }
+    },
+    
+    // Hotel Manager Reports
+    getHotelManagerReport: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/reports/hotel-manager/income?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    downloadHotelManagerReportPDF: async (params = {}) => {
+      const queryParams = new URLSearchParams({ ...params, format: 'pdf' }).toString();
+      const token = getAuthToken();
+      
+      const response = await fetch(`${API_BASE_URL}/reports/hotel-manager/income?${queryParams}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `hotel-manager-report-${Date.now()}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      } else {
+        throw new Error('Failed to download report');
+      }
+    },
+  },
+  
+  // Event Management API (for Event Managers)
+  eventManagement: {
+    // Get all events for the manager
+    getMyEvents: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/Event-Manager/my/events?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    // Create new event
+    createEvent: async (eventData) => {
+      return apiCall('/Event-Manager/', {
+        method: 'POST',
+        auth: true,
+        body: eventData,
+      });
+    },
+    
+    // Update event
+    updateEvent: async (eventId, eventData) => {
+      return apiCall(`/Event-Manager/${eventId}`, {
+        method: 'PUT',
+        auth: true,
+        body: eventData,
+      });
+    },
+    
+    // Delete event
+    deleteEvent: async (eventId) => {
+      return apiCall(`/Event-Manager/${eventId}`, {
+        method: 'DELETE',
+        auth: true,
+      });
+    },
+    
+    // Get event statistics
+    getEventStatistics: async (eventId) => {
+      return apiCall(`/Event-Manager/${eventId}/statistics`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    // Get single event details
+    getEventById: async (eventId) => {
+      return apiCall(`/Event-Manager/${eventId}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+  },
+  
+  // Trip Package Management API (for Tour Guides)
+  tripPackages: {
+    // Get all packages for the guide
+    getMyPackages: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/tour-guide/packages/my?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    // Create new package
+    createPackage: async (packageData) => {
+      return apiCall('/tour-guide/packages', {
+        method: 'POST',
+        auth: true,
+        body: packageData,
+      });
+    },
+    
+    // Update package
+    updatePackage: async (packageId, packageData) => {
+      return apiCall(`/tour-guide/packages/${packageId}`, {
+        method: 'PUT',
+        auth: true,
+        body: packageData,
+      });
+    },
+    
+    // Delete package
+    deletePackage: async (packageId) => {
+      return apiCall(`/tour-guide/packages/${packageId}`, {
+        method: 'DELETE',
+        auth: true,
+      });
+    },
+  },
+  
+  // Room Management API (for Hotel Managers)
+  roomManagement: {
+    // Get all rooms for the manager
+    getMyRooms: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/hotel-manager/rooms/my?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+    
+    // Create new room
+    createRoom: async (roomData) => {
+      return apiCall('/hotel-manager/rooms', {
+        method: 'POST',
+        auth: true,
+        body: roomData,
+      });
+    },
+    
+    // Update room
+    updateRoom: async (roomId, roomData) => {
+      return apiCall(`/hotel-manager/rooms/${roomId}`, {
+        method: 'PUT',
+        auth: true,
+        body: roomData,
+      });
+    },
+    
+    // Delete room
+    deleteRoom: async (roomId) => {
+      return apiCall(`/hotel-manager/rooms/${roomId}`, {
+        method: 'DELETE',
+        auth: true,
+      });
+    },
+    
+    // Get room availability
+    checkRoomAvailability: async (roomId, params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/hotel-manager/rooms/${roomId}/availability?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+  },
+  
+  // Helper methods for generic operations
+  helpers: {
+    // Get trip package by ID (public)
+    getTripPackage: async (packageId) => {
+      return apiCall(`/trip-packages/${packageId}`, {
+        method: 'GET',
+        auth: false,
+      });
+    },
+    
+    // Get provider gallery
+    getProviderGallery: async (providerId) => {
+      return apiCall(`/provider/${providerId}/gallery`, {
+        method: 'GET',
+        auth: false,
+      });
+    },
+    
+    // Get room/hotel package by ID
+    getRoomPackage: async (packageId) => {
+      return apiCall(`/packages/${packageId}`, {
+        method: 'GET',
+        auth: false,
+      });
+    },
+  },
 };
 
 export default api;
