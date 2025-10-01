@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../context/AuthContext';
 import { searchAPI, tourGuideBookingAPI } from '../../services/api';
+import { toast } from 'react-hot-toast';
+import TourBookingModal from '../../components/Booking/TourBookingModal';
 import {
   MagnifyingGlassIcon,
   CalendarDaysIcon,
@@ -15,6 +18,7 @@ import {
 
 const ToursBrowsePage = () => {
   const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
   const [loading, setLoading] = useState(false);
   const [tours, setTours] = useState([]);
   const [selectedTour, setSelectedTour] = useState(null);
@@ -31,14 +35,6 @@ const ToursBrowsePage = () => {
     language: ''
   });
 
-  const [bookingData, setBookingData] = useState({
-    tour_date: '',
-    number_of_travelers: 1,
-    traveler_names: [''],
-    special_requests: '',
-    preferred_language: '',
-    pickup_location: ''
-  });
 
   useEffect(() => {
     fetchTours();
@@ -212,74 +208,25 @@ const ToursBrowsePage = () => {
   };
 
   const handleBookTour = (tour) => {
+    if (!user) {
+      toast.error('Please login to book tours');
+      navigate('/signin');
+      return;
+    }
+
+    if (user.primary_role !== 'tourist') {
+      toast.error('Only tourists can book tours');
+      return;
+    }
+
     setSelectedTour(tour);
-    setBookingData({
-      tour_date: filters.date || '',
-      number_of_travelers: 1,
-      traveler_names: [''],
-      special_requests: '',
-      preferred_language: tour.languages[0] || 'English',
-      pickup_location: ''
-    });
     setShowBookingModal(true);
   };
 
-  const updateTravelerNames = (index, name) => {
-    setBookingData(prev => ({
-      ...prev,
-      traveler_names: prev.traveler_names.map((n, i) => i === index ? name : n)
-    }));
-  };
-
-  const updateTravelerCount = (count) => {
-    const names = Array(count).fill('').map((_, i) => 
-      bookingData.traveler_names[i] || ''
-    );
-    setBookingData(prev => ({
-      ...prev,
-      number_of_travelers: count,
-      traveler_names: names
-    }));
-  };
-
-  const calculateTotalPrice = () => {
-    if (!selectedTour) return 0;
-    return selectedTour.price_per_person * bookingData.number_of_travelers;
-  };
-
-  const submitBooking = async () => {
-    if (!selectedTour) return;
-
-    try {
-      const booking = {
-        tour_guide_id: selectedTour.guide.id || 'guide_' + selectedTour._id,
-        tour_type: selectedTour.tour_type,
-        destination: selectedTour.location,
-        tour_date: bookingData.tour_date,
-        number_of_travelers: bookingData.number_of_travelers,
-        total_amount: calculateTotalPrice(),
-        traveler_names: bookingData.traveler_names.filter(name => name.trim()),
-        special_requests: bookingData.special_requests,
-        preferred_language: bookingData.preferred_language,
-        pickup_location: bookingData.pickup_location || selectedTour.meeting_point,
-        tour_details: {
-          title: selectedTour.title,
-          duration: selectedTour.duration,
-          meeting_point: selectedTour.meeting_point
-        }
-      };
-
-      const response = await tourGuideBookingAPI.createBooking(booking);
-      
-      if (response.success) {
-        alert('Tour booking successful!');
-        setShowBookingModal(false);
-        navigate('/tourist/dashboard');
-      }
-    } catch (error) {
-      console.error('Error booking tour:', error);
-      alert('Failed to book tour. Please try again.');
-    }
+  const handleBookingSuccess = (booking) => {
+    toast.success('Tour booked successfully!');
+    setShowBookingModal(false);
+    navigate('/tourist/dashboard');
   };
 
   const filteredTours = tours.filter(tour => {
@@ -475,136 +422,14 @@ const ToursBrowsePage = () => {
         </div>
       </div>
 
-      {/* Booking Modal */}
+
+      {/* Tour Booking Modal */}
       {showBookingModal && selectedTour && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h2 className="text-xl font-bold text-gray-900">{selectedTour.title}</h2>
-                  <p className="text-gray-600">{selectedTour.location}</p>
-                  <p className="text-sm text-gray-500">Duration: {selectedTour.duration} hours</p>
-                </div>
-                <button
-                  onClick={() => setShowBookingModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Tour Date</label>
-                  <input
-                    type="date"
-                    value={bookingData.tour_date}
-                    onChange={(e) => setBookingData(prev => ({...prev, tour_date: e.target.value}))}
-                    min={new Date().toISOString().split('T')[0]}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Number of Travelers</label>
-                  <select
-                    value={bookingData.number_of_travelers}
-                    onChange={(e) => updateTravelerCount(parseInt(e.target.value))}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                  >
-                    {[...Array(Math.min(selectedTour.max_group_size, 10))].map((_, i) => (
-                      <option key={i + 1} value={i + 1}>{i + 1} traveler{i > 0 ? 's' : ''}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Traveler Names</label>
-                  {bookingData.traveler_names.map((name, index) => (
-                    <input
-                      key={index}
-                      type="text"
-                      placeholder={`Traveler ${index + 1} name`}
-                      value={name}
-                      onChange={(e) => updateTravelerNames(index, e.target.value)}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 mb-2"
-                      required
-                    />
-                  ))}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Preferred Language</label>
-                  <select
-                    value={bookingData.preferred_language}
-                    onChange={(e) => setBookingData(prev => ({...prev, preferred_language: e.target.value}))}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                  >
-                    {selectedTour.languages.map((language, index) => (
-                      <option key={index} value={language}>{language}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Pickup Location (Optional)</label>
-                  <input
-                    type="text"
-                    placeholder={`Default: ${selectedTour.meeting_point}`}
-                    value={bookingData.pickup_location}
-                    onChange={(e) => setBookingData(prev => ({...prev, pickup_location: e.target.value}))}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Special Requests</label>
-                  <textarea
-                    value={bookingData.special_requests}
-                    onChange={(e) => setBookingData(prev => ({...prev, special_requests: e.target.value}))}
-                    placeholder="Any special requirements or requests..."
-                    rows="3"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                  />
-                </div>
-
-                <div className="border-t pt-4">
-                  <div className="space-y-2 mb-4">
-                    <div className="flex justify-between text-sm">
-                      <span>Price per person:</span>
-                      <span>${selectedTour.price_per_person}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span>Number of travelers:</span>
-                      <span>{bookingData.number_of_travelers}</span>
-                    </div>
-                    <div className="flex justify-between items-center font-semibold">
-                      <span>Total Amount:</span>
-                      <span className="text-xl text-orange-600">${calculateTotalPrice().toFixed(2)}</span>
-                    </div>
-                  </div>
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => setShowBookingModal(false)}
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={submitBooking}
-                      disabled={!bookingData.tour_date}
-                      className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      Confirm Booking
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <TourBookingModal
+          tour={selectedTour}
+          onClose={() => setShowBookingModal(false)}
+          onSuccess={handleBookingSuccess}
+        />
       )}
     </div>
   );
