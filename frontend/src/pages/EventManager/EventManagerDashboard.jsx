@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { eventBookingAPI } from '../../services/api';
+import api from '../../services/api';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -61,11 +62,10 @@ const EventManagerDashboard = () => {
   const fetchEvents = async () => {
     try {
       setLoading(true);
-      // Note: You'll need to create an events API endpoint
-      // For now, this is a placeholder
-      // const response = await api.get('/Event-Manager/events');
-      // setEvents(response.data.events);
-      setEvents([]); // Placeholder
+      const response = await api.get('/Event-Manager/events');
+      if (response.data.success) {
+        setEvents(response.data.data.events);
+      }
     } catch (error) {
       console.error('Error fetching events:', error);
     } finally {
@@ -184,6 +184,94 @@ const EventManagerDashboard = () => {
       month: 'short',
       day: 'numeric'
     });
+  };
+
+  const downloadReport = async (reportType, format = 'pdf') => {
+    try {
+      const response = await api.get(`/event-manager/reports/${reportType}`, {
+        params: { format },
+        responseType: 'blob'
+      });
+
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${reportType}_report_${Date.now()}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error downloading report:', error);
+      alert('Failed to download report');
+    }
+  };
+
+  const downloadTicketList = async (eventId) => {
+    try {
+      const response = await api.get(`/event-manager/reports/events/${eventId}/tickets`, {
+        responseType: 'blob'
+      });
+
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `event_ticket_list_${Date.now()}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error downloading ticket list:', error);
+      alert('Failed to download ticket list');
+    }
+  };
+
+  const handleCreateEvent = () => {
+    setSelectedEvent(null);
+    setShowEventForm(true);
+  };
+
+  const handleEditEvent = (event) => {
+    setSelectedEvent(event);
+    setShowEventForm(true);
+  };
+
+  const handleDeleteEvent = async (eventId) => {
+    if (!confirm('Are you sure you want to delete this event?')) return;
+
+    try {
+      const response = await api.delete(`/Event-Manager/events/${eventId}`);
+      if (response.data.success) {
+        alert('Event deleted successfully!');
+        fetchEvents();
+      }
+    } catch (error) {
+      console.error('Error deleting event:', error);
+      alert('Failed to delete event');
+    }
+  };
+
+  const handleSaveEvent = async (eventData) => {
+    try {
+      let response;
+      if (selectedEvent) {
+        response = await api.put(`/Event-Manager/events/${selectedEvent._id}`, eventData);
+      } else {
+        response = await api.post('/Event-Manager/events', eventData);
+      }
+
+      if (response.data.success) {
+        alert(`Event ${selectedEvent ? 'updated' : 'created'} successfully!`);
+        setShowEventForm(false);
+        fetchEvents();
+      }
+    } catch (error) {
+      console.error('Error saving event:', error);
+      alert('Failed to save event');
+    }
   };
 
   return (
@@ -305,6 +393,22 @@ const EventManagerDashboard = () => {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                 />
+              </div>
+
+              {/* Report Buttons */}
+              <div className="flex gap-2">
+                <button 
+                  onClick={() => downloadReport('bookings')}
+                  className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
+                >
+                  📊 Booking Report
+                </button>
+                <button 
+                  onClick={() => downloadReport('income')}
+                  className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center gap-2"
+                >
+                  💰 Income Report
+                </button>
               </div>
 
               {/* Status Filter */}
@@ -436,7 +540,7 @@ const EventManagerDashboard = () => {
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-bold text-gray-900">Manage Events</h2>
             <button
-              onClick={() => setShowEventForm(true)}
+              onClick={handleCreateEvent}
               className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors"
             >
               <PlusIcon className="w-5 h-5" />
@@ -444,12 +548,97 @@ const EventManagerDashboard = () => {
             </button>
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <p className="text-gray-500 text-center py-8">
-              Event management interface will be implemented here.
-              <br />
-              <span className="text-sm">Features: Create, Edit, Delete events with image upload</span>
-            </p>
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+            {loading ? (
+              <div className="flex items-center justify-center p-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+              </div>
+            ) : events.length === 0 ? (
+              <div className="p-8 text-center text-gray-500">
+                <div className="mb-4">
+                  <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3a2 2 0 012-2h4a2 2 0 012 2v4m-6 0h6m-6 0l-2 2m8-2l2 2m-2-2v12a2 2 0 01-2 2H10a2 2 0 01-2-2V9" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No events yet</h3>
+                <p className="text-gray-500 mb-4">Create your first event to start managing bookings</p>
+                <button 
+                  onClick={handleCreateEvent}
+                  className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                >
+                  Create Event
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
+                {events.map((event) => (
+                  <div key={event._id} className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
+                    {event.image_url && (
+                      <img 
+                        src={event.image_url} 
+                        alt={event.title}
+                        className="w-full h-48 object-cover"
+                      />
+                    )}
+                    <div className="p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <h3 className="text-lg font-semibold text-gray-900">{event.title}</h3>
+                        <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                          event.is_active 
+                            ? 'bg-green-100 text-green-800' 
+                            : 'bg-red-100 text-red-800'
+                        }`}>
+                          {event.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                      
+                      <p className="text-gray-600 text-sm mb-2">{event.location}</p>
+                      <p className="text-gray-500 text-sm mb-3 line-clamp-2">{event.description}</p>
+                      
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="text-sm text-gray-500">
+                          {formatDate(event.event_date)}
+                        </span>
+                        <span className="text-lg font-bold text-orange-600">
+                          ${event.price || 0}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="text-sm text-gray-500">
+                          {event.registered_count || 0}/{event.capacity} registered
+                        </span>
+                        <span className="text-sm text-gray-500 capitalize">
+                          {event.event_type}
+                        </span>
+                      </div>
+
+                      <div className="flex gap-2 mb-3">
+                        <button
+                          onClick={() => handleEditEvent(event)}
+                          className="flex-1 px-3 py-2 bg-blue-500 text-white text-sm rounded-lg hover:bg-blue-600 flex items-center justify-center gap-1"
+                        >
+                          <PencilIcon className="w-4 h-4" />
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => downloadTicketList(event._id)}
+                          className="flex-1 px-3 py-2 bg-purple-500 text-white text-sm rounded-lg hover:bg-purple-600 flex items-center justify-center gap-1"
+                        >
+                          🎫 Tickets
+                        </button>
+                        <button
+                          onClick={() => handleDeleteEvent(event._id)}
+                          className="px-3 py-2 bg-red-500 text-white text-sm rounded-lg hover:bg-red-600 flex items-center justify-center"
+                        >
+                          <TrashIcon className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

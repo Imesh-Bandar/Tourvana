@@ -265,17 +265,22 @@ export const getFeaturedTripPackages = async (req, res) => {
 // Get packages by tour guide (for guide dashboard)
 export const getPackagesByGuide = async (req, res) => {
   try {
-    const guideId = req.user.id;
-    const { page = 1, limit = 10 } = req.query;
+    const guideId = req.user.userId || req.user.id;
+    const { page = 1, limit = 10, status = 'all' } = req.query;
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
+    
+    const filter = { tour_guide_id: guideId };
+    if (status !== 'all') {
+      filter.is_active = status === 'active';
+    }
 
-    const packages = await TripPackage.find({ tour_guide_id: guideId })
+    const packages = await TripPackage.find(filter)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(parseInt(limit));
 
-    const total = await TripPackage.countDocuments({ tour_guide_id: guideId });
+    const total = await TripPackage.countDocuments(filter);
 
     res.json({
       success: true,
@@ -302,7 +307,7 @@ export const getPackagesByGuide = async (req, res) => {
 // Create new trip package (tour guide only)
 export const createTripPackage = async (req, res) => {
   try {
-    const guideId = req.user.id;
+    const guideId = req.user.userId || req.user.id;
     
     const packageData = {
       ...req.body,
@@ -334,7 +339,7 @@ export const createTripPackage = async (req, res) => {
 export const updateTripPackage = async (req, res) => {
   try {
     const { id } = req.params;
-    const guideId = req.user.id;
+    const guideId = req.user.userId || req.user.id;
 
     const tripPackage = await TripPackage.findOne({ _id: id, tour_guide_id: guideId });
     
@@ -370,7 +375,7 @@ export const updateTripPackage = async (req, res) => {
 export const deleteTripPackage = async (req, res) => {
   try {
     const { id } = req.params;
-    const guideId = req.user.id;
+    const guideId = req.user.userId || req.user.id;
 
     const tripPackage = await TripPackage.findOne({ _id: id, tour_guide_id: guideId });
     

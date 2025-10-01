@@ -30,6 +30,10 @@ import eventBookingRoutesV2 from "./src/routes/EventManager/EventBookingRoutes.j
 import hotelBookingRoutes from "./src/routes/Hotel_Manager/HotelBookingRoutes.js";
 import tourGuideBookingRoutes from "./src/routes/TourGuide/TourGuideBookingRoutes.js";
 import tripPackageRoutes from "./src/routes/TourGuide/TripPackageRoutes.js";
+import tourGuideReportRoutes from "./src/routes/TourGuide/TourGuideReportRoutes.js";
+import eventManagerReportRoutes from "./src/routes/EventManager/EventManagerReportRoutes.js";
+import foodProviderReportRoutes from "./src/routes/Food/FoodProviderReportRoutes.js";
+import hotelManagerReportRoutes from "./src/routes/Hotel_Manager/HotelManagerReportRoutes.js";
 import publicFoodRoutes from "./src/routes/Public/FoodRoutes.js";
 import publicHotelRoutes from "./src/routes/Public/HotelRoutes.js";
 import cartRoutes from "./src/routes/Cart/cartRoutes.js";
@@ -94,6 +98,12 @@ app.use('/api/v1/hotels/bookings', hotelBookingRoutes);
 app.use('/api/v1/tours/bookings', tourGuideBookingRoutes);
 app.use('/api/v1/trip-packages', tripPackageRoutes);
 app.use('/api/v1/cart', cartRoutes);
+
+// Report routes for different roles
+app.use('/api/v1/tour-guide/reports', tourGuideReportRoutes);
+app.use('/api/v1/event-manager/reports', eventManagerReportRoutes);
+app.use('/api/v1/food-provider/reports', foodProviderReportRoutes);
+app.use('/api/v1/hotel-manager/reports', hotelManagerReportRoutes);
 
 // Public API routes (no authentication required)
 app.use('/api/v1/public/food', publicFoodRoutes);
