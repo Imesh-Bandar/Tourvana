@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
   UserIcon,
@@ -42,7 +42,7 @@ const ProfileDropdown = () => {
 
   const getProfilePath = () => {
     if (!user?.primary_role) return '/profile';
-    
+
     const rolePathMap = {
       'tourist': '/tourist/profile',
       'tour_guide': '/tour-guide/profile',
@@ -51,13 +51,13 @@ const ProfileDropdown = () => {
       'hotel_manager': '/hotel-manager/profile',
       'admin': '/admin/profile'
     };
-    
+
     return rolePathMap[user.primary_role] || '/profile';
   };
 
   const getDashboardPath = () => {
     if (!user?.primary_role) return '/';
-    
+
     const rolePathMap = {
       'tourist': '/tourist/dashboard',
       'tour_guide': '/tour-guide/dashboard',
@@ -66,7 +66,7 @@ const ProfileDropdown = () => {
       'hotel_manager': '/hotel-manager/dashboard',
       'admin': '/admin/dashboard'
     };
-    
+
     return rolePathMap[user.primary_role] || '/';
   };
 
@@ -79,7 +79,7 @@ const ProfileDropdown = () => {
       'hotel_manager': 'Hotel Manager',
       'admin': 'Administrator'
     };
-    
+
     return roleNames[user?.primary_role] || 'User';
   };
 
@@ -106,7 +106,7 @@ const ProfileDropdown = () => {
             <UserCircleIcon className="w-6 h-6 text-gray-500" />
           )}
         </div>
-        
+
         {/* User Name and Role (hidden on mobile) */}
         <div className="hidden md:block text-left">
           <div className="text-sm font-medium text-gray-900 truncate max-w-32">
@@ -116,12 +116,11 @@ const ProfileDropdown = () => {
             {getRoleDisplayName()}
           </div>
         </div>
-        
+
         {/* Dropdown Arrow */}
-        <ChevronDownIcon 
-          className={`w-4 h-4 text-gray-500 transition-transform ${
-            isOpen ? 'rotate-180' : ''
-          }`} 
+        <ChevronDownIcon
+          className={`w-4 h-4 text-gray-500 transition-transform ${isOpen ? 'rotate-180' : ''
+            }`}
         />
       </button>
 

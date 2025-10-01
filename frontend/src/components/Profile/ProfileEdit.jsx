@@ -11,22 +11,46 @@ const ProfileEdit = ({ user, onUpdate, onCancel }) => {
   const [verificationDocuments, setVerificationDocuments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
+  const [fetchingUser, setFetchingUser] = useState(!user);
+  const [currentUser, setCurrentUser] = useState(user);
 
   useEffect(() => {
-    if (user) {
-      setFormData({
-        name: user.name || '',
-        contact_number: user.contact_number || '',
-        roleData: getRoleSpecificData(user)
-      });
-      setPreviewImage(user.profile_picture || '');
-    }
+    const initializeUser = async () => {
+      if (!user) {
+        setFetchingUser(true);
+        try {
+          const response = await authAPI.getCurrentUser();
+          if (response.success) {
+            setCurrentUser(response.user);
+          }
+        } catch (error) {
+          console.error('Error fetching user:', error);
+        } finally {
+          setFetchingUser(false);
+        }
+      } else {
+        setCurrentUser(user);
+      }
+    };
+
+    initializeUser();
   }, [user]);
+
+  useEffect(() => {
+    if (currentUser) {
+      setFormData({
+        name: currentUser.name || '',
+        contact_number: currentUser.contact_number || '',
+        roleData: getRoleSpecificData(currentUser)
+      });
+      setPreviewImage(currentUser.profile_picture || '');
+    }
+  }, [currentUser]);
 
   const getRoleSpecificData = (userData) => {
     const role = userData.role;
     if (!userData.roles || !userData.roles[role]) return {};
-    
+
     const roleData = userData.roles[role];
     switch (role) {
       case 'tourist':
@@ -117,7 +141,7 @@ const ProfileEdit = ({ user, onUpdate, onCancel }) => {
 
     try {
       const formDataToSend = new FormData();
-      
+
       // Add basic fields
       formDataToSend.append('name', formData.name);
       formDataToSend.append('contact_number', formData.contact_number);
@@ -136,7 +160,7 @@ const ProfileEdit = ({ user, onUpdate, onCancel }) => {
       }
 
       const response = await profileAPI.updateProfile(formDataToSend);
-      
+
       if (response.success) {
         // Refresh user data
         const updatedUser = await authAPI.getCurrentUser();
@@ -153,7 +177,7 @@ const ProfileEdit = ({ user, onUpdate, onCancel }) => {
 
   const renderRoleSpecificFields = () => {
     const role = user?.role;
-    
+
     switch (role) {
       case 'tourist':
         return (
@@ -371,10 +395,31 @@ const ProfileEdit = ({ user, onUpdate, onCancel }) => {
     }
   };
 
+  if (fetchingUser) {
+    return (
+      <div className="max-w-2xl mx-auto bg-white p-6 rounded-lg shadow">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return (
+      <div className="max-w-2xl mx-auto bg-white p-6 rounded-lg shadow">
+        <div className="text-center text-red-600">
+          <p>Failed to load user profile. Please try again.</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-2xl mx-auto bg-white p-6 rounded-lg shadow">
       <h2 className="text-2xl font-bold text-gray-900 mb-6">Edit Profile</h2>
-      
+
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Profile Picture */}
         <div className="flex items-center space-x-6">

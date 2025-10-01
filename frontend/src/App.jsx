@@ -37,6 +37,7 @@ import TourGuideProfile from './pages/Profile/TourGuideProfile';
 import FoodProviderProfile from './pages/Profile/FoodProviderProfile';
 import EventManagerProfile from './pages/Profile/EventManagerProfile';
 import HotelManagerProfile from './pages/Profile/HotelManagerProfile';
+import UnifiedProfilePage from './pages/Profile/UnifiedProfilePage';
 
 // Review Page
 import ReviewPage from './pages/Tourist/ReviewPage';
@@ -159,6 +160,16 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['admin']}>
                 <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Unified Profile Route */}
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute allowedRoles={['tourist', 'tour_guide', 'food_provider', 'event_manager', 'hotel_manager']}>
+                <UnifiedProfilePage />
               </ProtectedRoute>
             }
           />
