@@ -22,13 +22,16 @@ const FoodProviderDashboard = () => {
   const [activeTab, setActiveTab] = useState('orders');
   const [orders, setOrders] = useState([]);
   const [menuItems, setMenuItems] = useState([]);
+  const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showOrderDetails, setShowOrderDetails] = useState(false);
   const [showMenuForm, setShowMenuForm] = useState(false);
+  const [showPackageForm, setShowPackageForm] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [editingPackage, setEditingPackage] = useState(null);
 
   const [stats, setStats] = useState({
     totalOrders: 0,
@@ -48,11 +51,77 @@ const FoodProviderDashboard = () => {
     is_available: true
   });
 
+  const [packageFormData, setPackageFormData] = useState({
+    name: '',
+    description: '',
+    price: '',
+    category: '',
+    items: '',
+    serves: '',
+    preparation_time: '',
+    is_available: true,
+    image_url: ''
+  });
+
+  // Dummy packages data
+  const dummyPackages = [
+    {
+      _id: '1',
+      name: 'Family Feast Package',
+      description: 'Perfect for family gatherings with a variety of dishes',
+      price: 89.99,
+      category: 'Family',
+      items: ['Grilled Chicken', 'Rice Pilaf', 'Garden Salad', 'Garlic Bread', 'Chocolate Cake'],
+      serves: 4,
+      preparation_time: 45,
+      is_available: true,
+      image_url: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=500'
+    },
+    {
+      _id: '2',
+      name: 'Romantic Dinner Package',
+      description: 'Intimate dinner for two with candlelit ambiance',
+      price: 65.99,
+      category: 'Romantic',
+      items: ['Lobster Tail', 'Filet Mignon', 'Caesar Salad', 'Red Wine', 'Tiramisu'],
+      serves: 2,
+      preparation_time: 60,
+      is_available: true,
+      image_url: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=500'
+    },
+    {
+      _id: '3',
+      name: 'Office Lunch Package',
+      description: 'Quick and healthy lunch option for busy professionals',
+      price: 25.99,
+      category: 'Business',
+      items: ['Grilled Salmon', 'Quinoa Bowl', 'Mixed Greens', 'Fruit Cup'],
+      serves: 1,
+      preparation_time: 20,
+      is_available: false,
+      image_url: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=500'
+    },
+    {
+      _id: '4',
+      name: 'Party Platter Package',
+      description: 'Great for parties and celebrations with finger foods',
+      price: 149.99,
+      category: 'Party',
+      items: ['Mini Sandwiches', 'Chicken Wings', 'Vegetable Platter', 'Cheese Board', 'Cookies'],
+      serves: 8,
+      preparation_time: 90,
+      is_available: true,
+      image_url: 'https://images.unsplash.com/photo-1529042410759-befb1204b468?w=500'
+    }
+  ];
+
   useEffect(() => {
     if (activeTab === 'orders') {
       fetchOrders();
     } else if (activeTab === 'menu') {
       fetchMenuItems();
+    } else if (activeTab === 'packages') {
+      fetchPackages();
     }
   }, [activeTab, selectedStatus]);
 
@@ -61,7 +130,7 @@ const FoodProviderDashboard = () => {
       setLoading(true);
       const params = selectedStatus !== 'all' ? { status: selectedStatus } : {};
       const response = await foodBookingAPI.getProviderBookings(params);
-      
+
       if (response.success) {
         setOrders(response.data.bookings);
         calculateStats(response.data.bookings);
@@ -83,6 +152,18 @@ const FoodProviderDashboard = () => {
       }
     } catch (error) {
       console.error('Error fetching menu items:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchPackages = async () => {
+    try {
+      setLoading(true);
+      // For now, using dummy data
+      setPackages(dummyPackages);
+    } catch (error) {
+      console.error('Error fetching packages:', error);
     } finally {
       setLoading(false);
     }
@@ -233,6 +314,64 @@ const FoodProviderDashboard = () => {
     }
   };
 
+  const handleAddPackage = async (e) => {
+    e.preventDefault();
+    try {
+      const packageData = {
+        ...packageFormData,
+        _id: Date.now().toString(),
+        price: parseFloat(packageFormData.price),
+        serves: parseInt(packageFormData.serves),
+        preparation_time: parseInt(packageFormData.preparation_time),
+        items: packageFormData.items.split(',').map(i => i.trim())
+      };
+
+      setPackages(prev => [...prev, packageData]);
+      alert('Package added successfully!');
+      setShowPackageForm(false);
+      resetPackageForm();
+    } catch (error) {
+      console.error('Error adding package:', error);
+      alert('Failed to add package');
+    }
+  };
+
+  const handleEditPackage = async (e) => {
+    e.preventDefault();
+    try {
+      const packageData = {
+        ...packageFormData,
+        price: parseFloat(packageFormData.price),
+        serves: parseInt(packageFormData.serves),
+        preparation_time: parseInt(packageFormData.preparation_time),
+        items: packageFormData.items.split(',').map(i => i.trim())
+      };
+
+      setPackages(prev => prev.map(pkg =>
+        pkg._id === editingPackage._id ? { ...pkg, ...packageData } : pkg
+      ));
+      alert('Package updated successfully!');
+      setShowPackageForm(false);
+      setEditingPackage(null);
+      resetPackageForm();
+    } catch (error) {
+      console.error('Error updating package:', error);
+      alert('Failed to update package');
+    }
+  };
+
+  const handleDeletePackage = async (packageId) => {
+    if (!confirm('Are you sure you want to delete this package?')) return;
+
+    try {
+      setPackages(prev => prev.filter(pkg => pkg._id !== packageId));
+      alert('Package deleted successfully!');
+    } catch (error) {
+      console.error('Error deleting package:', error);
+      alert('Failed to delete package');
+    }
+  };
+
   const startEdit = (item) => {
     setEditingItem(item);
     setMenuFormData({
@@ -247,6 +386,22 @@ const FoodProviderDashboard = () => {
     setShowMenuForm(true);
   };
 
+  const startEditPackage = (pkg) => {
+    setEditingPackage(pkg);
+    setPackageFormData({
+      name: pkg.name,
+      description: pkg.description,
+      price: pkg.price,
+      category: pkg.category,
+      items: pkg.items?.join(', ') || '',
+      serves: pkg.serves,
+      preparation_time: pkg.preparation_time,
+      is_available: pkg.is_available,
+      image_url: pkg.image_url || ''
+    });
+    setShowPackageForm(true);
+  };
+
   const resetMenuForm = () => {
     setMenuFormData({
       name: '',
@@ -258,6 +413,21 @@ const FoodProviderDashboard = () => {
       is_available: true
     });
     setEditingItem(null);
+  };
+
+  const resetPackageForm = () => {
+    setPackageFormData({
+      name: '',
+      description: '',
+      price: '',
+      category: '',
+      items: '',
+      serves: '',
+      preparation_time: '',
+      is_available: true,
+      image_url: ''
+    });
+    setEditingPackage(null);
   };
 
   const getStatusBadgeClass = (status) => {
@@ -301,11 +471,16 @@ const FoodProviderDashboard = () => {
     item.category?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const filteredPackages = packages.filter(pkg =>
+    pkg.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    pkg.category?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <div className="dashboard-container">
       {/* Hero Header */}
       <div className="relative mb-8 overflow-hidden rounded-2xl">
-        <div 
+        <div
           className="absolute inset-0 bg-cover bg-center"
           style={{
             backgroundImage: `url(${getDashboardImage('food_provider')})`
@@ -313,7 +488,7 @@ const FoodProviderDashboard = () => {
         >
           <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/70"></div>
         </div>
-        
+
         <div className="relative p-8 md:p-12 text-white">
           <div className="flex flex-col md:flex-row md:items-center justify-between">
             <div className="mb-6 md:mb-0">
@@ -324,7 +499,7 @@ const FoodProviderDashboard = () => {
               <h1 className="heading-primary text-white mb-2">Food Provider Dashboard</h1>
               <p className="text-xl opacity-90">Manage your restaurant, orders, and menu items</p>
             </div>
-            
+
             <div className="flex items-center gap-3">
               <div className="w-16 h-16 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center border border-white/20">
                 <BuildingStorefrontIcon className="w-8 h-8 text-white" />
@@ -400,31 +575,37 @@ const FoodProviderDashboard = () => {
           <nav className="flex -mb-px">
             <button
               onClick={() => setActiveTab('orders')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'orders'
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'orders'
                   ? 'border-orange-500 text-orange-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
+                }`}
             >
               Orders
             </button>
             <button
               onClick={() => setActiveTab('menu')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'menu'
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'menu'
                   ? 'border-orange-500 text-orange-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
+                }`}
             >
               Menu Management
             </button>
             <button
-              onClick={() => setActiveTab('analytics')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'analytics'
+              onClick={() => setActiveTab('packages')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'packages'
                   ? 'border-orange-500 text-orange-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
+                }`}
+            >
+              Packages
+            </button>
+            <button
+              onClick={() => setActiveTab('analytics')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'analytics'
+                  ? 'border-orange-500 text-orange-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
             >
               Analytics
             </button>
@@ -454,11 +635,10 @@ const FoodProviderDashboard = () => {
                   <button
                     key={status}
                     onClick={() => setSelectedStatus(status)}
-                    className={`px-4 py-2 rounded-lg font-medium whitespace-nowrap transition-colors ${
-                      selectedStatus === status
+                    className={`px-4 py-2 rounded-lg font-medium whitespace-nowrap transition-colors ${selectedStatus === status
                         ? 'bg-orange-500 text-white'
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
+                      }`}
                   >
                     {status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ')}
                   </button>
@@ -639,27 +819,26 @@ const FoodProviderDashboard = () => {
                   <div className="p-6">
                     <div className="flex justify-between items-start mb-3">
                       <h3 className="text-lg font-semibold text-gray-900">{item.name}</h3>
-                      <span className={`px-2 py-1 rounded text-xs font-semibold ${
-                        item.is_available 
-                          ? 'bg-green-100 text-green-800' 
+                      <span className={`px-2 py-1 rounded text-xs font-semibold ${item.is_available
+                          ? 'bg-green-100 text-green-800'
                           : 'bg-red-100 text-red-800'
-                      }`}>
+                        }`}>
                         {item.is_available ? 'Available' : 'Unavailable'}
                       </span>
                     </div>
-                    
+
                     <p className="text-sm text-gray-600 mb-3 line-clamp-2">{item.description}</p>
-                    
+
                     <div className="mb-3">
                       <span className="inline-block px-3 py-1 bg-gray-100 text-gray-700 text-xs rounded-full">
                         {item.category}
                       </span>
                     </div>
-                    
+
                     <p className="text-2xl font-bold text-orange-600 mb-4">
                       ${parseFloat(item.price).toFixed(2)}
                     </p>
-                    
+
                     <div className="flex gap-2">
                       <button
                         onClick={() => startEdit(item)}
@@ -670,6 +849,127 @@ const FoodProviderDashboard = () => {
                       </button>
                       <button
                         onClick={() => handleDeleteMenuItem(item._id)}
+                        className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 flex items-center justify-center gap-2"
+                      >
+                        <TrashIcon className="w-4 h-4" />
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Packages Tab */}
+      {activeTab === 'packages' && (
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-bold text-gray-900">Food Packages</h2>
+            <button
+              onClick={() => {
+                resetPackageForm();
+                setShowPackageForm(true);
+              }}
+              className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+            >
+              <PlusIcon className="w-5 h-5" />
+              Add Package
+            </button>
+          </div>
+
+          {/* Search */}
+          <div className="relative">
+            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search packages..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+            />
+          </div>
+
+          {/* Packages Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {loading ? (
+              <div className="col-span-3 flex justify-center p-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+              </div>
+            ) : filteredPackages.length === 0 ? (
+              <div className="col-span-3 text-center py-12 text-gray-500">
+                No packages found. Add your first package!
+              </div>
+            ) : (
+              filteredPackages.map((pkg) => (
+                <div key={pkg._id} className="bg-white rounded-xl shadow-sm overflow-hidden">
+                  {pkg.image_url && (
+                    <img
+                      src={pkg.image_url}
+                      alt={pkg.name}
+                      className="w-full h-48 object-cover"
+                    />
+                  )}
+                  <div className="p-6">
+                    <div className="flex justify-between items-start mb-3">
+                      <h3 className="text-lg font-semibold text-gray-900">{pkg.name}</h3>
+                      <span className={`px-2 py-1 rounded text-xs font-semibold ${pkg.is_available
+                          ? 'bg-green-100 text-green-800'
+                          : 'bg-red-100 text-red-800'
+                        }`}>
+                        {pkg.is_available ? 'Available' : 'Unavailable'}
+                      </span>
+                    </div>
+
+                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">{pkg.description}</p>
+
+                    <div className="mb-3 space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">Category:</span>
+                        <span className="font-medium">{pkg.category}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">Serves:</span>
+                        <span className="font-medium">{pkg.serves} people</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">Prep Time:</span>
+                        <span className="font-medium">{pkg.preparation_time} mins</span>
+                      </div>
+                    </div>
+
+                    <div className="mb-4">
+                      <p className="text-xs text-gray-500 mb-1">Includes:</p>
+                      <div className="flex flex-wrap gap-1">
+                        {pkg.items?.slice(0, 3).map((item, index) => (
+                          <span key={index} className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded">
+                            {item}
+                          </span>
+                        ))}
+                        {pkg.items?.length > 3 && (
+                          <span className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded">
+                            +{pkg.items.length - 3} more
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <p className="text-2xl font-bold text-orange-600 mb-4">
+                      ${parseFloat(pkg.price).toFixed(2)}
+                    </p>
+
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => startEditPackage(pkg)}
+                        className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center justify-center gap-2"
+                      >
+                        <PencilIcon className="w-4 h-4" />
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDeletePackage(pkg._id)}
                         className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 flex items-center justify-center gap-2"
                       >
                         <TrashIcon className="w-4 h-4" />
@@ -706,7 +1006,7 @@ const FoodProviderDashboard = () => {
                 </div>
               </div>
             </div>
-            
+
             <div className="bg-gray-50 rounded-lg p-6">
               <h3 className="text-lg font-semibold mb-4">Revenue</h3>
               <p className="text-4xl font-bold text-orange-600">${stats.totalRevenue.toFixed(2)}</p>
@@ -723,14 +1023,14 @@ const FoodProviderDashboard = () => {
             <h2 className="text-2xl font-bold mb-6">
               {editingItem ? 'Edit' : 'Add'} Menu Item
             </h2>
-            
+
             <form onSubmit={editingItem ? handleEditMenuItem : handleAddMenuItem} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium mb-2">Item Name *</label>
                 <input
                   type="text"
                   value={menuFormData.name}
-                  onChange={(e) => setMenuFormData({...menuFormData, name: e.target.value})}
+                  onChange={(e) => setMenuFormData({ ...menuFormData, name: e.target.value })}
                   className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
                   required
                 />
@@ -740,7 +1040,7 @@ const FoodProviderDashboard = () => {
                 <label className="block text-sm font-medium mb-2">Description *</label>
                 <textarea
                   value={menuFormData.description}
-                  onChange={(e) => setMenuFormData({...menuFormData, description: e.target.value})}
+                  onChange={(e) => setMenuFormData({ ...menuFormData, description: e.target.value })}
                   className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
                   rows="3"
                   required
@@ -754,7 +1054,7 @@ const FoodProviderDashboard = () => {
                     type="number"
                     step="0.01"
                     value={menuFormData.price}
-                    onChange={(e) => setMenuFormData({...menuFormData, price: e.target.value})}
+                    onChange={(e) => setMenuFormData({ ...menuFormData, price: e.target.value })}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
                     required
                   />
@@ -765,7 +1065,7 @@ const FoodProviderDashboard = () => {
                   <input
                     type="text"
                     value={menuFormData.category}
-                    onChange={(e) => setMenuFormData({...menuFormData, category: e.target.value})}
+                    onChange={(e) => setMenuFormData({ ...menuFormData, category: e.target.value })}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
                     placeholder="e.g., Appetizer, Main Course"
                     required
@@ -778,7 +1078,7 @@ const FoodProviderDashboard = () => {
                 <input
                   type="text"
                   value={menuFormData.ingredients}
-                  onChange={(e) => setMenuFormData({...menuFormData, ingredients: e.target.value})}
+                  onChange={(e) => setMenuFormData({ ...menuFormData, ingredients: e.target.value })}
                   className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
                   placeholder="e.g., Tomato, Cheese, Basil"
                 />
@@ -789,7 +1089,7 @@ const FoodProviderDashboard = () => {
                 <input
                   type="text"
                   value={menuFormData.dietary_info}
-                  onChange={(e) => setMenuFormData({...menuFormData, dietary_info: e.target.value})}
+                  onChange={(e) => setMenuFormData({ ...menuFormData, dietary_info: e.target.value })}
                   className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
                   placeholder="e.g., Vegetarian, Gluten-free"
                 />
@@ -800,7 +1100,7 @@ const FoodProviderDashboard = () => {
                   type="checkbox"
                   id="is_available"
                   checked={menuFormData.is_available}
-                  onChange={(e) => setMenuFormData({...menuFormData, is_available: e.target.checked})}
+                  onChange={(e) => setMenuFormData({ ...menuFormData, is_available: e.target.checked })}
                   className="w-4 h-4 text-orange-600 rounded focus:ring-orange-500"
                 />
                 <label htmlFor="is_available" className="text-sm font-medium">
@@ -824,6 +1124,146 @@ const FoodProviderDashboard = () => {
                   className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
                 >
                   {editingItem ? 'Update' : 'Add'} Item
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Package Form Modal */}
+      {showPackageForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6">
+            <h2 className="text-2xl font-bold mb-6">
+              {editingPackage ? 'Edit' : 'Add'} Package
+            </h2>
+
+            <form onSubmit={editingPackage ? handleEditPackage : handleAddPackage} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Package Name *</label>
+                <input
+                  type="text"
+                  value={packageFormData.name}
+                  onChange={(e) => setPackageFormData({ ...packageFormData, name: e.target.value })}
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Description *</label>
+                <textarea
+                  value={packageFormData.description}
+                  onChange={(e) => setPackageFormData({ ...packageFormData, description: e.target.value })}
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                  rows="3"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Price *</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={packageFormData.price}
+                    onChange={(e) => setPackageFormData({ ...packageFormData, price: e.target.value })}
+                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Category *</label>
+                  <input
+                    type="text"
+                    value={packageFormData.category}
+                    onChange={(e) => setPackageFormData({ ...packageFormData, category: e.target.value })}
+                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                    placeholder="e.g., Family, Romantic, Business"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Serves (people) *</label>
+                  <input
+                    type="number"
+                    value={packageFormData.serves}
+                    onChange={(e) => setPackageFormData({ ...packageFormData, serves: e.target.value })}
+                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Preparation Time (mins) *</label>
+                  <input
+                    type="number"
+                    value={packageFormData.preparation_time}
+                    onChange={(e) => setPackageFormData({ ...packageFormData, preparation_time: e.target.value })}
+                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Package Items (comma separated) *</label>
+                <input
+                  type="text"
+                  value={packageFormData.items}
+                  onChange={(e) => setPackageFormData({ ...packageFormData, items: e.target.value })}
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                  placeholder="e.g., Grilled Chicken, Rice, Salad, Dessert"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Image URL</label>
+                <input
+                  type="url"
+                  value={packageFormData.image_url}
+                  onChange={(e) => setPackageFormData({ ...packageFormData, image_url: e.target.value })}
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                  placeholder="https://example.com/image.jpg"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="package_is_available"
+                  checked={packageFormData.is_available}
+                  onChange={(e) => setPackageFormData({ ...packageFormData, is_available: e.target.checked })}
+                  className="w-4 h-4 text-orange-600 rounded focus:ring-orange-500"
+                />
+                <label htmlFor="package_is_available" className="text-sm font-medium">
+                  Package is available
+                </label>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPackageForm(false);
+                    resetPackageForm();
+                  }}
+                  className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                >
+                  {editingPackage ? 'Update' : 'Add'} Package
                 </button>
               </div>
             </form>

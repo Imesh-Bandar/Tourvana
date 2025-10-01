@@ -15,9 +15,23 @@ function HeaderComponent() {
 
   const getDashboardLink = () => {
     if (!user) return '/';
+
+    // Handle admin role
     if (user.role === 'admin') return '/admin/dashboard';
+
+    // Handle tourist role
     if (user.role === 'tourist') return '/tourist/dashboard';
-    return `/${user.role}/dashboard`;
+
+    // Handle provider roles - map to correct route format
+    const roleRouteMap = {
+      'food_provider': '/food-provider/dashboard',
+      'tour_guide': '/tour-guide/dashboard',
+      'event_manager': '/event-manager/dashboard',
+      'hotel_manager': '/hotel-manager/dashboard'
+    };
+
+    // Return mapped route or fallback to constructed route
+    return roleRouteMap[user.role] || `/${user.role.replace('_', '-')}/dashboard`;
   };
 
   return (
@@ -39,19 +53,19 @@ function HeaderComponent() {
             <Link to="/about" className="text-gray-700 hover:text-gray-900 transition-colors">
               About Us
             </Link>
-            
+
             {isAuthenticated && user?.role === 'tourist' && (
-              <Link 
-                to="/tourist/book-service" 
+              <Link
+                to="/tourist/book-service"
                 className="text-orange-600 hover:text-orange-700 transition-colors font-semibold"
               >
                 Book Service
               </Link>
             )}
-            
+
             {isAuthenticated && (
-              <Link 
-                to={getDashboardLink()} 
+              <Link
+                to={getDashboardLink()}
                 className="text-gray-700 hover:text-gray-900 transition-colors font-medium"
               >
                 Dashboard

@@ -96,6 +96,10 @@ const EventBookingPage = () => {
     }));
   };
 
+
+  //fetch("http://localhost:5000/api/Event-Manager/events?manager_id=64a7f0f4c8b4f2b1d6e4c3a9")
+   
+
   const handleAttendeeChange = (index, field, value) => {
     setBookingDetails(prev => {
       const newAttendees = [...prev.attendees];

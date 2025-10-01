@@ -168,7 +168,7 @@ function App() {
           <Route
             path="/profile"
             element={
-              <ProtectedRoute allowedRoles={['tourist', 'tour_guide', 'food_provider', 'event_manager', 'hotel_manager']}>
+              <ProtectedRoute allowedRoles={['tourist', 'tour_guide', 'food_provider', 'event_manager', 'hotel_manager','admin']}>
                 <UnifiedProfilePage />
               </ProtectedRoute>
             }
@@ -231,6 +231,7 @@ function App() {
             path="/food-provider/dashboard"
             element={
               <ProtectedRoute allowedRoles={['food_provider']}>
+                {/* <FoodProviderDashboard /> */}
                 <FoodProviderDashboard />
               </ProtectedRoute>
             }
