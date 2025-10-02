@@ -82,12 +82,9 @@ app.use('/api/v1/food-provider/menu', foodManagementRoutes);
 app.use('/api/v1/food-provider/orders', foodOrderRoutes);
 app.use('/api/v1/food-provider/packages', foodPackageRoutes);
 app.use('/api/v1/food-provider/reviews', foodReviewRoutes);
-
-// Event Manager Routes
-app.use('/api/v1/Event-Manager', eventRoutes);
-app.use('/api/v1/events', eventBookingRoutes);
-
-// Tour Guide Routes
+app.use('/api/v1/events', eventRoutes);  // Add event routes
+app.use('/api/v1/bookings', bookingRoutes);
+app.use('/api/v1/food-provider/menu', foodManagementRoutes);
 app.use('/api/v1/tours', tourGuideBookingRoutes);
 app.use('/api/v1/trip-packages', tripPackageRoutes);
 app.use('/api/v1/tour-guide', tripPackageRoutes); // Alias for consistency
@@ -128,6 +125,11 @@ app.use('/api/v1/tour-guide/reports', tourGuideReportRoutes);
 app.use('/api/v1/event-manager/reports', eventManagerReportRoutes);
 app.use('/api/v1/food-provider/reports', foodProviderReportRoutes);
 app.use('/api/v1/hotel-manager/reports', hotelManagerReportRoutes);
+
+// Specific booking routes for different services
+app.use('/api/v1/food-bookings', foodBookingRoutes);
+app.use('/api/v1/hotel-bookings', hotelBookingRoutes);
+app.use('/api/v1/event-bookings', eventBookingRoutes);
 
 // Public API routes (no authentication required)
 app.use('/api/v1/public/food', publicFoodRoutes);

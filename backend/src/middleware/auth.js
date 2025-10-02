@@ -28,13 +28,23 @@ export const verifyToken = async (req, res, next) => {
         // Verify token
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
+        // Get full user data from database
+        const user = await User.findById(decoded.id);
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: 'User not found'
+            });
+        }
+
         // Set user info on request object with multiple ID options for backward compatibility
         req.user = {
-            userId: decoded.id || decoded._id,
-            id: decoded.id || decoded._id,
-            _id: decoded.id || decoded._id,
-            role: decoded.role,
-            email: decoded.email
+            ...user.toObject(),
+            userId: user._id.toString(),
+            id: user._id.toString(),
+            _id: user._id,
+            role: user.primary_role,
+            primary_role: user.primary_role
         };
 
         next();

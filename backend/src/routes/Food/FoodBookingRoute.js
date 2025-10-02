@@ -8,7 +8,8 @@ import {
   cancelFoodBooking,
   addFoodBookingReview
 } from '../../controller/Food/foodBookingController.js';
-import { verifyToken, isTourist, isFoodProvider } from '../../middleware/auth.js';
+import { verifyToken } from '../../middleware/auth.js';
+import { isTourist, isFoodProvider } from '../../middleware/auth.js';
 
 const router = express.Router();
 
