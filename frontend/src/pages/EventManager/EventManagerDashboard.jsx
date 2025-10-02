@@ -62,9 +62,9 @@ const EventManagerDashboard = () => {
   const fetchEvents = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/Event-Manager/events');
-      if (response.data.success) {
-        setEvents(response.data.data.events);
+      const response = await api.eventManagement.getMyEvents();
+      if (response.success) {
+        setEvents(response.data.events || []);
       }
     } catch (error) {
       console.error('Error fetching events:', error);

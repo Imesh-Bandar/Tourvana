@@ -65,9 +65,9 @@ const HotelManagerDashboard = () => {
   const fetchRooms = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/rooms/all');
+      const response = await api.roomManagement.getMyRooms();
       if (response.success) {
-        setRooms(response.data || []);
+        setRooms(response.data.rooms || response.data || []);
       }
     } catch (error) {
       console.error('Error fetching rooms:', error);
@@ -80,6 +80,7 @@ const HotelManagerDashboard = () => {
   const fetchPackages = async () => {
     try {
       setLoading(true);
+      // Note: Room packages endpoint may need to be implemented in the API
       const response = await api.get('/packages/all');
       if (response.success) {
         setPackages(response.data || []);

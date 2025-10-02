@@ -9,7 +9,7 @@ import {
   TicketIcon,
   ClockIcon
 } from '@heroicons/react/24/outline';
-import { searchAPI, eventBookingAPI } from '../../services/api';
+import api from '../../services/api';
 
 const EventsBrowsePage = () => {
   const navigate = useNavigate();
@@ -37,52 +37,38 @@ const EventsBrowsePage = () => {
   });
 
   useEffect(() => {
-    fetchEventProviders();
+    fetchEvents();
   }, [filters]);
 
-  const fetchEventProviders = async () => {
+  const fetchEvents = async () => {
     try {
       setLoading(true);
-      const response = await searchAPI.searchProviders({
-        provider_type: 'event_manager',
-        ...filters
-      });
+      const params = {
+        page: 1,
+        limit: 50,
+      };
+
+      if (filters.location) params.location = filters.location;
+      if (filters.event_type) params.category = filters.event_type;
+      
+      const response = await api.publicEvents.getAllEvents(params);
 
       if (response.success) {
-        setProviders(response.data.providers || []);
-        // Fetch events from all providers
-        fetchAllEvents(response.data.providers || []);
+        const eventsData = response.data.events || [];
+        const formattedEvents = eventsData.map(event => ({
+          ...event,
+          id: event._id,
+          provider_id: event.event_manager_id?._id || event.event_manager_id,
+          provider_name: event.event_manager_id?.name || event.event_manager_id?.roles?.event_manager?.organization_name || 'Event Organizer',
+          start_date: event.event_date,
+          type: event.category || event.event_type || 'event'
+        }));
+        setEvents(formattedEvents);
       }
     } catch (error) {
-      console.error('Error fetching event managers:', error);
+      console.error('Error fetching events:', error);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fetchAllEvents = async (providersList) => {
-    try {
-      const allEvents = [];
-      for (const provider of providersList) {
-        try {
-          const response = await searchAPI.getProviderItems(provider.id, {
-            type: 'event'
-          });
-          if (response.success && response.data.items) {
-            const eventsWithProvider = response.data.items.map(event => ({
-              ...event,
-              provider_id: provider.id,
-              provider_name: provider.roles?.event_manager?.organization_name || provider.name
-            }));
-            allEvents.push(...eventsWithProvider);
-          }
-        } catch (err) {
-          console.error(`Error fetching events for provider ${provider.id}:`, err);
-        }
-      }
-      setEvents(allEvents);
-    } catch (error) {
-      console.error('Error fetching all events:', error);
     }
   };
 
@@ -103,13 +89,13 @@ const EventsBrowsePage = () => {
         special_requests: bookingForm.special_requests
       };
 
-      const response = await eventBookingAPI.createBooking(bookingData);
+      const response = await api.eventBooking.createBooking(bookingData);
 
       if (response.success) {
-        alert(`Event booked successfully! Booking ID: ${response.data.booking.booking_number}`);
+        alert(`Event booked successfully! Booking ID: ${response.data.booking?.booking_number || response.data.booking?._id}`);
         setShowBookingModal(false);
         setBookingForm({ number_of_tickets: 1, special_requests: '' });
-        navigate('/tourist/dashboard');
+        navigate('/tourist/bookings');
       }
     } catch (error) {
       console.error('Booking error:', error);
