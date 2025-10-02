@@ -924,88 +924,149 @@ export const hotelPackagesAPI = {
 // };
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Hotel Booking APIs
+
+// -------- Hotel Bookings (hotelBookingController) --------
 export const hotelBookingAPI = {
-  // Create hotel booking
-  createBooking: async (bookingData) => {
-    return apiCall('/hotels/bookings', {
-      method: 'POST',
-      auth: true,
-      body: JSON.stringify(bookingData),
-    });
-  },
+  // Manager list: GET /api/v1/bookings/manager?status=...
+  getManagerBookings: (params = {}) =>
+    axios.get(`${API_BASE_URL}/bookings/manager`, {
+      params,
+      headers: {
+        Authorization: `Bearer ${getAuthToken()}`
+      }
+    }).then((r) => r.data)
+      .catch(err => ({ success: false, error: err })),
 
-  // Get tourist hotel bookings
-  getTouristBookings: async (params = {}) => {
-    const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/hotels/bookings/tourist?${queryString}`, {
-      method: 'GET',
-      auth: true,
-    });
-  },
+  // Details: GET /api/v1/bookings/:id
+  getBookingDetails: (id) =>
+    axios.get(`${API_BASE_URL}/bookings/${id}`, {
+      headers: {
+        Authorization: `Bearer ${getAuthToken()}`
+      }
+    }).then((r) => r.data)
+      .catch(err => ({ success: false, error: err })),
 
-  // Get manager hotel bookings
-  getManagerBookings: async (params = {}) => {
-    const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/hotels/bookings/manager?${queryString}`, {
-      method: 'GET',
-      auth: true,
-    });
-  },
+  // Status: PUT /api/v1/bookings/:id/status
+  updateStatus: (id, body) =>
+    axios.put(`${API_BASE_URL}/bookings/${id}/status`, body, {
+      headers: {
+        Authorization: `Bearer ${getAuthToken()}`
+      }
+    }).then((r) => r.data)
+      .catch(err => ({ success: false, error: err })),
 
-  // Get booking details
-  getBookingDetails: async (bookingId) => {
-    return apiCall(`/hotels/bookings/${bookingId}`, {
-      method: 'GET',
-      auth: true,
-    });
-  },
+  // Check-in/out
+  checkIn: (id) =>
+    axios.post(`${API_BASE_URL}/bookings/${id}/checkin`, {}, {
+      headers: {
+        Authorization: `Bearer ${getAuthToken()}`
+      }
+    }).then((r) => r.data)
+      .catch(err => ({ success: false, error: err })),
 
-  // Update booking status (Manager)
-  updateStatus: async (bookingId, data) => {
-    return apiCall(`/hotels/bookings/${bookingId}/status`, {
-      method: 'PUT',
-      auth: true,
-      body: JSON.stringify(data),
-    });
-  },
-
-  // Check-in
-  checkIn: async (bookingId) => {
-    return apiCall(`/hotels/bookings/${bookingId}/checkin`, {
-      method: 'POST',
-      auth: true,
-    });
-  },
-
-  // Check-out
-  checkOut: async (bookingId, data = {}) => {
-    return apiCall(`/hotels/bookings/${bookingId}/checkout`, {
-      method: 'POST',
-      auth: true,
-      body: JSON.stringify(data),
-    });
-  },
-
-  // Cancel booking
-  cancelBooking: async (bookingId, data = {}) => {
-    return apiCall(`/hotels/bookings/${bookingId}/cancel`, {
-      method: 'PUT',
-      auth: true,
-      body: JSON.stringify(data),
-    });
-  },
-
-  // Add review
-  addReview: async (bookingId, reviewData) => {
-    return apiCall(`/hotels/bookings/${bookingId}/review`, {
-      method: 'POST',
-      auth: true,
-      body: JSON.stringify(reviewData),
-    });
-  },
+  checkOut: (id, body = {}) =>
+    axios.post(`${API_BASE_URL}/bookings/${id}/checkout`, body, {
+      headers: {
+        Authorization: `Bearer ${getAuthToken()}`
+      }
+    }).then((r) => r.data)
+      .catch(err => ({ success: false, error: err })),
 };
 
+// -------- Room Bookings (room_bookingController) --------
+// These are used for generic UPDATE + DELETE actions.
+export const roomBookingsAPI = {
+  // PATCH /api/v1/rooms/bookings/:id
+  update: (id, body) => api.patch(`/rooms/bookings/${id}`, body).then((r) => r.data),
+
+  // DELETE /api/v1/rooms/bookings/:id
+  remove: (id) => api.delete(`/rooms/bookings/${id}`).then((r) => r.data),
+};
+
+
+
+// // Hotel Booking APIs
+// export const hotelBookingAPI = {
+//   // Create hotel booking
+//   createBooking: async (bookingData) => {
+//     return apiCall('/hotels/bookings', {
+//       method: 'POST',
+//       auth: true,
+//       body: JSON.stringify(bookingData),
+//     });
+//   },
+
+//   // Get tourist hotel bookings
+//   getTouristBookings: async (params = {}) => {
+//     const queryString = new URLSearchParams(params).toString();
+//     return apiCall(`/hotels/bookings/tourist?${queryString}`, {
+//       method: 'GET',
+//       auth: true,
+//     });
+//   },
+
+//   // Get manager hotel bookings
+//   getManagerBookings: async (params = {}) => {
+//     const queryString = new URLSearchParams(params).toString();
+//     return apiCall(`/hotels/bookings/manager?${queryString}`, {
+//       method: 'GET',
+//       auth: true,
+//     });
+//   },
+
+//   // Get booking details
+//   getBookingDetails: async (bookingId) => {
+//     return apiCall(`/hotels/bookings/${bookingId}`, {
+//       method: 'GET',
+//       auth: true,
+//     });
+//   },
+
+//   // Update booking status (Manager)
+//   updateStatus: async (bookingId, data) => {
+//     return apiCall(`/hotels/bookings/${bookingId}/status`, {
+//       method: 'PUT',
+//       auth: true,
+//       body: JSON.stringify(data),
+//     });
+//   },
+
+//   // Check-in
+//   checkIn: async (bookingId) => {
+//     return apiCall(`/hotels/bookings/${bookingId}/checkin`, {
+//       method: 'POST',
+//       auth: true,
+//     });
+//   },
+
+//   // Check-out
+//   checkOut: async (bookingId, data = {}) => {
+//     return apiCall(`/hotels/bookings/${bookingId}/checkout`, {
+//       method: 'POST',
+//       auth: true,
+//       body: JSON.stringify(data),
+//     });
+//   },
+
+//   // Cancel booking
+//   cancelBooking: async (bookingId, data = {}) => {
+//     return apiCall(`/hotels/bookings/${bookingId}/cancel`, {
+//       method: 'PUT',
+//       auth: true,
+//       body: JSON.stringify(data),
+//     });
+//   },
+
+//   // Add review
+//   addReview: async (bookingId, reviewData) => {
+//     return apiCall(`/hotels/bookings/${bookingId}/review`, {
+//       method: 'POST',
+//       auth: true,
+//       body: JSON.stringify(reviewData),
+//     });
+//   },
+// };
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Tour Guide Booking APIs
 export const tourGuideBookingAPI = {
   createBooking: async (bookingData) => {
