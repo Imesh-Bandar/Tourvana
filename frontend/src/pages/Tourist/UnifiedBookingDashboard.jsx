@@ -15,7 +15,9 @@ import {
   ShoppingBagIcon,
   BuildingOfficeIcon,
   TruckIcon,
-  StarIcon
+  StarIcon,
+  PencilIcon,
+  TrashIcon
 } from '@heroicons/react/24/outline';
 
 const UnifiedBookingDashboard = () => {
@@ -183,23 +185,29 @@ const UnifiedBookingDashboard = () => {
     navigate(routes[booking.type] || '/bookings');
   };
 
+  const handleEditBooking = (booking) => {
+    navigate(`/bookings/${booking.type}/${booking._id}`);
+  };
+
   const handleCancelBooking = async (booking) => {
     if (!window.confirm('Are you sure you want to cancel this booking?')) return;
 
     try {
       let response;
+      const cancelData = { cancellation_reason: 'Cancelled by customer' };
+      
       switch (booking.type) {
         case 'tour':
-          response = await api.tourGuideBooking.cancelBooking(booking._id);
+          response = await api.tourGuideBooking.cancelBooking(booking._id, cancelData.cancellation_reason);
           break;
         case 'event':
-          response = await api.eventBooking.cancelBooking(booking._id);
+          response = await api.eventBooking.cancelBooking(booking._id, cancelData);
           break;
         case 'food':
-          response = await api.foodBooking.cancelBooking(booking._id);
+          response = await api.foodBooking.cancelBooking(booking._id, cancelData);
           break;
         case 'hotel':
-          response = await api.hotelBooking.cancelBooking(booking._id);
+          response = await api.hotelBooking.cancelBooking(booking._id, cancelData);
           break;
       }
 
@@ -210,6 +218,14 @@ const UnifiedBookingDashboard = () => {
     } catch (error) {
       alert('Failed to cancel booking: ' + error.message);
     }
+  };
+
+  const canEditBooking = (booking) => {
+    return ['pending', 'confirmed'].includes(booking.status);
+  };
+
+  const canCancelBooking = (booking) => {
+    return ['pending', 'confirmed'].includes(booking.status);
   };
 
   const stats = {
@@ -384,13 +400,22 @@ const UnifiedBookingDashboard = () => {
                         >
                           <EyeIcon className="w-5 h-5" />
                         </button>
-                        {booking.status === 'pending' && (
+                        {canEditBooking(booking) && (
+                          <button
+                            onClick={() => handleEditBooking(booking)}
+                            className="text-green-600 hover:text-green-800 p-2 hover:bg-green-50 rounded-lg"
+                            title="Edit Booking"
+                          >
+                            <PencilIcon className="w-5 h-5" />
+                          </button>
+                        )}
+                        {canCancelBooking(booking) && (
                           <button
                             onClick={() => handleCancelBooking(booking)}
                             className="text-red-600 hover:text-red-800 p-2 hover:bg-red-50 rounded-lg"
-                            title="Cancel"
+                            title="Cancel Booking"
                           >
-                            <XCircleIcon className="w-5 h-5" />
+                            <TrashIcon className="w-5 h-5" />
                           </button>
                         )}
                       </div>

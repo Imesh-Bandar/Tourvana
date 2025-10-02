@@ -365,7 +365,7 @@ const FoodBrowsePage = () => {
                             }`}
                         >
                           <PlusIcon className="w-4 h-4" />
-                          Add to Cart
+                          Book Now
                         </button>
                       </div>
                     </div>
@@ -438,7 +438,7 @@ const FoodBrowsePage = () => {
                           }`}
                       >
                         <PlusIcon className="w-4 h-4" />
-                        {item.is_available ? 'Add to Cart' : 'Unavailable'}
+                        {item.is_available ? 'Book Now' : 'Unavailable'}
                       </button>
                     </div>
                   </div>
