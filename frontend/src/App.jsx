@@ -69,6 +69,11 @@ import ToursBrowsePage from './pages/Browse/ToursBrowsePage';
 // Import the new EventDetailsPage
 import EventDetailsPage from './pages/Events/EventDetailsPage';
 
+// Import new tourist components
+import UnifiedBookingDashboard from './pages/Tourist/UnifiedBookingDashboard';
+import PackageDetailView from './pages/Tourist/PackageDetailView';
+import ProviderDetailPage from './pages/Tourist/ProviderDetailPage';
+
 function App() {
   return (
     <AuthProvider>
@@ -201,6 +206,11 @@ function App() {
               <TouristDashboard />
             </ProtectedRoute>
           } />
+          <Route path="/tourist/bookings" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <UnifiedBookingDashboard />
+            </ProtectedRoute>
+          } />
           <Route path="/tourist/book-service" element={
             <ProtectedRoute allowedRoles={['tourist']}>
               <BookServicePage />
@@ -216,6 +226,10 @@ function App() {
               <ReviewPage />
             </ProtectedRoute>
           } />
+
+          {/* Package and Provider Detail Routes */}
+          <Route path="/package/:type/:id" element={<PackageDetailView />} />
+          <Route path="/provider/:providerType/:providerId" element={<ProviderDetailPage />} />
 
           {/* Tour Guide Routes */}
           <Route path="/tour-guide/dashboard" element={

@@ -3,6 +3,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { foodBookingAPI, foodProviderAPI } from '../../services/api';
 import { toast } from 'react-hot-toast';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
+import GalleryManager from '../../components/Provider/GalleryManager';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -15,7 +16,8 @@ import {
   ChartBarIcon,
   CurrencyDollarIcon,
   SparklesIcon,
-  BuildingStorefrontIcon
+  BuildingStorefrontIcon,
+  PhotoIcon
 } from '@heroicons/react/24/outline';
 
 const FoodProviderDashboard = () => {
