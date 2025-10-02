@@ -105,6 +105,17 @@ const CreateProviderBooking = () => {
     }
   }, [providerId, location.state]);
 
+  // Ensure provider_type is always populated based on fetched provider details or route params to avoid form validation failure.
+  useEffect(() => {
+    if (provider) {
+      // Ensure provider_type is always set when provider data is available
+      setFormData(prev => ({
+        ...prev,
+        provider_type: provider.primary_role || provider.provider_type || prev.provider_type || ''
+      }));
+    }
+  }, [provider]);
+
   // Fetch provider details
   const fetchProviderDetails = async () => {
     try {
