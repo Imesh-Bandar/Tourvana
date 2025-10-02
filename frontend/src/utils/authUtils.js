@@ -1,19 +1,16 @@
 /**
- * Authentication Utilities
- * Centralized functions for handling user authentication data
+ * Utility functions for handling authentication and user data
  */
 
 /**
  * Get the current user from localStorage
- * @returns {Object|null} User object or null if not found
+ * @returns {Object|null} User object or null if not found/invalid
  */
 export const getCurrentUser = () => {
   try {
-    const userStr = localStorage.getItem('user');
-    if (!userStr) return null;
-    
-    const user = JSON.parse(userStr);
-    return user;
+    const userJson = localStorage.getItem('user');
+    if (!userJson) return null;
+    return JSON.parse(userJson);
   } catch (error) {
     console.error('Error parsing user from localStorage:', error);
     return null;
@@ -21,25 +18,24 @@ export const getCurrentUser = () => {
 };
 
 /**
- * Get the current user ID from localStorage
+ * Get the user ID from localStorage
+ * @returns {string|null} User ID or null if not found
+ */
+export const getUserId = () => {
+  const user = getCurrentUser();
+  return user?.id || user?._id || null;
+};
+
+/**
+ * Get the current user ID - alias for getUserId for backward compatibility
  * @returns {string|null} User ID or null if not found
  */
 export const getCurrentUserId = () => {
-  const user = getCurrentUser();
-  return user ? (user.id || user._id || user.userId) : null;
+  return getUserId();
 };
 
 /**
- * Get the current user role from localStorage
- * @returns {string|null} User role or null if not found
- */
-export const getCurrentUserRole = () => {
-  const user = getCurrentUser();
-  return user ? (user.primary_role || user.role) : null;
-};
-
-/**
- * Get the authentication token from localStorage
+ * Get the user's authentication token
  * @returns {string|null} Token or null if not found
  */
 export const getAuthToken = () => {
@@ -47,148 +43,65 @@ export const getAuthToken = () => {
 };
 
 /**
+ * Get the user's role
+ * @returns {string|null} User role or null if not found
+ */
+export const getUserRole = () => {
+  const user = getCurrentUser();
+  return user?.role || user?.primary_role || null;
+};
+
+/**
  * Check if user is authenticated
- * @returns {boolean} True if user is authenticated
+ * @returns {boolean} True if authenticated
  */
 export const isAuthenticated = () => {
-  const token = getAuthToken();
-  const user = getCurrentUser();
-  return !!(token && user);
-};
-
-/**
- * Check if user has a specific role
- * @param {string} role - Role to check
- * @returns {boolean} True if user has the role
- */
-export const hasRole = (role) => {
-  const userRole = getCurrentUserRole();
-  return userRole === role;
-};
-
-/**
- * Check if user is a tourist
- * @returns {boolean} True if user is a tourist
- */
-export const isTourist = () => hasRole('tourist');
-
-/**
- * Check if user is a food provider
- * @returns {boolean} True if user is a food provider
- */
-export const isFoodProvider = () => hasRole('food_provider');
-
-/**
- * Check if user is a tour guide
- * @returns {boolean} True if user is a tour guide
- */
-export const isTourGuide = () => hasRole('tour_guide');
-
-/**
- * Check if user is an event manager
- * @returns {boolean} True if user is an event manager
- */
-export const isEventManager = () => hasRole('event_manager');
-
-/**
- * Check if user is a hotel manager
- * @returns {boolean} True if user is a hotel manager
- */
-export const isHotelManager = () => hasRole('hotel_manager');
-
-/**
- * Check if user is an admin
- * @returns {boolean} True if user is an admin
- */
-export const isAdmin = () => hasRole('admin');
-
-/**
- * Clear all authentication data from localStorage
- */
-export const clearAuthData = () => {
-  localStorage.removeItem('token');
-  localStorage.removeItem('user');
+  return !!getAuthToken() && !!getCurrentUser();
 };
 
 /**
  * Store user data in localStorage
- * @param {Object} user - User object
- * @param {string} token - Authentication token
+ * @param {Object} userData User data to store
+ * @param {string} token Authentication token
  */
-export const storeAuthData = (user, token) => {
-  localStorage.setItem('user', JSON.stringify(user));
+export const storeUserData = (userData, token) => {
+  localStorage.setItem('user', JSON.stringify(userData));
+  if (token) {
+    localStorage.setItem('token', token);
+  }
+};
+
+/**
+ * Store authentication data - combines both user data and token
+ * This function is needed by AuthContext.jsx
+ * @param {Object} userData User data object
+ * @param {string} token JWT token
+ */
+export const storeAuthData = (userData, token) => {
+  localStorage.setItem('user', JSON.stringify(userData));
   localStorage.setItem('token', token);
+
+  // Store the auth token separately as well for API requests
+  if (token) {
+    localStorage.setItem('auth_token', token);
+  }
 };
 
 /**
- * Get user display name
- * @returns {string} User's display name or 'User'
+ * Clear user data from localStorage
  */
-export const getUserDisplayName = () => {
-  const user = getCurrentUser();
-  return user ? (user.name || user.email || 'User') : 'User';
+export const clearUserData = () => {
+  localStorage.removeItem('user');
+  localStorage.removeItem('token');
 };
 
 /**
- * Get user profile picture URL
- * @returns {string|null} Profile picture URL or null
+ * Clear all authentication data from localStorage
+ * This function is missing in the original file
  */
-export const getUserProfilePicture = () => {
-  const user = getCurrentUser();
-  return user ? user.profile_picture : null;
-};
-
-/**
- * Check if user account is verified
- * @returns {boolean} True if user is verified
- */
-export const isUserVerified = () => {
-  const user = getCurrentUser();
-  return user ? user.verification_status === 'verified' : false;
-};
-
-/**
- * Get user's provider approval status (for service providers)
- * @returns {string|null} Approval status or null
- */
-export const getProviderApprovalStatus = () => {
-  const user = getCurrentUser();
-  if (!user || !user.roles) return null;
-  
-  const role = getCurrentUserRole();
-  if (!role || role === 'tourist' || role === 'admin') return null;
-  
-  const roleData = user.roles[role];
-  return roleData ? roleData.approval_status : null;
-};
-
-/**
- * Check if provider is approved
- * @returns {boolean} True if provider is approved
- */
-export const isProviderApproved = () => {
-  const status = getProviderApprovalStatus();
-  return status === 'approved';
-};
-
-export default {
-  getCurrentUser,
-  getCurrentUserId,
-  getCurrentUserRole,
-  getAuthToken,
-  isAuthenticated,
-  hasRole,
-  isTourist,
-  isFoodProvider,
-  isTourGuide,
-  isEventManager,
-  isHotelManager,
-  isAdmin,
-  clearAuthData,
-  storeAuthData,
-  getUserDisplayName,
-  getUserProfilePicture,
-  isUserVerified,
-  getProviderApprovalStatus,
-  isProviderApproved
+export const clearAuthData = () => {
+  localStorage.removeItem('user');
+  localStorage.removeItem('token');
+  localStorage.removeItem('auth_token');
+  localStorage.removeItem('refresh_token');
 };

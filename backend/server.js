@@ -34,6 +34,7 @@ import tourGuideReportRoutes from "./src/routes/TourGuide/TourGuideReportRoutes.
 import eventManagerReportRoutes from "./src/routes/EventManager/EventManagerReportRoutes.js";
 import foodProviderReportRoutes from "./src/routes/Food/FoodProviderReportRoutes.js";
 import hotelManagerReportRoutes from "./src/routes/Hotel_Manager/HotelManagerReportRoutes.js";
+import publicEventRoutes from "./src/routes/Public/EventRoutes.js";
 import publicFoodRoutes from "./src/routes/Public/FoodRoutes.js";
 import publicHotelRoutes from "./src/routes/Public/HotelRoutes.js";
 import cartRoutes from "./src/routes/Cart/cartRoutes.js";
@@ -132,6 +133,7 @@ app.use('/api/v1/hotel-bookings', hotelBookingRoutes);
 app.use('/api/v1/event-bookings', eventBookingRoutes);
 
 // Public API routes (no authentication required)
+app.use('/api/v1/public/events', publicEventRoutes);
 app.use('/api/v1/public/food', publicFoodRoutes);
 app.use('/api/v1/public/hotels', publicHotelRoutes);
 

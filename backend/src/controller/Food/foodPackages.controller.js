@@ -325,32 +325,39 @@ export const togglePackageAvailability = async (req, res) => {
 };
 
 /**
- * Get food packages by provider (public access)
+ * Get all packages for public users (no authentication required)
  */
-export const getPackagesByProvider = async (req, res) => {
+export const getAllPackagesForPublic = async (req, res) => {
   try {
-    const { providerId } = req.params;
-    const { page = 1, limit = 20, category, is_available = true } = req.query;
+    const { page = 1, limit = 20, category, provider_id, is_available = true } = req.query;
 
     const pageNum = parseInt(page);
     const pageSize = Math.min(parseInt(limit), 50);
     const skip = (pageNum - 1) * pageSize;
 
     // Build filter
-    const filter = { provider_id: providerId };
+    const filter = {};
 
+    // Default to only showing available packages
     if (is_available !== 'all') {
       filter.is_available = is_available === 'true';
     }
 
     if (category && category !== 'all') {
-      filter.category = category;
+      filter.category = { $regex: new RegExp(category, "i") };
     }
+
+    if (provider_id) {
+      filter.provider_id = provider_id;
+    }
+
+    // Import models dynamically to avoid circular dependencies
+    const { default: FoodPackage } = await import('../../models/Food/FoodPackage.model.js');
 
     const [packages, totalCount] = await Promise.all([
       FoodPackage.find(filter)
         .populate('provider_id', 'name email contact_number roles')
-        .sort({ createdAt: -1 })
+        .sort({ created_at: -1 })
         .skip(skip)
         .limit(pageSize),
       FoodPackage.countDocuments(filter)
@@ -358,7 +365,142 @@ export const getPackagesByProvider = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: "Provider food packages fetched successfully",
+      count: packages.length,
+      totalCount,
+      pagination: {
+        currentPage: pageNum,
+        totalPages: Math.ceil(totalCount / pageSize),
+        pageSize
+      },
+      data: packages
+    });
+
+  } catch (error) {
+    console.error('Error fetching public packages:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching packages',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+    });
+  }
+};
+
+/**
+ * Get a package by ID for public users
+ */
+export const getPackageByIdForPublic = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const { default: FoodPackage } = await import('../../models/Food/FoodPackage.model.js');
+
+    const packageItem = await FoodPackage.findById(id)
+      .populate('provider_id', 'name email contact_number roles');
+
+    if (!packageItem) {
+      return res.status(404).json({
+        success: false,
+        message: 'Package not found'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: packageItem
+    });
+
+  } catch (error) {
+    console.error('Error fetching package:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching package',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+    });
+  }
+};
+
+/**
+ * Get packages by category for public users
+ */
+export const getPackagesByCategoryForPublic = async (req, res) => {
+  try {
+    const { category } = req.params;
+    const { page = 1, limit = 20 } = req.query;
+
+    const pageNum = parseInt(page);
+    const pageSize = Math.min(parseInt(limit), 50);
+    const skip = (pageNum - 1) * pageSize;
+
+    const { default: FoodPackage } = await import('../../models/Food/FoodPackage.model.js');
+
+    const [packages, totalCount] = await Promise.all([
+      FoodPackage.find({
+        category: { $regex: new RegExp(category, "i") },
+        is_available: true
+      })
+        .populate('provider_id', 'name email contact_number roles')
+        .sort({ created_at: -1 })
+        .skip(skip)
+        .limit(pageSize),
+      FoodPackage.countDocuments({
+        category: { $regex: new RegExp(category, "i") },
+        is_available: true
+      })
+    ]);
+
+    res.status(200).json({
+      success: true,
+      count: packages.length,
+      totalCount,
+      pagination: {
+        currentPage: pageNum,
+        totalPages: Math.ceil(totalCount / pageSize),
+        pageSize
+      },
+      data: packages
+    });
+
+  } catch (error) {
+    console.error('Error fetching packages by category:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching packages',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+    });
+  }
+};
+
+/**
+ * Get packages by provider for public users
+ */
+export const getPackagesByProviderForPublic = async (req, res) => {
+  try {
+    const { providerId } = req.params;
+    const { page = 1, limit = 20 } = req.query;
+
+    const pageNum = parseInt(page);
+    const pageSize = Math.min(parseInt(limit), 50);
+    const skip = (pageNum - 1) * pageSize;
+
+    const { default: FoodPackage } = await import('../../models/Food/FoodPackage.model.js');
+
+    const [packages, totalCount] = await Promise.all([
+      FoodPackage.find({
+        provider_id: providerId,
+        is_available: true
+      })
+        .populate('provider_id', 'name email contact_number roles')
+        .sort({ created_at: -1 })
+        .skip(skip)
+        .limit(pageSize),
+      FoodPackage.countDocuments({
+        provider_id: providerId,
+        is_available: true
+      })
+    ]);
+
+    res.status(200).json({
+      success: true,
       count: packages.length,
       totalCount,
       pagination: {
@@ -373,7 +515,60 @@ export const getPackagesByProvider = async (req, res) => {
     console.error('Error fetching packages by provider:', error);
     res.status(500).json({
       success: false,
-      message: 'Error fetching food packages',
+      message: 'Error fetching packages',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+    });
+  }
+};
+
+/**
+ * Get packages by provider ID
+ */
+export const getPackagesByProvider = async (req, res) => {
+  try {
+    const { providerId } = req.params;
+    const { page = 1, limit = 20, is_available = true } = req.query;
+
+    const pageNum = parseInt(page);
+    const pageSize = Math.min(parseInt(limit), 50);
+    const skip = (pageNum - 1) * pageSize;
+
+    // Build filter
+    const filter = { provider_id: providerId };
+
+    if (is_available !== 'all') {
+      filter.is_available = is_available === 'true';
+    }
+
+    // Import models dynamically to avoid circular dependencies
+    const { default: FoodPackage } = await import('../../models/Food/FoodPackage.model.js');
+
+    const [packages, totalCount] = await Promise.all([
+      FoodPackage.find(filter)
+        .populate('provider_id', 'name email contact_number roles')
+        .sort({ created_at: -1 })
+        .skip(skip)
+        .limit(pageSize),
+      FoodPackage.countDocuments(filter)
+    ]);
+
+    res.status(200).json({
+      success: true,
+      count: packages.length,
+      totalCount,
+      pagination: {
+        currentPage: pageNum,
+        totalPages: Math.ceil(totalCount / pageSize),
+        pageSize
+      },
+      data: packages
+    });
+
+  } catch (error) {
+    console.error('Error fetching packages by provider:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching packages by provider',
       error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
     });
   }

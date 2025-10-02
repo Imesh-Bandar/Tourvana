@@ -1,8 +1,8 @@
 import express from 'express';
 import { verifyToken, isTourist } from '../../middleware/auth.js';
 import {
-    getCart,
     addToCart,
+    getCart,
     updateCartItem,
     removeFromCart,
     clearCart,
@@ -11,17 +11,17 @@ import {
 
 const router = express.Router();
 
-// Apply auth middleware to all cart routes
-router.use(verifyToken);
-router.use(isTourist); // Only tourists can access cart functionality
+// Public cart count endpoint - only requires authentication, no role restriction
+router.get('/count', verifyToken, getCartCount);
 
-// Cart routes
-router.get('/', getCart);
-router.post('/add', addToCart);
-router.put('/update', updateCartItem);
-router.delete('/remove/:itemType/:itemId', removeFromCart);
-router.delete('/clear', clearCart);
-router.get('/count', getCartCount);
+// All other cart operations restricted to tourists
+router.post('/', verifyToken, isTourist, addToCart);
+router.get('/', verifyToken, isTourist, getCart);
+router.put('/item/:itemId', verifyToken, isTourist, updateCartItem);
+router.delete('/item/:itemId', verifyToken, isTourist, removeFromCart);
+router.delete('/', verifyToken, isTourist, clearCart);
 
 export default router;
+
  
+

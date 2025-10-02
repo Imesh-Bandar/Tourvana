@@ -1,7 +1,7 @@
 import express from "express";
 import { getAllRooms, createRooms, updateRooms, deleteRooms, checkAvailableRooms } from "../../controller/Hotel_Manager/rooms/hotel_roomsController.js";
 import { bookRoom, viewBookings, viewUserBookings, updateBooking, deleteBooking } from "../../controller/Hotel_Manager/rooms/room_bookingController.js";
-import { verifyToken, isHotelManager } from "../../middleware/Auth/Verfiytoken.js";
+import { verifyToken, isHotelManager } from "../../middleware/auth.js";
 import { searchRooms } from "../../controller/Hotel_Manager/Search/searchRoomController.js";
 import { getRoomsReport } from "../../controller/Hotel_Manager/reportGenarate/reportGenarate.js";
 import Room from "../../models/Hotel_Manager/hotel_rooms.model.js";
@@ -39,31 +39,35 @@ router.get('/', async (req, res) => {
     }
 });
 
+// Apply authentication and authorization middleware
+router.use(verifyToken);
+router.use(isHotelManager);
+
 // CRUD API for managing rooms (protected routes)
 
 // GET /api/rooms/all - Get all rooms (accessible by hotel managers only)
-router.get("/all", verifyToken, isHotelManager, getAllRooms);
+router.get("/all", getAllRooms);
 
 // POST /api/rooms - Create a new room (accessible by hotel managers only)
-router.post("/", verifyToken, isHotelManager, createRooms);
+router.post("/", createRooms);
 
 // PUT /api/rooms/:id - Update a room (accessible by hotel managers only)
-router.put("/:id", verifyToken, isHotelManager, updateRooms);
+router.put("/:id", updateRooms);
 
 // DELETE /api/rooms/:id - Delete a room (accessible by hotel managers only)
-router.delete("/:id", verifyToken, isHotelManager, deleteRooms);
+router.delete("/:id", deleteRooms);
 
 // API to book a room
-router.post("/book/:id", verifyToken, isHotelManager, bookRoom);
+router.post("/book/:id", bookRoom);
 
 // View all bookings
-router.get("/bookings", verifyToken, isHotelManager, viewBookings);
+router.get("/bookings", viewBookings);
 
 // View bookings for a specific user
-router.get("/bookings/user/:userId", verifyToken, isHotelManager, viewUserBookings);
+router.get("/bookings/user/:userId", viewUserBookings);
 
 // Check available rooms
-router.get("/available", verifyToken, isHotelManager, checkAvailableRooms);
+router.get("/available", checkAvailableRooms);
 
 // Update a booking
 router.put("/bookings/:id", updateBooking);
@@ -76,5 +80,8 @@ router.get("/search", searchRooms);
 
 // Generate reports
 router.get("/report", getRoomsReport);
+
+// Routes for hotel rooms
+//router.get("/my", getMyRooms); // Add explicit "my" endpoint for getting manager's rooms
 
 export default router;

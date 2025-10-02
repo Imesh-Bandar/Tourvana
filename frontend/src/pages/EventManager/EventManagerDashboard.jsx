@@ -1,4 +1,4 @@
- import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { eventBookingAPI } from '../../services/api';
 import api from '../../services/api';
@@ -27,6 +27,7 @@ const EventManagerDashboard = () => {
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [showBookingDetails, setShowBookingDetails] = useState(false);
   const [showEventForm, setShowEventForm] = useState(false);
+  // Single eventFormData declaration with complete structure
   const [eventFormData, setEventFormData] = useState({
     title: '',
     description: '',
@@ -41,30 +42,6 @@ const EventManagerDashboard = () => {
     is_active: true,
     requirements: '',
     age_restrictions: ''
-  });
-
-  const [eventFormData, setEventFormData] = useState({
-    title: '',
-    description: '',
-    event_date: '',
-    event_time: '',
-    location: '',
-    venue_name: '',
-    address: '',
-    city: '',
-    state: '',
-    postal_code: '',
-    country: '',
-    event_type: '',
-    category: '',
-    capacity: '',
-    price: '',
-    vip_price: '',
-    early_bird_price: '',
-    image_url: '',
-    highlights: '',
-    requirements: '',
-    is_active: true
   });
 
   // Stats
@@ -88,7 +65,7 @@ const EventManagerDashboard = () => {
       setLoading(true);
       const params = selectedStatus !== 'all' ? { status: selectedStatus } : {};
       const response = await eventBookingAPI.getManagerBookings(params);
-      
+
       if (response.success) {
         setBookings(response.data.bookings);
         calculateStats(response.data.bookings);
@@ -103,7 +80,8 @@ const EventManagerDashboard = () => {
   const fetchEvents = async () => {
     try {
       setLoading(true);
-      const response = await api.eventManagement.getMyEvents();
+      // Fix: Update the API endpoint path to match the backend route
+      const response = await api.get('/events/manager/my-events'); // Updated endpoint path
       if (response.success) {
         setEvents(response.data.events || []);
       }
@@ -170,7 +148,7 @@ const EventManagerDashboard = () => {
 
     try {
       const response = await eventBookingAPI.checkIn(bookingId);
-      
+
       if (response.success) {
         alert('Attendee checked in successfully!');
         fetchBookings();
@@ -240,7 +218,7 @@ const EventManagerDashboard = () => {
         start_date: '2024-01-01',
         end_date: new Date().toISOString().split('T')[0]
       };
-      
+
       await api.reports.downloadEventManagerReportPDF(params);
     } catch (error) {
       console.error('Error downloading report:', error);
@@ -279,13 +257,35 @@ const EventManagerDashboard = () => {
 
   const handleEditEvent = (event) => {
     setSelectedEvent(event);
+
+    // Safely handle date formatting
+    let eventDate = '';
+    let eventTime = '';
+
+    if (event.event_date) {
+      try {
+        const date = new Date(event.event_date);
+        if (!isNaN(date.getTime())) {
+          // Valid date, format it
+          eventDate = date.toISOString().split('T')[0];
+
+          // Extract time if available
+          const hours = date.getHours().toString().padStart(2, '0');
+          const minutes = date.getMinutes().toString().padStart(2, '0');
+          eventTime = `${hours}:${minutes}`;
+        }
+      } catch (error) {
+        console.error("Error parsing date:", error);
+      }
+    }
+
     setEventFormData({
       title: event.title || '',
       description: event.description || '',
       event_type: event.event_type || '',
       location: event.location || '',
-      event_date: event.event_date ? event.event_date.split('T')[0] : '',
-      event_time: event.event_time || '',
+      event_date: eventDate,
+      event_time: eventTime || event.event_time || '',
       duration_hours: event.duration_hours || '',
       capacity: event.capacity || '',
       price: event.price || '',
@@ -294,6 +294,7 @@ const EventManagerDashboard = () => {
       requirements: event.requirements || '',
       age_restrictions: event.age_restrictions || ''
     });
+
     setShowEventForm(true);
   };
 
@@ -301,7 +302,8 @@ const EventManagerDashboard = () => {
     if (!confirm('Are you sure you want to delete this event?')) return;
 
     try {
-      const response = await api.eventManagement.deleteEvent(eventId);
+      // Fix: Update the API endpoint path
+      const response = await api.delete(`/events/manager/${eventId}`);
       if (response.success) {
         alert('Event deleted successfully!');
         fetchEvents();
@@ -312,24 +314,26 @@ const EventManagerDashboard = () => {
     }
   };
 
-  const handleSaveEvent = async (e) => {
-    e.preventDefault();
+  const handleSaveEvent = async (formData) => {
+    // Fix: Remove e.preventDefault() as it's now called in the child component
     try {
       setLoading(true);
-      
+
       const eventData = {
-        ...eventFormData,
-        price: parseFloat(eventFormData.price) || 0,
-        capacity: parseInt(eventFormData.capacity) || 0,
-        duration_hours: parseInt(eventFormData.duration_hours) || 0,
-        event_date: new Date(eventFormData.event_date + 'T' + eventFormData.event_time).toISOString()
+        ...formData,
+        price: parseFloat(formData.price) || 0,
+        capacity: parseInt(formData.capacity) || 0,
+        duration_hours: parseInt(formData.duration_hours) || 0,
+        event_date: new Date(formData.event_date + 'T' + (formData.event_time || '12:00')).toISOString()
       };
 
       let response;
       if (selectedEvent) {
-        response = await api.eventManagement.updateEvent(selectedEvent._id, eventData);
+        // Fix: Update the API endpoint path
+        response = await api.put(`/events/manager/${selectedEvent._id}`, eventData);
       } else {
-        response = await api.eventManagement.createEvent(eventData);
+        // Fix: Update the API endpoint path
+        response = await api.post('/events/manager', eventData);
       }
 
       if (response.success) {
@@ -416,41 +420,37 @@ const EventManagerDashboard = () => {
           <nav className="flex -mb-px">
             <button
               onClick={() => setActiveTab('bookings')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'bookings'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'bookings'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
             >
               Bookings
             </button>
             <button
               onClick={() => setActiveTab('events')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'events'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'events'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
             >
               Manage Events
             </button>
             <button
               onClick={() => setActiveTab('tickets')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'tickets'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'tickets'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
             >
               Tickets
             </button>
             <button
               onClick={() => setActiveTab('gallery')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'gallery'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'gallery'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
             >
               <PhotoIcon className="w-4 h-4 inline mr-2" />
               Gallery
@@ -479,13 +479,13 @@ const EventManagerDashboard = () => {
 
               {/* Report Buttons */}
               <div className="flex gap-2">
-                <button 
+                <button
                   onClick={() => downloadReport('bookings')}
                   className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
                 >
                   📊 Booking Report
                 </button>
-                <button 
+                <button
                   onClick={() => downloadReport('income')}
                   className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center gap-2"
                 >
@@ -499,11 +499,10 @@ const EventManagerDashboard = () => {
                   <button
                     key={status}
                     onClick={() => setSelectedStatus(status)}
-                    className={`px-4 py-2 rounded-lg font-medium whitespace-nowrap transition-colors ${
-                      selectedStatus === status
-                        ? 'bg-orange-500 text-white'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
+                    className={`px-4 py-2 rounded-lg font-medium whitespace-nowrap transition-colors ${selectedStatus === status
+                      ? 'bg-orange-500 text-white'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      }`}
                   >
                     {status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ')}
                   </button>
@@ -658,7 +657,7 @@ const EventManagerDashboard = () => {
                 </div>
                 <h3 className="text-lg font-medium text-gray-900 mb-2">No events yet</h3>
                 <p className="text-gray-500 mb-4">Create your first event to start managing bookings</p>
-                <button 
+                <button
                   onClick={handleCreateEvent}
                   className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
                 >
@@ -670,8 +669,8 @@ const EventManagerDashboard = () => {
                 {filteredEvents.map((event) => (
                   <div key={event._id} className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
                     {event.image_url && (
-                      <img 
-                        src={event.image_url} 
+                      <img
+                        src={event.image_url}
                         alt={event.title}
                         className="w-full h-48 object-cover"
                       />
@@ -679,18 +678,17 @@ const EventManagerDashboard = () => {
                     <div className="p-4">
                       <div className="flex justify-between items-start mb-2">
                         <h3 className="text-lg font-semibold text-gray-900">{event.title}</h3>
-                        <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                          event.is_active 
-                            ? 'bg-green-100 text-green-800' 
-                            : 'bg-red-100 text-red-800'
-                        }`}>
+                        <span className={`px-2 py-1 rounded-full text-xs font-semibold ${event.is_active
+                          ? 'bg-green-100 text-green-800'
+                          : 'bg-red-100 text-red-800'
+                          }`}>
                           {event.is_active ? 'Active' : 'Inactive'}
                         </span>
                       </div>
-                      
+
                       <p className="text-gray-600 text-sm mb-2">{event.location}</p>
                       <p className="text-gray-500 text-sm mb-3 line-clamp-2">{event.description}</p>
-                      
+
                       <div className="flex justify-between items-center mb-3">
                         <span className="text-sm text-gray-500">
                           {formatDate(event.event_date)}
@@ -916,7 +914,7 @@ const EventForm = ({ event, onSave, onCancel }) => {
   });
 
   const handleSubmit = (e) => {
-    e.preventDefault();
+    e.preventDefault(); // This is where preventDefault should be called
     onSave(formData);
   };
 

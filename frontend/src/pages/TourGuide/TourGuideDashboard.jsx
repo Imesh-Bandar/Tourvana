@@ -1,9 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import { tourGuideBookingAPI, tripPackageAPI } from '../../services/api';
-import { toast } from 'react-hot-toast';
-import GalleryManager from '../../components/Provider/GalleryManager';
-import PackageModal from '../../components/TourGuide/PackageModal';
+import api from '../../services/api';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -12,11 +9,18 @@ import {
   EyeIcon,
   CheckCircleIcon,
   XCircleIcon,
+  UserIcon,
+  CalendarIcon,
+  MapIcon,
   ClockIcon,
+  CurrencyDollarIcon,
+  PhotoIcon,
   PlayIcon,
-  CheckIcon,
-  PhotoIcon
+  CheckIcon
 } from '@heroicons/react/24/outline';
+
+import GalleryManager from '../../components/Provider/GalleryManager';
+import PackageModal from '../../components/TourGuide/PackageModal';
 
 const TourGuideDashboard = () => {
   const { user } = useContext(AuthContext);
@@ -54,17 +58,17 @@ const TourGuideDashboard = () => {
   const fetchBookings = async () => {
     try {
       setLoading(true);
-      const response = await tourGuideBookingAPI.getGuideBookings();
+      const response = await api.get('/tours/bookings/guide');
       if (response.success) {
         setBookings(response.data || []);
+        calculateStats(response.data || []);
       } else {
         setBookings([]);
-        toast.error(response.message || 'Failed to fetch bookings');
+        console.error('Failed to fetch bookings:', response.message);
       }
     } catch (error) {
       console.error('Error fetching bookings:', error);
       setBookings([]);
-      toast.error('Failed to fetch bookings');
     } finally {
       setLoading(false);
     }
@@ -73,14 +77,20 @@ const TourGuideDashboard = () => {
   const fetchPackages = async () => {
     try {
       setLoading(true);
-      const response = await api.tripPackages.getMyPackages();
-      if (response.success) {
-        setPackages(response.data.packages || []);
+      if (api.tourGuide && typeof api.tourGuide.getPackages === 'function') {
+        const response = await api.tourGuide.getPackages();
+        if (response.success) {
+          setPackages(response.data.packages || []);
+        }
+      } else {
+        const response = await api.get('/tour-guide/packages');
+        if (response.success) {
+          setPackages(response.data.packages || []);
+        }
       }
     } catch (error) {
       console.error('Error fetching packages:', error);
       setPackages([]);
-      toast.error('Failed to fetch packages');
     } finally {
       setLoading(false);
     }
@@ -89,12 +99,18 @@ const TourGuideDashboard = () => {
   const fetchGallery = async () => {
     try {
       setLoading(true);
-      const response = await api.gallery.getGalleryImages();
-
-      if (response.success) {
-        setGallery(response.data || []);
+      if (api.gallery && typeof api.gallery.getGalleryImages === 'function') {
+        const response = await api.gallery.getGalleryImages();
+        if (response.success) {
+          setGallery(response.data || []);
+        } else {
+          console.error('Failed to fetch gallery images:', response.message);
+        }
       } else {
-        console.error('Failed to fetch gallery images:', response.message);
+        const response = await api.get('/gallery/images');
+        if (response.success) {
+          setGallery(response.data || []);
+        }
       }
     } catch (error) {
       console.error('Error fetching gallery:', error);
@@ -126,7 +142,7 @@ const TourGuideDashboard = () => {
       if (!quote) return;
 
       try {
-        response = await tourGuideBookingAPI.updateBookingStatus(bookingId, {
+        response = await api.put(`/tours/bookings/${bookingId}/status`, {
           status: 'confirmed',
           custom_quote: parseFloat(quote),
           custom_quote_details: details || '',
@@ -141,7 +157,7 @@ const TourGuideDashboard = () => {
       if (!confirm('Accept this booking?')) return;
 
       try {
-        response = await tourGuideBookingAPI.updateBookingStatus(bookingId, {
+        response = await api.put(`/tours/bookings/${bookingId}/status`, {
           status: 'confirmed',
           guide_response: 'Booking confirmed! Looking forward to guiding you.'
         });
@@ -163,7 +179,7 @@ const TourGuideDashboard = () => {
     if (!reason) return;
 
     try {
-      const response = await tourGuideBookingAPI.updateBookingStatus(bookingId, {
+      const response = await api.put(`/tours/bookings/${bookingId}/status`, {
         status: 'rejected',
         guide_response: reason
       });
@@ -182,7 +198,7 @@ const TourGuideDashboard = () => {
     if (!confirm('Start this trip?')) return;
 
     try {
-      const response = await tourGuideBookingAPI.startTrip(bookingId);
+      const response = await api.put(`/tours/bookings/${bookingId}/start-trip`);
 
       if (response.success) {
         alert('Trip started successfully!');
@@ -198,7 +214,7 @@ const TourGuideDashboard = () => {
     if (!confirm('Mark this trip as completed?')) return;
 
     try {
-      const response = await tourGuideBookingAPI.completeTrip(bookingId);
+      const response = await api.put(`/tours/bookings/${bookingId}/complete-trip`);
 
       if (response.success) {
         alert('Trip completed successfully!');
@@ -212,7 +228,7 @@ const TourGuideDashboard = () => {
 
   const viewBookingDetails = async (bookingId) => {
     try {
-      const response = await tourGuideBookingAPI.getBookingDetails(bookingId);
+      const response = await api.get(`/tours/bookings/${bookingId}`);
       if (response.success) {
         setSelectedBooking(response.data.booking);
         setShowBookingDetails(true);
@@ -283,7 +299,13 @@ const TourGuideDashboard = () => {
     if (!confirm('Are you sure you want to delete this package?')) return;
 
     try {
-      const response = await api.tripPackages.deletePackage(packageId);
+      let response;
+      if (api.tourGuide && typeof api.tourGuide.deletePackage === 'function') {
+        response = await api.tourGuide.deletePackage(packageId);
+      } else {
+        response = await api.delete(`/tour-guide/packages/${packageId}`);
+      }
+
       if (response.success) {
         alert('Package deleted successfully!');
         fetchPackages();
@@ -297,14 +319,23 @@ const TourGuideDashboard = () => {
   const handleSavePackage = async (packageData) => {
     try {
       let response;
-      if (isEditingPackage && selectedPackage) {
-        response = await api.tripPackages.updatePackage(selectedPackage._id, packageData);
+
+      if (selectedPackage) {
+        if (api.tourGuide && typeof api.tourGuide.updatePackage === 'function') {
+          response = await api.tourGuide.updatePackage(selectedPackage._id, packageData);
+        } else {
+          response = await api.put(`/tour-guide/packages/${selectedPackage._id}`, packageData);
+        }
       } else {
-        response = await api.tripPackages.createPackage(packageData);
+        if (api.tourGuide && typeof api.tourGuide.createPackage === 'function') {
+          response = await api.tourGuide.createPackage(packageData);
+        } else {
+          response = await api.post('/tour-guide/packages', packageData);
+        }
       }
 
       if (response.success) {
-        alert(`Package ${isEditingPackage ? 'updated' : 'created'} successfully!`);
+        alert(`Package ${selectedPackage ? 'updated' : 'created'} successfully!`);
         setShowPackageModal(false);
         fetchPackages();
       }
@@ -314,14 +345,26 @@ const TourGuideDashboard = () => {
     }
   };
 
-  const downloadReport = async (reportType, format = 'pdf') => {
+  const downloadReport = async (reportType = 'bookings') => {
     try {
       const params = {
         start_date: '2024-01-01',
         end_date: new Date().toISOString().split('T')[0]
       };
-      
-      await api.reports.downloadTourGuideReportPDF(params);
+
+      if (api.reports) {
+        if (reportType === 'income' && typeof api.reports.downloadTourGuideIncomeReportPDF === 'function') {
+          await api.reports.downloadTourGuideIncomeReportPDF(params);
+        } else if (typeof api.reports.downloadTourGuideBookingsReportPDF === 'function') {
+          await api.reports.downloadTourGuideBookingsReportPDF(params);
+        } else {
+          const endpoint = `/reports/tour-guide/${reportType}`;
+          await api.get(endpoint, { params, responseType: 'blob' });
+        }
+      } else {
+        const endpoint = `/reports/tour-guide/${reportType}`;
+        await api.get(endpoint, { params, responseType: 'blob' });
+      }
     } catch (error) {
       console.error('Error downloading report:', error);
       alert('Failed to download report');

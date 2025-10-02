@@ -57,15 +57,17 @@ const HotelsBrowsePage = () => {
       };
 
       if (filters.location) params.location = filters.location;
-      if (filters.check_in_date) params.check_in_date = filters.check_in_date;
-      if (filters.check_out_date) params.check_out_date = filters.check_out_date;
-      
-      const response = await api.publicHotels.getAllHotels(params);
+      if (filters.facilities) params.facilities = filters.facilities;
+      if (filters.name) params.name = filters.name;
+
+      // Use the public hotels endpoint that doesn't require authentication
+      const response = await api.publicHotels.getHotels(params);
 
       if (response.success) {
         const hotelsData = response.data.hotels || [];
+        // Apply client-side filtering if needed
         setProviders(hotelsData);
-        
+
         // Extract rooms from hotels
         const allRooms = [];
         hotelsData.forEach(hotel => {

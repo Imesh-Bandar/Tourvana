@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
@@ -14,7 +13,6 @@ import {
   ClockIcon,
   ChevronRightIcon
 } from '@heroicons/react/24/outline';
-import api from '../../services/api';
 
 const EventsBrowsePage = () => {
   const navigate = useNavigate();
@@ -33,6 +31,10 @@ const EventsBrowsePage = () => {
   });
   const [cartCount, setCartCount] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
+  // Adding missing state variables
+  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [showBookingModal, setShowBookingModal] = useState(false);
+  const [bookingForm, setBookingForm] = useState({ number_of_tickets: 1, special_requests: '' });
 
   // Event types for filtering
   const eventTypes = [
@@ -66,15 +68,22 @@ const EventsBrowsePage = () => {
   const fetchEvents = async () => {
     try {
       setLoading(true);
-      const params = {
-        page: 1,
-        limit: 50,
-      };
+      // Create query parameters properly
+      const params = {};
 
       if (filters.location) params.location = filters.location;
-      if (filters.event_type) params.category = filters.event_type;
-      
-      const response = await api.publicEvents.getAllEvents(params);
+      if (filters.eventType) params.category = filters.eventType;
+      if (filters.dateFrom) params.date_from = filters.dateFrom;
+      if (filters.dateTo) params.date_to = filters.dateTo;
+      if (filters.priceRange) {
+        const [min, max] = filters.priceRange.split('-');
+        if (min) params.price_min = min;
+        if (max) params.price_max = max;
+      }
+      if (filters.minRating) params.min_rating = filters.minRating;
+
+      // Use the public events endpoint with proper query parameters
+      const response = await api.get('/public/events', { params });
 
       if (response.success) {
         const eventsData = response.data.events || [];
@@ -86,7 +95,10 @@ const EventsBrowsePage = () => {
           start_date: event.event_date,
           type: event.category || event.event_type || 'event'
         }));
-        setEvents(formattedEvents);
+
+        // Apply client-side filtering
+        const filteredEvents = applyFilters(formattedEvents);
+        setEvents(filteredEvents);
       }
     } catch (error) {
       console.error('Error fetching events:', error);
@@ -95,63 +107,76 @@ const EventsBrowsePage = () => {
     }
   };
 
+  // Apply filters to events
+  const applyFilters = (eventsList) => {
+    return eventsList.filter(event => {
+      // Filter by search query if provided
+      if (searchQuery &&
+        !event.title?.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        !event.description?.toLowerCase().includes(searchQuery.toLowerCase())) {
+        return false;
+      }
+
+      // Filter by event type
+      if (filters.eventType && filters.eventType !== 'all' &&
+        event.event_type?.toLowerCase() !== filters.eventType.toLowerCase()) {
+        return false;
+      }
+
+      // Filter by date range
+      if (filters.dateFrom) {
+        const eventDate = new Date(event.event_date);
+        const fromDate = new Date(filters.dateFrom);
+        if (eventDate < fromDate) return false;
+      }
+
+      if (filters.dateTo) {
+        const eventDate = new Date(event.event_date);
+        const toDate = new Date(filters.dateTo);
+        if (eventDate > toDate) return false;
+      }
+
+      // Filter by price range
+      if (filters.priceRange) {
+        const [min, max] = filters.priceRange.split('-').map(Number);
+        const eventPrice = event.ticket_price || 0;
+
+        if (filters.priceRange === 'free') {
+          if (eventPrice > 0) return false;
+        } else {
+          if (eventPrice < min || eventPrice > max) return false;
+        }
+      }
+
+      return true;
+    });
+  };
+
   const handleBookEvent = (event) => {
     setSelectedEvent(event);
     setShowBookingModal(true);
   };
 
-      // Combine all events into a single array
-      allEvents = results.flat();
-
-      // Apply any additional client-side filtering
-      const filteredEvents = allEvents.filter(event => {
-        // Filter by search query if provided
-        if (searchQuery &&
-          !event.title.toLowerCase().includes(searchQuery.toLowerCase()) &&
-          !event.description.toLowerCase().includes(searchQuery.toLowerCase())) {
-          return false;
-        }
-
-        // Filter by event type
-        if (filters.eventType && event.event_type !== filters.eventType) {
-          return false;
-        }
-
-        // Filter by date range
-        if (filters.dateFrom) {
-          const eventDate = new Date(event.event_date);
-          const fromDate = new Date(filters.dateFrom);
-          if (eventDate < fromDate) return false;
-        }
-
-        if (filters.dateTo) {
-          const eventDate = new Date(event.event_date);
-          const toDate = new Date(filters.dateTo);
-          if (eventDate > toDate) return false;
-        }
-
-        // Filter by price range
-        if (filters.priceRange) {
-          const [min, max] = filters.priceRange.split('-').map(Number);
-          const eventPrice = event.ticket_price || 0;
-
-          if (filters.priceRange === 'free') {
-            if (eventPrice > 0) return false;
-          } else {
-            if (eventPrice < min || eventPrice > max) return false;
-          }
-        }
-
+  const createBooking = async (bookingData) => {
+    try {
       const response = await api.eventBooking.createBooking(bookingData);
+      if (response.success) {
+        toast.success(`Event booked successfully! Booking ID: ${response.data.booking?.booking_number || response.data.booking?._id}`);
+        setShowBookingModal(false);
+        setBookingForm({ number_of_tickets: 1, special_requests: '' });
+        navigate('/tourist/bookings');
+      }
+    } catch (error) {
+      toast.error('Failed to book event: ' + (error.message || 'Unknown error'));
+      console.error('Error booking event:', error);
+    }
+  };
 
   const fetchCartCount = async () => {
     try {
       const response = await api.cart.getCartCount();
       if (response.success) {
-        alert(`Event booked successfully! Booking ID: ${response.data.booking?.booking_number || response.data.booking?._id}`);
-        setShowBookingModal(false);
-        setBookingForm({ number_of_tickets: 1, special_requests: '' });
-        navigate('/tourist/bookings');
+        setCartCount(response.data.count || 0);
       }
     } catch (error) {
       console.error('Error fetching cart count:', error);
@@ -165,7 +190,7 @@ const EventsBrowsePage = () => {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    fetchEventProviders();
+    fetchEvents();
   };
 
   const resetFilters = () => {
@@ -187,6 +212,12 @@ const EventsBrowsePage = () => {
   const formatDate = (dateString) => {
     const options = { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: 'numeric' };
     return new Date(dateString).toLocaleDateString('en-US', options);
+  };
+
+  // Handle category selection from the category grid
+  const handleCategorySelect = (category) => {
+    handleFilterChange('eventType', category.toLowerCase());
+    fetchEvents(); // Use fetchEvents instead of fetchEventProviders
   };
 
   return (
@@ -358,13 +389,13 @@ const EventsBrowsePage = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {events.map((event) => (
                 <div
-                  key={event._id}
+                  key={event._id || event.id}
                   className="bg-white rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow"
                 >
                   {/* Event Image */}
                   <div className="relative h-48">
                     <img
-                      src={event.cover_image || 'https://via.placeholder.com/400x200?text=Event+Image'}
+                      src={event.cover_image || event.image_url || 'https://via.placeholder.com/400x200?text=Event+Image'}
                       alt={event.title}
                       className="w-full h-full object-cover"
                     />
@@ -402,7 +433,7 @@ const EventsBrowsePage = () => {
                       </div>
 
                       <button
-                        onClick={() => viewEventDetails(event._id)}
+                        onClick={() => viewEventDetails(event._id || event.id)}
                         className="flex items-center gap-1 text-sm text-orange-600 font-medium hover:text-orange-700"
                       >
                         View Details
@@ -426,10 +457,7 @@ const EventsBrowsePage = () => {
             {eventTypes.slice(1).map((type) => (
               <button
                 key={type}
-                onClick={() => {
-                  handleFilterChange('eventType', type.toLowerCase());
-                  fetchEventProviders();
-                }}
+                onClick={() => handleCategorySelect(type)}
                 className="bg-white rounded-lg p-4 text-center shadow-sm hover:shadow-md transition-shadow flex flex-col items-center"
               >
                 <div className="p-3 bg-orange-100 rounded-full mb-3">
@@ -462,3 +490,4 @@ const EventsBrowsePage = () => {
 };
 
 export default EventsBrowsePage;
+

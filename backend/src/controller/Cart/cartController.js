@@ -269,27 +269,50 @@ export const clearCart = async (req, res) => {
 };
 
 /**
- * Get cart item count
+ * Get the number of items in a user's cart
+ * This endpoint is accessible to all authenticated users
  */
 export const getCartCount = async (req, res) => {
     try {
-        const touristId = req.user.userId;
+        const userId = req.user.id;
 
-        const cart = await Cart.findOne({ tourist_id: touristId });
+        // For non-tourist users, just return 0 as the count
+        if (req.user.primary_role !== 'tourist') {
+            return res.status(200).json({
+                success: true,
+                data: { count: 0 }
+            });
+        }
 
-        const count = cart ? cart.total_items : 0;
+        // Import Cart model dynamically to avoid circular dependencies
+        const { default: Cart } = await import('../../models/Cart/Cart.model.js');
+
+        // For tourist users, get the actual count from the database
+        const cart = await Cart.findOne({ user_id: userId });
+
+        if (!cart) {
+            return res.status(200).json({
+                success: true,
+                data: { count: 0 }
+            });
+        }
+
+        // Count total items
+        const itemCount = cart.items.reduce((total, item) => total + item.quantity, 0);
 
         res.status(200).json({
             success: true,
-            data: { count }
+            data: { count: itemCount }
         });
 
     } catch (error) {
-        console.error('Get cart count error:', error);
+        console.error("Error getting cart count:", error);
+        // Even on error, return a consistent response format
         res.status(500).json({
             success: false,
-            message: 'Error fetching cart count',
-            error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+            message: "Failed to get cart count",
+            error: error.message,
+            data: { count: 0 } // Always include count even on error
         });
     }
 };

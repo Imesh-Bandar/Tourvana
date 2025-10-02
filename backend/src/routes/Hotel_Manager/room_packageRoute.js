@@ -1,5 +1,5 @@
 import express from "express";
-import { verifyToken } from "../../middleware/auth.js";
+import { verifyToken, isHotelManager } from "../../middleware/auth.js";
 import {
   getAllPackages,
   createPackage,
@@ -11,14 +11,18 @@ import {
 
 const router = express.Router();
 
-// Public routes
-router.get("/all", getAllPackages);
-router.get("/:id", getPackageById);
-router.get("/hotel/:hotelId", getPackagesByHotel);
+// Public routes that don't need authentication
+router.get("/all", getAllPackages); // Public endpoint to get all packages
+router.get("/hotel/:hotelId", getPackagesByHotel); // Get packages by hotel ID
 
 // Protected routes
-router.post("/create", verifyToken, createPackage);
-router.put("/:id", verifyToken, updatePackage);
-router.delete("/:id", verifyToken, deletePackage);
+router.use(verifyToken);
+router.use(isHotelManager);
+
+router.post("/", createPackage); // Create package
+router.get("/", getAllPackages); // Get all packages (authenticated version)
+router.get("/:id", getPackageById); // Get package by ID
+router.put("/:id", updatePackage); // Update package
+router.delete("/:id", deletePackage); // Delete package
 
 export default router;

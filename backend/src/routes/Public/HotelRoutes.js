@@ -1,11 +1,23 @@
 import express from 'express';
 import Room from '../../models/Hotel_Manager/hotel_rooms.model.js';
 import User from '../../models/Auth/User.Model.js';
+import {
+    getPublicHotels,
+    getPublicHotelById,
+    getPublicRoomsByHotelId,
+    getPublicHotelPackages
+} from '../../controller/Public/hotelController.js';
 
 const router = express.Router();
 
+// Public routes for hotels that don't require authentication
+router.get("/", getPublicHotels);
+router.get("/:id", getPublicHotelById);
+router.get("/:hotelId/rooms", getPublicRoomsByHotelId);
+router.get("/:hotelId/packages", getPublicHotelPackages);
+
 // Get all hotels with their basic info
-router.get('/', async (req, res) => {
+router.get('/hotels', async (req, res) => {
     try {
         const { page = 1, limit = 12, location, rating_min, price_max } = req.query;
         const pageNum = parseInt(page);
@@ -73,7 +85,7 @@ router.get('/', async (req, res) => {
 });
 
 // Get hotel details by ID
-router.get('/:hotelId', async (req, res) => {
+router.get('/hotels/:hotelId', async (req, res) => {
     try {
         const { hotelId } = req.params;
 
@@ -119,7 +131,7 @@ router.get('/:hotelId', async (req, res) => {
 });
 
 // Get rooms for a specific hotel
-router.get('/:hotelId/rooms', async (req, res) => {
+router.get('/hotels/:hotelId/rooms', async (req, res) => {
     try {
         const { hotelId } = req.params;
         const { room_type, price_min, price_max, capacity_min } = req.query;

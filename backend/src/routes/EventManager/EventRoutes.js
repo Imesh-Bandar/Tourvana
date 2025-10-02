@@ -15,6 +15,7 @@ const router = express.Router();
 
 // Public routes
 router.get('/public', getPublicEvents);
+router.get('/public/:id', getEventById);
 
 // Special handling for the /events route
 router.get('/events', verifyToken, authorizeRoles('event_manager'), getAllEvents);

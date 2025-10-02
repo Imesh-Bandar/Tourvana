@@ -44,9 +44,11 @@ const FoodBrowsePage = () => {
 
   const fetchFoodData = async () => {
     try {
+      setLoading(true);
       const [packagesResponse, menuResponse] = await Promise.all([
-        api.foodPackageAPI.getAllPackages(),
-        api.foodProvider.getAllMenuItems()
+        // Use public endpoints instead
+        api.get('/public/food/packages'),
+        api.get('/public/food/menu-items')
       ]);
 
       if (packagesResponse.success && Array.isArray(packagesResponse.data)) {
@@ -74,11 +76,19 @@ const FoodBrowsePage = () => {
   const fetchCartCount = async () => {
     try {
       const response = await api.cart.getCartCount();
-      if (response.success) {
-        setCartCount(response.data.count);
+
+      // Check if response exists and has the expected structure
+      if (response && response.success && response.data) {
+        setCartCount(response.data.count || 0);
+      } else {
+        // Handle case where response structure is not as expected
+        console.log('Cart count response not in expected format:', response);
+        setCartCount(0);
       }
     } catch (error) {
       console.error('Error fetching cart count:', error);
+      // Set count to 0 on error
+      setCartCount(0);
     }
   };
 
