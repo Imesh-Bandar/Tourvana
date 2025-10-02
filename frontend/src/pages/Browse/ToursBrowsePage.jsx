@@ -36,6 +36,15 @@ const ToursBrowsePage = () => {
     language: ''
   });
 
+  const [bookingData, setBookingData] = useState({
+    tour_date: '',
+    number_of_travelers: 1,
+    traveler_names: [''],
+    special_requests: '',
+    preferred_language: 'English',
+    pickup_location: ''
+  });
+
 
   useEffect(() => {
     fetchTours();
@@ -222,6 +231,38 @@ const ToursBrowsePage = () => {
 
     setSelectedTour(tour);
     setShowBookingModal(true);
+    // Reset booking data when opening modal
+    setBookingData({
+      tour_date: '',
+      number_of_travelers: 1,
+      traveler_names: [''],
+      special_requests: '',
+      preferred_language: tour.languages[0] || 'English',
+      pickup_location: ''
+    });
+  };
+
+  const updateTravelerCount = (count) => {
+    const newNames = Array(count).fill('').map((_, i) => bookingData.traveler_names[i] || '');
+    setBookingData(prev => ({
+      ...prev,
+      number_of_travelers: count,
+      traveler_names: newNames
+    }));
+  };
+
+  const updateTravelerNames = (index, name) => {
+    const newNames = [...bookingData.traveler_names];
+    newNames[index] = name;
+    setBookingData(prev => ({
+      ...prev,
+      traveler_names: newNames
+    }));
+  };
+
+  const calculateTotalPrice = () => {
+    if (!selectedTour) return 0;
+    return selectedTour.price_per_person * bookingData.number_of_travelers;
   };
 
   const submitBooking = async () => {

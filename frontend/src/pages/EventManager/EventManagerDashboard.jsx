@@ -236,20 +236,12 @@ const EventManagerDashboard = () => {
 
   const downloadReport = async (reportType, format = 'pdf') => {
     try {
-      const response = await api.get(`/event-manager/reports/${reportType}`, {
-        params: { format },
-        responseType: 'blob'
-      });
-
-      const blob = new Blob([response.data], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${reportType}_report_${Date.now()}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      const params = {
+        start_date: '2024-01-01',
+        end_date: new Date().toISOString().split('T')[0]
+      };
+      
+      await api.reports.downloadEventManagerReportPDF(params);
     } catch (error) {
       console.error('Error downloading report:', error);
       alert('Failed to download report');
@@ -258,19 +250,7 @@ const EventManagerDashboard = () => {
 
   const downloadTicketList = async (eventId) => {
     try {
-      const response = await api.get(`/event-manager/reports/events/${eventId}/tickets`, {
-        responseType: 'blob'
-      });
-
-      const blob = new Blob([response.data], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `event_ticket_list_${Date.now()}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      await api.reports.exportEventTicketOrders(eventId, 'pdf');
     } catch (error) {
       console.error('Error downloading ticket list:', error);
       alert('Failed to download ticket list');
@@ -321,8 +301,8 @@ const EventManagerDashboard = () => {
     if (!confirm('Are you sure you want to delete this event?')) return;
 
     try {
-      const response = await api.delete(`/Event-Manager/events/${eventId}`);
-      if (response.data.success) {
+      const response = await api.eventManagement.deleteEvent(eventId);
+      if (response.success) {
         alert('Event deleted successfully!');
         fetchEvents();
       }
@@ -347,12 +327,12 @@ const EventManagerDashboard = () => {
 
       let response;
       if (selectedEvent) {
-        response = await api.put(`/Event-Manager/events/${selectedEvent._id}`, eventData);
+        response = await api.eventManagement.updateEvent(selectedEvent._id, eventData);
       } else {
-        response = await api.post('/Event-Manager/events', eventData);
+        response = await api.eventManagement.createEvent(eventData);
       }
 
-      if (response.data.success) {
+      if (response.success) {
         alert(`Event ${selectedEvent ? 'updated' : 'created'} successfully!`);
         setShowEventForm(false);
         fetchEvents();
@@ -910,250 +890,227 @@ const EventManagerDashboard = () => {
 
       {/* Event Form Modal */}
       {showEventForm && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-bold text-gray-900">
-                  {selectedEvent ? 'Edit Event' : 'Create New Event'}
-                </h2>
-                <button
-                  onClick={() => setShowEventForm(false)}
-                  className="text-gray-400 hover:text-gray-600 text-2xl"
-                >
-                  ×
-                </button>
+        <EventForm
+          event={selectedEvent}
+          onSave={handleSaveEvent}
+          onCancel={() => setShowEventForm(false)}
+        />
+      )}
+    </div>
+  );
+};
+
+// Event Form Component
+const EventForm = ({ event, onSave, onCancel }) => {
+  const [formData, setFormData] = useState({
+    title: event?.title || '',
+    description: event?.description || '',
+    event_date: event?.event_date ? new Date(event.event_date).toISOString().split('T')[0] : '',
+    event_time: event?.event_time || '',
+    location: event?.location || '',
+    category: event?.category || '',
+    ticket_price: event?.ticket_price || '',
+    max_attendees: event?.max_attendees || '',
+    image_url: event?.image_url || '',
+    is_active: event?.is_active !== undefined ? event.is_active : true
+  });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSave(formData);
+  };
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value
+    }));
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="p-6">
+          <div className="flex justify-between items-start mb-6">
+            <h2 className="text-2xl font-bold text-gray-900">
+              {event ? 'Edit Event' : 'Create New Event'}
+            </h2>
+            <button
+              onClick={onCancel}
+              className="text-gray-400 hover:text-gray-600 text-2xl"
+            >
+              ×
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Event Title *
+                </label>
+                <input
+                  type="text"
+                  name="title"
+                  value={formData.title}
+                  onChange={handleChange}
+                  required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
               </div>
 
-              <form onSubmit={handleSaveEvent} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Event Title *
-                    </label>
-                    <input
-                      type="text"
-                      value={eventFormData.title}
-                      onChange={(e) => setEventFormData({ ...eventFormData, title: e.target.value })}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                      placeholder="Enter event title"
-                      required
-                    />
-                  </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Description *
+                </label>
+                <textarea
+                  name="description"
+                  value={formData.description}
+                  onChange={handleChange}
+                  required
+                  rows="3"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Event Type *
-                    </label>
-                    <select
-                      value={eventFormData.event_type}
-                      onChange={(e) => setEventFormData({ ...eventFormData, event_type: e.target.value })}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                      required
-                    >
-                      <option value="">Select event type</option>
-                      <option value="conference">Conference</option>
-                      <option value="workshop">Workshop</option>
-                      <option value="seminar">Seminar</option>
-                      <option value="concert">Concert</option>
-                      <option value="festival">Festival</option>
-                      <option value="exhibition">Exhibition</option>
-                      <option value="networking">Networking</option>
-                      <option value="sports">Sports</option>
-                      <option value="cultural">Cultural</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </div>
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Event Date *
+                </label>
+                <input
+                  type="date"
+                  name="event_date"
+                  value={formData.event_date}
+                  onChange={handleChange}
+                  required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Description *
-                  </label>
-                  <textarea
-                    value={eventFormData.description}
-                    onChange={(e) => setEventFormData({ ...eventFormData, description: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                    rows="4"
-                    placeholder="Describe your event..."
-                    required
-                  />
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Event Time
+                </label>
+                <input
+                  type="time"
+                  name="event_time"
+                  value={formData.event_time}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Location *
-                  </label>
-                  <input
-                    type="text"
-                    value={eventFormData.location}
-                    onChange={(e) => setEventFormData({ ...eventFormData, location: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                    placeholder="Event location or address"
-                    required
-                  />
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Location *
+                </label>
+                <input
+                  type="text"
+                  name="location"
+                  value={formData.location}
+                  onChange={handleChange}
+                  required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Event Date *
-                    </label>
-                    <input
-                      type="date"
-                      value={eventFormData.event_date}
-                      onChange={(e) => setEventFormData({ ...eventFormData, event_date: e.target.value })}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                      required
-                    />
-                  </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Category
+                </label>
+                <select
+                  name="category"
+                  value={formData.category}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                >
+                  <option value="">Select Category</option>
+                  <option value="conference">Conference</option>
+                  <option value="workshop">Workshop</option>
+                  <option value="seminar">Seminar</option>
+                  <option value="networking">Networking</option>
+                  <option value="entertainment">Entertainment</option>
+                  <option value="sports">Sports</option>
+                  <option value="cultural">Cultural</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Event Time *
-                    </label>
-                    <input
-                      type="time"
-                      value={eventFormData.event_time}
-                      onChange={(e) => setEventFormData({ ...eventFormData, event_time: e.target.value })}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                      required
-                    />
-                  </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Ticket Price ($)
+                </label>
+                <input
+                  type="number"
+                  name="ticket_price"
+                  value={formData.ticket_price}
+                  onChange={handleChange}
+                  min="0"
+                  step="0.01"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Duration (hours) *
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="24"
-                      value={eventFormData.duration_hours}
-                      onChange={(e) => setEventFormData({ ...eventFormData, duration_hours: e.target.value })}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                      placeholder="Duration in hours"
-                      required
-                    />
-                  </div>
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Max Attendees
+                </label>
+                <input
+                  type="number"
+                  name="max_attendees"
+                  value={formData.max_attendees}
+                  onChange={handleChange}
+                  min="1"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Capacity *
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      value={eventFormData.capacity}
-                      onChange={(e) => setEventFormData({ ...eventFormData, capacity: e.target.value })}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                      placeholder="Maximum attendees"
-                      required
-                    />
-                  </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Event Image URL
+                </label>
+                <input
+                  type="url"
+                  name="image_url"
+                  value={formData.image_url}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Ticket Price *
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={eventFormData.price}
-                        onChange={(e) => setEventFormData({ ...eventFormData, price: e.target.value })}
-                        className="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                        placeholder="0.00"
-                        required
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Event Image URL
-                  </label>
-                  <input
-                    type="url"
-                    value={eventFormData.image_url}
-                    onChange={(e) => setEventFormData({ ...eventFormData, image_url: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                    placeholder="https://example.com/image.jpg"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Requirements
-                  </label>
-                  <textarea
-                    value={eventFormData.requirements}
-                    onChange={(e) => setEventFormData({ ...eventFormData, requirements: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                    rows="3"
-                    placeholder="Any special requirements or items attendees should bring..."
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Age Restrictions
-                  </label>
-                  <input
-                    type="text"
-                    value={eventFormData.age_restrictions}
-                    onChange={(e) => setEventFormData({ ...eventFormData, age_restrictions: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                    placeholder="e.g., 18+, All ages, 21+ with ID"
-                  />
-                </div>
-
-                <div className="flex items-center space-x-3">
+              <div className="md:col-span-2">
+                <label className="flex items-center gap-2">
                   <input
                     type="checkbox"
-                    id="is_active"
-                    checked={eventFormData.is_active}
-                    onChange={(e) => setEventFormData({ ...eventFormData, is_active: e.target.checked })}
-                    className="w-4 h-4 text-orange-600 rounded focus:ring-orange-500 border-gray-300"
+                    name="is_active"
+                    checked={formData.is_active}
+                    onChange={handleChange}
+                    className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
                   />
-                  <label htmlFor="is_active" className="text-sm font-medium text-gray-700">
-                    Event is active and accepting bookings
-                  </label>
-                </div>
-
-                <div className="flex gap-4 pt-6 border-t">
-                  <button
-                    type="button"
-                    onClick={() => setShowEventForm(false)}
-                    className="flex-1 px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors font-medium"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {loading ? (
-                      <div className="flex items-center justify-center">
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                        {selectedEvent ? 'Updating...' : 'Creating...'}
-                      </div>
-                    ) : (
-                      selectedEvent ? 'Update Event' : 'Create Event'
-                    )}
-                  </button>
-                </div>
-              </form>
+                  <span className="text-sm font-medium text-gray-700">Active Event</span>
+                </label>
+              </div>
             </div>
-          </div>
+
+            <div className="flex gap-4 pt-6 border-t">
+              <button
+                type="button"
+                onClick={onCancel}
+                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+              >
+                {event ? 'Update Event' : 'Create Event'}
+              </button>
+            </div>
+          </form>
         </div>
-      )}
+      </div>
     </div>
   );
 };
