@@ -12,10 +12,12 @@ if (import.meta.env.MODE === 'development') {
  * Handles all API requests with error handling and token management
  */
 
-// Helper function to get auth token from localStorage
-const getAuthToken = () => {
-  return localStorage.getItem('token');
-};
+import { getAuthToken, getCurrentUserId } from '../utils/authUtils.js';
+
+// Helper function to get auth token from localStorage (now imported from utils)
+// const getAuthToken = () => {
+//   return localStorage.getItem('token');
+// };
 
 // Helper function to build headers
 const buildHeaders = (includeAuth = false) => {

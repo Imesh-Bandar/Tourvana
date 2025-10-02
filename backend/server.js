@@ -105,6 +105,11 @@ app.use('/api/v1/event-manager/reports', eventManagerReportRoutes);
 app.use('/api/v1/food-provider/reports', foodProviderReportRoutes);
 app.use('/api/v1/hotel-manager/reports', hotelManagerReportRoutes);
 
+// Specific booking routes for different services
+app.use('/api/v1/food/bookings', foodBookingRoutes);
+app.use('/api/v1/hotels/bookings', hotelBookingRoutes);
+app.use('/api/v1/events/bookings', eventBookingRoutes);
+
 // Public API routes (no authentication required)
 app.use('/api/v1/public/food', publicFoodRoutes);
 app.use('/api/v1/public/hotels', publicHotelRoutes);
