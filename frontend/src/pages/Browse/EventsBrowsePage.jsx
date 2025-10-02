@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
@@ -13,6 +14,7 @@ import {
   ClockIcon,
   ChevronRightIcon
 } from '@heroicons/react/24/outline';
+import api from '../../services/api';
 
 const EventsBrowsePage = () => {
   const navigate = useNavigate();
@@ -58,73 +60,45 @@ const EventsBrowsePage = () => {
   ];
 
   useEffect(() => {
-    // Fetch events and event managers on component mount
-    fetchEventProviders();
-    // Try to fetch cart count if user is a tourist
-    if (user && user.role === 'tourist') {
-      fetchCartCount();
-    }
-  }, [user]);
+    fetchEvents();
+  }, [filters]);
 
-  const fetchEventProviders = async () => {
-    setLoading(true);
+  const fetchEvents = async () => {
     try {
-      const response = await api.search.searchProviders({
-        provider_type: 'event_manager',
-        search_query: searchQuery,
-        location: filters.location,
-        event_type: filters.eventType,
-        date_from: filters.dateFrom,
-        date_to: filters.dateTo,
-        price_range: filters.priceRange,
-        sort_by: 'date',
-        min_rating: filters.minRating
-      });
+      setLoading(true);
+      const params = {
+        page: 1,
+        limit: 50,
+      };
+
+      if (filters.location) params.location = filters.location;
+      if (filters.event_type) params.category = filters.event_type;
+      
+      const response = await api.publicEvents.getAllEvents(params);
 
       if (response.success) {
-        setEventManagers(response.data.providers);
-        // After getting providers, fetch their events
-        fetchEvents(response.data.providers);
+        const eventsData = response.data.events || [];
+        const formattedEvents = eventsData.map(event => ({
+          ...event,
+          id: event._id,
+          provider_id: event.event_manager_id?._id || event.event_manager_id,
+          provider_name: event.event_manager_id?.name || event.event_manager_id?.roles?.event_manager?.organization_name || 'Event Organizer',
+          start_date: event.event_date,
+          type: event.category || event.event_type || 'event'
+        }));
+        setEvents(formattedEvents);
       }
     } catch (error) {
-      console.error('Error fetching event managers:', error);
-      toast.error('Failed to load events. Please try again.');
+      console.error('Error fetching events:', error);
+    } finally {
       setLoading(false);
     }
   };
 
-  const fetchEvents = async (providers) => {
-    try {
-      // Create an array to hold all events
-      let allEvents = [];
-
-      // For each provider, fetch their events
-      const eventPromises = providers.map(async (provider) => {
-        try {
-          const response = await api.eventManagement.getMyEvents({
-            manager_id: provider._id,
-            is_public: true,
-            upcoming: true
-          });
-
-          if (response.success) {
-            // Add provider info to each event
-            return response.data.events.map(event => ({
-              ...event,
-              provider_name: provider.name,
-              provider_id: provider._id,
-              provider_image: provider.profile_picture
-            }));
-          }
-          return [];
-        } catch (error) {
-          console.error(`Error fetching events for provider ${provider._id}:`, error);
-          return [];
-        }
-      });
-
-      // Wait for all promises to resolve
-      const results = await Promise.all(eventPromises);
+  const handleBookEvent = (event) => {
+    setSelectedEvent(event);
+    setShowBookingModal(true);
+  };
 
       // Combine all events into a single array
       allEvents = results.flat();
@@ -168,26 +142,16 @@ const EventsBrowsePage = () => {
           }
         }
 
-        return true;
-      });
-
-      // Sort events by date (soonest first)
-      filteredEvents.sort((a, b) => new Date(a.event_date) - new Date(b.event_date));
-
-      setEvents(filteredEvents);
-    } catch (error) {
-      console.error('Error processing events:', error);
-      toast.error('Failed to process event data');
-    } finally {
-      setLoading(false);
-    }
-  };
+      const response = await api.eventBooking.createBooking(bookingData);
 
   const fetchCartCount = async () => {
     try {
       const response = await api.cart.getCartCount();
       if (response.success) {
-        setCartCount(response.data.count);
+        alert(`Event booked successfully! Booking ID: ${response.data.booking?.booking_number || response.data.booking?._id}`);
+        setShowBookingModal(false);
+        setBookingForm({ number_of_tickets: 1, special_requests: '' });
+        navigate('/tourist/bookings');
       }
     } catch (error) {
       console.error('Error fetching cart count:', error);

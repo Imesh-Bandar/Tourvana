@@ -1,4 +1,4 @@
-// API Base URL Configuration
+ // API Base URL Configuration
 // Uses environment variable from .env file, fallback to localhost for development
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085/api/v1';
 
@@ -1622,7 +1622,67 @@ const api = {
       });
     },
   },
-
+  
+  // Public Events API (for tourists/public browsing)
+  publicEvents: {
+    // Get all public events
+    getAllEvents: async (params = {}) => {
+      const queryString = new URLSearchParams(params).toString();
+      return apiCall(`/Event-Manager/?${queryString}`, {
+        method: 'GET',
+      });
+    },
+    
+    // Get event by ID (public)
+    getEventById: async (eventId) => {
+      return apiCall(`/Event-Manager/${eventId}`, {
+        method: 'GET',
+      });
+    },
+    
+    // Get events by status (public)
+    getEventsByStatus: async (status, params = {}) => {
+      const queryString = new URLSearchParams(params).toString();
+      return apiCall(`/Event-Manager/status/${status}?${queryString}`, {
+        method: 'GET',
+      });
+    },
+  },
+  
+  // Public Hotels API (for tourists/public browsing)
+  publicHotels: {
+    // Get all hotels
+    getAllHotels: async (params = {}) => {
+      const queryString = new URLSearchParams(params).toString();
+      return apiCall(`/public/hotels?${queryString}`, {
+        method: 'GET',
+      });
+    },
+    
+    // Get hotel by ID
+    getHotelById: async (hotelId) => {
+      return apiCall(`/public/hotels/${hotelId}`, {
+        method: 'GET',
+      });
+    },
+    
+    // Get rooms for a specific hotel
+    getHotelRooms: async (hotelId, params = {}) => {
+      const queryString = new URLSearchParams(params).toString();
+      return apiCall(`/public/hotels/${hotelId}/rooms?${queryString}`, {
+        method: 'GET',
+      });
+    },
+    
+    // Search rooms with filters
+    searchRooms: async (params = {}) => {
+      const queryString = new URLSearchParams(params).toString();
+      return apiCall(`/public/hotels/search/rooms?${queryString}`, {
+        method: 'GET',
+      });
+    },
+  },
+  
   // Helper methods for generic operations
   helpers: {
     // Get trip package by ID (public)
