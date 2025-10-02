@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../context/AuthContext';
 import { searchAPI, tourGuideBookingAPI } from '../../services/api';
+import { toast } from 'react-hot-toast';
+import TourBookingModal from '../../components/Booking/TourBookingModal';
 import {
   MagnifyingGlassIcon,
   CalendarDaysIcon,
@@ -16,6 +19,7 @@ import {
 
 const ToursBrowsePage = () => {
   const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
   const [loading, setLoading] = useState(false);
   const [tours, setTours] = useState([]);
   const [selectedTour, setSelectedTour] = useState(null);
@@ -32,14 +36,6 @@ const ToursBrowsePage = () => {
     language: ''
   });
 
-  const [bookingData, setBookingData] = useState({
-    tour_date: '',
-    number_of_travelers: 1,
-    traveler_names: [''],
-    special_requests: '',
-    preferred_language: '',
-    pickup_location: ''
-  });
 
   useEffect(() => {
     fetchTours();
@@ -213,39 +209,19 @@ const ToursBrowsePage = () => {
   };
 
   const handleBookTour = (tour) => {
+    if (!user) {
+      toast.error('Please login to book tours');
+      navigate('/signin');
+      return;
+    }
+
+    if (user.primary_role !== 'tourist') {
+      toast.error('Only tourists can book tours');
+      return;
+    }
+
     setSelectedTour(tour);
-    setBookingData({
-      tour_date: filters.date || '',
-      number_of_travelers: 1,
-      traveler_names: [''],
-      special_requests: '',
-      preferred_language: tour.languages[0] || 'English',
-      pickup_location: ''
-    });
     setShowBookingModal(true);
-  };
-
-  const updateTravelerNames = (index, name) => {
-    setBookingData(prev => ({
-      ...prev,
-      traveler_names: prev.traveler_names.map((n, i) => i === index ? name : n)
-    }));
-  };
-
-  const updateTravelerCount = (count) => {
-    const names = Array(count).fill('').map((_, i) => 
-      bookingData.traveler_names[i] || ''
-    );
-    setBookingData(prev => ({
-      ...prev,
-      number_of_travelers: count,
-      traveler_names: names
-    }));
-  };
-
-  const calculateTotalPrice = () => {
-    if (!selectedTour) return 0;
-    return selectedTour.price_per_person * bookingData.number_of_travelers;
   };
 
   const submitBooking = async () => {
