@@ -342,6 +342,26 @@ export const getStatusColor = (status) => {
 };
 
 /**
+ * Returns human-readable label for booking status
+ */
+export const getStatusLabel = (status) => {
+  const statusLabels = {
+    pending: 'Pending Review',
+    confirmed: 'Confirmed',
+    rejected: 'Rejected',
+    cancelled: 'Cancelled',
+    completed: 'Completed',
+    preparing: 'Preparing',
+    ready: 'Ready',
+    delivered: 'Delivered',
+    in_progress: 'In Progress',
+    checked_in: 'Checked In',
+    checked_out: 'Checked Out'
+  };
+  return statusLabels[status] || status;
+};
+
+/**
  * Determines if a booking can be cancelled
  */
 export const canCancelBooking = (booking) => {
@@ -389,6 +409,7 @@ export default {
   formatDate,
   formatTime,
   getStatusColor,
+  getStatusLabel,
   canCancelBooking,
   debounce,
   createBookingKey
