@@ -1,5 +1,4 @@
 import React from 'react';
-import { XIcon } from '@heroicons/react/outline';
 
 const ViewMenuItemModal = ({ item, onClose }) => {
     if (!item) return null;
@@ -22,7 +21,7 @@ const ViewMenuItemModal = ({ item, onClose }) => {
                             onClick={onClose}
                             className="text-gray-400 hover:text-gray-600 text-2xl"
                         >
-                            <XIcon className="w-6 h-6" />
+                            ×
                         </button>
                     </div>
 
@@ -50,8 +49,8 @@ const ViewMenuItemModal = ({ item, onClose }) => {
                                 <h1 className="text-xl font-bold text-gray-900">{item.name}</h1>
                                 <div className="flex items-center mt-2">
                                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${item.is_available
-                                        ? 'bg-green-100 text-green-800'
-                                        : 'bg-red-100 text-red-800'
+                                            ? 'bg-green-100 text-green-800'
+                                            : 'bg-red-100 text-red-800'
                                         }`}>
                                         {item.is_available ? 'Available' : 'Unavailable'}
                                     </span>

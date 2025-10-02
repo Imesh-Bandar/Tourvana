@@ -1,5 +1,4 @@
 import React from 'react';
-import { XIcon } from '@heroicons/react/outline';
 
 const ViewPackageModal = ({ packageData, onClose }) => {
     if (!packageData) return null;
@@ -14,7 +13,7 @@ const ViewPackageModal = ({ packageData, onClose }) => {
                             onClick={onClose}
                             className="text-gray-400 hover:text-gray-600 text-2xl"
                         >
-                            <XIcon className="w-6 h-6" />
+                            ×
                         </button>
                     </div>
 

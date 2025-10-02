@@ -1,22 +1,61 @@
-import MealPackage from '../../models/Food/FoodPackages.Model.js';
+import FoodPackage from '../../models/Food/FoodPackage.model.js';
 import User from '../../models/Auth/User.Model.js';
 
 /**
- * Get all food packages for tourists (public access)
+ * Get all food packages for authenticated food provider
  */
-export const getAllPackagesForTourists = async (req, res) => {
+export const getAllPackages = async (req, res) => {
   try {
-    const {
-      page = 1,
-      limit = 20,
-      search_query,
-      category,
-      provider_id,
-      min_price,
-      max_price,
-      dietary_info,
-      is_available = true
-    } = req.query;
+    const { page = 1, limit = 20, category, is_available } = req.query;
+    const pageNum = parseInt(page);
+    const pageSize = Math.min(parseInt(limit), 50);
+    const skip = (pageNum - 1) * pageSize;
+
+    const filter = { provider_id: req.user.userId };
+
+    if (category) {
+      filter.category = category;
+    }
+
+    if (is_available !== undefined) {
+      filter.is_available = is_available === 'true';
+    }
+
+    const [packages, totalCount] = await Promise.all([
+      FoodPackage.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(pageSize),
+      FoodPackage.countDocuments(filter)
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: packages,
+      pagination: {
+        currentPage: pageNum,
+        totalPages: Math.ceil(totalCount / pageSize),
+        totalCount,
+        pageSize
+      }
+    });
+
+  } catch (error) {
+    console.error('Get all packages error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching food packages',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+    });
+  }
+};
+
+/**
+ * Get all food packages for public access
+ */
+export const getPublicPackages = async (req, res) => {
+  try {
+    const { page = 1, limit = 20, category, provider_id, is_available = true } = req.query;
 
     const pageNum = parseInt(page);
     const pageSize = Math.min(parseInt(limit), 50);
@@ -29,52 +68,21 @@ export const getAllPackagesForTourists = async (req, res) => {
       filter.is_available = is_available === 'true';
     }
 
+    if (category && category !== 'all') {
+      filter.category = category;
+    }
+
     if (provider_id) {
       filter.provider_id = provider_id;
     }
 
-    if (search_query) {
-      filter.$or = [
-        { package_name: { $regex: new RegExp(search_query, 'i') } },
-        { display_name: { $regex: new RegExp(search_query, 'i') } },
-        { description: { $regex: new RegExp(search_query, 'i') } }
-      ];
-    }
-
-    if (category) {
-      filter.package_type = { $regex: new RegExp(category, 'i') };
-    }
-
-    if (min_price || max_price) {
-      filter.$or = [
-        ...(filter.$or || []),
-        {
-          $or: [
-            {
-              'discounted_price.$numberDecimal': {
-                ...(min_price && { $gte: parseFloat(min_price) }),
-                ...(max_price && { $lte: parseFloat(max_price) })
-              }
-            },
-            {
-              'total_price.$numberDecimal': {
-                ...(min_price && { $gte: parseFloat(min_price) }),
-                ...(max_price && { $lte: parseFloat(max_price) })
-              }
-            }
-          ]
-        }
-      ];
-    }
-
     const [packages, totalCount] = await Promise.all([
-      MealPackage.find(filter)
+      FoodPackage.find(filter)
         .populate('provider_id', 'name email contact_number roles')
-        .populate('food_items.item_id', 'name price image_url')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(pageSize),
-      MealPackage.countDocuments(filter)
+      FoodPackage.countDocuments(filter)
     ]);
 
     res.status(200).json({
@@ -90,7 +98,7 @@ export const getAllPackagesForTourists = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Error fetching all food packages:', error);
+    console.error('Error fetching public packages:', error);
     res.status(500).json({
       success: false,
       message: 'Error fetching food packages',
@@ -100,196 +108,18 @@ export const getAllPackagesForTourists = async (req, res) => {
 };
 
 /**
- * Get all packages for authenticated food provider
- */
-export const getAllPackages = async (req, res) => {
-  try {
-    const { page = 1, limit = 20 } = req.query;
-    const pageNum = parseInt(page);
-    const pageSize = Math.min(parseInt(limit), 50);
-    const skip = (pageNum - 1) * pageSize;
-
-    const filter = { provider_id: req.user.userId };
-
-    const [packages, totalCount] = await Promise.all([
-      MealPackage.find(filter)
-        .populate('food_items.item_id', 'name price')
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(pageSize),
-      MealPackage.countDocuments(filter)
-    ]);
-
-    res.status(200).json({
-      success: true,
-      data: {
-        packages,
-        pagination: {
-          currentPage: pageNum,
-          totalPages: Math.ceil(totalCount / pageSize),
-          totalCount,
-          pageSize
-        }
-      }
-    });
-
-  } catch (error) {
-    console.error('Get all packages error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching packages',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
-    });
-  }
-};
-
-/**
- * Create a new food package (Food Provider only)
- */
-export const createPackage = async (req, res) => {
-  try {
-    const {
-      package_name,
-      display_name,
-      description,
-      package_type,
-      food_items,
-      total_price,
-      discounted_price,
-      image_url,
-      is_available = true
-    } = req.body;
-
-    // Validate required fields
-    if (!package_name || !display_name || !package_type || !food_items || food_items.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Package name, display name, type, and food items are required'
-      });
-    }
-
-    // Create new package
-    const newPackage = new MealPackage({
-      provider_id: req.user.userId,
-      package_name: package_name.trim(),
-      display_name: display_name.trim(),
-      description: description || '',
-      package_type,
-      food_items,
-      total_price,
-      discounted_price,
-      image_url: image_url || '',
-      is_available
-    });
-
-    await newPackage.save();
-
-    // Populate and return
-    const populatedPackage = await MealPackage.findById(newPackage._id)
-      .populate('food_items.item_id', 'name price');
-
-    res.status(201).json({
-      success: true,
-      message: 'Food package created successfully',
-      data: populatedPackage
-    });
-
-  } catch (error) {
-    console.error('Create package error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error creating package',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Creation failed'
-    });
-  }
-};
-
-/**
- * Update a food package (Food Provider only)
- */
-export const updatePackage = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const updateData = req.body;
-
-    // Find and update the package (verify ownership)
-    const updatedPackage = await MealPackage.findOneAndUpdate(
-      { _id: id, provider_id: req.user.userId },
-      updateData,
-      { new: true, runValidators: true }
-    ).populate('food_items.item_id', 'name price');
-
-    if (!updatedPackage) {
-      return res.status(404).json({
-        success: false,
-        message: 'Package not found or unauthorized'
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: 'Package updated successfully',
-      data: updatedPackage
-    });
-
-  } catch (error) {
-    console.error('Update package error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error updating package',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Update failed'
-    });
-  }
-};
-
-/**
- * Delete a food package (Food Provider only)
- */
-export const deletePackage = async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    // Find and delete the package (verify ownership)
-    const deletedPackage = await MealPackage.findOneAndDelete({
-      _id: id,
-      provider_id: req.user.userId
-    });
-
-    if (!deletedPackage) {
-      return res.status(404).json({
-        success: false,
-        message: 'Package not found or unauthorized'
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      message: 'Package deleted successfully'
-    });
-
-  } catch (error) {
-    console.error('Delete package error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error deleting package',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Deletion failed'
-    });
-  }
-};
-
-/**
- * Get a single package by ID (Food Provider only)
+ * Get package by ID
  */
 export const getPackageById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const packageData = await MealPackage.findOne({
+    const foodPackage = await FoodPackage.findOne({
       _id: id,
       provider_id: req.user.userId
-    }).populate('food_items.item_id', 'name price description');
+    });
 
-    if (!packageData) {
+    if (!foodPackage) {
       return res.status(404).json({
         success: false,
         message: 'Package not found'
@@ -298,7 +128,7 @@ export const getPackageById = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      data: packageData
+      data: foodPackage
     });
 
   } catch (error) {
@@ -312,48 +142,240 @@ export const getPackageById = async (req, res) => {
 };
 
 /**
- * Get a single package by ID for tourists (public access)
+ * Create a new food package
  */
-export const getPackageByIdForTourists = async (req, res) => {
+export const createPackage = async (req, res) => {
+  try {
+    const provider_id = req.user.userId;
+
+    if (!provider_id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Provider ID is required but not found in authentication token'
+      });
+    }
+
+    const {
+      name,
+      description,
+      price,
+      category,
+      items,
+      serves,
+      preparation_time,
+      image_url,
+      is_available = true
+    } = req.body;
+
+    // Validate required fields
+    if (!name || !description || !price || !category) {
+      return res.status(400).json({
+        success: false,
+        message: 'Name, description, price, and category are required'
+      });
+    }
+
+    // Create new food package
+    const foodPackage = new FoodPackage({
+      provider_id,
+      name: name.trim(),
+      description: description.trim(),
+      price: parseFloat(price),
+      category: category.trim(),
+      items: items || [],
+      serves: serves ? parseInt(serves) : 1,
+      preparation_time: preparation_time ? parseInt(preparation_time) : 30,
+      image_url: image_url || '',
+      is_available
+    });
+
+    await foodPackage.save();
+
+    res.status(201).json({
+      success: true,
+      message: 'Food package created successfully',
+      data: foodPackage
+    });
+
+  } catch (error) {
+    console.error('Create package error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error creating food package',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Creation failed'
+    });
+  }
+};
+
+/**
+ * Update a food package
+ */
+export const updatePackage = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updateData = req.body;
+
+    // Find the package and verify ownership
+    const foodPackage = await FoodPackage.findOne({
+      _id: id,
+      provider_id: req.user.userId
+    });
+
+    if (!foodPackage) {
+      return res.status(404).json({
+        success: false,
+        message: 'Package not found or unauthorized'
+      });
+    }
+
+    // Update the package
+    const updatedPackage = await FoodPackage.findByIdAndUpdate(
+      id,
+      { ...updateData, provider_id: req.user.userId },
+      { new: true, runValidators: true }
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'Food package updated successfully',
+      data: updatedPackage
+    });
+
+  } catch (error) {
+    console.error('Update package error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error updating food package',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Update failed'
+    });
+  }
+};
+
+/**
+ * Delete a food package
+ */
+export const deletePackage = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const packageData = await MealPackage.findOne({
+    // Find and delete the package (verify ownership)
+    const deletedPackage = await FoodPackage.findOneAndDelete({
       _id: id,
-      is_available: true
-    })
-      .populate('provider_id', 'name email contact_number roles')
-      .populate('food_items.item_id', 'name price description image_url category dietary_info');
+      provider_id: req.user.userId
+    });
 
-    if (!packageData) {
+    if (!deletedPackage) {
       return res.status(404).json({
         success: false,
-        message: 'Package not found or not available'
+        message: 'Package not found or unauthorized'
       });
     }
 
     res.status(200).json({
       success: true,
-      data: packageData
+      message: 'Food package deleted successfully'
     });
 
   } catch (error) {
-    console.error('Get package by ID for tourists error:', error);
+    console.error('Delete package error:', error);
     res.status(500).json({
       success: false,
-      message: 'Error fetching package',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+      message: 'Error deleting food package',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Deletion failed'
     });
   }
 };
 
-export default {
-  getAllPackagesForTourists,
-  getPackageByIdForTourists,
-  getAllPackages,
-  createPackage,
-  updatePackage,
-  deletePackage,
-  getPackageById
+/**
+ * Toggle food package availability
+ */
+export const togglePackageAvailability = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const foodPackage = await FoodPackage.findOne({
+      _id: id,
+      provider_id: req.user.userId
+    });
+
+    if (!foodPackage) {
+      return res.status(404).json({
+        success: false,
+        message: 'Package not found'
+      });
+    }
+
+    foodPackage.is_available = !foodPackage.is_available;
+    await foodPackage.save();
+
+    res.status(200).json({
+      success: true,
+      message: `Food package ${foodPackage.is_available ? 'enabled' : 'disabled'} successfully`,
+      data: foodPackage
+    });
+
+  } catch (error) {
+    console.error('Toggle availability error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error updating availability',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Update failed'
+    });
+  }
+};
+
+/**
+ * Get food packages by provider (public access)
+ */
+export const getPackagesByProvider = async (req, res) => {
+  try {
+    const { providerId } = req.params;
+    const { page = 1, limit = 20, category, is_available = true } = req.query;
+
+    const pageNum = parseInt(page);
+    const pageSize = Math.min(parseInt(limit), 50);
+    const skip = (pageNum - 1) * pageSize;
+
+    // Build filter
+    const filter = { provider_id: providerId };
+
+    if (is_available !== 'all') {
+      filter.is_available = is_available === 'true';
+    }
+
+    if (category && category !== 'all') {
+      filter.category = category;
+    }
+
+    const [packages, totalCount] = await Promise.all([
+      FoodPackage.find(filter)
+        .populate('provider_id', 'name email contact_number roles')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(pageSize),
+      FoodPackage.countDocuments(filter)
+    ]);
+
+    res.status(200).json({
+      success: true,
+      message: "Provider food packages fetched successfully",
+      count: packages.length,
+      totalCount,
+      pagination: {
+        currentPage: pageNum,
+        totalPages: Math.ceil(totalCount / pageSize),
+        pageSize
+      },
+      data: packages
+    });
+
+  } catch (error) {
+    console.error('Error fetching packages by provider:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching food packages',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+    });
+  }
 };
 

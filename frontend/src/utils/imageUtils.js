@@ -10,7 +10,7 @@
  */
 export const getUnsplashImage = (category, width = 400, height = 300, specific = '') => {
   const baseUrl = 'https://images.unsplash.com';
-  
+
   const categoryKeywords = {
     food: ['food', 'restaurant', 'cuisine', 'meal', 'dining', 'chef', 'kitchen'],
     hotel: ['hotel', 'resort', 'accommodation', 'bedroom', 'luxury', 'hospitality'],
@@ -28,7 +28,7 @@ export const getUnsplashImage = (category, width = 400, height = 300, specific =
 
   const keywords = categoryKeywords[category] || ['travel', 'tourism'];
   const searchTerm = specific || keywords[Math.floor(Math.random() * keywords.length)];
-  
+
   return `${baseUrl}/${width}x${height}/?${searchTerm}&auto=format&fit=crop&q=80`;
 };
 
@@ -186,6 +186,82 @@ export const preloadImages = (imageUrls) => {
   });
 };
 
+/**
+ * Simple image compression utility
+ * @param {File} file - The image file to compress
+ * @param {Object} options - Compression options
+ * @param {Number} options.maxSizeMB - Maximum size in MB
+ * @param {Number} options.maxWidthOrHeight - Maximum width or height in pixels
+ * @returns {Promise<Blob>} - Compressed image as blob
+ */
+export const compressImage = (file, options = { maxSizeMB: 1, maxWidthOrHeight: 1024 }) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.src = event.target.result;
+
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+
+        // Scale down to maxWidthOrHeight if needed
+        if (width > options.maxWidthOrHeight || height > options.maxWidthOrHeight) {
+          const ratio = Math.min(
+            options.maxWidthOrHeight / width,
+            options.maxWidthOrHeight / height
+          );
+          width *= ratio;
+          height *= ratio;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        // Convert to blob with quality 0.8 (80%)
+        canvas.toBlob(
+          (blob) => {
+            if (blob) {
+              // If the blob is still too large, compress more
+              if (blob.size > options.maxSizeMB * 1024 * 1024) {
+                // Try with lower quality
+                canvas.toBlob(
+                  (smallerBlob) => resolve(smallerBlob),
+                  file.type,
+                  0.6
+                );
+              } else {
+                resolve(blob);
+              }
+            } else {
+              reject(new Error('Canvas to Blob conversion failed'));
+            }
+          },
+          file.type,
+          0.8
+        );
+      };
+
+      img.onerror = (error) => {
+        reject(error);
+      };
+    };
+
+    reader.onerror = (error) => {
+      reject(error);
+    };
+  });
+};
+ 
+ 
+ 
+
+
 export default {
   getUnsplashImage,
   getProviderImage,
@@ -194,5 +270,6 @@ export default {
   getCategoryIcon,
   generatePlaceholderImage,
   getImageWithFallback,
-  preloadImages
+  preloadImages,
+  compressImage
 };
