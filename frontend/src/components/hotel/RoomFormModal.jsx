@@ -33,7 +33,7 @@ export default function RoomFormModal({
     if (isOpen) {
       setForm({
         manager_id: manager_id,
-        room_type: initialValues?.room_type ?? 'standard',
+        room_type: initialValues?.room_type ?? '',
         description: initialValues?.description ?? '',
         price_per_night: initialValues?.price_per_night ?? 0,
         capacity: initialValues?.capacity ?? 1,

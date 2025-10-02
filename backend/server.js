@@ -10,11 +10,13 @@ import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
 import profileRoutes from "./src/routes/profile/profileRoutes.js";
 import adminRoutes from "./src/routes/admin/adminRoutes.js";
 import searchRoutes from "./src/routes/search/searchRoutes.js";
-import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
-import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute.js";
+import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"//room routes
+import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute.js";//package routes
 import eventRoutes from "./src/routes/EventManager/EventRoutes.js";
 import eventBookingRoutes from "./src/routes/Booking/EventBooking.Routes.js";
-import bookingRoutes from "./src/routes/Booking/BookingRoutes.js";
+
+import bookingRoutes from "./src/routes/Hotel_Manager/HotelBookingRoutes.js";//booking routes
+
 import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js";
 import foodOrderRoutes from "./src/routes/Food/FoodOrderRoute.js";
 import foodPackageRoutes from "./src/routes/Food/FoodPackagesRoute.js";
@@ -73,14 +75,14 @@ app.use('/api/v1/search', searchRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/admin/users', userManagementRoutes);
 
-app.use("/api/v1/rooms", roomRoutes);
+app.use("/api/v1/rooms", roomRoutes);//
 
-app.use("/api/v1/packages", packageRoutes);
+app.use("/api/v1/packages", packageRoutes);//
 
 app.use('/api/v1/Event-Manager', eventRoutes);
 app.use('/api/v1/event-bookings', eventBookingRoutes);
 
-app.use('/api/v1/bookings', bookingRoutes);
+app.use('/api/v1/bookings', bookingRoutes);//
 
 app.use('/api/v1/food-provider/menu', foodManagementRoutes);
 app.use('/api/v1/food-provider/orders', foodOrderRoutes);

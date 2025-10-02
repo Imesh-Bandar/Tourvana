@@ -1,3 +1,5 @@
+import axios from 'axios';
+
 // API Base URL Configuration
 // Uses environment variable from .env file, fallback to localhost for development
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085/api/v1';
@@ -801,6 +803,19 @@ export const hotelRoomsAPI = {
     });
   },
 
+  // NEW: call your backend search
+  // backend route (adjust if your server uses a different host/port):
+  //   GET http://localhost:8085/api/v1/rooms/search?room_type=...&location=...&min_price=...&max_price=...&amenities=Wi-Fi,Spa
+  searchRooms: (params = {}) =>
+    axios.get(`${API_BASE_URL}/rooms/search`, {
+      params,
+      headers: {
+        Authorization: `Bearer ${getAuthToken()}`
+      }
+    }).then(r => r.data)
+      .catch(err => ({ success: false, error: err })),
+
+
   // Create a room
   create: async (roomData) => {
     return apiCall('/rooms/', {
@@ -826,36 +841,87 @@ export const hotelRoomsAPI = {
   },
 };
 
-// ==== Hotel Packages (Manager) ====
+// ===== PACKAGES API (NEW) =====
 export const hotelPackagesAPI = {
-  getAll: async (params = {}) => {
-    const qs = new URLSearchParams(params).toString();
-    return apiCall(`/hotels/packages${qs ? `?${qs}` : ''}`, {
-      method: 'GET',
-      auth: true,
-    });
+  getAll: (params = {}) =>
+    axios.get(`${API_BASE_URL}/packages`, {
+      params,
+      headers: {
+        Authorization: `Bearer ${getAuthToken()}`
+      }
+    })
+      .then(res => res.data)
+      .catch(err => ({ success: false, error: err })),
+
+  async create(payload) {
+    const { data } = await axios.post(
+      `${API_BASE_URL}/packages`,
+      payload,
+      {
+        headers: {
+          Authorization: `Bearer ${getAuthToken()}`
+        }
+      }
+    );
+    return data;
   },
-  create: async (pkgData) => {
-    return apiCall('/hotels/packages', {
-      method: 'POST',
-      auth: true,
-      body: JSON.stringify(pkgData),
-    });
+  async update(id, payload) {
+    const { data } = await axios.put(
+      `${API_BASE_URL}/packages/${id}`,
+      payload,
+      {
+        headers: {
+          Authorization: `Bearer ${getAuthToken()}`
+        }
+      }
+    );
+    return data;
   },
-  update: async (packageId, pkgData) => {
-    return apiCall(`/hotels/packages/${packageId}`, {
-      method: 'PUT',
-      auth: true,
-      body: JSON.stringify(pkgData),
-    });
-  },
-  remove: async (packageId) => {
-    return apiCall(`/hotels/packages/${packageId}`, {
-      method: 'DELETE',
-      auth: true,
-    });
+  async remove(id) {
+    const { data } = await axios.delete(
+      `${API_BASE_URL}/packages/${id}`,
+      {
+        headers: {
+          Authorization: `Bearer ${getAuthToken()}`
+        }
+      }
+    );
+    return data;
   },
 };
+
+
+
+// // ==== Hotel Packages (Manager) ====
+// export const hotelPackagesAPI = {
+//   getAll: async (params = {}) => {
+//     const qs = new URLSearchParams(params).toString();
+//     return apiCall(`/hotels/packages${qs ? `?${qs}` : ''}`, {
+//       method: 'GET',
+//       auth: true,
+//     });
+//   },
+//   create: async (pkgData) => {
+//     return apiCall('/hotels/packages', {
+//       method: 'POST',
+//       auth: true,
+//       body: JSON.stringify(pkgData),
+//     });
+//   },
+//   update: async (packageId, pkgData) => {
+//     return apiCall(`/hotels/packages/${packageId}`, {
+//       method: 'PUT',
+//       auth: true,
+//       body: JSON.stringify(pkgData),
+//     });
+//   },
+//   remove: async (packageId) => {
+//     return apiCall(`/hotels/packages/${packageId}`, {
+//       method: 'DELETE',
+//       auth: true,
+//     });
+//   },
+// };
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Hotel Booking APIs

@@ -1,7 +1,9 @@
-// UPDATED: Rooms CRUD wired for `location` (string) instead of `location_id`
-// UPDATED: Rooms table shows Location column
-// UPDATED: Room form state & handlers use `location`
-// NOTE: Comments mark API call sites and all important changes.
+// src/pages/hotel/HotelManagerDashboard.jsx
+// UPDATED: Tabs order = Rooms → Packages → Bookings → Calendar
+// UPDATED: Default active tab is 'rooms'
+// NEW: Rooms tab has a server-side filter/search bar (room_type, location, min/max price, amenities)
+// NEW: Debounced requests to /api/v1/rooms/search (400ms)
+// NEW: Gracefully handles 404 "No rooms found matching the criteria" from backend
 
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
@@ -18,15 +20,20 @@ import {
   ArrowRightOnRectangleIcon,
 } from '@heroicons/react/24/outline';
 import RoomFormModal from '../../components/hotel/RoomFormModal';
+import PackageFormModal from '../../components/hotel/PackageFormModal';
 
 const HotelManagerDashboard = () => {
   const { user } = useContext(AuthContext);
 
-  const [activeTab, setActiveTab] = useState('bookings');
+  // UPDATED: default to 'rooms'
+  const [activeTab, setActiveTab] = useState('rooms');
+
   const [bookings, setBookings] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(false);
+
+  // Bookings filters (unchanged)
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedBooking, setSelectedBooking] = useState(null);
@@ -38,7 +45,7 @@ const HotelManagerDashboard = () => {
   const [editingRoomId, setEditingRoomId] = useState(null);
   const [savingRoom, setSavingRoom] = useState(false);
 
-  // UPDATED: use `location` (string) instead of `location_id`
+  // Rooms create/edit form (location is string)
   const [roomForm, setRoomForm] = useState({
     room_type: 'standard',
     description: '',
@@ -47,7 +54,36 @@ const HotelManagerDashboard = () => {
     amenities: '',
     images: '',
     is_available: true,
-    location: '' // UPDATED
+    location: ''
+  });
+
+  // NEW: structured Rooms search filters (maps exactly to your backend query)
+  // backend accepts: room_type, min_price, max_price, location, amenities
+  const [roomFilters, setRoomFilters] = useState({
+    room_type: '',
+    location: '',
+    min_price: '',
+    max_price: '',
+    amenities: '' // comma-separated
+  });
+
+  // NEW: debounced version of roomFilters to avoid spamming the API
+  const [debouncedRoomFilters, setDebouncedRoomFilters] = useState(roomFilters);
+
+  // ===== Packages modal + editing state =====
+  const [packageModalOpen, setPackageModalOpen] = useState(false);
+  const [isEditingPackage, setIsEditingPackage] = useState(false);
+  const [editingPackageId, setEditingPackageId] = useState(null);
+  const [savingPackage, setSavingPackage] = useState(false);
+  const [packageForm, setPackageForm] = useState({
+    name: '',
+    description: '',
+    package_type: 'standard',
+    price_per_night: 0,
+    max_people: 1,
+    amenities: '',
+    images: '',
+    room_ids: []
   });
 
   const [stats, setStats] = useState({
@@ -58,28 +94,35 @@ const HotelManagerDashboard = () => {
     totalRevenue: 0
   });
 
+  // NEW: debounce filters (400ms)
   useEffect(() => {
-    if (activeTab === 'bookings') {
-      fetchBookings();
-    } else if (activeTab === 'rooms') {
-      fetchRooms(); // API is called here when switching to Rooms tab
+    const t = setTimeout(() => setDebouncedRoomFilters(roomFilters), 400);
+    return () => clearTimeout(t);
+  }, [roomFilters]);
+
+  useEffect(() => {
+    if (activeTab === 'rooms') {
+      fetchRooms(); // reads debouncedRoomFilters
     } else if (activeTab === 'packages') {
+      fetchRooms();   // for room_ids multiselect in package modal
       fetchPackages();
+    } else if (activeTab === 'bookings') {
+      fetchBookings();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, selectedStatus]);
+  }, [activeTab, selectedStatus, debouncedRoomFilters]);
 
   // ---------- Bookings ----------
   const fetchBookings = async () => {
     try {
       setLoading(true);
       const params = selectedStatus !== 'all' ? { status: selectedStatus } : {};
-      // API CALL (Bookings - GET)
       const response = await hotelBookingAPI.getManagerBookings(params);
       if (response?.success) {
         const list = response?.data?.bookings ?? response?.bookings ?? [];
-        setBookings(Array.isArray(list) ? list : []);
-        calculateStats(Array.isArray(list) ? list : []);
+        const safeList = Array.isArray(list) ? list : [];
+        setBookings(safeList);
+        calculateStats(safeList);
       } else {
         setBookings([]);
       }
@@ -91,62 +134,89 @@ const HotelManagerDashboard = () => {
   };
 
   // ---------- Rooms ----------
-  // Normalizes various possible API response shapes to an array
   const normalizeRoomsResponse = (res) => {
     if (Array.isArray(res)) return res;
     if (Array.isArray(res?.data)) return res.data;
     if (Array.isArray(res?.data?.rooms)) return res.data.rooms;
     if (Array.isArray(res?.rooms)) return res.rooms;
     if (Array.isArray(res?.data?.items)) return res.data.items;
-
     const candidate = Object.values(res || {}).find(
       (v) => Array.isArray(v) && (v.length === 0 || typeof v[0] === 'object')
     );
     if (Array.isArray(candidate)) return candidate;
-
     return [];
   };
+
+  const hasAnyRoomFilter = (f) =>
+    (f.room_type && f.room_type.trim()) ||
+    (f.location && f.location.trim()) ||
+    (f.min_price && String(f.min_price).trim()) ||
+    (f.max_price && String(f.max_price).trim()) ||
+    (f.amenities && f.amenities.trim());
 
   const fetchRooms = async () => {
     try {
       setLoading(true);
 
-      // UPDATED: build params using `manager_id` and `location` (string).
-      //          We also include a `managerId` alias in case your backend expects camelCase.
+      // Build params for your backend
       const params = {};
-      if (user?.managerId) {
-        params.manager_id = user.managerId; // UPDATED
-        params.managerId = user.managerId;  // (alias) safe to send both
-      }
-      if (user?.location) {
-        params.location = user.location; // UPDATED: string location like "kandy"
-      }
 
-      // API CALL (Rooms - GET): main service call
-      const res = await hotelRoomsAPI.getAll(params);
+      // OPTIONAL: include manager_id (if your /search handler supports it)
+      if (user?.managerId || user?._id) params.manager_id = user?.managerId || user?._id;
+
+      // Map debounced filters straight to backend
+      const f = debouncedRoomFilters;
+      if (f.room_type) params.room_type = f.room_type;
+      if (f.location) params.location = f.location;
+      if (f.min_price) params.min_price = f.min_price;
+      if (f.max_price) params.max_price = f.max_price;
+      if (f.amenities) params.amenities = f.amenities; // comma-separated
+
+      // If at least one filter is present → call /rooms/search
+      // Otherwise → call normal GET /rooms to list everything
+      let res;
+      if (hasAnyRoomFilter(f)) {
+        // NEW: call your search endpoint
+        res = await hotelRoomsAPI.searchRooms(params); // <-- see services/api snippet below
+      } else {
+        res = await hotelRoomsAPI.getAll(params);
+      }
 
       const list = normalizeRoomsResponse(res);
       setRooms(Array.isArray(list) ? list : []);
     } catch (error) {
-      console.error('Error fetching rooms:', error);
-      setRooms([]);
+      // Gracefully handle 404 from /search
+      if (error?.response?.status === 404) {
+        setRooms([]);
+      } else {
+        console.error('Error fetching rooms:', error);
+        setRooms([]);
+      }
     } finally {
       setLoading(false);
     }
   };
 
   // ---------- Packages ----------
+  const normalizePackagesResponse = (res) => {
+    if (Array.isArray(res)) return res;
+    if (Array.isArray(res?.data)) return res.data;
+    if (Array.isArray(res?.data?.packages)) return res.data.packages;
+    if (Array.isArray(res?.packages)) return res.packages;
+    if (Array.isArray(res?.data?.items)) return res.data.items;
+    return [];
+  };
+
   const fetchPackages = async () => {
     try {
       setLoading(true);
-      // API CALL (Packages - GET)
-      const res = await hotelPackagesAPI.getAll({});
-      const list =
-        Array.isArray(res) ? res :
-        Array.isArray(res?.data) ? res.data :
-        Array.isArray(res?.data?.packages) ? res.data.packages :
-        Array.isArray(res?.packages) ? res.packages : [];
-      setPackages(list);
+      const params = {};
+      if (user?.managerId || user?._id) {
+        params.manager_id = user?.managerId || user?._id;
+      }
+      const res = await hotelPackagesAPI.getAll(params);
+      const list = normalizePackagesResponse(res);
+      setPackages(Array.isArray(list) ? list : []);
     } catch (error) {
       console.error('Error fetching packages:', error);
       setPackages([]);
@@ -157,7 +227,7 @@ const HotelManagerDashboard = () => {
 
   // ---------- Booking actions ----------
   const calculateStats = (bookingsList) => {
-    const stats = {
+    const s = {
       totalBookings: bookingsList.length,
       pendingBookings: bookingsList.filter(b => b.status === 'pending').length,
       confirmedBookings: bookingsList.filter(b => b.status === 'confirmed').length,
@@ -166,13 +236,12 @@ const HotelManagerDashboard = () => {
         .filter(b => ['confirmed', 'checked_in', 'checked_out'].includes(b.status))
         .reduce((sum, b) => sum + (b.total_amount || 0), 0)
     };
-    setStats(stats);
+    setStats(s);
   };
 
   const handleAcceptBooking = async (bookingId) => {
     if (!confirm('Accept this booking?')) return;
     try {
-      // API CALL (Booking - updateStatus)
       const response = await hotelBookingAPI.updateStatus(bookingId, {
         status: 'confirmed',
         manager_response: 'Booking confirmed! We look forward to hosting you.'
@@ -191,7 +260,6 @@ const HotelManagerDashboard = () => {
     const reason = prompt('Please enter reason for rejection:');
     if (!reason) return;
     try {
-      // API CALL (Booking - updateStatus)
       const response = await hotelBookingAPI.updateStatus(bookingId, {
         status: 'rejected',
         manager_response: reason
@@ -209,7 +277,6 @@ const HotelManagerDashboard = () => {
   const handleCheckIn = async (bookingId) => {
     if (!confirm('Check in this guest?')) return;
     try {
-      // API CALL (Booking - checkIn)
       const response = await hotelBookingAPI.checkIn(bookingId);
       if (response.success) {
         alert('Guest checked in successfully!');
@@ -225,7 +292,6 @@ const HotelManagerDashboard = () => {
     const extraCharges = prompt('Enter extra charges (if any, or 0):');
     if (extraCharges === null) return;
     try {
-      // API CALL (Booking - checkOut)
       const response = await hotelBookingAPI.checkOut(bookingId, {
         extra_charges: parseFloat(extraCharges) || 0
       });
@@ -241,7 +307,6 @@ const HotelManagerDashboard = () => {
 
   const viewBookingDetails = async (bookingId) => {
     try {
-      // API CALL (Booking - details)
       const response = await hotelBookingAPI.getBookingDetails(bookingId);
       if (response.success) {
         setSelectedBooking(response.data.booking);
@@ -265,7 +330,7 @@ const HotelManagerDashboard = () => {
       amenities: '',
       images: '',
       is_available: true,
-      location: user?.location || '' // UPDATED: prefill from user if available
+      location: user?.location || ''
     });
     setRoomModalOpen(true);
   };
@@ -281,7 +346,7 @@ const HotelManagerDashboard = () => {
       amenities: Array.isArray(r.amenities) ? r.amenities.join(', ') : (r.amenities || ''),
       images: Array.isArray(r.images) ? r.images.join(', ') : (r.images || ''),
       is_available: Boolean(r.is_available),
-      location: r.location || user?.location || '' // UPDATED
+      location: r.location || user?.location || ''
     });
     setRoomModalOpen(true);
   };
@@ -291,23 +356,17 @@ const HotelManagerDashboard = () => {
   const saveRoom = async (payload) => {
     try {
       setSavingRoom(true);
-
-      // UPDATED: ensure we send `location` (string) and `manager_id` for your schema
       const body = {
         ...payload,
-        manager_id: user?.managerId || user?._id // keep if your backend expects it
+        manager_id: user?.managerId || user?._id
       };
-
       if (isEditingRoom && editingRoomId) {
-        // API CALL (Rooms - UPDATE)
         await hotelRoomsAPI.update(editingRoomId, body);
         alert('Room updated');
       } else {
-        // API CALL (Rooms - CREATE)
         await hotelRoomsAPI.create(body);
         alert('Room created');
       }
-
       closeRoomModal();
       await fetchRooms();
     } catch (e) {
@@ -321,10 +380,93 @@ const HotelManagerDashboard = () => {
   const deleteRoom = async (id) => {
     if (!confirm('Delete this room?')) return;
     try {
-      // API CALL (Rooms - DELETE)
       await hotelRoomsAPI.remove(id);
       alert('Room deleted');
       await fetchRooms();
+    } catch (e) {
+      console.error(e);
+      alert(e.message || 'Delete failed');
+    }
+  };
+
+  // ---------- Packages actions ----------
+  const openAddPackage = () => {
+    setIsEditingPackage(false);
+    setEditingPackageId(null);
+    setPackageForm({
+      name: '',
+      description: '',
+      package_type: 'standard',
+      price_per_night: 0,
+      max_people: 1,
+      amenities: '',
+      images: '',
+      room_ids: []
+    });
+    if (rooms.length === 0) fetchRooms();
+    setPackageModalOpen(true);
+  };
+
+  const openEditPackage = (p) => {
+    setIsEditingPackage(true);
+    setEditingPackageId(p._id);
+    setPackageForm({
+      name: p.name || '',
+      description: p.description || '',
+      package_type: p.package_type || 'standard',
+      price_per_night: Number(p.price_per_night || 0),
+      max_people: Number(p.max_people || 1),
+      amenities: Array.isArray(p.amenities) ? p.amenities.join(', ') : (p.amenities || ''),
+      images: Array.isArray(p.images) ? p.images.join(', ') : (p.images || ''),
+      room_ids: Array.isArray(p.room_ids)
+        ? p.room_ids.map((r) => (typeof r === 'string' ? r : r?._id)).filter(Boolean)
+        : []
+    });
+    if (rooms.length === 0) fetchRooms();
+    setPackageModalOpen(true);
+  };
+
+  const closePackageModal = () => setPackageModalOpen(false);
+
+  const savePackage = async (payload) => {
+    try {
+      setSavingPackage(true);
+      const body = {
+        ...payload,
+        manager_id: user?.managerId || user?._id,
+        amenities: typeof payload.amenities === 'string'
+          ? payload.amenities.split(',').map(s => s.trim()).filter(Boolean)
+          : (payload.amenities || []),
+        images: typeof payload.images === 'string'
+          ? payload.images.split(',').map(s => s.trim()).filter(Boolean)
+          : (payload.images || []),
+        room_ids: Array.isArray(payload.room_ids) ? payload.room_ids : []
+      };
+
+      if (isEditingPackage && editingPackageId) {
+        await hotelPackagesAPI.update(editingPackageId, body);
+        alert('Package updated');
+      } else {
+        await hotelPackagesAPI.create(body);
+        alert('Package created');
+      }
+
+      closePackageModal();
+      await fetchPackages();
+    } catch (e) {
+      console.error(e);
+      alert(e.message || 'Save failed');
+    } finally {
+      setSavingPackage(false);
+    }
+  };
+
+  const deletePackage = async (id) => {
+    if (!confirm('Delete this package?')) return;
+    try {
+      await hotelPackagesAPI.remove(id);
+      alert('Package deleted');
+      await fetchPackages();
     } catch (e) {
       console.error(e);
       alert(e.message || 'Delete failed');
@@ -353,7 +495,10 @@ const HotelManagerDashboard = () => {
   };
 
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    if (!dateString) return '-';
+    const d = new Date(dateString);
+    if (isNaN(d.getTime())) return '-';
+    return d.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -361,9 +506,9 @@ const HotelManagerDashboard = () => {
   };
 
   const filteredBookings = bookings.filter(booking =>
-    booking.tourist_id?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    booking.booking_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    booking.primary_guest?.name?.toLowerCase().includes(searchTerm.toLowerCase())
+    booking.tourist_id?.name?.toLowerCase?.().includes(searchTerm.toLowerCase()) ||
+    booking.booking_number?.toLowerCase?.().includes(searchTerm.toLowerCase()) ||
+    booking.primary_guest?.name?.toLowerCase?.().includes(searchTerm.toLowerCase())
   );
 
   // ---------- Render ----------
@@ -372,7 +517,7 @@ const HotelManagerDashboard = () => {
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Hotel Manager Dashboard</h1>
-        <p className="text-gray-600">Manage your hotel bookings, rooms, and packages</p>
+        <p className="text-gray-600">Manage your hotel rooms, packages, and bookings</p>
       </div>
 
       {/* Stats Cards */}
@@ -436,20 +581,10 @@ const HotelManagerDashboard = () => {
         </div>
       </div>
 
-      {/* Tabs */}
+      {/* Tabs (ORDER: Rooms → Packages → Bookings → Calendar) */}
       <div className="bg-white rounded-xl shadow-sm mb-6">
         <div className="border-b border-gray-200">
           <nav className="flex -mb-px">
-            <button
-              onClick={() => setActiveTab('bookings')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'bookings'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              Bookings
-            </button>
             <button
               onClick={() => setActiveTab('rooms')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
@@ -471,6 +606,16 @@ const HotelManagerDashboard = () => {
               Packages
             </button>
             <button
+              onClick={() => setActiveTab('bookings')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === 'bookings'
+                  ? 'border-orange-500 text-orange-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              Bookings
+            </button>
+            <button
               onClick={() => setActiveTab('calendar')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === 'calendar'
@@ -484,7 +629,282 @@ const HotelManagerDashboard = () => {
         </div>
       </div>
 
-      {/* Bookings Tab */}
+      {/* Rooms Management Tab (FIRST) */}
+      {activeTab === 'rooms' && (
+        <div className="space-y-6">
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold">Manage Rooms</h2>
+              <button
+                onClick={openAddRoom}
+                className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2"
+              >
+                <PlusIcon className="w-5 h-5" />
+                Add Room
+              </button>
+            </div>
+
+            {/* NEW: Server-side filter/search bar */}
+            <div className="bg-white rounded-xl shadow-sm p-4">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+                {/* room_type */}
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Room Type</label>
+                  <select
+                    value={roomFilters.room_type}
+                    onChange={(e) => setRoomFilters((f) => ({ ...f, room_type: e.target.value }))}
+                    className="w-full border rounded-lg px-3 py-2"
+                  >
+                    <option value="">Any</option>
+                    <option value="standard">standard</option>
+                    <option value="deluxe">deluxe</option>
+                    <option value="suite">suite</option>
+                    <option value="family">family</option>
+                    <option value="business">business</option>
+                  </select>
+                </div>
+
+                {/* location */}
+                <div className="relative">
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Location</label>
+                  <div className="relative">
+                    <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                    <input
+                      type="text"
+                      value={roomFilters.location}
+                      onChange={(e) => setRoomFilters((f) => ({ ...f, location: e.target.value }))}
+                      placeholder="Colombo, Kandy..."
+                      className="w-full pl-9 pr-3 py-2 border rounded-lg"
+                    />
+                  </div>
+                </div>
+
+                {/* min_price */}
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Min Price</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={roomFilters.min_price}
+                    onChange={(e) => setRoomFilters((f) => ({ ...f, min_price: e.target.value }))}
+                    className="w-full border rounded-lg px-3 py-2"
+                    placeholder="0"
+                  />
+                </div>
+
+                {/* max_price */}
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Max Price</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={roomFilters.max_price}
+                    onChange={(e) => setRoomFilters((f) => ({ ...f, max_price: e.target.value }))}
+                    className="w-full border rounded-lg px-3 py-2"
+                    placeholder="500"
+                  />
+                </div>
+
+                {/* amenities */}
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Amenities (comma-separated)</label>
+                  <input
+                    type="text"
+                    value={roomFilters.amenities}
+                    onChange={(e) => setRoomFilters((f) => ({ ...f, amenities: e.target.value }))}
+                    className="w-full border rounded-lg px-3 py-2"
+                    placeholder="Wi-Fi,Spa,Pool"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-3 flex gap-2">
+                <button
+                  onClick={() => setRoomFilters({ room_type: '', location: '', min_price: '', max_price: '', amenities: '' })}
+                  className="px-3 py-2 text-sm bg-gray-100 rounded-lg hover:bg-gray-200"
+                >
+                  Clear Filters
+                </button>
+                <span className="text-xs text-gray-500 self-center">
+                  Searches are debounced ~400ms after you stop typing.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+            {loading ? (
+              <div className="flex items-center justify-center p-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+              </div>
+            ) : rooms.length === 0 ? (
+              <div className="p-10 text-center text-gray-500">
+                {hasAnyRoomFilter(debouncedRoomFilters) ? 'No matching rooms.' : 'No rooms yet. Click “Add Room”.'}
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Location</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Capacity</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Price / Night</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Available</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Updated</th>
+                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {rooms.map((r) => (
+                      <tr key={r._id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{r.location || '-'}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                          {r.room_type}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-700">
+                          {(r.description || '').length > 80
+                            ? `${r.description.slice(0, 80)}…`
+                            : (r.description || '-')}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{r.capacity}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          ${Number(r.price_per_night || 0).toFixed(2)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                              r.is_available ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'
+                            }`}
+                          >
+                            {r.is_available ? 'Yes' : 'No'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {r.updatedAt ? formatDate(r.updatedAt) : '-'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => openEditRoom(r)}
+                              className="text-blue-600 hover:text-blue-800 p-2 hover:bg-blue-50 rounded-lg"
+                              title="Edit"
+                            >
+                              <PencilIcon className="w-5 h-5" />
+                            </button>
+                            <button
+                              onClick={() => deleteRoom(r._id)}
+                              className="text-red-600 hover:text-red-800 p-2 hover:bg-red-50 rounded-lg"
+                              title="Delete"
+                            >
+                              <TrashIcon className="w-5 h-5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Packages Tab (SECOND) */}
+      {activeTab === 'packages' && (
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-bold">Manage Packages</h2>
+            <button
+              onClick={openAddPackage}
+              className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2"
+            >
+              <PlusIcon className="w-5 h-5" />
+              Add Package
+            </button>
+          </div>
+
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+            {loading ? (
+              <div className="flex items-center justify-center p-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+              </div>
+            ) : packages.length === 0 ? (
+              <div className="p-10 text-center text-gray-500">
+                No packages yet. Click “Add Package”.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Price / Night</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Max People</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Rooms</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Amenities</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Updated</th>
+                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {packages.map((p) => (
+                      <tr key={p._id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                          {p.name}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                          {p.package_type || '-'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          ${Number(p.price_per_night || 0).toFixed(2)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                          {p.max_people ?? '-'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                          {Array.isArray(p.room_ids) ? p.room_ids.length : 0}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-700">
+                          {Array.isArray(p.amenities) && p.amenities.length
+                            ? p.amenities.slice(0, 3).join(', ') + (p.amenities.length > 3 ? '…' : '')
+                            : '-'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {p.updatedAt ? formatDate(p.updatedAt) : '-'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => openEditPackage(p)}
+                              className="text-blue-600 hover:text-blue-800 p-2 hover:bg-blue-50 rounded-lg"
+                              title="Edit"
+                            >
+                              <PencilIcon className="w-5 h-5" />
+                            </button>
+                            <button
+                              onClick={() => deletePackage(p._id)}
+                              className="text-red-600 hover:text-red-800 p-2 hover:bg-red-50 rounded-lg"
+                              title="Delete"
+                            >
+                              <TrashIcon className="w-5 h-5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Bookings Tab (THIRD) */}
       {activeTab === 'bookings' && (
         <div className="space-y-6">
           <div className="bg-white rounded-xl shadow-sm p-4">
@@ -549,27 +969,27 @@ const HotelManagerDashboard = () => {
                       filteredBookings.map((booking) => (
                         <tr key={booking._id} className="hover:bg-gray-50">
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                            {booking.booking_number}
+                            {booking.booking_number || booking._id}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="text-sm font-medium text-gray-900">
-                              {booking.primary_guest?.name || booking.tourist_id?.name}
+                              {booking.primary_guest?.name || booking.tourist_id?.name || booking.user_id?.name || '-'}
                             </div>
                             <div className="text-sm text-gray-500">
-                              {booking.primary_guest?.email || booking.tourist_id?.email}
+                              {booking.primary_guest?.email || booking.tourist_id?.email || booking.user_id?.email || '-'}
                             </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            {formatDate(booking.check_in_date)}
+                            {formatDate(booking.check_in_date || booking.start_date)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            {formatDate(booking.check_out_date)}
+                            {formatDate(booking.check_out_date || booking.end_date)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            {booking.number_of_guests}
+                            {booking.number_of_guests || booking.max_people || '-'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
-                            ${booking.total_amount?.toFixed(2) || '0.00'}
+                            ${Number(booking.total_amount || 0).toFixed(2)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <span className={getStatusBadgeClass(booking.status)}>
@@ -634,123 +1054,7 @@ const HotelManagerDashboard = () => {
         </div>
       )}
 
-      {/* Rooms Management Tab */}
-      {activeTab === 'rooms' && (
-        <div className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-bold">Manage Rooms</h2>
-            <button
-              onClick={openAddRoom}
-              className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2"
-            >
-              <PlusIcon className="w-5 h-5" />
-              Add Room
-            </button>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-            {loading ? (
-              <div className="flex items-center justify-center p-12">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
-              </div>
-            ) : rooms.length === 0 ? (
-              <div className="p-10 text-center text-gray-500">No rooms yet. Click “Add Room”.</div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      {/* NEW: Location column */}
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Location</th> {/* NEW */}
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Capacity</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Price / Night</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Available</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Updated</th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {rooms.map((r) => (
-                      <tr key={r._id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{r.location || '-'}</td> {/* NEW */}
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                          {r.room_type}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-gray-700">
-                          {(r.description || '').length > 80
-                            ? `${r.description.slice(0, 80)}…`
-                            : (r.description || '-')}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{r.capacity}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          ${Number(r.price_per_night || 0).toFixed(2)}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span
-                            className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                              r.is_available ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'
-                            }`}
-                          >
-                            {r.is_available ? 'Yes' : 'No'}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {r.updatedAt ? formatDate(r.updatedAt) : '-'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              onClick={() => openEditRoom(r)}
-                              className="text-blue-600 hover:text-blue-800 p-2 hover:bg-blue-50 rounded-lg"
-                              title="Edit"
-                            >
-                              <PencilIcon className="w-5 h-5" />
-                            </button>
-                            <button
-                              onClick={() => deleteRoom(r._id)}
-                              className="text-red-600 hover:text-red-800 p-2 hover:bg-red-50 rounded-lg"
-                              title="Delete"
-                            >
-                              <TrashIcon className="w-5 h-5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Packages Tab */}
-      {activeTab === 'packages' && (
-        <div className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-bold">Manage Packages</h2>
-            <button className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2">
-              <PlusIcon className="w-5 h-5" />
-              Add Package
-            </button>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <p className="text-gray-500 text-center py-8">
-              Package management interface
-              <br />
-              <span className="text-sm">API: GET /hotels/packages</span>
-              <br />
-              <span className="text-sm">Total packages: {packages.length}</span>
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Calendar Tab */}
+      {/* Calendar Tab (LAST) */}
       {activeTab === 'calendar' && (
         <div className="bg-white rounded-xl shadow-sm p-6">
           <h2 className="text-xl font-bold mb-6">Booking Calendar</h2>
@@ -761,6 +1065,27 @@ const HotelManagerDashboard = () => {
           </p>
         </div>
       )}
+
+      {/* Rooms Create/Edit Modal (uses `location`) */}
+      <RoomFormModal
+        isOpen={roomModalOpen}
+        mode={isEditingRoom ? 'edit' : 'create'}
+        initialValues={roomForm}
+        onClose={closeRoomModal}
+        onSubmit={saveRoom}
+        isSubmitting={savingRoom}
+      />
+
+      {/* Packages Create/Edit Modal */}
+      <PackageFormModal
+        isOpen={packageModalOpen}
+        mode={isEditingPackage ? 'edit' : 'create'}
+        initialValues={packageForm}
+        onClose={closePackageModal}
+        onSubmit={savePackage}
+        isSubmitting={savingPackage}
+        rooms={rooms}
+      />
 
       {/* Booking Details Modal */}
       {showBookingDetails && selectedBooking && (
@@ -780,11 +1105,11 @@ const HotelManagerDashboard = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium text-gray-500">Booking Number</label>
-                  <p className="text-lg font-semibold">{selectedBooking.booking_number}</p>
+                  <p className="text-lg font-semibold">{selectedBooking.booking_number || selectedBooking._id}</p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-500">Confirmation Code</label>
-                  <p className="text-lg font-semibold">{selectedBooking.confirmation_code}</p>
+                  <p className="text-lg font-semibold">{selectedBooking.confirmation_code || '-'}</p>
                 </div>
               </div>
 
@@ -793,19 +1118,19 @@ const HotelManagerDashboard = () => {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="text-sm font-medium text-gray-500">Name</label>
-                    <p>{selectedBooking.primary_guest?.name}</p>
+                    <p>{selectedBooking.primary_guest?.name || selectedBooking.user_id?.name || '-'}</p>
                   </div>
                   <div>
                     <label className="text-sm font-medium text-gray-500">Phone</label>
-                    <p>{selectedBooking.primary_guest?.phone}</p>
+                    <p>{selectedBooking.primary_guest?.phone || '-'}</p>
                   </div>
                   <div>
                     <label className="text-sm font-medium text-gray-500">Email</label>
-                    <p>{selectedBooking.primary_guest?.email}</p>
+                    <p>{selectedBooking.primary_guest?.email || selectedBooking.user_id?.email || '-'}</p>
                   </div>
                   <div>
                     <label className="text-sm font-medium text-gray-500">Number of Guests</label>
-                    <p>{selectedBooking.number_of_guests} ({selectedBooking.number_of_adults} adults, {selectedBooking.number_of_children} children)</p>
+                    <p>{selectedBooking.number_of_guests ?? selectedBooking.max_people ?? '-'}</p>
                   </div>
                 </div>
               </div>
@@ -815,35 +1140,35 @@ const HotelManagerDashboard = () => {
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <label className="text-sm font-medium text-gray-500">Check-in</label>
-                    <p>{formatDate(selectedBooking.check_in_date)}</p>
+                    <p>{formatDate(selectedBooking.check_in_date || selectedBooking.start_date)}</p>
                   </div>
                   <div>
                     <label className="text-sm font-medium text-gray-500">Check-out</label>
-                    <p>{formatDate(selectedBooking.check_out_date)}</p>
+                    <p>{formatDate(selectedBooking.check_out_date || selectedBooking.end_date)}</p>
                   </div>
                   <div>
                     <label className="text-sm font-medium text-gray-500">Nights</label>
-                    <p>{selectedBooking.number_of_nights}</p>
+                    <p>{selectedBooking.number_of_nights || '-'}</p>
                   </div>
                 </div>
               </div>
 
               <div className="bg-gray-50 rounded-lg p-4">
                 <div className="flex justify-between mb-2">
-                  <span>Room Charges</span>
-                  <span className="font-semibold">${selectedBooking.room_charges?.toFixed(2)}</span>
+                  <span>Room/Package Charges</span>
+                  <span className="font-semibold">${Number(selectedBooking.total_amount || 0).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between mb-2">
                   <span>Service Charges</span>
-                  <span className="font-semibold">${selectedBooking.service_charges?.toFixed(2)}</span>
+                  <span className="font-semibold">${Number(selectedBooking.service_charges || 0).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between mb-2">
                   <span>Tax</span>
-                  <span className="font-semibold">${selectedBooking.tax?.toFixed(2)}</span>
+                  <span className="font-semibold">${Number(selectedBooking.tax || 0).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between pt-2 border-t">
                   <span className="text-lg font-semibold">Total</span>
-                  <span className="text-lg font-bold text-orange-600">${selectedBooking.total_amount?.toFixed(2)}</span>
+                  <span className="text-lg font-bold text-orange-600">${Number(selectedBooking.total_amount || 0).toFixed(2)}</span>
                 </div>
               </div>
 
@@ -903,16 +1228,6 @@ const HotelManagerDashboard = () => {
           </div>
         </div>
       )}
-
-      {/* Rooms Create/Edit Modal (uses `location`) */}
-      <RoomFormModal
-        isOpen={roomModalOpen}
-        mode={isEditingRoom ? 'edit' : 'create'}
-        initialValues={roomForm}
-        onClose={closeRoomModal}
-        onSubmit={saveRoom}
-        isSubmitting={savingRoom}
-      />
     </div>
   );
 };

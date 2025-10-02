@@ -1,44 +1,88 @@
-import express from 'express';
+// routes/Hotel_Manager/bookingRoutes.js
+// NOTE: This router is mounted at /api/v1/bookings in server.js
+
+import express from "express";
 import {
-  createHotelBooking,
-  getTouristHotelBookings,
-  getManagerHotelBookings,
-  getHotelBookingDetails,
-  updateHotelBookingStatus,
-  checkIn,
-  checkOut,
-  cancelHotelBooking,
-  addHotelBookingReview
-} from '../../controller/Hotel_Manager/hotelBookingController.js';
-import { verifyToken, isTourist, isHotelManager } from '../../middleware/auth.js';
+  createHotelBooking,          // POST   /
+  getTouristHotelBookings,     // GET    /tourist
+  getManagerHotelBookings,     // GET    /manager
+  getHotelBookingDetails,      // GET    /:bookingId
+  updateHotelBookingStatus,    // PUT    /:bookingId/status
+  checkIn,                     // POST   /:bookingId/checkin
+  checkOut,                    // POST   /:bookingId/checkout
+  cancelHotelBooking,          // PUT    /:bookingId/cancel
+  addHotelBookingReview        // POST   /:bookingId/review
+} from "../../controller/Hotel_Manager/hotelBookingController.js";
+
+// CHANGED: ensure the import path matches your project structure exactly (case sensitive on Linux)
+import { verifyToken, isTourist, isHotelManager } from "../../middleware/auth.js";
 
 const router = express.Router();
 
-// Create hotel booking (tourists only)
-router.post('/', verifyToken, isTourist, createHotelBooking);
+// NEW (dev): simple logger so you can confirm requests are hitting this router
+router.use((req, _res, next) => {
+  console.log(`➡️  [/api/v1/bookings] ${req.method} ${req.originalUrl}`);
+  next();
+});
 
-// Get tourist hotel bookings (tourists only)
-router.get('/tourist', verifyToken, isTourist, getTouristHotelBookings);
+/**
+ * Create a hotel/room booking (Tourist only)
+ * POST /api/v1/bookings
+ */
+router.post("/", verifyToken, isTourist, createHotelBooking);
 
-// Get manager hotel bookings (hotel managers only)
-router.get('/manager', verifyToken, isHotelManager, getManagerHotelBookings);
+/**
+ * Get current tourist's bookings
+ * GET /api/v1/bookings/tourist
+ * Optional: ?status=pending|confirmed|checked_in|checked_out|cancelled|rejected|all
+ */
+router.get("/tourist", verifyToken, isTourist, getTouristHotelBookings);
 
-// Get booking details (tourist or manager who owns the booking)
-router.get('/:bookingId', verifyToken, getHotelBookingDetails);
+/**
+ * Get current manager's bookings (Hotel Manager only)
+ * GET /api/v1/bookings/manager
+ * Optional: ?status=pending|confirmed|checked_in|checked_out|cancelled|rejected|all
+ */
+router.get("/manager", verifyToken, isHotelManager, getManagerHotelBookings);
 
-// Update booking status (hotel managers only)
-router.put('/:bookingId/status', verifyToken, isHotelManager, updateHotelBookingStatus);
+/**
+ * Get a booking by id (Tourist or Manager involved in the booking)
+ * GET /api/v1/bookings/:bookingId
+ */
+router.get("/:bookingId", verifyToken, getHotelBookingDetails);
 
-// Check-in (hotel managers only)
-router.post('/:bookingId/checkin', verifyToken, isHotelManager, checkIn);
+/**
+ * Update booking status (Hotel Manager only)
+ * PUT /api/v1/bookings/:bookingId/status
+ * Body: { status: "confirmed" | "rejected" | "cancelled", manager_response?: string }
+ */
+router.put("/:bookingId/status", verifyToken, isHotelManager, updateHotelBookingStatus);
 
-// Check-out (hotel managers only)
-router.post('/:bookingId/checkout', verifyToken, isHotelManager, checkOut);
+/**
+ * Check-in a guest (Hotel Manager only)
+ * POST /api/v1/bookings/:bookingId/checkin
+ */
+router.post("/:bookingId/checkin", verifyToken, isHotelManager, checkIn);
 
-// Cancel booking (tourist or manager who owns the booking)
-router.put('/:bookingId/cancel', verifyToken, cancelHotelBooking);
+/**
+ * Check-out a guest (Hotel Manager only)
+ * POST /api/v1/bookings/:bookingId/checkout
+ * Body: { extra_charges?: number }
+ */
+router.post("/:bookingId/checkout", verifyToken, isHotelManager, checkOut);
 
-// Add review (tourists only)
-router.post('/:bookingId/review', verifyToken, isTourist, addHotelBookingReview);
+/**
+ * Cancel a booking (Tourist OR Manager involved)
+ * PUT /api/v1/bookings/:bookingId/cancel
+ * Body: { cancellation_reason?: string }
+ */
+router.put("/:bookingId/cancel", verifyToken, cancelHotelBooking);
+
+/**
+ * Add a review to a booking (Tourist only; typically after checkout)
+ * POST /api/v1/bookings/:bookingId/review
+ * Body: { rating: number, review: string }
+ */
+router.post("/:bookingId/review", verifyToken, isTourist, addHotelBookingReview);
 
 export default router;
