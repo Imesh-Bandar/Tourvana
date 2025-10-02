@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../../services/api';
 import {
   CalendarIcon,
   ClockIcon,
@@ -23,24 +23,16 @@ const TouristBookings = () => {
   const fetchBookings = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const config = {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        },
-        params: filter !== 'all' ? { status: filter } : {}
-      };
+      const params = filter !== 'all' ? { status: filter } : {};
+      const response = await api.booking.getTouristBookings(params);
 
-      const response = await axios.get(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:8085'}/api/v1/customer/bookings/my-bookings`,
-        config
-      );
-
-      if (response.data.success) {
-        setBookings(response.data.bookings);
+      if (response.success) {
+        setBookings(response.bookings || response.data || []);
+      } else {
+        setError(response.message || 'Failed to fetch bookings');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to fetch bookings');
+      setError(err.message || 'Failed to fetch bookings');
     } finally {
       setLoading(false);
     }
@@ -52,23 +44,15 @@ const TouristBookings = () => {
     }
 
     try {
-      const token = localStorage.getItem('token');
-      const config = {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      };
+      const response = await api.booking.cancelBooking(bookingId, {
+        cancellation_reason: 'User cancelled from UI',
+      });
 
-      const response = await axios.delete(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:8085'}/api/v1/customer/bookings/${bookingId}`,
-        config
-      );
-
-      if (response.data.success) {
+      if (response.success) {
         fetchBookings(); // Refresh the list
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to cancel booking');
+      alert(err.message || 'Failed to cancel booking');
     }
   };
 
