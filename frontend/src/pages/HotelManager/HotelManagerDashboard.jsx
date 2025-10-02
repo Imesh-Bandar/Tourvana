@@ -1,7 +1,11 @@
+// UPDATED: Rooms CRUD wired for `location` (string) instead of `location_id`
+// UPDATED: Rooms table shows Location column
+// UPDATED: Room form state & handlers use `location`
+// NOTE: Comments mark API call sites and all important changes.
+
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import { hotelBookingAPI } from '../../services/api';
-import api from '../../services/api';
+import { hotelBookingAPI, hotelRoomsAPI, hotelPackagesAPI } from '../../services/api';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -12,11 +16,12 @@ import {
   XCircleIcon,
   ClockIcon,
   ArrowRightOnRectangleIcon,
-  ArrowLeftOnRectangleIcon
 } from '@heroicons/react/24/outline';
+import RoomFormModal from '../../components/hotel/RoomFormModal';
 
 const HotelManagerDashboard = () => {
   const { user } = useContext(AuthContext);
+
   const [activeTab, setActiveTab] = useState('bookings');
   const [bookings, setBookings] = useState([]);
   const [rooms, setRooms] = useState([]);
@@ -26,6 +31,24 @@ const HotelManagerDashboard = () => {
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [showBookingDetails, setShowBookingDetails] = useState(false);
+
+  // ===== Rooms modal + editing state =====
+  const [roomModalOpen, setRoomModalOpen] = useState(false);
+  const [isEditingRoom, setIsEditingRoom] = useState(false);
+  const [editingRoomId, setEditingRoomId] = useState(null);
+  const [savingRoom, setSavingRoom] = useState(false);
+
+  // UPDATED: use `location` (string) instead of `location_id`
+  const [roomForm, setRoomForm] = useState({
+    room_type: 'standard',
+    description: '',
+    price_per_night: 0,
+    capacity: 1,
+    amenities: '',
+    images: '',
+    is_available: true,
+    location: '' // UPDATED
+  });
 
   const [stats, setStats] = useState({
     totalBookings: 0,
@@ -39,21 +62,26 @@ const HotelManagerDashboard = () => {
     if (activeTab === 'bookings') {
       fetchBookings();
     } else if (activeTab === 'rooms') {
-      fetchRooms();
+      fetchRooms(); // API is called here when switching to Rooms tab
     } else if (activeTab === 'packages') {
       fetchPackages();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, selectedStatus]);
 
+  // ---------- Bookings ----------
   const fetchBookings = async () => {
     try {
       setLoading(true);
       const params = selectedStatus !== 'all' ? { status: selectedStatus } : {};
+      // API CALL (Bookings - GET)
       const response = await hotelBookingAPI.getManagerBookings(params);
-      
-      if (response.success) {
-        setBookings(response.data.bookings);
-        calculateStats(response.data.bookings);
+      if (response?.success) {
+        const list = response?.data?.bookings ?? response?.bookings ?? [];
+        setBookings(Array.isArray(list) ? list : []);
+        calculateStats(Array.isArray(list) ? list : []);
+      } else {
+        setBookings([]);
       }
     } catch (error) {
       console.error('Error fetching bookings:', error);
@@ -62,13 +90,43 @@ const HotelManagerDashboard = () => {
     }
   };
 
+  // ---------- Rooms ----------
+  // Normalizes various possible API response shapes to an array
+  const normalizeRoomsResponse = (res) => {
+    if (Array.isArray(res)) return res;
+    if (Array.isArray(res?.data)) return res.data;
+    if (Array.isArray(res?.data?.rooms)) return res.data.rooms;
+    if (Array.isArray(res?.rooms)) return res.rooms;
+    if (Array.isArray(res?.data?.items)) return res.data.items;
+
+    const candidate = Object.values(res || {}).find(
+      (v) => Array.isArray(v) && (v.length === 0 || typeof v[0] === 'object')
+    );
+    if (Array.isArray(candidate)) return candidate;
+
+    return [];
+  };
+
   const fetchRooms = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/rooms/all');
-      if (response.success) {
-        setRooms(response.data || []);
+
+      // UPDATED: build params using `manager_id` and `location` (string).
+      //          We also include a `managerId` alias in case your backend expects camelCase.
+      const params = {};
+      if (user?.managerId) {
+        params.manager_id = user.managerId; // UPDATED
+        params.managerId = user.managerId;  // (alias) safe to send both
       }
+      if (user?.location) {
+        params.location = user.location; // UPDATED: string location like "kandy"
+      }
+
+      // API CALL (Rooms - GET): main service call
+      const res = await hotelRoomsAPI.getAll(params);
+
+      const list = normalizeRoomsResponse(res);
+      setRooms(Array.isArray(list) ? list : []);
     } catch (error) {
       console.error('Error fetching rooms:', error);
       setRooms([]);
@@ -77,13 +135,18 @@ const HotelManagerDashboard = () => {
     }
   };
 
+  // ---------- Packages ----------
   const fetchPackages = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/packages/all');
-      if (response.success) {
-        setPackages(response.data || []);
-      }
+      // API CALL (Packages - GET)
+      const res = await hotelPackagesAPI.getAll({});
+      const list =
+        Array.isArray(res) ? res :
+        Array.isArray(res?.data) ? res.data :
+        Array.isArray(res?.data?.packages) ? res.data.packages :
+        Array.isArray(res?.packages) ? res.packages : [];
+      setPackages(list);
     } catch (error) {
       console.error('Error fetching packages:', error);
       setPackages([]);
@@ -92,6 +155,7 @@ const HotelManagerDashboard = () => {
     }
   };
 
+  // ---------- Booking actions ----------
   const calculateStats = (bookingsList) => {
     const stats = {
       totalBookings: bookingsList.length,
@@ -107,13 +171,12 @@ const HotelManagerDashboard = () => {
 
   const handleAcceptBooking = async (bookingId) => {
     if (!confirm('Accept this booking?')) return;
-
     try {
+      // API CALL (Booking - updateStatus)
       const response = await hotelBookingAPI.updateStatus(bookingId, {
         status: 'confirmed',
         manager_response: 'Booking confirmed! We look forward to hosting you.'
       });
-
       if (response.success) {
         alert('Booking accepted successfully!');
         fetchBookings();
@@ -127,13 +190,12 @@ const HotelManagerDashboard = () => {
   const handleRejectBooking = async (bookingId) => {
     const reason = prompt('Please enter reason for rejection:');
     if (!reason) return;
-
     try {
+      // API CALL (Booking - updateStatus)
       const response = await hotelBookingAPI.updateStatus(bookingId, {
         status: 'rejected',
         manager_response: reason
       });
-
       if (response.success) {
         alert('Booking rejected');
         fetchBookings();
@@ -146,10 +208,9 @@ const HotelManagerDashboard = () => {
 
   const handleCheckIn = async (bookingId) => {
     if (!confirm('Check in this guest?')) return;
-
     try {
+      // API CALL (Booking - checkIn)
       const response = await hotelBookingAPI.checkIn(bookingId);
-      
       if (response.success) {
         alert('Guest checked in successfully!');
         fetchBookings();
@@ -163,12 +224,11 @@ const HotelManagerDashboard = () => {
   const handleCheckOut = async (bookingId) => {
     const extraCharges = prompt('Enter extra charges (if any, or 0):');
     if (extraCharges === null) return;
-
     try {
+      // API CALL (Booking - checkOut)
       const response = await hotelBookingAPI.checkOut(bookingId, {
         extra_charges: parseFloat(extraCharges) || 0
       });
-      
       if (response.success) {
         alert('Guest checked out successfully!');
         fetchBookings();
@@ -181,6 +241,7 @@ const HotelManagerDashboard = () => {
 
   const viewBookingDetails = async (bookingId) => {
     try {
+      // API CALL (Booking - details)
       const response = await hotelBookingAPI.getBookingDetails(bookingId);
       if (response.success) {
         setSelectedBooking(response.data.booking);
@@ -192,6 +253,85 @@ const HotelManagerDashboard = () => {
     }
   };
 
+  // ---------- Rooms actions ----------
+  const openAddRoom = () => {
+    setIsEditingRoom(false);
+    setEditingRoomId(null);
+    setRoomForm({
+      room_type: 'standard',
+      description: '',
+      price_per_night: 0,
+      capacity: 1,
+      amenities: '',
+      images: '',
+      is_available: true,
+      location: user?.location || '' // UPDATED: prefill from user if available
+    });
+    setRoomModalOpen(true);
+  };
+
+  const openEditRoom = (r) => {
+    setIsEditingRoom(true);
+    setEditingRoomId(r._id);
+    setRoomForm({
+      room_type: r.room_type || 'standard',
+      description: r.description || '',
+      price_per_night: Number(r.price_per_night || 0),
+      capacity: Number(r.capacity || 1),
+      amenities: Array.isArray(r.amenities) ? r.amenities.join(', ') : (r.amenities || ''),
+      images: Array.isArray(r.images) ? r.images.join(', ') : (r.images || ''),
+      is_available: Boolean(r.is_available),
+      location: r.location || user?.location || '' // UPDATED
+    });
+    setRoomModalOpen(true);
+  };
+
+  const closeRoomModal = () => setRoomModalOpen(false);
+
+  const saveRoom = async (payload) => {
+    try {
+      setSavingRoom(true);
+
+      // UPDATED: ensure we send `location` (string) and `manager_id` for your schema
+      const body = {
+        ...payload,
+        manager_id: user?.managerId || user?._id // keep if your backend expects it
+      };
+
+      if (isEditingRoom && editingRoomId) {
+        // API CALL (Rooms - UPDATE)
+        await hotelRoomsAPI.update(editingRoomId, body);
+        alert('Room updated');
+      } else {
+        // API CALL (Rooms - CREATE)
+        await hotelRoomsAPI.create(body);
+        alert('Room created');
+      }
+
+      closeRoomModal();
+      await fetchRooms();
+    } catch (e) {
+      console.error(e);
+      alert(e.message || 'Save failed');
+    } finally {
+      setSavingRoom(false);
+    }
+  };
+
+  const deleteRoom = async (id) => {
+    if (!confirm('Delete this room?')) return;
+    try {
+      // API CALL (Rooms - DELETE)
+      await hotelRoomsAPI.remove(id);
+      alert('Room deleted');
+      await fetchRooms();
+    } catch (e) {
+      console.error(e);
+      alert(e.message || 'Delete failed');
+    }
+  };
+
+  // ---------- UI helpers ----------
   const getStatusBadgeClass = (status) => {
     const baseClass = 'px-3 py-1 rounded-full text-xs font-semibold';
     switch (status) {
@@ -226,6 +366,7 @@ const HotelManagerDashboard = () => {
     booking.primary_guest?.name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // ---------- Render ----------
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       {/* Header */}
@@ -498,20 +639,90 @@ const HotelManagerDashboard = () => {
         <div className="space-y-6">
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-bold">Manage Rooms</h2>
-            <button className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2">
+            <button
+              onClick={openAddRoom}
+              className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2"
+            >
               <PlusIcon className="w-5 h-5" />
               Add Room
             </button>
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <p className="text-gray-500 text-center py-8">
-              Room management interface
-              <br />
-              <span className="text-sm">API: GET /api/rooms/all, POST /api/rooms/create</span>
-              <br />
-              <span className="text-sm">Total rooms: {rooms.length}</span>
-            </p>
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+            {loading ? (
+              <div className="flex items-center justify-center p-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+              </div>
+            ) : rooms.length === 0 ? (
+              <div className="p-10 text-center text-gray-500">No rooms yet. Click “Add Room”.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      {/* NEW: Location column */}
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Location</th> {/* NEW */}
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Capacity</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Price / Night</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Available</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Updated</th>
+                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {rooms.map((r) => (
+                      <tr key={r._id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{r.location || '-'}</td> {/* NEW */}
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                          {r.room_type}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-700">
+                          {(r.description || '').length > 80
+                            ? `${r.description.slice(0, 80)}…`
+                            : (r.description || '-')}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{r.capacity}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          ${Number(r.price_per_night || 0).toFixed(2)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                              r.is_available ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'
+                            }`}
+                          >
+                            {r.is_available ? 'Yes' : 'No'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {r.updatedAt ? formatDate(r.updatedAt) : '-'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => openEditRoom(r)}
+                              className="text-blue-600 hover:text-blue-800 p-2 hover:bg-blue-50 rounded-lg"
+                              title="Edit"
+                            >
+                              <PencilIcon className="w-5 h-5" />
+                            </button>
+                            <button
+                              onClick={() => deleteRoom(r._id)}
+                              className="text-red-600 hover:text-red-800 p-2 hover:bg-red-50 rounded-lg"
+                              title="Delete"
+                            >
+                              <TrashIcon className="w-5 h-5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -531,7 +742,7 @@ const HotelManagerDashboard = () => {
             <p className="text-gray-500 text-center py-8">
               Package management interface
               <br />
-              <span className="text-sm">API: GET /api/packages/all, POST /api/packages/create</span>
+              <span className="text-sm">API: GET /hotels/packages</span>
               <br />
               <span className="text-sm">Total packages: {packages.length}</span>
             </p>
@@ -692,6 +903,16 @@ const HotelManagerDashboard = () => {
           </div>
         </div>
       )}
+
+      {/* Rooms Create/Edit Modal (uses `location`) */}
+      <RoomFormModal
+        isOpen={roomModalOpen}
+        mode={isEditingRoom ? 'edit' : 'create'}
+        initialValues={roomForm}
+        onClose={closeRoomModal}
+        onSubmit={saveRoom}
+        isSubmitting={savingRoom}
+      />
     </div>
   );
 };

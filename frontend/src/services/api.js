@@ -789,7 +789,75 @@ export const eventBookingAPI = {
     });
   },
 };
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// ==== Hotel Rooms (Manager) ====
+export const hotelRoomsAPI = {
+  // List all rooms for the current provider/hotel
+  getAll: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return apiCall(`/rooms/all`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
 
+  // Create a room
+  create: async (roomData) => {
+    return apiCall('/rooms/', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(roomData),
+    });
+  },
+
+  // (Optional) update/delete
+  update: async (roomId, roomData) => {
+    return apiCall(`/rooms/${roomId}`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(roomData),
+    });
+  },
+  remove: async (roomId) => {
+    return apiCall(`/rooms/${roomId}`, {
+      method: 'DELETE',
+      auth: true,
+    });
+  },
+};
+
+// ==== Hotel Packages (Manager) ====
+export const hotelPackagesAPI = {
+  getAll: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return apiCall(`/hotels/packages${qs ? `?${qs}` : ''}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+  create: async (pkgData) => {
+    return apiCall('/hotels/packages', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(pkgData),
+    });
+  },
+  update: async (packageId, pkgData) => {
+    return apiCall(`/hotels/packages/${packageId}`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(pkgData),
+    });
+  },
+  remove: async (packageId) => {
+    return apiCall(`/hotels/packages/${packageId}`, {
+      method: 'DELETE',
+      auth: true,
+    });
+  },
+};
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Hotel Booking APIs
 export const hotelBookingAPI = {
   // Create hotel booking
@@ -1105,7 +1173,11 @@ const api = {
   booking: bookingAPI,
   foodBooking: foodBookingAPI,
   eventBooking: eventBookingAPI,
+  ////////////////////////////////////////////////////////////////////////
   hotelBooking: hotelBookingAPI,
+  hotelRooms: hotelRoomsAPI,
+  hotelPackages: hotelPackagesAPI,
+  ///////////////////////////////////////////////////////////////////////
   tourGuideBooking: tourGuideBookingAPI,
   providerBooking: providerBookingAPI,
   cart: cartAPI,
