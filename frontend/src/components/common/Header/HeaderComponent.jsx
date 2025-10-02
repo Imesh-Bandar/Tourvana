@@ -91,7 +91,10 @@ const HeaderComponent = () => {
   // Add user-specific navigation items
   const userNavigationItems = user ? [
     ...navigationItems,
-    { name: 'My Bookings', href: '/bookings', icon: BookOpenIcon }
+    ...(user.primary_role === 'tourist' ? [
+      { name: 'My Bookings', href: '/tourist/bookings', icon: BookOpenIcon },
+      { name: 'Cart', href: '/cart', icon: ShoppingCartIcon }
+    ] : [])
   ] : navigationItems;
 
   const isActivePage = (path) => {
@@ -181,14 +184,24 @@ const HeaderComponent = () => {
                     </Link>
 
                     {user.primary_role === 'tourist' && (
-                      <Link
-                        to="/tourist/dashboard"
-                        onClick={() => setIsProfileMenuOpen(false)}
-                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                      >
-                        <BookOpenIcon className="w-4 h-4 mr-3" />
-                        My Bookings
-                      </Link>
+                      <>
+                        <Link
+                          to="/tourist/bookings"
+                          onClick={() => setIsProfileMenuOpen(false)}
+                          className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                        >
+                          <BookOpenIcon className="w-4 h-4 mr-3" />
+                          My Bookings
+                        </Link>
+                        <Link
+                          to="/cart"
+                          onClick={() => setIsProfileMenuOpen(false)}
+                          className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                        >
+                          <ShoppingCartIcon className="w-4 h-4 mr-3" />
+                          Cart {cartCount > 0 && <span className="ml-1 bg-orange-500 text-white text-xs rounded-full px-2 py-0.5">{cartCount}</span>}
+                        </Link>
+                      </>
                     )}
 
                     {/* Provider Reports Link - Only visible to providers */}

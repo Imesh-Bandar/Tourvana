@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { hotelBookingAPI } from '../../services/api';
 import api from '../../services/api';
+import GalleryManager from '../../components/Provider/GalleryManager';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -12,7 +13,8 @@ import {
   XCircleIcon,
   ClockIcon,
   ArrowRightOnRectangleIcon,
-  ArrowLeftOnRectangleIcon
+  ArrowLeftOnRectangleIcon,
+  PhotoIcon
 } from '@heroicons/react/24/outline';
 
 const HotelManagerDashboard = () => {
@@ -526,6 +528,17 @@ const HotelManagerDashboard = () => {
             >
               Calendar
             </button>
+            <button
+              onClick={() => setActiveTab('gallery')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === 'gallery'
+                  ? 'border-orange-500 text-orange-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <PhotoIcon className="w-4 h-4 inline mr-2" />
+              Gallery
+            </button>
           </nav>
         </div>
       </div>
@@ -959,6 +972,13 @@ const HotelManagerDashboard = () => {
             <br />
             <span className="text-sm">Visual representation of check-ins and check-outs</span>
           </p>
+        </div>
+      )}
+
+      {/* Gallery Tab */}
+      {activeTab === 'gallery' && (
+        <div className="bg-white rounded-xl shadow-sm p-6">
+          <GalleryManager />
         </div>
       )}
 
