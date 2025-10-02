@@ -218,4 +218,4 @@ HotelRoomSchema.methods.calculatePriceForStay = function(checkIn, checkOut, numG
 };
 
 export default mongoose.model('HotelRoom', HotelRoomSchema);
-```
+ 
