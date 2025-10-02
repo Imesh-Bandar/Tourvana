@@ -66,6 +66,9 @@ import EventsBrowsePage from './pages/Browse/EventsBrowsePage';
 import HotelsBrowsePage from './pages/Browse/HotelsBrowsePage';
 import ToursBrowsePage from './pages/Browse/ToursBrowsePage';
 
+// Import the new EventDetailsPage
+import EventDetailsPage from './pages/Events/EventDetailsPage';
+
 function App() {
   return (
     <AuthProvider>
@@ -261,6 +264,9 @@ function App() {
               <HotelManagerProfile />
             </ProtectedRoute>
           } />
+
+          {/* Event Routes */}
+          <Route path="/events/:eventId" element={<EventDetailsPage />} />
 
           {/* Unauthorized Route */}
           <Route path="/unauthorized" element={

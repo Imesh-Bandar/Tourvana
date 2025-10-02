@@ -72,29 +72,77 @@ export const verifyToken = async (req, res, next) => {
 };
 
 /**
- * Check if user is a tourist
+ * Middleware to authorize routes based on user roles
+ * @param {...String} roles - Allowed roles for accessing the route
+ * @returns {Function} Express middleware function
  */
-export const isTourist = (req, res, next) => {
-    if (req.user.primary_role !== 'tourist') {
-        return res.status(403).json({
-            success: false,
-            message: 'Access denied. Only tourists can perform this action.'
-        });
+export const authorizeRoles = (...roles) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Please login to access this resource"
+      });
     }
+
+    // Check user's role (either primary_role or role field)
+    const userRole = req.user.primary_role || req.user.role;
+    
+    if (!roles.includes(userRole)) {
+      return res.status(403).json({
+        success: false,
+        message: `Role (${userRole}) is not allowed to access this resource`
+      });
+    }
+
     next();
+  };
 };
 
 /**
- * Check if user is a food provider
+ * Middleware to restrict access to tourists only
+ */
+export const isTourist = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({
+      success: false,
+      message: "Please login to access this resource"
+    });
+  }
+
+  const userRole = req.user.primary_role || req.user.role;
+  
+  if (userRole !== 'tourist') {
+    return res.status(403).json({
+      success: false,
+      message: "Access denied. Only tourists can perform this action."
+    });
+  }
+
+  next();
+};
+
+/**
+ * Middleware to restrict access to food providers
  */
 export const isFoodProvider = (req, res, next) => {
-    if (req.user.primary_role !== 'food_provider') {
-        return res.status(403).json({
-            success: false,
-            message: 'Access denied. Only food providers can perform this action.'
-        });
-    }
-    next();
+  if (!req.user) {
+    return res.status(401).json({
+      success: false,
+      message: "Please login to access this resource"
+    });
+  }
+
+  const userRole = req.user.primary_role || req.user.role;
+  
+  if (userRole !== 'food_provider') {
+    return res.status(403).json({
+      success: false,
+      message: "Access denied. Only food providers can perform this action."
+    });
+  }
+
+  next();
 };
 
 /**
@@ -147,34 +195,6 @@ export const isAdmin = (req, res, next) => {
         });
     }
     next();
-};
-
-/**
- * Middleware to authorize routes based on user roles
- * @param {...String} roles - Allowed roles that can access the route
- * @returns {Function} Express middleware function
- */
-export const authorizeRoles = (...roles) => {
-    return (req, res, next) => {
-        if (!req.user) {
-            return res.status(401).json({
-                success: false,
-                message: "Please login first to access this resource"
-            });
-        }
-
-        // Get the user's role (either primary_role or role field)
-        const userRole = req.user.primary_role || req.user.role;
-
-        if (!roles.includes(userRole)) {
-            return res.status(403).json({
-                success: false,
-                message: `Role (${userRole}) is not allowed to access this resource`
-            });
-        }
-
-        next();
-    };
 };
 
 export default {

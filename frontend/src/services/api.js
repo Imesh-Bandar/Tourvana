@@ -1398,7 +1398,7 @@ const api = {
       return apiCall('/Event-Manager/', {
         method: 'POST',
         auth: true,
-        body: eventData,
+        body: JSON.stringify(eventData),
       });
     },
     
@@ -1407,7 +1407,7 @@ const api = {
       return apiCall(`/Event-Manager/${eventId}`, {
         method: 'PUT',
         auth: true,
-        body: eventData,
+        body: JSON.stringify(eventData),
       });
     },
     
@@ -1431,7 +1431,14 @@ const api = {
     getEventById: async (eventId) => {
       return apiCall(`/Event-Manager/${eventId}`, {
         method: 'GET',
-        auth: true,
+      });
+    },
+    
+    // Get public events
+    getPublicEvents: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/Event-Manager/public?${queryParams}`, {
+        method: 'GET',
       });
     },
   },
@@ -1441,7 +1448,7 @@ const api = {
     // Get all packages for the guide
     getMyPackages: async (params = {}) => {
       const queryParams = new URLSearchParams(params).toString();
-      return apiCall(`/tour-guide/packages/my?${queryParams}`, {
+      return apiCall(`/trip-packages/guide/my-packages?${queryParams}`, {
         method: 'GET',
         auth: true,
       });
@@ -1449,101 +1456,42 @@ const api = {
     
     // Create new package
     createPackage: async (packageData) => {
-      return apiCall('/tour-guide/packages', {
+      return apiCall('/trip-packages', {
         method: 'POST',
         auth: true,
-        body: packageData,
+        body: JSON.stringify(packageData),
       });
     },
     
     // Update package
     updatePackage: async (packageId, packageData) => {
-      return apiCall(`/tour-guide/packages/${packageId}`, {
+      return apiCall(`/trip-packages/${packageId}`, {
         method: 'PUT',
         auth: true,
-        body: packageData,
+        body: JSON.stringify(packageData),
       });
     },
     
     // Delete package
     deletePackage: async (packageId) => {
-      return apiCall(`/tour-guide/packages/${packageId}`, {
-        method: 'DELETE',
-        auth: true,
-      });
-    },
-  },
-  
-  // Room Management API (for Hotel Managers)
-  roomManagement: {
-    // Get all rooms for the manager
-    getMyRooms: async (params = {}) => {
-      const queryParams = new URLSearchParams(params).toString();
-      return apiCall(`/hotel-manager/rooms/my?${queryParams}`, {
-        method: 'GET',
-        auth: true,
-      });
-    },
-    
-    // Create new room
-    createRoom: async (roomData) => {
-      return apiCall('/hotel-manager/rooms', {
-        method: 'POST',
-        auth: true,
-        body: roomData,
-      });
-    },
-    
-    // Update room
-    updateRoom: async (roomId, roomData) => {
-      return apiCall(`/hotel-manager/rooms/${roomId}`, {
-        method: 'PUT',
-        auth: true,
-        body: roomData,
-      });
-    },
-    
-    // Delete room
-    deleteRoom: async (roomId) => {
-      return apiCall(`/hotel-manager/rooms/${roomId}`, {
-        method: 'DELETE',
-        auth: true,
-      });
-    },
-    
-    // Get room availability
-    checkRoomAvailability: async (roomId, params = {}) => {
-      const queryParams = new URLSearchParams(params).toString();
-      return apiCall(`/hotel-manager/rooms/${roomId}/availability?${queryParams}`, {
-        method: 'GET',
-        auth: true,
-      });
-    },
-  },
-  
-  // Helper methods for generic operations
-  helpers: {
-    // Get trip package by ID (public)
-    getTripPackage: async (packageId) => {
       return apiCall(`/trip-packages/${packageId}`, {
-        method: 'GET',
-        auth: false,
+        method: 'DELETE',
+        auth: true,
       });
     },
     
-    // Get provider gallery
-    getProviderGallery: async (providerId) => {
-      return apiCall(`/provider/${providerId}/gallery`, {
+    // Get public packages
+    getPublicPackages: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/trip-packages/public?${queryParams}`, {
         method: 'GET',
-        auth: false,
       });
     },
     
-    // Get room/hotel package by ID
-    getRoomPackage: async (packageId) => {
-      return apiCall(`/packages/${packageId}`, {
+    // Get package by ID
+    getPackageById: async (packageId) => {
+      return apiCall(`/trip-packages/public/${packageId}`, {
         method: 'GET',
-        auth: false,
       });
     },
   },

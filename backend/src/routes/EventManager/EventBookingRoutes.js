@@ -1,40 +1,33 @@
 import express from 'express';
 import {
-  createEventBooking,
-  getTouristEventBookings,
-  getManagerEventBookings,
-  getEventBookingDetails,
-  updateEventBookingStatus,
-  checkInToEvent,
-  cancelEventBooking,
-  addEventBookingReview
+  createBooking,
+  getTouristBookings,
+  getManagerBookings,
+  getBookingById,
+  updateBookingStatus,
+  cancelBooking,
+  checkIn,
+  addReview
 } from '../../controller/EventManager/eventBookingController.js';
-import { verifyToken, isTourist, isEventManager } from '../../middleware/auth.js';
+import { verifyToken, authorizeRoles } from '../../middleware/auth.js';
 
 const router = express.Router();
 
-// Create event booking (tourists only)
-router.post('/', verifyToken, isTourist, createEventBooking);
+// All routes require authentication
+router.use(verifyToken);
 
-// Get tourist event bookings (tourists only)
-router.get('/tourist', verifyToken, isTourist, getTouristEventBookings);
+// Tourist routes
+router.post('/', authorizeRoles('tourist'), createBooking);
+router.get('/tourist', authorizeRoles('tourist'), getTouristBookings);
+router.put('/:id/cancel', authorizeRoles('tourist'), cancelBooking);
+router.post('/:id/review', authorizeRoles('tourist'), addReview);
 
-// Get manager event bookings (event managers only)
-router.get('/manager', verifyToken, isEventManager, getManagerEventBookings);
+// Event Manager routes
+router.get('/manager', authorizeRoles('event_manager'), getManagerBookings);
+router.put('/:id/status', authorizeRoles('event_manager'), updateBookingStatus);
+router.post('/:id/check-in', authorizeRoles('event_manager'), checkIn);
 
-// Get booking details (tourist or manager who owns the booking)
-router.get('/:bookingId', verifyToken, getEventBookingDetails);
-
-// Update booking status (event managers only)
-router.put('/:bookingId/status', verifyToken, isEventManager, updateEventBookingStatus);
-
-// Check-in to event (event managers only)
-router.post('/:bookingId/checkin', verifyToken, isEventManager, checkInToEvent);
-
-// Cancel booking (tourist or manager who owns the booking)
-router.put('/:bookingId/cancel', verifyToken, cancelEventBooking);
-
-// Add review (tourists only)
-router.post('/:bookingId/review', verifyToken, isTourist, addEventBookingReview);
+// Common routes - authorization handled in controller
+router.get('/:id', getBookingById);
 
 export default router;
