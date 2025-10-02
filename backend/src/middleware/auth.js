@@ -6,7 +6,7 @@ import User from '../models/Auth/User.Model.js';
  */
 export const verifyToken = async (req, res, next) => {
     try {
-        const token = req.header('Authorization')?.replace('Bearer ', '') || req.cookies.token;
+        const token = req.header('Authorization')?.replace('Bearer ', '') || req.cookies.auth_token;
 
         if (!token) {
             return res.status(401).json({

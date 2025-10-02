@@ -1,47 +1,26 @@
-import FoodItem from '../../models/Food/FoodMenu.Model.js';
-import User from '../../models/Auth/User.Model.js';
+import FoodMenu from "../../models/Food/FoodMenu.Model.js";
 
 /**
  * Get all food items for authenticated food provider
  */
-export const getAllMenuItems = async (req, res) => {
+export const getAllFoodItems = async (req, res) => {
     try {
-        const { page = 1, limit = 20, category, is_available } = req.query;
-        const pageNum = parseInt(page);
-        const pageSize = Math.min(parseInt(limit), 50);
-        const skip = (pageNum - 1) * pageSize;
-
-        const filter = { provider_id: req.user.userId };
-
-        if (category) {
-            filter.category = category;
+        if (!req.user) {
+            return res.status(401).json({
+                success: false,
+                message: "Unauthorized: user not found in request"
+            });
         }
+        const providerId = req.user._id; // from verifyToken middleware
+        console.log(providerId);
+        const foodItems = await FoodMenu.find({ provider_id: providerId });
+        console.log(foodItems);
 
-        if (is_available !== undefined) {
-            filter.is_available = is_available === 'true';
-        }
-
-        const [menuItems, totalCount] = await Promise.all([
-            FoodItem.find(filter)
-                .sort({ createdAt: -1 })
-                .skip(skip)
-                .limit(pageSize),
-            FoodItem.countDocuments(filter)
-        ]);
-
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
-            data: {
-                menuItems,
-                pagination: {
-                    currentPage: pageNum,
-                    totalPages: Math.ceil(totalCount / pageSize),
-                    totalCount,
-                    pageSize
-                }
-            }
+            count: foodItems.length,
+            data: foodItems
         });
-
     } catch (error) {
         console.error('Get all menu items error:', error);
         res.status(500).json({
@@ -78,16 +57,13 @@ export const getAllFoodItemsForTourists = async (req, res) => {
             filter.provider_id = provider_id;
         }
 
-        // Import the FoodItem model
-        const { default: FoodItem } = await import('../../models/Food/FoodMenu.Model.js');
-
         const [items, totalCount] = await Promise.all([
-            FoodItem.find(filter)
+            FoodMenu.find(filter)
                 .populate('provider_id', 'name email contact_number roles')
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(pageSize),
-            FoodItem.countDocuments(filter)
+            FoodMenu.countDocuments(filter)
         ]);
 
         res.status(200).json({
@@ -117,48 +93,45 @@ export const getAllFoodItemsForTourists = async (req, res) => {
  */
 export const createFoodItem = async (req, res) => {
     try {
+        const providerId = req.user._id;
+
+        // Validate required fields
         const {
             name,
             description,
             price,
             category,
-            image_url,
-            ingredients,
-            dietary_info,
-            preparation_time,
-            is_available = true
+            image_url
         } = req.body;
 
-        // Validate required fields
         if (!name || !description || !price || !category) {
             return res.status(400).json({
                 success: false,
-                message: 'Name, description, price, and category are required'
+                message: "Missing required fields"
             });
         }
 
-        // Create new food item
-        const foodItem = new FoodItem({
-            provider_id: req.user.userId,
+        const newFoodItem = new FoodMenu({
+            provider_id: providerId,
             name: name.trim(),
             description: description.trim(),
             price: parseFloat(price),
-            category: category.toLowerCase().trim(),
+            category: category.trim(),
             image_url: image_url || '',
-            ingredients: ingredients || [],
-            dietary_info: dietary_info || [],
-            preparation_time: preparation_time || '',
-            is_available
+            is_available: req.body.is_available !== undefined ? req.body.is_available : true,
+            ingredients: Array.isArray(req.body.ingredients) ? req.body.ingredients : [],
+            dietary_info: Array.isArray(req.body.allergens) ? req.body.allergens : [],
+            preparation_time: parseInt(req.body.preparation_time) || 0,
+            special_instructions: req.body.special_instructions || ''
         });
 
-        await foodItem.save();
+        await newFoodItem.save();
 
-        res.status(201).json({
+        return res.status(201).json({
             success: true,
-            message: 'Food item created successfully',
-            data: foodItem
+            message: "Food item created successfully",
+            data: newFoodItem
         });
-
     } catch (error) {
         console.error('Create food item error:', error);
         res.status(500).json({
@@ -174,35 +147,26 @@ export const createFoodItem = async (req, res) => {
  */
 export const updateFoodItem = async (req, res) => {
     try {
-        const { id } = req.params;
-        const updateData = req.body;
+        const provider_id = req.user._id;
 
-        // Find the food item and verify ownership
-        const foodItem = await FoodItem.findOne({
-            _id: id,
-            provider_id: req.user.userId
-        });
-
-        if (!foodItem) {
-            return res.status(404).json({
-                success: false,
-                message: 'Food item not found or unauthorized'
-            });
-        }
-
-        // Update the food item
-        const updatedItem = await FoodItem.findByIdAndUpdate(
-            id,
-            { ...updateData, provider_id: req.user.userId },
+        const updatedFoodItem = await FoodMenu.findOneAndUpdate(
+            { _id: req.params.id, provider_id: provider_id },
+            req.body,
             { new: true, runValidators: true }
         );
 
-        res.status(200).json({
-            success: true,
-            message: 'Food item updated successfully',
-            data: updatedItem
-        });
+        if (!updatedFoodItem) {
+            return res.status(404).json({
+                success: false,
+                message: "Food item not found or unauthorized"
+            });
+        }
 
+        return res.status(200).json({
+            success: true,
+            message: "Food item updated successfully",
+            data: updatedFoodItem
+        });
     } catch (error) {
         console.error('Update food item error:', error);
         res.status(500).json({
@@ -218,26 +182,24 @@ export const updateFoodItem = async (req, res) => {
  */
 export const deleteFoodItem = async (req, res) => {
     try {
-        const { id } = req.params;
+        const provider_id = req.user._id;
 
-        // Find and delete the food item (verify ownership)
-        const deletedItem = await FoodItem.findOneAndDelete({
-            _id: id,
-            provider_id: req.user.userId
+        const deletedFoodItem = await FoodMenu.findOneAndDelete({
+            _id: req.params.id,
+            provider_id: provider_id
         });
 
-        if (!deletedItem) {
+        if (!deletedFoodItem) {
             return res.status(404).json({
                 success: false,
-                message: 'Food item not found or unauthorized'
+                message: "Food item not found or unauthorized"
             });
         }
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
-            message: 'Food item deleted successfully'
+            message: "Food item deleted successfully"
         });
-
     } catch (error) {
         console.error('Delete food item error:', error);
         res.status(500).json({
@@ -253,25 +215,29 @@ export const deleteFoodItem = async (req, res) => {
  */
 export const getFoodItemById = async (req, res) => {
     try {
-        const { id } = req.params;
-
-        const foodItem = await FoodItem.findOne({
-            _id: id,
-            provider_id: req.user.userId
+        if (!req.user) {
+            return res.status(401).json({
+                success: false,
+                message: "Unauthorized: user not found in request"
+            });
+        }
+        const providerId = req.user._id;
+        const foodItem = await FoodMenu.findOne({
+            _id: req.params.id,
+            provider_id: providerId
         });
 
         if (!foodItem) {
             return res.status(404).json({
                 success: false,
-                message: 'Food item not found'
+                message: "Food item not found or unauthorized"
             });
         }
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             data: foodItem
         });
-
     } catch (error) {
         console.error('Get food item error:', error);
         res.status(500).json({
@@ -297,11 +263,11 @@ export const searchByCategory = async (req, res) => {
         }
 
         const filter = {
-            provider_id: req.user.userId,
+            provider_id: req.user._id,
             category: new RegExp(category, 'i')
         };
 
-        const items = await FoodItem.find(filter)
+        const items = await FoodMenu.find(filter)
             .sort({ createdAt: -1 });
 
         res.status(200).json({
@@ -327,9 +293,9 @@ export const toggleAvailability = async (req, res) => {
     try {
         const { id } = req.params;
 
-        const foodItem = await FoodItem.findOne({
+        const foodItem = await FoodMenu.findOne({
             _id: id,
-            provider_id: req.user.userId
+            provider_id: req.user._id
         });
 
         if (!foodItem) {
@@ -359,11 +325,6 @@ export const toggleAvailability = async (req, res) => {
 };
 
 /**
- * Get all food items (alias for getAllMenuItems)
- */
-export const getAllFoodItems = getAllMenuItems;
-
-/**
  * Get food items by category for tourists
  */
 export const getFoodItemsByCategoryForTourists = async (req, res) => {
@@ -387,12 +348,12 @@ export const getFoodItemsByCategoryForTourists = async (req, res) => {
         };
 
         const [menuItems, totalCount] = await Promise.all([
-            FoodItem.find(filter)
+            FoodMenu.find(filter)
                 .populate('provider_id', 'name email contact_number roles')
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(pageSize),
-            FoodItem.countDocuments(filter)
+            FoodMenu.countDocuments(filter)
         ]);
 
         res.status(200).json({
@@ -442,12 +403,12 @@ export const getFoodItemsByProviderForTourists = async (req, res) => {
         }
 
         const [items, totalCount] = await Promise.all([
-            FoodItem.find(filter)
+            FoodMenu.find(filter)
                 .populate('provider_id', 'name email contact_number roles')
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(pageSize),
-            FoodItem.countDocuments(filter)
+            FoodMenu.countDocuments(filter)
         ]);
 
         res.status(200).json({
@@ -480,7 +441,7 @@ export const getFoodItemByIdForTourists = async (req, res) => {
     try {
         const { id } = req.params;
 
-        const menuItem = await FoodItem.findOne({
+        const menuItem = await FoodMenu.findOne({
             _id: id,
             is_available: true
         }).populate('provider_id', 'name email contact_number roles');
@@ -554,12 +515,12 @@ export const searchFoodItemsForTourists = async (req, res) => {
         }
 
         const [items, totalCount] = await Promise.all([
-            FoodItem.find(filter)
+            FoodMenu.find(filter)
                 .populate('provider_id', 'name email contact_number roles')
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(pageSize),
-            FoodItem.countDocuments(filter)
+            FoodMenu.countDocuments(filter)
         ]);
 
         res.status(200).json({
@@ -590,47 +551,31 @@ export const searchFoodItemsForTourists = async (req, res) => {
  */
 export const getFoodCategoryCount = async (req, res) => {
     try {
-        const providerId = req.user.userId;
+        const providerId = req.user._id;
 
-        // Aggregate food items by category for this provider
-        const categoryStats = await FoodItem.aggregate([
+        const categoryCounts = await FoodMenu.aggregate([
             { $match: { provider_id: providerId } },
             {
                 $group: {
-                    _id: '$category',
-                    count: { $sum: 1 },
-                    available: {
-                        $sum: {
-                            $cond: [{ $eq: ['$is_available', true] }, 1, 0]
-                        }
-                    },
-                    unavailable: {
-                        $sum: {
-                            $cond: [{ $eq: ['$is_available', false] }, 1, 0]
-                        }
-                    }
+                    _id: "$category",
+                    count: { $sum: 1 }
                 }
             },
-            { $sort: { count: -1 } }
+            { $sort: { _id: 1 } }
         ]);
 
-        // Get total count
-        const totalItems = await FoodItem.countDocuments({ provider_id: providerId });
-        const availableItems = await FoodItem.countDocuments({
-            provider_id: providerId,
-            is_available: true
-        });
+        const formattedResult = categoryCounts.reduce((acc, cat) => {
+            acc[cat._id] = cat.count;
+            return acc;
+        }, {});
 
-        res.status(200).json({
+        const totalItems = await FoodMenu.countDocuments({ provider_id: providerId });
+        formattedResult.total = totalItems;
+
+        return res.status(200).json({
             success: true,
-            data: {
-                totalItems,
-                availableItems,
-                unavailableItems: totalItems - availableItems,
-                categoryStats
-            }
+            data: formattedResult
         });
-
     } catch (error) {
         console.error('Get food category count error:', error);
         res.status(500).json({
@@ -652,16 +597,16 @@ export const getFoodItemsByAvailability = async (req, res) => {
         const skip = (pageNum - 1) * pageSize;
 
         const filter = {
-            provider_id: req.user.userId,
+            provider_id: req.user._id,
             is_available: is_available === 'true'
         };
 
         const [menuItems, totalCount] = await Promise.all([
-            FoodItem.find(filter)
+            FoodMenu.find(filter)
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(pageSize),
-            FoodItem.countDocuments(filter)
+            FoodMenu.countDocuments(filter)
         ]);
 
         res.status(200).json({
@@ -692,17 +637,17 @@ export const getFoodItemsByAvailability = async (req, res) => {
  */
 export const getMenuStats = async (req, res) => {
     try {
-        const providerId = req.user.userId;
+        const providerId = req.user._id;
 
         // Get basic stats
-        const totalItems = await FoodItem.countDocuments({ provider_id: providerId });
-        const availableItems = await FoodItem.countDocuments({
+        const totalItems = await FoodMenu.countDocuments({ provider_id: providerId });
+        const availableItems = await FoodMenu.countDocuments({
             provider_id: providerId,
             is_available: true
         });
 
         // Get category breakdown
-        const categoryBreakdown = await FoodItem.aggregate([
+        const categoryBreakdown = await FoodMenu.aggregate([
             { $match: { provider_id: providerId } },
             {
                 $group: {
@@ -717,7 +662,7 @@ export const getMenuStats = async (req, res) => {
         ]);
 
         // Get price statistics
-        const priceStats = await FoodItem.aggregate([
+        const priceStats = await FoodMenu.aggregate([
             { $match: { provider_id: providerId } },
             {
                 $group: {
@@ -764,45 +709,30 @@ export const getMenuStats = async (req, res) => {
  */
 export const getFoodItemsByCategory = async (req, res) => {
     try {
-        const { category, page = 1, limit = 20 } = req.query;
-        const pageNum = parseInt(page);
-        const pageSize = Math.min(parseInt(limit), 50);
-        const skip = (pageNum - 1) * pageSize;
-
-        if (!category) {
-            return res.status(400).json({
+        if (!req.user) {
+            return res.status(401).json({
                 success: false,
-                message: 'Category parameter is required'
+                message: "Unauthorized: user not found in request"
             });
         }
 
-        const filter = {
-            provider_id: req.user.userId,
-            category: new RegExp(category, 'i')
-        };
+        const provider_id = req.user._id;
+        const { category } = req.query;
 
-        const [menuItems, totalCount] = await Promise.all([
-            FoodItem.find(filter)
-                .sort({ createdAt: -1 })
-                .skip(skip)
-                .limit(pageSize),
-            FoodItem.countDocuments(filter)
-        ]);
+        // Build filter
+        let filter = { provider_id: provider_id };
+        if (category) {
+            filter.category = { $regex: new RegExp(category, "i") };
+        }
 
-        res.status(200).json({
+        const foodItems = await FoodMenu.find(filter);
+
+        return res.status(200).json({
             success: true,
-            count: menuItems.length,
-            data: {
-                menuItems,
-                pagination: {
-                    currentPage: pageNum,
-                    totalPages: Math.ceil(totalCount / pageSize),
-                    totalCount,
-                    pageSize
-                }
-            }
+            message: "Food items fetched successfully",
+            count: foodItems.length,
+            data: foodItems
         });
-
     } catch (error) {
         console.error('Get food items by category error:', error);
         res.status(500).json({
