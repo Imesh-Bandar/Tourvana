@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import { tourGuideBookingAPI } from '../../services/api';
-import api from '../../services/api';
+import { tourGuideBookingAPI, tripPackageAPI } from '../../services/api';
+import { toast } from 'react-hot-toast';
 import GalleryManager from '../../components/Provider/GalleryManager';
 import PackageModal from '../../components/TourGuide/PackageModal';
 import {
@@ -24,7 +24,7 @@ const TourGuideDashboard = () => {
   const [bookings, setBookings] = useState([]);
   const [packages, setPackages] = useState([]);
   const [gallery, setGallery] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedBooking, setSelectedBooking] = useState(null);
@@ -54,15 +54,17 @@ const TourGuideDashboard = () => {
   const fetchBookings = async () => {
     try {
       setLoading(true);
-      const params = selectedStatus !== 'all' ? { status: selectedStatus } : {};
-      const response = await tourGuideBookingAPI.getGuideBookings(params);
-
+      const response = await tourGuideBookingAPI.getGuideBookings();
       if (response.success) {
-        setBookings(response.data.bookings);
-        calculateStats(response.data.bookings);
+        setBookings(response.data || []);
+      } else {
+        setBookings([]);
+        toast.error(response.message || 'Failed to fetch bookings');
       }
     } catch (error) {
       console.error('Error fetching bookings:', error);
+      setBookings([]);
+      toast.error('Failed to fetch bookings');
     } finally {
       setLoading(false);
     }
@@ -71,14 +73,17 @@ const TourGuideDashboard = () => {
   const fetchPackages = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/trip-packages/guide/my-packages');
+      const response = await tripPackageAPI.getMyPackages();
       if (response.success) {
-        setPackages(response.data.packages);
+        setPackages(response.data || []);
       } else {
-        console.error('Error fetching packages:', response.message);
+        setPackages([]);
+        toast.error(response.message || 'Failed to fetch packages');
       }
     } catch (error) {
       console.error('Error fetching packages:', error);
+      setPackages([]);
+      toast.error('Failed to fetch packages');
     } finally {
       setLoading(false);
     }
@@ -248,18 +253,22 @@ const TourGuideDashboard = () => {
     });
   };
 
-  const filteredBookings = bookings.filter(booking =>
-    booking.tourist_id?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    booking.booking_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    booking.destination?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredBookings = bookings?.filter(booking => {
+    const matchesSearch = searchTerm === '' ||
+      booking.tourist_id?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      booking.booking_id?.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const matchesStatus = selectedStatus === 'all' || booking.status === selectedStatus;
+
+    return matchesSearch && matchesStatus;
+  }) || [];
 
   // Filter packages based on search term
-  const filteredPackages = packages.filter(pkg =>
-    pkg.package_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    pkg.destination?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    pkg.tour_type?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredPackages = packages?.filter(pkg =>
+    searchTerm === '' ||
+    pkg.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    pkg.description?.toLowerCase().includes(searchTerm.toLowerCase())
+  ) || [];
 
   const handleCreatePackage = () => {
     setSelectedPackage(null);
@@ -406,8 +415,8 @@ const TourGuideDashboard = () => {
             <button
               onClick={() => setActiveTab('bookings')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'bookings'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Bookings
@@ -415,8 +424,8 @@ const TourGuideDashboard = () => {
             <button
               onClick={() => setActiveTab('packages')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'packages'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Trip Packages
@@ -424,8 +433,8 @@ const TourGuideDashboard = () => {
             <button
               onClick={() => setActiveTab('gallery')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'gallery'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Photo Gallery
@@ -433,8 +442,8 @@ const TourGuideDashboard = () => {
             <button
               onClick={() => setActiveTab('itinerary')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'itinerary'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Itinerary
@@ -460,13 +469,13 @@ const TourGuideDashboard = () => {
               </div>
 
               <div className="flex gap-2">
-                <button 
+                <button
                   onClick={() => downloadReport('bookings')}
                   className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
                 >
                   📊 Booking Report
                 </button>
-                <button 
+                <button
                   onClick={() => downloadReport('income')}
                   className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center gap-2"
                 >
@@ -480,8 +489,8 @@ const TourGuideDashboard = () => {
                     key={status}
                     onClick={() => setSelectedStatus(status)}
                     className={`px-4 py-2 rounded-lg font-medium whitespace-nowrap ${selectedStatus === status
-                        ? 'bg-orange-500 text-white'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      ? 'bg-orange-500 text-white'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                       }`}
                   >
                     {status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ')}
@@ -617,13 +626,13 @@ const TourGuideDashboard = () => {
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-bold">Trip Packages</h2>
             <div className="flex gap-2">
-              <button 
+              <button
                 onClick={() => downloadReport('packages')}
                 className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
               >
                 📊 Package Report
               </button>
-              <button 
+              <button
                 onClick={handleCreatePackage}
                 className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2"
               >
@@ -661,7 +670,7 @@ const TourGuideDashboard = () => {
                 </div>
                 <h3 className="text-lg font-medium text-gray-900 mb-2">No packages yet</h3>
                 <p className="text-gray-500 mb-4">Create your first tour package to start attracting customers</p>
-                <button 
+                <button
                   onClick={handleCreatePackage}
                   className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
                 >
@@ -699,9 +708,8 @@ const TourGuideDashboard = () => {
                           ${pkg.price_per_person}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`px-2 py-1 text-xs font-semibold rounded-full ${
-                            pkg.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                          }`}>
+                          <span className={`px-2 py-1 text-xs font-semibold rounded-full ${pkg.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                            }`}>
                             {pkg.is_active ? 'Active' : 'Inactive'}
                           </span>
                         </td>

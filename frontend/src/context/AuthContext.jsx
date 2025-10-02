@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { authAPI } from '../services/api';
+import { getCurrentUser, getCurrentUserId, storeAuthData, clearAuthData } from '../utils/authUtils';
 
 const AuthContext = createContext(null);
 
@@ -14,31 +15,23 @@ const AuthProvider = ({ children }) => {
   }, []);
 
   const checkAuthStatus = async () => {
-    const token = localStorage.getItem('token');
-    const storedUser = localStorage.getItem('user');
+    const storedUser = getCurrentUser();
     
-    if (token) {
+    if (storedUser) {
       try {
         // Try to get user from localStorage first for instant load
-        if (storedUser) {
-          try {
-            setUser(JSON.parse(storedUser));
-          } catch (e) {
-            console.error('Failed to parse stored user:', e);
-          }
-        }
+        setUser(storedUser);
         
         // Then verify with server
         const response = await authAPI.getCurrentUser();
         if (response.success) {
           const userData = response.user || response.data?.user;
           setUser(userData);
-          localStorage.setItem('user', JSON.stringify(userData));
+          storeAuthData(userData, localStorage.getItem('token'));
         }
       } catch (err) {
         console.error('Auth check failed:', err);
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
+        clearAuthData();
         setUser(null);
       }
     } else {
@@ -53,8 +46,7 @@ const AuthProvider = ({ children }) => {
       const response = await authAPI.login(credentials);
       
       if (response.success) {
-        localStorage.setItem('token', response.token);
-        localStorage.setItem('user', JSON.stringify(response.user));
+        storeAuthData(response.user, response.token);
         setUser(response.user);
         return { success: true, user: response.user };
       }
@@ -116,8 +108,7 @@ const AuthProvider = ({ children }) => {
       }
       
       if (response.success) {
-        localStorage.setItem('token', response.token);
-        localStorage.setItem('user', JSON.stringify(response.user));
+        storeAuthData(response.user, response.token);
         setUser(response.user);
         return { success: true, user: response.user };
       }
@@ -133,15 +124,14 @@ const AuthProvider = ({ children }) => {
     } catch (err) {
       console.error('Logout error:', err);
     } finally {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+      clearAuthData();
       setUser(null);
     }
   };
 
   const updateUser = (userData) => {
     setUser(userData);
-    localStorage.setItem('user', JSON.stringify(userData));
+    storeAuthData(userData, localStorage.getItem('token'));
   };
 
   const value = {

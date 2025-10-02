@@ -1,10 +1,10 @@
-import mongoose from "mongoose"; 
+import mongoose from "mongoose";
 
 const foodMenuSchema = new mongoose.Schema({
   provider_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
+    required: [true, 'Provider ID is required']
   },
   name: {
     type: String,
@@ -22,9 +22,9 @@ const foodMenuSchema = new mongoose.Schema({
     get: v => parseFloat(v.toString()),
     set: v => mongoose.Types.Decimal128.fromString(parseFloat(v).toFixed(2))
   },
-  category: { 
-    type: String, 
-    required: [true, 'Category is required'], 
+  category: {
+    type: String,
+    required: [true, 'Category is required'],
     trim: true
   },
   image_url: {
@@ -43,7 +43,7 @@ const foodMenuSchema = new mongoose.Schema({
     type: [String],
     default: []
   },
-});
+}, { timestamps: true });
 
 const FoodMenu = mongoose.model('food_items', foodMenuSchema);
 

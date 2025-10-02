@@ -1,28 +1,62 @@
 import mongoose from "mongoose";
 
-const packageSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  description: { type: String },
-  room_ids: [{ type: mongoose.Schema.Types.ObjectId, ref: "Room" }], // Rooms included in the package
-  price_per_night: { type: Number, required: true },
-  package_type: { 
-    type: String, 
-    enum: ["weekend", "family", "romantic", "adventure", "budget"],
-    required: true
+const roomPackageSchema = new mongoose.Schema({
+  hotel_id: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true,
   },
-  amenities: [String],
-  max_people: { type: Number },
-  images: [String],
-  availability: [
+  name: {
+    type: String,
+    required: true,
+    trim: true,
+  },
+  description: {
+    type: String,
+    required: true,
+  },
+  price: {
+    type: Number,
+    required: true,
+  },
+  room_types: [
     {
-      date: { type: Date, required: true },
-      isBooked: { type: Boolean, default: false },
-    }
+      type: String,
+      required: true,
+    },
   ],
-}, { timestamps: true ,
-     collection: "room_packages"
-});
+  duration: {
+    type: Number,
+    required: true,
+  },
+  inclusions: [
+    {
+      type: String,
+    },
+  ],
+  exclusions: [
+    {
+      type: String,
+    },
+  ],
+  max_guests: {
+    type: Number,
+    required: true,
+  },
+  images: [
+    {
+      type: String,
+    },
+  ],
+  is_active: {
+    type: Boolean,
+    default: true,
+  },
+},
+  {
+    timestamps: true,
+  });
 
-const Package = mongoose.model("Package", packageSchema);
+const RoomPackage = mongoose.model("RoomPackage", roomPackageSchema);
 
-export default Package;
+export default RoomPackage;

@@ -44,22 +44,28 @@ const FoodBrowsePage = () => {
 
   const fetchFoodData = async () => {
     try {
-      setLoading(true);
+      const [packagesResponse, menuResponse] = await Promise.all([
+        api.foodPackageAPI.getAllPackages(),
+        api.foodProvider.getAllMenuItems()
+      ]);
 
-      if (activeTab === 'packages') {
-        const response = await foodProviderAPI.getAllPackages(filters);
-        if (response.success) {
-          setPackages(response.data || []);
-        }
+      if (packagesResponse.success && Array.isArray(packagesResponse.data)) {
+        setPackages(packagesResponse.data || []);
       } else {
-        const response = await foodProviderAPI.getAllMenuItems(filters);
-        if (response.success) {
-          setMenuItems(response.data || []);
-        }
+        setPackages([]);
+        console.error('Invalid package data format:', packagesResponse);
+      }
+
+      if (menuResponse.success && Array.isArray(menuResponse.data)) {
+        setMenuItems(menuResponse.data || []);
+      } else {
+        setMenuItems([]);
+        console.error('Invalid menu data format:', menuResponse);
       }
     } catch (error) {
       console.error('Error fetching food data:', error);
-      toast.error('Failed to load food items');
+      setPackages([]);
+      setMenuItems([]);
     } finally {
       setLoading(false);
     }

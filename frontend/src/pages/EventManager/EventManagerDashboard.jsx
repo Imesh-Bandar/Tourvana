@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+ import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { eventBookingAPI } from '../../services/api';
 import api from '../../services/api';
@@ -39,6 +39,30 @@ const EventManagerDashboard = () => {
     is_active: true,
     requirements: '',
     age_restrictions: ''
+  });
+
+  const [eventFormData, setEventFormData] = useState({
+    title: '',
+    description: '',
+    event_date: '',
+    event_time: '',
+    location: '',
+    venue_name: '',
+    address: '',
+    city: '',
+    state: '',
+    postal_code: '',
+    country: '',
+    event_type: '',
+    category: '',
+    capacity: '',
+    price: '',
+    vip_price: '',
+    early_bird_price: '',
+    image_url: '',
+    highlights: '',
+    requirements: '',
+    is_active: true
   });
 
   // Stats

@@ -1,5 +1,4 @@
 import TripPackage from '../../models/TourGuide/TripPackage.model.js';
-import mongoose from 'mongoose';
 
 /**
  * Trip Package Controller for Tour Guides
@@ -58,7 +57,7 @@ import mongoose from 'mongoose';
 //     // Validate sort parameters
 //     const validSortFields = ['createdAt', 'price_per_person', 'average_rating', 'package_name', 'duration.days'];
 //     const validOrders = ['asc', 'desc'];
-    
+
 //     if (!validSortFields.includes(sort)) {
 //       return res.status(400).json({
 //         success: false,
@@ -94,7 +93,7 @@ import mongoose from 'mongoose';
 //         filters.price_per_person = {};
 //         if (min_price) filters.price_per_person.$gte = parseFloat(min_price);
 //         if (max_price) filters.price_per_person.$lte = parseFloat(max_price);
-        
+
 //         // Validate price range
 //         if (min_price && max_price && parseFloat(min_price) > parseFloat(max_price)) {
 //           return res.status(400).json({
@@ -170,7 +169,7 @@ import mongoose from 'mongoose';
 
 //   } catch (error) {
 //     console.error('Error fetching trip packages:', error);
-    
+
 //     // Handle specific MongoDB errors
 //     if (error.name === 'CastError') {
 //       return res.status(400).json({
@@ -269,7 +268,7 @@ import mongoose from 'mongoose';
 //     const { page = 1, limit = 10, status = 'all' } = req.query;
 
 //     const skip = (parseInt(page) - 1) * parseInt(limit);
-    
+
 //     const filter = { tour_guide_id: guideId };
 //     if (status !== 'all') {
 //       filter.is_active = status === 'active';
@@ -313,9 +312,9 @@ export const createPackage = async (req, res) => {
   try {
     // Add tour guide ID to the package data
     req.body.tour_guide_id = req.user._id;
-    
+
     const newPackage = await TripPackage.create(req.body);
-    
+
     res.status(201).json({
       success: true,
       message: 'Trip package created successfully',
@@ -339,15 +338,15 @@ export const createPackage = async (req, res) => {
 export const getGuidePackages = async (req, res) => {
   try {
     const { page = 1, limit = 10, sort_by = 'createdAt', sort_order = 'desc' } = req.query;
-    
+
     const pageNum = parseInt(page);
     const pageSize = parseInt(limit);
     const skip = (pageNum - 1) * pageSize;
-    
+
     // Build sort object
     const sortObj = {};
     sortObj[sort_by] = sort_order === 'asc' ? 1 : -1;
-    
+
     const [packages, totalCount] = await Promise.all([
       TripPackage.find({ tour_guide_id: req.user._id })
         .sort(sortObj)
@@ -355,7 +354,7 @@ export const getGuidePackages = async (req, res) => {
         .limit(pageSize),
       TripPackage.countDocuments({ tour_guide_id: req.user._id })
     ]);
-    
+
     res.status(200).json({
       success: true,
       data: {
@@ -386,15 +385,15 @@ export const getGuidePackages = async (req, res) => {
 export const getAllPackages = async (req, res) => {
   try {
     const { page = 1, limit = 10, sort_by = 'createdAt', sort_order = 'desc' } = req.query;
-    
+
     const pageNum = parseInt(page);
     const pageSize = parseInt(limit);
     const skip = (pageNum - 1) * pageSize;
-    
+
     // Build sort object
     const sortObj = {};
     sortObj[sort_by] = sort_order === 'asc' ? 1 : -1;
-    
+
     const [packages, totalCount] = await Promise.all([
       TripPackage.find()
         .populate('tour_guide_id', 'name email profile_picture')
@@ -403,7 +402,7 @@ export const getAllPackages = async (req, res) => {
         .limit(pageSize),
       TripPackage.countDocuments()
     ]);
-    
+
     res.status(200).json({
       success: true,
       data: {
@@ -446,42 +445,42 @@ export const getPublicPackages = async (req, res) => {
       duration_max,
       difficulty_level
     } = req.query;
-    
+
     const pageNum = parseInt(page);
     const pageSize = parseInt(limit);
     const skip = (pageNum - 1) * pageSize;
-    
+
     // Build filter object
     const filter = { is_active: true };
-    
+
     if (destination) {
       filter.destination = { $regex: new RegExp(destination, 'i') };
     }
-    
+
     if (tour_type) {
       filter.tour_type = tour_type;
     }
-    
+
     if (min_price || max_price) {
       filter.price_per_person = {};
       if (min_price) filter.price_per_person.$gte = parseFloat(min_price);
       if (max_price) filter.price_per_person.$lte = parseFloat(max_price);
     }
-    
+
     if (duration_min || duration_max) {
       filter['duration.days'] = {};
       if (duration_min) filter['duration.days'].$gte = parseInt(duration_min);
       if (duration_max) filter['duration.days'].$lte = parseInt(duration_max);
     }
-    
+
     if (difficulty_level) {
       filter.difficulty_level = difficulty_level;
     }
-    
+
     // Build sort object
     const sortObj = {};
     sortObj[sort_by] = sort_order === 'asc' ? 1 : -1;
-    
+
     const [packages, totalCount] = await Promise.all([
       TripPackage.find(filter)
         .populate('tour_guide_id', 'name email profile_picture business_name')
@@ -490,7 +489,7 @@ export const getPublicPackages = async (req, res) => {
         .limit(pageSize),
       TripPackage.countDocuments(filter)
     ]);
-    
+
     res.status(200).json({
       success: true,
       data: {
@@ -521,33 +520,33 @@ export const getPublicPackages = async (req, res) => {
 export const getPackageById = async (req, res) => {
   try {
     const { id } = req.params;
-    
+
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid package ID format'
       });
     }
-    
+
     const tripPackage = await TripPackage.findById(id)
       .populate('tour_guide_id', 'name email profile_picture business_name roles');
-    
+
     if (!tripPackage) {
       return res.status(404).json({
         success: false,
         message: 'Package not found'
       });
     }
-    
+
     // Check if package is inactive and requester is not the owner
-    if (!tripPackage.is_active && 
-        (!req.user || req.user._id.toString() !== tripPackage.tour_guide_id._id.toString())) {
+    if (!tripPackage.is_active &&
+      (!req.user || req.user._id.toString() !== tripPackage.tour_guide_id._id.toString())) {
       return res.status(403).json({
         success: false,
         message: 'This package is not available'
       });
     }
-    
+
     res.status(200).json({
       success: true,
       data: tripPackage
@@ -570,24 +569,24 @@ export const getPackageById = async (req, res) => {
 export const updatePackage = async (req, res) => {
   try {
     const { id } = req.params;
-    
+
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid package ID format'
       });
     }
-    
+
     // Find package and check ownership
     const tripPackage = await TripPackage.findById(id);
-    
+
     if (!tripPackage) {
       return res.status(404).json({
         success: false,
         message: 'Package not found'
       });
     }
-    
+
     // Check ownership
     if (tripPackage.tour_guide_id.toString() !== req.user._id.toString()) {
       return res.status(403).json({
@@ -595,14 +594,14 @@ export const updatePackage = async (req, res) => {
         message: 'You do not have permission to update this package'
       });
     }
-    
+
     // Update package
     const updatedPackage = await TripPackage.findByIdAndUpdate(
       id,
       req.body,
       { new: true, runValidators: true }
     );
-    
+
     res.status(200).json({
       success: true,
       message: 'Package updated successfully',
@@ -626,24 +625,24 @@ export const updatePackage = async (req, res) => {
 export const deletePackage = async (req, res) => {
   try {
     const { id } = req.params;
-    
+
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid package ID format'
       });
     }
-    
+
     // Find package and check ownership
     const tripPackage = await TripPackage.findById(id);
-    
+
     if (!tripPackage) {
       return res.status(404).json({
         success: false,
         message: 'Package not found'
       });
     }
-    
+
     // Check ownership
     if (tripPackage.tour_guide_id.toString() !== req.user._id.toString()) {
       return res.status(403).json({
@@ -651,10 +650,10 @@ export const deletePackage = async (req, res) => {
         message: 'You do not have permission to delete this package'
       });
     }
-    
+
     // Delete package
     await TripPackage.findByIdAndDelete(id);
-    
+
     res.status(200).json({
       success: true,
       message: 'Package deleted successfully'
@@ -709,7 +708,7 @@ export const searchTripPackages = async (req, res) => {
     if (destination) filters.destination = new RegExp(destination, 'i');
     if (tour_type) filters.tour_type = tour_type;
     if (difficulty_level) filters.difficulty_level = difficulty_level;
-    
+
     if (min_price || max_price) {
       filters.price_per_person = {};
       if (min_price) filters.price_per_person.$gte = parseFloat(min_price);
@@ -774,7 +773,7 @@ export const getPackageStats = async (req, res) => {
   try {
     const totalPackages = await TripPackage.countDocuments({ is_active: true });
     const featuredPackages = await TripPackage.countDocuments({ is_active: true, is_featured: true });
-    
+
     const tourTypes = await TripPackage.aggregate([
       { $match: { is_active: true } },
       { $group: { _id: '$tour_type', count: { $sum: 1 } } },
@@ -805,6 +804,148 @@ export const getPackageStats = async (req, res) => {
   }
 };
 
+// Get all trip packages
+export const getTripPackages = async (req, res) => {
+  try {
+    const packages = await TripPackage.find().populate('guide_id', 'name email contact_number');
+    res.status(200).json({
+      success: true,
+      data: packages
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching trip packages',
+      error: error.message
+    });
+  }
+};
+
+// Get a single trip package by ID
+export const getTripPackageById = async (req, res) => {
+  try {
+    const tripPackage = await TripPackage.findById(req.params.packageId)
+      .populate('guide_id', 'name email contact_number');
+
+    if (!tripPackage) {
+      return res.status(404).json({
+        success: false,
+        message: 'Trip package not found'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: tripPackage
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching trip package',
+      error: error.message
+    });
+  }
+};
+
+// Get guide's own trip packages
+export const getMyTripPackages = async (req, res) => {
+  try {
+    const packages = await TripPackage.find({ guide_id: req.user._id });
+    res.status(200).json({
+      success: true,
+      data: packages
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching your trip packages',
+      error: error.message
+    });
+  }
+};
+
+// Create a new trip package
+export const createTripPackage = async (req, res) => {
+  try {
+    const newPackage = new TripPackage({
+      ...req.body,
+      guide_id: req.user._id
+    });
+
+    await newPackage.save();
+
+    res.status(201).json({
+      success: true,
+      message: 'Trip package created successfully',
+      data: newPackage
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: 'Error creating trip package',
+      error: error.message
+    });
+  }
+};
+
+// Update a trip package
+export const updateTripPackage = async (req, res) => {
+  try {
+    const updatedPackage = await TripPackage.findOneAndUpdate(
+      { _id: req.params.packageId, guide_id: req.user._id },
+      req.body,
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedPackage) {
+      return res.status(404).json({
+        success: false,
+        message: 'Trip package not found or unauthorized'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Trip package updated successfully',
+      data: updatedPackage
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: 'Error updating trip package',
+      error: error.message
+    });
+  }
+};
+
+// Delete a trip package
+export const deleteTripPackage = async (req, res) => {
+  try {
+    const deleted = await TripPackage.findOneAndDelete({
+      _id: req.params.packageId,
+      guide_id: req.user._id
+    });
+
+    if (!deleted) {
+      return res.status(404).json({
+        success: false,
+        message: 'Trip package not found or unauthorized'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Trip package deleted successfully'
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Error deleting trip package',
+      error: error.message
+    });
+  }
+};
+
 export default {
   createPackage,
   getAllPackages,
@@ -812,5 +953,11 @@ export default {
   updatePackage,
   deletePackage,
   getGuidePackages,
-  getPublicPackages
+  getPublicPackages,
+  getTripPackages,
+  getTripPackageById,
+  getMyTripPackages,
+  createTripPackage,
+  updateTripPackage,
+  deleteTripPackage
 };
