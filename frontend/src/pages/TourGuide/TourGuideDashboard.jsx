@@ -71,9 +71,9 @@ const TourGuideDashboard = () => {
   const fetchPackages = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/trip-packages/guide/my-packages');
-      if (response.data.success) {
-        setPackages(response.data.data.packages);
+      const response = await api.tripPackages.getMyPackages();
+      if (response.success) {
+        setPackages(response.data.packages || []);
       }
     } catch (error) {
       console.error('Error fetching packages:', error);
@@ -268,8 +268,8 @@ const TourGuideDashboard = () => {
     if (!confirm('Are you sure you want to delete this package?')) return;
 
     try {
-      const response = await api.delete(`/trip-packages/${packageId}`);
-      if (response.data.success) {
+      const response = await api.tripPackages.deletePackage(packageId);
+      if (response.success) {
         alert('Package deleted successfully!');
         fetchPackages();
       }
@@ -283,12 +283,12 @@ const TourGuideDashboard = () => {
     try {
       let response;
       if (isEditingPackage && selectedPackage) {
-        response = await api.put(`/trip-packages/${selectedPackage._id}`, packageData);
+        response = await api.tripPackages.updatePackage(selectedPackage._id, packageData);
       } else {
-        response = await api.post('/trip-packages', packageData);
+        response = await api.tripPackages.createPackage(packageData);
       }
 
-      if (response.data.success) {
+      if (response.success) {
         alert(`Package ${isEditingPackage ? 'updated' : 'created'} successfully!`);
         setShowPackageModal(false);
         fetchPackages();
@@ -301,20 +301,12 @@ const TourGuideDashboard = () => {
 
   const downloadReport = async (reportType, format = 'pdf') => {
     try {
-      const response = await api.get(`/tour-guide/reports/${reportType}`, {
-        params: { format },
-        responseType: 'blob'
-      });
-
-      const blob = new Blob([response.data], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${reportType}_report_${Date.now()}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      const params = {
+        start_date: '2024-01-01',
+        end_date: new Date().toISOString().split('T')[0]
+      };
+      
+      await api.reports.downloadTourGuideReportPDF(params);
     } catch (error) {
       console.error('Error downloading report:', error);
       alert('Failed to download report');

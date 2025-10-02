@@ -547,6 +547,20 @@ const FoodProviderDashboard = () => {
     return typeof price === 'number' ? price.toFixed(2) : parseFloat(price || 0).toFixed(2);
   };
 
+  const downloadReport = async () => {
+    try {
+      const params = {
+        start_date: '2024-01-01',
+        end_date: new Date().toISOString().split('T')[0]
+      };
+      
+      await api.reports.downloadFoodProviderReportPDF(params);
+    } catch (error) {
+      console.error('Error downloading report:', error);
+      alert('Failed to download report');
+    }
+  };
+
   // Add filtered arrays
   const filteredOrders = orders.filter(order =>
     order.tourist_id?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -722,6 +736,14 @@ const FoodProviderDashboard = () => {
                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
                 />
               </div>
+
+              {/* Report Button */}
+              <button 
+                onClick={downloadReport}
+                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2 whitespace-nowrap"
+              >
+                📊 Income Report
+              </button>
 
               <div className="flex gap-2 overflow-x-auto">
                 {['all', 'pending', 'confirmed', 'preparing', 'ready', 'delivered', 'completed'].map((status) => (
