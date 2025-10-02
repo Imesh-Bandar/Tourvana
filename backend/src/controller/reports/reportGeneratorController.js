@@ -1,6 +1,6 @@
 import TourBooking from '../../models/Booking/TourBooking.Model.js';
 import EventBooking from '../../models/EventBookings/EventBooking.js';
-import FoodBooking from '../../models/Booking/FoodBooking.Model.js';
+import FoodBooking from '../../models/Booking/FoodBooking.model.js';
 import RoomBooking from '../../models/Hotel_Manager/room_booking.js';
 import PDFDocument from 'pdfkit';
 import { Readable } from 'stream';

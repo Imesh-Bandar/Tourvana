@@ -13,7 +13,7 @@ import searchRoutes from "./src/routes/search/searchRoutes.js";
 import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
 import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute.js";
 import eventRoutes from "./src/routes/EventManager/EventRoutes.js";
-import eventBookingRoutes from './src/routes/EventManager/eventBookingRoutes.js';
+// import eventBookingRoutes from './src/routes/EventManager/EventBookingRoutes.js';
 import bookingRoutes from "./src/routes/Booking/BookingRoutes.js";
 import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js";
 import foodOrderRoutes from "./src/routes/Food/FoodOrderRoute.js";
@@ -25,9 +25,9 @@ import providerReportRoutes from "./src/routes/provider/reportRoutes.js";
 import galleryRoutes from "./src/routes/provider/galleryRoutes.js";
 import reportRoutes from "./src/routes/reports/reportRoutes.js";
 import providerBookingRoutesV2 from "./src/routes/Booking/ProviderBookingRoutes.js";
-import foodBookingRoutes from "./src/routes/Food/FoodBookingRoute.js";
-//import eventBookingRoutesV2 from "./src/routes/EventManager/EventBookingRoutes.js";
-import hotelBookingRoutes from "./src/routes/Hotel_Manager/HotelBookingRoutes.js";
+import foodBookingRoutes from "./src/routes/Booking/FoodBookingRoutes.js";
+import eventBookingRoutesV2 from "./src/routes/Booking/EventBookingRoutes.js";
+import hotelBookingRoutes from "./src/routes/Booking/HotelBookingRoutes.js";
 import tourGuideBookingRoutes from "./src/routes/TourGuide/TourGuideBookingRoutes.js";
 import tripPackageRoutes from "./src/routes/TourGuide/TripPackageRoutes.js";
 import tourGuideReportRoutes from "./src/routes/TourGuide/TourGuideReportRoutes.js";
@@ -129,7 +129,12 @@ app.use('/api/v1/hotel-manager/reports', hotelManagerReportRoutes);
 // Specific booking routes for different services
 app.use('/api/v1/food-bookings', foodBookingRoutes);
 app.use('/api/v1/hotel-bookings', hotelBookingRoutes);
-app.use('/api/v1/event-bookings', eventBookingRoutes);
+app.use('/api/v1/event-bookings', eventBookingRoutesV2);
+
+// Additional booking route aliases for consistency
+app.use('/api/v1/events/bookings', eventBookingRoutesV2);
+app.use('/api/v1/hotels/bookings', hotelBookingRoutes);
+app.use('/api/v1/food/bookings', foodBookingRoutes);
 
 // Public API routes (no authentication required)
 app.use('/api/v1/public/food', publicFoodRoutes);
