@@ -1,5 +1,5 @@
 import express from 'express';
-import { verifyToken } from '../../middleware/auth.js';
+import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
 import {
   createTripPackage,
   getTripPackages,
@@ -7,7 +7,7 @@ import {
   updateTripPackage,
   deleteTripPackage,
   getMyTripPackages
-} from '../../controller/TourGuide/tripPackageController.js';
+} from '../../controller/TourGuide/TripPackageController.js';
 
 const router = express.Router();
 

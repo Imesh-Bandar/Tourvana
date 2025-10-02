@@ -13,7 +13,7 @@ import searchRoutes from "./src/routes/search/searchRoutes.js";
 import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
 import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute.js";
 import eventRoutes from "./src/routes/EventManager/EventRoutes.js";
-import eventBookingRoutes from './src/routes/EventManager/eventBookingRoutes.js';
+import eventBookingRoutes from './src/routes/EventManager/EventBookingRoutes.js';
 import bookingRoutes from "./src/routes/Booking/BookingRoutes.js";
 import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js";
 import foodOrderRoutes from "./src/routes/Food/FoodOrderRoute.js";

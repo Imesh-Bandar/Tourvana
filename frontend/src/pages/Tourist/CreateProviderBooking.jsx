@@ -189,6 +189,13 @@ const CreateProviderBooking = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Check if user is authenticated
+    if (!user) {
+      toast.error('Please log in to submit a booking request');
+      navigate('/auth/signin');
+      return;
+    }
+
     if (!validateForm()) {
       toast.error('Please fix the errors in the form');
       return;
@@ -197,6 +204,7 @@ const CreateProviderBooking = () => {
     try {
       setSubmitting(true);
 
+      console.log('Submitting booking data:', formData);
       const response = await providerBookingAPI.createBooking(formData);
 
       if (response.success) {
@@ -206,10 +214,23 @@ const CreateProviderBooking = () => {
         setTimeout(() => {
           navigate('/tourist/bookings');
         }, 1500);
+      } else {
+        toast.error(response.message || 'Failed to create booking');
       }
     } catch (error) {
       console.error('Error creating booking:', error);
-      toast.error(error.message || 'Failed to create booking');
+      
+      // Enhanced error handling
+      if (error.message.includes('Access denied') || error.message.includes('token')) {
+        toast.error('Please log in to submit a booking request');
+        navigate('/auth/signin');
+      } else if (error.message.includes('Provider not found')) {
+        toast.error('Selected provider is not available. Please try another provider.');
+      } else if (error.message.includes('validation')) {
+        toast.error('Please check your form data and try again');
+      } else {
+        toast.error(error.message || 'Failed to create booking. Please try again.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -258,6 +279,31 @@ const CreateProviderBooking = () => {
             </div>
           </div>
         </div>
+
+        {/* Authentication Warning */}
+        {!user && (
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+            <div className="flex">
+              <div className="flex-shrink-0">
+                <svg className="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div className="ml-3">
+                <h3 className="text-sm font-medium text-yellow-800">Authentication Required</h3>
+                <p className="mt-1 text-sm text-yellow-700">
+                  You need to be logged in to submit a booking request. 
+                  <button 
+                    onClick={() => navigate('/auth/signin')}
+                    className="ml-1 font-medium underline hover:text-yellow-600"
+                  >
+                    Sign in here
+                  </button>
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Booking Form */}
         <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm p-6 space-y-6">
@@ -486,13 +532,20 @@ const CreateProviderBooking = () => {
             </button>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !user}
               className="px-8 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 font-medium transition-colors flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? (
                 <>
                   <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
                   Submitting...
+                </>
+              ) : !user ? (
+                <>
+                  <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                  Login Required
                 </>
               ) : (
                 <>
