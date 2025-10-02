@@ -1,4 +1,4 @@
-# API Integration Summary
+ # API Integration Summary
 
 ## Overview
 This document summarizes the comprehensive API integration work completed for the Tourvana tourism platform, ensuring seamless communication between the frontend React application and the Node.js/Express backend.

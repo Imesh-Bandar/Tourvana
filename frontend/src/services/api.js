@@ -712,6 +712,15 @@ export const foodBookingAPI = {
     });
   },
 
+  // Cancel food order (alias for consistency)
+  cancelFoodOrder: async (bookingId, data = {}) => {
+    return apiCall(`/food/bookings/${bookingId}/cancel`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
   // Add review
   addReview: async (bookingId, reviewData) => {
     return apiCall(`/food-bookings/${bookingId}/review`, {
@@ -817,6 +826,15 @@ export const eventBookingAPI = {
     });
   },
 
+  // Cancel event booking (alias for consistency)
+  cancelEventBooking: async (bookingId, data = {}) => {
+    return apiCall(`/events/bookings/${bookingId}/cancel`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
   // Check-in to event
   checkIn: async (bookingId) => {
     return apiCall(`/event-bookings/${bookingId}/check-in`, {
@@ -901,6 +919,15 @@ export const hotelBookingAPI = {
   // Cancel booking
   cancelBooking: async (bookingId, data = {}) => {
     return apiCall(`/hotel-bookings/${bookingId}/cancel`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Cancel hotel booking (alias for consistency)
+  cancelHotelBooking: async (bookingId, data = {}) => {
+    return apiCall(`/hotels/bookings/${bookingId}/cancel`, {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(data),
