@@ -494,6 +494,22 @@ const FoodProviderDashboard = () => {
     setImageUpload(null);
   };
 
+  const startEditPackage = (pkg) => {
+    setEditingPackage(pkg);
+    setPackageFormData({
+      name: pkg.name || '',
+      description: pkg.description || '',
+      price: pkg.price || '',
+      category: pkg.category || '',
+      items: Array.isArray(pkg.items) ? pkg.items.join(', ') : '',
+      serves: pkg.serves || '',
+      preparation_time: pkg.preparation_time || '',
+      is_available: pkg.is_available !== undefined ? pkg.is_available : true,
+      image_url: pkg.image_url || ''
+    });
+    setShowPackageForm(true);
+  };
+
   const resetPackageForm = () => {
     setPackageFormData({
       name: '',
