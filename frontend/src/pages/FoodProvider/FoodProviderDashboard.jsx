@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { foodBookingAPI, foodProviderAPI } from '../../services/api';
+import { toast } from 'react-hot-toast';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
 import {
   PlusIcon,
@@ -32,6 +33,8 @@ const FoodProviderDashboard = () => {
   const [showPackageForm, setShowPackageForm] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [editingPackage, setEditingPackage] = useState(null);
+  const [imageUpload, setImageUpload] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
 
   const [stats, setStats] = useState({
     totalOrders: 0,
@@ -48,6 +51,7 @@ const FoodProviderDashboard = () => {
     category: '',
     ingredients: '',
     dietary_info: '',
+    image_url: '',
     is_available: true
   });
 
@@ -147,11 +151,21 @@ const FoodProviderDashboard = () => {
     try {
       setLoading(true);
       const response = await foodProviderAPI.getAllMenuItems();
+      console.log('Menu items response:', response);
+
       if (response.success) {
-        setMenuItems(response.data.items || []);
+        // Handle the correct data structure - items are directly in response.data array
+        const items = response.data || [];
+        setMenuItems(Array.isArray(items) ? items : []);
+        console.log('Setting menu items:', items);
+      } else {
+        console.error('Failed to fetch menu items:', response.message);
+        setMenuItems([]);
       }
     } catch (error) {
       console.error('Error fetching menu items:', error);
+      toast.error('Failed to load menu items');
+      setMenuItems([]);
     } finally {
       setLoading(false);
     }
@@ -252,65 +266,142 @@ const FoodProviderDashboard = () => {
     }
   };
 
+  const handleImageUpload = async (file) => {
+    if (!file) return '';
+
+    const formData = new FormData();
+    formData.append('image', file);
+
+    try {
+      setImageUploading(true);
+
+      // Upload to a mock image service (replace with your actual image upload endpoint)
+      const response = await fetch('/api/upload-image', {
+        method: 'POST',
+        body: formData
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        return data.imageUrl;
+      } else {
+        // For demo purposes, create a mock URL
+        const reader = new FileReader();
+        return new Promise((resolve) => {
+          reader.onload = (e) => {
+            resolve(e.target.result);
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast.error('Failed to upload image');
+      return '';
+    } finally {
+      setImageUploading(false);
+    }
+  };
+
   const handleAddMenuItem = async (e) => {
     e.preventDefault();
     try {
+      setLoading(true);
+
+      let imageUrl = menuFormData.image_url;
+      if (imageUpload) {
+        imageUrl = await handleImageUpload(imageUpload);
+      }
+
       const itemData = {
-        ...menuFormData,
+        name: menuFormData.name.trim(),
+        description: menuFormData.description.trim(),
         price: parseFloat(menuFormData.price),
-        ingredients: menuFormData.ingredients.split(',').map(i => i.trim()),
-        dietary_info: menuFormData.dietary_info.split(',').map(i => i.trim()).filter(i => i)
+        category: menuFormData.category.trim(),
+        ingredients: menuFormData.ingredients.split(',').map(i => i.trim()).filter(i => i),
+        dietary_info: menuFormData.dietary_info.split(',').map(i => i.trim()).filter(i => i),
+        image_url: imageUrl,
+        is_available: menuFormData.is_available
       };
 
       const response = await foodProviderAPI.createMenuItem(itemData);
+
       if (response.success) {
-        alert('Menu item added successfully!');
+        toast.success('Menu item added successfully!');
         setShowMenuForm(false);
         resetMenuForm();
         fetchMenuItems();
+      } else {
+        toast.error(response.message || 'Failed to add menu item');
       }
     } catch (error) {
       console.error('Error adding menu item:', error);
-      alert('Failed to add menu item');
+      toast.error(error.message || 'Failed to add menu item');
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleEditMenuItem = async (e) => {
     e.preventDefault();
     try {
+      setLoading(true);
+
+      let imageUrl = menuFormData.image_url;
+      if (imageUpload) {
+        imageUrl = await handleImageUpload(imageUpload);
+      }
+
       const itemData = {
-        ...menuFormData,
+        name: menuFormData.name.trim(),
+        description: menuFormData.description.trim(),
         price: parseFloat(menuFormData.price),
-        ingredients: menuFormData.ingredients.split(',').map(i => i.trim()),
-        dietary_info: menuFormData.dietary_info.split(',').map(i => i.trim()).filter(i => i)
+        category: menuFormData.category.trim(),
+        ingredients: menuFormData.ingredients.split(',').map(i => i.trim()).filter(i => i),
+        dietary_info: menuFormData.dietary_info.split(',').map(i => i.trim()).filter(i => i),
+        image_url: imageUrl,
+        is_available: menuFormData.is_available
       };
 
       const response = await foodProviderAPI.updateMenuItem(editingItem._id, itemData);
+
       if (response.success) {
-        alert('Menu item updated successfully!');
+        toast.success('Menu item updated successfully!');
         setShowMenuForm(false);
         setEditingItem(null);
         resetMenuForm();
         fetchMenuItems();
+      } else {
+        toast.error(response.message || 'Failed to update menu item');
       }
     } catch (error) {
       console.error('Error updating menu item:', error);
-      alert('Failed to update menu item');
+      toast.error(error.message || 'Failed to update menu item');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDeleteMenuItem = async (itemId) => {
-    if (!confirm('Are you sure you want to delete this menu item?')) return;
+  const handleDeleteMenuItem = async (itemId, itemName) => {
+    if (!window.confirm(`Are you sure you want to delete "${itemName}"? This action cannot be undone.`)) {
+      return;
+    }
 
     try {
+      setLoading(true);
       const response = await foodProviderAPI.deleteMenuItem(itemId);
+
       if (response.success) {
-        alert('Menu item deleted successfully!');
+        toast.success('Menu item deleted successfully!');
         fetchMenuItems();
+      } else {
+        toast.error(response.message || 'Failed to delete menu item');
       }
     } catch (error) {
       console.error('Error deleting menu item:', error);
-      alert('Failed to delete menu item');
+      toast.error(error.message || 'Failed to delete menu item');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -327,12 +418,12 @@ const FoodProviderDashboard = () => {
       };
 
       setPackages(prev => [...prev, packageData]);
-      alert('Package added successfully!');
+      toast.success('Package added successfully!');
       setShowPackageForm(false);
       resetPackageForm();
     } catch (error) {
       console.error('Error adding package:', error);
-      alert('Failed to add package');
+      toast.error('Failed to add package');
     }
   };
 
@@ -350,13 +441,13 @@ const FoodProviderDashboard = () => {
       setPackages(prev => prev.map(pkg =>
         pkg._id === editingPackage._id ? { ...pkg, ...packageData } : pkg
       ));
-      alert('Package updated successfully!');
+      toast.success('Package updated successfully!');
       setShowPackageForm(false);
       setEditingPackage(null);
       resetPackageForm();
     } catch (error) {
       console.error('Error updating package:', error);
-      alert('Failed to update package');
+      toast.error('Failed to update package');
     }
   };
 
@@ -365,41 +456,27 @@ const FoodProviderDashboard = () => {
 
     try {
       setPackages(prev => prev.filter(pkg => pkg._id !== packageId));
-      alert('Package deleted successfully!');
+      toast.success('Package deleted successfully!');
     } catch (error) {
       console.error('Error deleting package:', error);
-      alert('Failed to delete package');
+      toast.error('Failed to delete package');
     }
   };
 
   const startEdit = (item) => {
     setEditingItem(item);
     setMenuFormData({
-      name: item.name,
-      description: item.description,
-      price: item.price,
-      category: item.category,
-      ingredients: item.ingredients?.join(', ') || '',
-      dietary_info: item.dietary_info?.join(', ') || '',
-      is_available: item.is_available
+      name: item.name || '',
+      description: item.description || '',
+      price: item.price?.$numberDecimal ? parseFloat(item.price.$numberDecimal) : item.price || '',
+      category: item.category || '',
+      ingredients: Array.isArray(item.ingredients) ? item.ingredients.join(', ') : '',
+      dietary_info: Array.isArray(item.dietary_info) ? item.dietary_info.join(', ') : '',
+      image_url: item.image_url || '',
+      is_available: item.is_available !== undefined ? item.is_available : true
     });
+    setImageUpload(null);
     setShowMenuForm(true);
-  };
-
-  const startEditPackage = (pkg) => {
-    setEditingPackage(pkg);
-    setPackageFormData({
-      name: pkg.name,
-      description: pkg.description,
-      price: pkg.price,
-      category: pkg.category,
-      items: pkg.items?.join(', ') || '',
-      serves: pkg.serves,
-      preparation_time: pkg.preparation_time,
-      is_available: pkg.is_available,
-      image_url: pkg.image_url || ''
-    });
-    setShowPackageForm(true);
   };
 
   const resetMenuForm = () => {
@@ -410,9 +487,11 @@ const FoodProviderDashboard = () => {
       category: '',
       ingredients: '',
       dietary_info: '',
+      image_url: '',
       is_available: true
     });
     setEditingItem(null);
+    setImageUpload(null);
   };
 
   const resetPackageForm = () => {
@@ -460,16 +539,30 @@ const FoodProviderDashboard = () => {
     });
   };
 
+  const formatPrice = (price) => {
+    // Handle both $numberDecimal format and regular numbers
+    if (typeof price === 'object' && price?.$numberDecimal) {
+      return parseFloat(price.$numberDecimal).toFixed(2);
+    }
+    return typeof price === 'number' ? price.toFixed(2) : parseFloat(price || 0).toFixed(2);
+  };
+
+  // Add filtered arrays
   const filteredOrders = orders.filter(order =>
     order.tourist_id?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.order_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.contact_name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const filteredMenuItems = menuItems.filter(item =>
-    item.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.category?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredMenuItems = menuItems.filter(item => {
+    if (!searchTerm) return true;
+    const searchLower = searchTerm.toLowerCase();
+    return (
+      item.name?.toLowerCase().includes(searchLower) ||
+      item.category?.toLowerCase().includes(searchLower) ||
+      item.description?.toLowerCase().includes(searchLower)
+    );
+  });
 
   const filteredPackages = packages.filter(pkg =>
     pkg.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -576,8 +669,8 @@ const FoodProviderDashboard = () => {
             <button
               onClick={() => setActiveTab('orders')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'orders'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Orders
@@ -585,8 +678,8 @@ const FoodProviderDashboard = () => {
             <button
               onClick={() => setActiveTab('menu')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'menu'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Menu Management
@@ -594,8 +687,8 @@ const FoodProviderDashboard = () => {
             <button
               onClick={() => setActiveTab('packages')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'packages'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Packages
@@ -603,8 +696,8 @@ const FoodProviderDashboard = () => {
             <button
               onClick={() => setActiveTab('analytics')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'analytics'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Analytics
@@ -636,8 +729,8 @@ const FoodProviderDashboard = () => {
                     key={status}
                     onClick={() => setSelectedStatus(status)}
                     className={`px-4 py-2 rounded-lg font-medium whitespace-nowrap transition-colors ${selectedStatus === status
-                        ? 'bg-orange-500 text-white'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      ? 'bg-orange-500 text-white'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                       }`}
                   >
                     {status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ')}
@@ -774,91 +867,219 @@ const FoodProviderDashboard = () => {
         </div>
       )}
 
-      {/* Menu Management Tab */}
+      {/* Menu Management Tab - Enhanced */}
       {activeTab === 'menu' && (
         <div className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-bold text-gray-900">Menu Items</h2>
+          {/* Header with Add Button */}
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900">Menu Management</h2>
+              <p className="text-gray-600">Manage your restaurant's menu items</p>
+            </div>
             <button
               onClick={() => {
                 resetMenuForm();
                 setShowMenuForm(true);
               }}
-              className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+              className="flex items-center gap-2 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors font-medium shadow-sm"
             >
               <PlusIcon className="w-5 h-5" />
               Add Menu Item
             </button>
           </div>
 
-          {/* Search */}
-          <div className="relative">
-            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search menu items..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-            />
+          {/* Search Bar */}
+          <div className="bg-white rounded-xl shadow-sm p-4">
+            <div className="relative">
+              <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search menu items by name, category, or description..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+              />
+            </div>
           </div>
 
-          {/* Menu Items Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Menu Items Table */}
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
             {loading ? (
-              <div className="col-span-3 flex justify-center p-12">
+              <div className="flex items-center justify-center p-12">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
-              </div>
-            ) : filteredMenuItems.length === 0 ? (
-              <div className="col-span-3 text-center py-12 text-gray-500">
-                No menu items found. Add your first menu item!
+                <span className="ml-3 text-gray-600">Loading menu items...</span>
               </div>
             ) : (
-              filteredMenuItems.map((item) => (
-                <div key={item._id} className="bg-white rounded-xl shadow-sm overflow-hidden">
-                  <div className="p-6">
-                    <div className="flex justify-between items-start mb-3">
-                      <h3 className="text-lg font-semibold text-gray-900">{item.name}</h3>
-                      <span className={`px-2 py-1 rounded text-xs font-semibold ${item.is_available
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
-                        }`}>
-                        {item.is_available ? 'Available' : 'Unavailable'}
-                      </span>
-                    </div>
-
-                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">{item.description}</p>
-
-                    <div className="mb-3">
-                      <span className="inline-block px-3 py-1 bg-gray-100 text-gray-700 text-xs rounded-full">
-                        {item.category}
-                      </span>
-                    </div>
-
-                    <p className="text-2xl font-bold text-orange-600 mb-4">
-                      ${parseFloat(item.price).toFixed(2)}
-                    </p>
-
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => startEdit(item)}
-                        className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center justify-center gap-2"
-                      >
-                        <PencilIcon className="w-4 h-4" />
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDeleteMenuItem(item._id)}
-                        className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 flex items-center justify-center gap-2"
-                      >
-                        <TrashIcon className="w-4 h-4" />
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Item
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Category
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Price
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Dietary Info
+                      </th>
+                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {filteredMenuItems.length === 0 ? (
+                      <tr>
+                        <td colSpan="6" className="px-6 py-12 text-center text-gray-500">
+                          <div className="flex flex-col items-center">
+                            <BuildingStorefrontIcon className="w-12 h-12 text-gray-300 mb-4" />
+                            <p className="text-lg font-medium text-gray-900 mb-2">No menu items found</p>
+                            <p className="text-gray-600 mb-6">
+                              {searchTerm ? 'Try adjusting your search terms' : 'Add your first menu item to get started'}
+                            </p>
+                            {!searchTerm && (
+                              <button
+                                onClick={() => {
+                                  resetMenuForm();
+                                  setShowMenuForm(true);
+                                }}
+                                className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors"
+                              >
+                                <PlusIcon className="w-4 h-4" />
+                                Add First Menu Item
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredMenuItems.map((item) => (
+                        <tr key={item._id} className="hover:bg-gray-50 transition-colors">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <div className="flex-shrink-0 h-12 w-12">
+                                {item.image_url ? (
+                                  <img
+                                    className="h-12 w-12 rounded-lg object-cover"
+                                    src={item.image_url}
+                                    alt={item.name}
+                                    onError={(e) => {
+                                      e.target.src = 'https://via.placeholder.com/48x48?text=Food';
+                                    }}
+                                  />
+                                ) : (
+                                  <div className="h-12 w-12 rounded-lg bg-gray-200 flex items-center justify-center">
+                                    <span className="text-gray-400 text-xs">No Image</span>
+                                  </div>
+                                )}
+                              </div>
+                              <div className="ml-4">
+                                <div className="text-sm font-medium text-gray-900 line-clamp-1">
+                                  {item.name}
+                                </div>
+                                <div className="text-sm text-gray-500 line-clamp-2 max-w-xs">
+                                  {item.description}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 capitalize">
+                              {item.category}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm font-semibold text-gray-900">
+                              ${formatPrice(item.price)}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${item.is_available
+                              ? 'bg-green-100 text-green-800'
+                              : 'bg-red-100 text-red-800'
+                              }`}>
+                              {item.is_available ? 'Available' : 'Unavailable'}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex flex-wrap gap-1 max-w-40">
+                              {item.dietary_info && item.dietary_info.length > 0 ? (
+                                item.dietary_info.slice(0, 2).map((info, index) => (
+                                  <span
+                                    key={index}
+                                    className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"
+                                  >
+                                    {info.replace('_', ' ')}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-xs text-gray-400">None</span>
+                              )}
+                              {item.dietary_info && item.dietary_info.length > 2 && (
+                                <span className="text-xs text-gray-400">
+                                  +{item.dietary_info.length - 2} more
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                onClick={() => startEdit(item)}
+                                className="text-blue-600 hover:text-blue-900 p-2 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Edit Item"
+                              >
+                                <PencilIcon className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteMenuItem(item._id, item.name)}
+                                className="text-red-600 hover:text-red-900 p-2 hover:bg-red-50 rounded-lg transition-colors"
+                                title="Delete Item"
+                              >
+                                <TrashIcon className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             )}
+          </div>
+
+          {/* Summary Stats */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="bg-white rounded-lg shadow-sm p-4">
+              <div className="text-2xl font-bold text-gray-900">{menuItems.length}</div>
+              <div className="text-sm text-gray-600">Total Items</div>
+            </div>
+            <div className="bg-white rounded-lg shadow-sm p-4">
+              <div className="text-2xl font-bold text-green-600">
+                {menuItems.filter(item => item.is_available).length}
+              </div>
+              <div className="text-sm text-gray-600">Available</div>
+            </div>
+            <div className="bg-white rounded-lg shadow-sm p-4">
+              <div className="text-2xl font-bold text-red-600">
+                {menuItems.filter(item => !item.is_available).length}
+              </div>
+              <div className="text-sm text-gray-600">Unavailable</div>
+            </div>
+            <div className="bg-white rounded-lg shadow-sm p-4">
+              <div className="text-2xl font-bold text-blue-600">
+                {new Set(menuItems.map(item => item.category)).size}
+              </div>
+              <div className="text-sm text-gray-600">Categories</div>
+            </div>
           </div>
         </div>
       )}
@@ -916,8 +1137,8 @@ const FoodProviderDashboard = () => {
                     <div className="flex justify-between items-start mb-3">
                       <h3 className="text-lg font-semibold text-gray-900">{pkg.name}</h3>
                       <span className={`px-2 py-1 rounded text-xs font-semibold ${pkg.is_available
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-red-100 text-red-800'
                         }`}>
                         {pkg.is_available ? 'Available' : 'Unavailable'}
                       </span>
@@ -1019,114 +1240,200 @@ const FoodProviderDashboard = () => {
       {/* Menu Item Form Modal */}
       {showMenuForm && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6">
-            <h2 className="text-2xl font-bold mb-6">
-              {editingItem ? 'Edit' : 'Add'} Menu Item
-            </h2>
-
-            <form onSubmit={editingItem ? handleEditMenuItem : handleAddMenuItem} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Item Name *</label>
-                <input
-                  type="text"
-                  value={menuFormData.name}
-                  onChange={(e) => setMenuFormData({ ...menuFormData, name: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Description *</label>
-                <textarea
-                  value={menuFormData.description}
-                  onChange={(e) => setMenuFormData({ ...menuFormData, description: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
-                  rows="3"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Price *</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={menuFormData.price}
-                    onChange={(e) => setMenuFormData({ ...menuFormData, price: e.target.value })}
-                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-2">Category *</label>
-                  <input
-                    type="text"
-                    value={menuFormData.category}
-                    onChange={(e) => setMenuFormData({ ...menuFormData, category: e.target.value })}
-                    className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
-                    placeholder="e.g., Appetizer, Main Course"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Ingredients (comma separated)</label>
-                <input
-                  type="text"
-                  value={menuFormData.ingredients}
-                  onChange={(e) => setMenuFormData({ ...menuFormData, ingredients: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
-                  placeholder="e.g., Tomato, Cheese, Basil"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Dietary Info (comma separated)</label>
-                <input
-                  type="text"
-                  value={menuFormData.dietary_info}
-                  onChange={(e) => setMenuFormData({ ...menuFormData, dietary_info: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
-                  placeholder="e.g., Vegetarian, Gluten-free"
-                />
-              </div>
-
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="is_available"
-                  checked={menuFormData.is_available}
-                  onChange={(e) => setMenuFormData({ ...menuFormData, is_available: e.target.checked })}
-                  className="w-4 h-4 text-orange-600 rounded focus:ring-orange-500"
-                />
-                <label htmlFor="is_available" className="text-sm font-medium">
-                  Item is available
-                </label>
-              </div>
-
-              <div className="flex gap-3 pt-4">
+          <div className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-bold text-gray-900">
+                  {editingItem ? 'Edit Menu Item' : 'Add New Menu Item'}
+                </h2>
                 <button
-                  type="button"
                   onClick={() => {
                     setShowMenuForm(false);
                     resetMenuForm();
                   }}
-                  className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
+                  className="text-gray-400 hover:text-gray-600 text-2xl"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
-                >
-                  {editingItem ? 'Update' : 'Add'} Item
+                  ×
                 </button>
               </div>
-            </form>
+
+              <form onSubmit={editingItem ? handleEditMenuItem : handleAddMenuItem} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Item Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={menuFormData.name}
+                      onChange={(e) => setMenuFormData({ ...menuFormData, name: e.target.value })}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                      placeholder="Enter item name"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Category *
+                    </label>
+                    <input
+                      type="text"
+                      value={menuFormData.category}
+                      onChange={(e) => setMenuFormData({ ...menuFormData, category: e.target.value })}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                      placeholder="e.g., Appetizer, Main Course, Dessert"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Description *
+                  </label>
+                  <textarea
+                    value={menuFormData.description}
+                    onChange={(e) => setMenuFormData({ ...menuFormData, description: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                    rows="3"
+                    placeholder="Describe your menu item..."
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Price *
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={menuFormData.price}
+                      onChange={(e) => setMenuFormData({ ...menuFormData, price: e.target.value })}
+                      className="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                      placeholder="0.00"
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Image Upload Section */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Item Image
+                  </label>
+                  <div className="space-y-4">
+                    {(menuFormData.image_url || imageUpload) && (
+                      <div className="flex items-center space-x-4">
+                        <img
+                          src={imageUpload ? URL.createObjectURL(imageUpload) : menuFormData.image_url}
+                          alt="Preview"
+                          className="w-20 h-20 object-cover rounded-lg border"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuFormData({ ...menuFormData, image_url: '' });
+                            setImageUpload(null);
+                          }}
+                          className="text-red-600 hover:text-red-800 text-sm"
+                        >
+                          Remove Image
+                        </button>
+                      </div>
+                    )}
+                    <div className="flex space-x-4">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setImageUpload(e.target.files[0])}
+                        className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
+                      />
+                      <span className="text-gray-400">or</span>
+                      <input
+                        type="url"
+                        value={menuFormData.image_url}
+                        onChange={(e) => setMenuFormData({ ...menuFormData, image_url: e.target.value })}
+                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                        placeholder="Enter image URL"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Ingredients (comma separated)
+                    </label>
+                    <input
+                      type="text"
+                      value={menuFormData.ingredients}
+                      onChange={(e) => setMenuFormData({ ...menuFormData, ingredients: e.target.value })}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                      placeholder="e.g., Tomato, Cheese, Basil, Olive Oil"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Dietary Information (comma separated)
+                    </label>
+                    <input
+                      type="text"
+                      value={menuFormData.dietary_info}
+                      onChange={(e) => setMenuFormData({ ...menuFormData, dietary_info: e.target.value })}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                      placeholder="e.g., Vegetarian, Gluten-free, Vegan"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center space-x-3">
+                  <input
+                    type="checkbox"
+                    id="is_available"
+                    checked={menuFormData.is_available}
+                    onChange={(e) => setMenuFormData({ ...menuFormData, is_available: e.target.checked })}
+                    className="w-4 h-4 text-orange-600 rounded focus:ring-orange-500 border-gray-300"
+                  />
+                  <label htmlFor="is_available" className="text-sm font-medium text-gray-700">
+                    Item is currently available for ordering
+                  </label>
+                </div>
+
+                <div className="flex gap-4 pt-6 border-t">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMenuForm(false);
+                      resetMenuForm();
+                    }}
+                    className="flex-1 px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors font-medium"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={loading || imageUploading}
+                    className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {loading || imageUploading ? (
+                      <div className="flex items-center justify-center">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        {imageUploading ? 'Uploading...' : editingItem ? 'Updating...' : 'Adding...'}
+                      </div>
+                    ) : (
+                      editingItem ? 'Update Item' : 'Add Item'
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       )}

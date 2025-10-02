@@ -10,71 +10,35 @@ import {
   cancelTourBooking,
   addTourBookingReview
 } from '../../controller/TourGuide/tourGuideBookingController.js';
-import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
+import { verifyToken, isTourist, isTourGuide } from '../../middleware/auth.js';
 
 const router = express.Router();
 
-/**
- * @route POST /api/v1/tours/bookings
- * @desc Create a new tour guide booking
- * @access Private (Tourist)
- */
-router.post('/', verifyToken, createTourGuideBooking);
+// Create tour guide booking (tourists only)
+router.post('/', verifyToken, isTourist, createTourGuideBooking);
 
-/**
- * @route GET /api/v1/tours/bookings/tourist
- * @desc Get all tour bookings for authenticated tourist
- * @access Private (Tourist)
- */
-router.get('/tourist', verifyToken, getTouristTourBookings);
+// Get tourist tour bookings (tourists only)
+router.get('/tourist', verifyToken, isTourist, getTouristTourBookings);
 
-/**
- * @route GET /api/v1/tours/bookings/guide
- * @desc Get all tour bookings for authenticated tour guide
- * @access Private (Tour Guide)
- */
-router.get('/guide', verifyToken, getGuideTourBookings);
+// Get guide tour bookings (tour guides only)
+router.get('/guide', verifyToken, isTourGuide, getGuideTourBookings);
 
-/**
- * @route GET /api/v1/tours/bookings/:bookingId
- * @desc Get tour booking details by ID
- * @access Private (Tourist or Guide)
- */
+// Get booking details (tourist or guide who owns the booking)
 router.get('/:bookingId', verifyToken, getTourBookingDetails);
 
-/**
- * @route PUT /api/v1/tours/bookings/:bookingId/status
- * @desc Update tour booking status
- * @access Private (Tour Guide)
- */
-router.put('/:bookingId/status', verifyToken, updateTourBookingStatus);
+// Update booking status (tour guides only)
+router.put('/:bookingId/status', verifyToken, isTourGuide, updateTourBookingStatus);
 
-/**
- * @route POST /api/v1/tours/bookings/:bookingId/start
- * @desc Start trip
- * @access Private (Tour Guide)
- */
-router.post('/:bookingId/start', verifyToken, startTrip);
+// Start trip (tour guides only)
+router.post('/:bookingId/start', verifyToken, isTourGuide, startTrip);
 
-/**
- * @route POST /api/v1/tours/bookings/:bookingId/complete
- * @desc Complete trip
- * @access Private (Tour Guide)
- */
-router.post('/:bookingId/complete', verifyToken, completeTrip);
+// Complete trip (tour guides only)
+router.post('/:bookingId/complete', verifyToken, isTourGuide, completeTrip);
 
-/**
- * @route PUT /api/v1/tours/bookings/:bookingId/cancel
- * @desc Cancel tour booking
- * @access Private (Tourist or Guide)
- */
+// Cancel booking (tourist or guide who owns the booking)
 router.put('/:bookingId/cancel', verifyToken, cancelTourBooking);
 
-/**
- * @route POST /api/v1/tours/bookings/:bookingId/review
- * @desc Add review to tour booking
- * @access Private (Tourist)
- */
-router.post('/:bookingId/review', verifyToken, addTourBookingReview);
+// Add review (tourists only)
+router.post('/:bookingId/review', verifyToken, isTourist, addTourBookingReview);
 
 export default router;
