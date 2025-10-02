@@ -1,7 +1,7 @@
 import React, { useState, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { tourGuideBookingAPI } from '../../services/api';
-import { toast } from 'react-hot-toast';
+import { showError, showBookingSuccess } from '../../utils/notifications';
 import {
   XMarkIcon,
   CalendarIcon,
@@ -35,12 +35,12 @@ const TourBookingModal = ({ tour, onClose, onSuccess }) => {
     e.preventDefault();
     
     if (!bookingData.start_date || !bookingData.end_date) {
-      toast.error('Please select start and end dates');
+      showError('Please select start and end dates');
       return;
     }
 
     if (!bookingData.contact_name || !bookingData.contact_email || !bookingData.contact_phone) {
-      toast.error('Please fill in all contact information');
+      showError('Please fill in all contact information');
       return;
     }
 
@@ -69,13 +69,13 @@ const TourBookingModal = ({ tour, onClose, onSuccess }) => {
       const response = await tourGuideBookingAPI.createBooking(booking);
 
       if (response.success) {
-        toast.success('Tour booking created successfully!');
+        showBookingSuccess('tour', response.data);
         if (onSuccess) onSuccess(response.data.booking);
         onClose();
       }
     } catch (error) {
       console.error('Tour booking error:', error);
-      toast.error(error.message || 'Failed to create booking');
+      showError(error.message || 'Failed to create booking');
     } finally {
       setLoading(false);
     }

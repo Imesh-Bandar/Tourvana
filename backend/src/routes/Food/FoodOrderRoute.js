@@ -8,7 +8,8 @@ import {
   getAllOrders,
   getOrderById,
   updateOrderStatus,
-  deleteOrder
+  deleteOrder,
+  getProviderOrders
 } from "../../controller/Food/foodOrder.controller.js";
 
 import {
@@ -18,17 +19,13 @@ import {
 
 const router = express.Router();
 
-
-// Get all orders for the logged-in food provider
+// Provider routes
+router.get("/provider", verifyToken, getProviderOrders);
 router.get("/all", verifyToken, isFoodProviderApproved, getAllOrders);
-
-// Get single order by Id for the logged-in food provider
-router.get("/:id", verifyToken, isFoodProviderApproved, getOrderById); 
-
-// Update order status (confirmed, preparing, delivering, delivered, cancelled)
-router.put("/update/:id", verifyToken, isFoodProviderApproved, updateOrderStatus);
-
-// Delete/cancel an order (provider-side only if needed)
-router.delete("/delete/:id", verifyToken, isFoodProviderApproved, deleteOrder);
+router.get("/:orderId", verifyToken, getOrderById);
+router.put("/:orderId/status", verifyToken, updateOrderStatus);
+router.delete("/:orderId", verifyToken, deleteOrder);
 
 export default router;
+
+ 

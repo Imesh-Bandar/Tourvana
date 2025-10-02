@@ -11,7 +11,7 @@ import {
   SparklesIcon,
   BuildingOfficeIcon
 } from '@heroicons/react/24/outline';
-import { searchAPI, hotelBookingAPI } from '../../services/api';
+import api from '../../services/api';
 import { getHeroImage, getCategoryIcon, getUnsplashImage } from '../../utils/imageUtils';
 
 const HotelsBrowsePage = () => {
@@ -45,63 +45,47 @@ const HotelsBrowsePage = () => {
   });
 
   useEffect(() => {
-    fetchHotelProviders();
+    fetchHotels();
   }, [filters]);
 
-  const fetchHotelProviders = async () => {
+  const fetchHotels = async () => {
     try {
       setLoading(true);
-      const response = await searchAPI.searchProviders({
-        provider_type: 'hotel_manager',
-        ...filters
-      });
+      const params = {
+        page: 1,
+        limit: 50,
+      };
+
+      if (filters.location) params.location = filters.location;
+      if (filters.check_in_date) params.check_in_date = filters.check_in_date;
+      if (filters.check_out_date) params.check_out_date = filters.check_out_date;
+      
+      const response = await api.publicHotels.getAllHotels(params);
 
       if (response.success) {
-        setProviders(response.data.providers || []);
-        // Fetch rooms from all providers
-        fetchAllRooms(response.data.providers || []);
+        const hotelsData = response.data.hotels || [];
+        setProviders(hotelsData);
+        
+        // Extract rooms from hotels
+        const allRooms = [];
+        hotelsData.forEach(hotel => {
+          if (hotel.rooms && hotel.rooms.length > 0) {
+            const hotelRooms = hotel.rooms.map(room => ({
+              ...room,
+              id: room._id,
+              provider_id: hotel._id,
+              hotel_name: hotel.name || hotel.roles?.hotel_manager?.hotel_name,
+              hotel_location: hotel.location || 'Location TBA'
+            }));
+            allRooms.push(...hotelRooms);
+          }
+        });
+        setRooms(allRooms);
       }
     } catch (error) {
       console.error('Error fetching hotels:', error);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fetchAllRooms = async (providersList) => {
-    try {
-      const allRooms = [];
-      // Track seen room IDs to prevent duplicates
-      const seenRoomIds = new Set();
-
-      for (const provider of providersList) {
-        try {
-          const response = await searchAPI.getProviderItems(provider.id, {
-            type: 'hotel'
-          });
-          if (response.success && response.data.items) {
-            const roomsWithProvider = response.data.items
-              .filter(room => {
-                // Filter out any room with an ID we've already seen
-                if (room.id && seenRoomIds.has(room.id)) return false;
-                if (room.id) seenRoomIds.add(room.id);
-                return true;
-              })
-              .map(room => ({
-                ...room,
-                provider_id: provider.id,
-                hotel_name: provider.roles?.hotel_manager?.hotel_name || provider.name,
-                hotel_location: provider.roles?.hotel_manager?.location || 'Location TBA'
-              }));
-            allRooms.push(...roomsWithProvider);
-          }
-        } catch (err) {
-          console.error(`Error fetching rooms for hotel ${provider.id}:`, err);
-        }
-      }
-      setRooms(allRooms);
-    } catch (error) {
-      console.error('Error fetching all rooms:', error);
     }
   };
 
@@ -154,10 +138,10 @@ const HotelsBrowsePage = () => {
         special_requests: bookingForm.special_requests
       };
 
-      const response = await hotelBookingAPI.createBooking(bookingData);
+      const response = await api.hotelBooking.createBooking(bookingData);
 
       if (response.success) {
-        alert(`Hotel booked successfully! Booking ID: ${response.data.booking.booking_number}`);
+        alert(`Hotel booked successfully! Booking ID: ${response.data.booking?.booking_number || response.data.booking?._id}`);
         setShowBookingModal(false);
         setBookingForm({
           check_in_date: '',
@@ -166,7 +150,7 @@ const HotelsBrowsePage = () => {
           number_of_rooms: 1,
           special_requests: ''
         });
-        navigate('/tourist/dashboard');
+        navigate('/tourist/bookings');
       }
     } catch (error) {
       console.error('Booking error:', error);

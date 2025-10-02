@@ -6,7 +6,17 @@ import User from '../models/Auth/User.Model.js';
  */
 export const verifyToken = async (req, res, next) => {
     try {
-        const token = req.header('Authorization')?.replace('Bearer ', '') || req.cookies.token;
+        let token;
+
+        // Check for token in Authorization header
+        const authHeader = req.headers.authorization;
+        if (authHeader && authHeader.startsWith('Bearer ')) {
+            token = authHeader.substring(7);
+        }
+        // Check for token in cookies
+        else if (req.cookies && req.cookies.auth_token) {
+            token = req.cookies.auth_token;
+        }
 
         if (!token) {
             return res.status(401).json({
@@ -15,85 +25,110 @@ export const verifyToken = async (req, res, next) => {
             });
         }
 
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
+        // Verify token
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        // Fetch user details
-        const user = await User.findById(decoded.userId || decoded.id).select('-password');
-
+        // Get full user data from database
+        const user = await User.findById(decoded.id);
         if (!user) {
-            return res.status(401).json({
+            return res.status(404).json({
                 success: false,
-                message: 'Invalid token. User not found.'
+                message: 'User not found'
             });
         }
 
-        if (!user.is_active) {
-            return res.status(401).json({
-                success: false,
-                message: 'Account is deactivated.'
-            });
-        }
-
-        // Add user to request
+        // Set user info on request object with multiple ID options for backward compatibility
         req.user = {
-            userId: user._id,
-            id: user._id,
+            ...user.toObject(),
+            userId: user._id.toString(),
+            id: user._id.toString(),
             _id: user._id,
-            email: user.email,
-            name: user.name,
             role: user.primary_role,
-            primary_role: user.primary_role,
-            roles: user.roles
+            primary_role: user.primary_role
         };
 
         next();
     } catch (error) {
         console.error('Token verification error:', error);
-
-        if (error.name === 'JsonWebTokenError') {
-            return res.status(401).json({
-                success: false,
-                message: 'Invalid token.'
-            });
-        }
-
-        if (error.name === 'TokenExpiredError') {
-            return res.status(401).json({
-                success: false,
-                message: 'Token expired.'
-            });
-        }
-
-        return res.status(500).json({
+        return res.status(401).json({
             success: false,
-            message: 'Token verification failed.'
+            message: 'Invalid token',
+            error: process.env.NODE_ENV === 'development' ? error.message : 'Authentication failed'
         });
     }
 };
 
 /**
- * Check if user is a tourist
+ * Middleware to authorize routes based on user roles
+ * @param {...String} roles - Allowed roles for accessing the route
+ * @returns {Function} Express middleware function
+ */
+export const authorizeRoles = (...roles) => {
+    return (req, res, next) => {
+        if (!req.user) {
+            return res.status(401).json({
+                success: false,
+                message: "Please login to access this resource"
+            });
+        }
+
+        // Check user's role (either primary_role or role field)
+        const userRole = req.user.primary_role || req.user.role;
+
+        if (!roles.includes(userRole)) {
+            return res.status(403).json({
+                success: false,
+                message: `Role (${userRole}) is not allowed to access this resource`
+            });
+        }
+
+        next();
+    };
+};
+
+/**
+ * Middleware to restrict access to tourists only
  */
 export const isTourist = (req, res, next) => {
-    if (req.user.primary_role !== 'tourist') {
-        return res.status(403).json({
+    if (!req.user) {
+        return res.status(401).json({
             success: false,
-            message: 'Access denied. Only tourists can perform this action.'
+            message: "Please login to access this resource"
         });
     }
+
+    const userRole = req.user.primary_role || req.user.role;
+
+    if (userRole !== 'tourist') {
+        return res.status(403).json({
+            success: false,
+            message: "Access denied. Only tourists can perform this action."
+        });
+    }
+
     next();
 };
 
 /**
- * Check if user is a food provider
+ * Middleware to restrict access to food providers
  */
 export const isFoodProvider = (req, res, next) => {
-    if (req.user.primary_role !== 'food_provider') {
-        return res.status(403).json({
+    if (!req.user) {
+        return res.status(401).json({
             success: false,
-            message: 'Access denied. Only food providers can perform this action.'
+            message: "Please login to access this resource"
         });
     }
+
+    const userRole = req.user.primary_role || req.user.role;
+
+    if (userRole !== 'food_provider') {
+        return res.status(403).json({
+            success: false,
+            message: "Access denied. Only food providers can perform this action."
+        });
+    }
+
     next();
 };
 
@@ -149,34 +184,6 @@ export const isAdmin = (req, res, next) => {
     next();
 };
 
-/**
- * Middleware to authorize routes based on user roles
- * @param {...String} roles - Allowed roles that can access the route
- * @returns {Function} Express middleware function
- */
-export const authorizeRoles = (...roles) => {
-    return (req, res, next) => {
-        if (!req.user) {
-            return res.status(401).json({
-                success: false,
-                message: "Please login first to access this resource"
-            });
-        }
-
-        // Get the user's role (either primary_role or role field)
-        const userRole = req.user.primary_role || req.user.role;
-
-        if (!roles.includes(userRole)) {
-            return res.status(403).json({
-                success: false,
-                message: `Role (${userRole}) is not allowed to access this resource`
-            });
-        }
-
-        next();
-    };
-};
-
 export default {
     verifyToken,
     isTourist,
@@ -187,3 +194,4 @@ export default {
     isAdmin,
     authorizeRoles
 };
+ 

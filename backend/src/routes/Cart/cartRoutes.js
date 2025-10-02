@@ -1,4 +1,5 @@
 import express from 'express';
+import { verifyToken, isTourist } from '../../middleware/auth.js';
 import {
     getCart,
     addToCart,
@@ -7,29 +8,20 @@ import {
     clearCart,
     getCartCount
 } from '../../controller/Cart/cartController.js';
-import { verifyToken, isTourist } from '../../middleware/auth.js';
 
 const router = express.Router();
 
-// All cart routes require authentication and tourist role
-router.use(verifyToken, isTourist);
+// Apply auth middleware to all cart routes
+router.use(verifyToken);
+router.use(isTourist); // Only tourists can access cart functionality
 
-// Get cart
+// Cart routes
 router.get('/', getCart);
-
-// Get cart item count
+router.post('/add', addToCart);
+router.put('/update', updateCartItem);
+router.delete('/remove/:itemType/:itemId', removeFromCart);
+router.delete('/clear', clearCart);
 router.get('/count', getCartCount);
 
-// Add item to cart
-router.post('/add', addToCart);
-
-// Update cart item quantity
-router.put('/update', updateCartItem);
-
-// Remove item from cart
-router.delete('/remove/:item_type/:item_id', removeFromCart);
-
-// Clear entire cart
-router.delete('/clear', clearCart);
-
 export default router;
+ 

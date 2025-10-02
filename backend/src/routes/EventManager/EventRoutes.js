@@ -1,32 +1,35 @@
-import express from "express";
+import express from 'express';
 import {
   createEvent,
-  getEvents,
+  getAllEvents,
   getEventById,
   updateEvent,
   deleteEvent,
-  getEventsByStatus,
-  getEventsByManager,
+  getPublicEvents,
+  getManagerEvents,
   getEventStatistics
-} from "../../controller/EventManager/Events/Event.Controller.js";
-import { protect } from "../../middleware/Auth/Verfiytoken.js";
-import { authorizeRoles } from "../../middleware/auth.js";
+} from '../../controller/EventManager/eventController.js';
+import { verifyToken, authorizeRoles } from '../../middleware/auth.js';
 
 const router = express.Router();
 
-// Test route (optional)
-router.get('/test', (req, res) => res.send('Event Manager works!'));
-
 // Public routes
-router.get("/", getEvents);                      // Get all Events (public with filters)
-router.get("/status/:type", getEventsByStatus);  // Get Events by status (public)
-router.get("/:id", getEventById);                // Get Event by ID (public)
+router.get('/public', getPublicEvents);
 
-// Protected routes (Event Manager only)
-router.get("/my/events", protect, authorizeRoles('event_manager'), getEventsByManager); // Get manager's events
-router.post("/", protect, authorizeRoles('event_manager'), createEvent);                // Create Event
-router.put("/:id", protect, authorizeRoles('event_manager'), updateEvent);              // Update Event
-router.delete("/:id", protect, authorizeRoles('event_manager'), deleteEvent);           // Delete Event
-router.get("/:event_id/statistics", protect, authorizeRoles('event_manager'), getEventStatistics); // Get Event Statistics
+// Special handling for the /events route
+router.get('/events', verifyToken, authorizeRoles('event_manager'), getAllEvents);
+router.get('/my/events', verifyToken, authorizeRoles('event_manager'), getManagerEvents);
+
+// Event Manager routes - protected
+router.use(verifyToken);
+router.use(authorizeRoles('event_manager'));
+
+router.post('/', createEvent);
+router.put('/:id', updateEvent);
+router.delete('/:id', deleteEvent);
+router.get('/:id/statistics', getEventStatistics);
+
+// This must be last to avoid conflicting with other routes
+router.get('/:id', getEventById);
 
 export default router;

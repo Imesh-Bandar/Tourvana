@@ -117,6 +117,16 @@ export const getAllFoodItemsForTourists = async (req, res) => {
  */
 export const createFoodItem = async (req, res) => {
     try {
+        // Extract provider_id directly from the authenticated user
+        const provider_id = req.user.userId || req.user._id || req.user.id;
+
+        if (!provider_id) {
+            return res.status(400).json({
+                success: false,
+                message: 'Provider ID is required but not found in authentication token'
+            });
+        }
+
         const {
             name,
             description,
@@ -137,9 +147,9 @@ export const createFoodItem = async (req, res) => {
             });
         }
 
-        // Create new food item
+        // Create new food item with explicitly set provider_id
         const foodItem = new FoodItem({
-            provider_id: req.user.userId,
+            provider_id, // Set provider_id from authentication
             name: name.trim(),
             description: description.trim(),
             price: parseFloat(price),
@@ -150,6 +160,8 @@ export const createFoodItem = async (req, res) => {
             preparation_time: preparation_time || '',
             is_available
         });
+
+        console.log("Creating food item with provider_id:", provider_id);
 
         await foodItem.save();
 

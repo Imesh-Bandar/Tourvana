@@ -16,7 +16,7 @@ export const register = async (req, res) => {
     try {
         // Parse role-specific data if it comes as JSON strings (from FormData)
         let parsedBody = { ...req.body };
-        
+
         // Parse JSON strings for role-specific data
         ['tour_guide', 'food_provider', 'event_manager', 'hotel_manager', 'tourist'].forEach(roleKey => {
             if (parsedBody[roleKey] && typeof parsedBody[roleKey] === 'string') {
@@ -165,13 +165,20 @@ export const login = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        // Convert email to lowercase and use case-insensitive search
+        if (!email || !password) {
+            return res.status(400).json({
+                success: false,
+                message: 'Email and password are required'
+            });
+        }
+
+        // Convert email to lowercase for case-insensitive comparison
         const normalizedEmail = email.toLowerCase();
 
-        // Find user by email (case-insensitive) and explicitly select the password_hash field
+        // Find user by email with password hash
         const user = await User.findOne({
             email: { $regex: new RegExp(`^${normalizedEmail}$`, 'i') }
-        }).select('+password_hash'); // Explicitly include password_hash field
+        }).select('+password_hash');
 
         if (!user) {
             return res.status(401).json({
@@ -180,25 +187,12 @@ export const login = async (req, res) => {
             });
         }
 
-        // Log for debugging
-        console.log('User found, has password_hash:', !!user.password_hash);
-
-        // Verify password with better error handling
-        try {
-            const isMatch = await user.comparePassword(password);
-
-            if (!isMatch) {
-                return res.status(401).json({
-                    success: false,
-                    message: 'Invalid email or password'
-                });
-            }
-        } catch (passwordError) {
-            console.error('Password comparison error:', passwordError);
-            return res.status(500).json({
+        // Verify password
+        const isValidPassword = await user.comparePassword(password);
+        if (!isValidPassword) {
+            return res.status(401).json({
                 success: false,
-                message: 'Authentication error',
-                error: process.env.NODE_ENV === 'development' ? passwordError.message : 'An error occurred during authentication'
+                message: 'Invalid email or password'
             });
         }
 
@@ -206,32 +200,33 @@ export const login = async (req, res) => {
         if (!user.is_active) {
             return res.status(403).json({
                 success: false,
-                message: 'Your account is deactivated. Please contact support.'
+                message: 'Account is deactivated. Please contact support.'
             });
         }
 
-        // Generate authentication token
+        // Generate JWT token
         const token = user.generateAuthToken();
 
-        // Store token in secure cookie
+        // Set auth cookie
         setAuthCookie(res, token);
 
-        // Update last login timestamp
-        await user.updateLastLogin();
+        // Update last login
+        user.last_login = new Date();
+        await user.save();
 
-        // Prepare response with user information in the requested format
-        const userRole = user.primary_role || user.primaryRole;
+        // Prepare user response without sensitive data
         const userResponse = {
-            id: user._id.toString(),
+            id: user._id,
             name: user.name,
             email: user.email,
-            role: userRole
+            role: user.primary_role,
+            verification_status: user.verification_status
         };
 
         res.status(200).json({
             success: true,
             message: 'Login successful',
-            token, // For compatibility
+            token,
             user: userResponse
         });
 
@@ -240,7 +235,7 @@ export const login = async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Login failed',
-            error: process.env.NODE_ENV === 'development' ? error.message : 'An error occurred'
+            error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
         });
     }
 };

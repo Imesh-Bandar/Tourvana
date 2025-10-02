@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useContext } from 'react';
+ import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { eventBookingAPI } from '../../services/api';
 import api from '../../services/api';
+import GalleryManager from '../../components/Provider/GalleryManager';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -10,7 +11,8 @@ import {
   EyeIcon,
   CheckCircleIcon,
   XCircleIcon,
-  QrCodeIcon
+  QrCodeIcon,
+  PhotoIcon
 } from '@heroicons/react/24/outline';
 
 const EventManagerDashboard = () => {
@@ -21,10 +23,49 @@ const EventManagerDashboard = () => {
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
-  const [showEventForm, setShowEventForm] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [showBookingDetails, setShowBookingDetails] = useState(false);
+  const [showEventForm, setShowEventForm] = useState(false);
+  const [eventFormData, setEventFormData] = useState({
+    title: '',
+    description: '',
+    event_type: '',
+    location: '',
+    event_date: '',
+    event_time: '',
+    duration_hours: '',
+    capacity: '',
+    price: '',
+    image_url: '',
+    is_active: true,
+    requirements: '',
+    age_restrictions: ''
+  });
+
+  const [eventFormData, setEventFormData] = useState({
+    title: '',
+    description: '',
+    event_date: '',
+    event_time: '',
+    location: '',
+    venue_name: '',
+    address: '',
+    city: '',
+    state: '',
+    postal_code: '',
+    country: '',
+    event_type: '',
+    category: '',
+    capacity: '',
+    price: '',
+    vip_price: '',
+    early_bird_price: '',
+    image_url: '',
+    highlights: '',
+    requirements: '',
+    is_active: true
+  });
 
   // Stats
   const [stats, setStats] = useState({
@@ -159,6 +200,13 @@ const EventManagerDashboard = () => {
     booking.contact_name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const filteredEvents = events.filter(event =>
+    event.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    event.location?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    event.event_type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    event.description?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   const getStatusBadgeClass = (status) => {
     const baseClass = 'px-3 py-1 rounded-full text-xs font-semibold';
     switch (status) {
@@ -211,11 +259,41 @@ const EventManagerDashboard = () => {
 
   const handleCreateEvent = () => {
     setSelectedEvent(null);
+    setEventFormData({
+      title: '',
+      description: '',
+      event_type: '',
+      location: '',
+      event_date: '',
+      event_time: '',
+      duration_hours: '',
+      capacity: '',
+      price: '',
+      image_url: '',
+      is_active: true,
+      requirements: '',
+      age_restrictions: ''
+    });
     setShowEventForm(true);
   };
 
   const handleEditEvent = (event) => {
     setSelectedEvent(event);
+    setEventFormData({
+      title: event.title || '',
+      description: event.description || '',
+      event_type: event.event_type || '',
+      location: event.location || '',
+      event_date: event.event_date ? event.event_date.split('T')[0] : '',
+      event_time: event.event_time || '',
+      duration_hours: event.duration_hours || '',
+      capacity: event.capacity || '',
+      price: event.price || '',
+      image_url: event.image_url || '',
+      is_active: event.is_active !== undefined ? event.is_active : true,
+      requirements: event.requirements || '',
+      age_restrictions: event.age_restrictions || ''
+    });
     setShowEventForm(true);
   };
 
@@ -234,8 +312,19 @@ const EventManagerDashboard = () => {
     }
   };
 
-  const handleSaveEvent = async (eventData) => {
+  const handleSaveEvent = async (e) => {
+    e.preventDefault();
     try {
+      setLoading(true);
+      
+      const eventData = {
+        ...eventFormData,
+        price: parseFloat(eventFormData.price) || 0,
+        capacity: parseInt(eventFormData.capacity) || 0,
+        duration_hours: parseInt(eventFormData.duration_hours) || 0,
+        event_date: new Date(eventFormData.event_date + 'T' + eventFormData.event_time).toISOString()
+      };
+
       let response;
       if (selectedEvent) {
         response = await api.eventManagement.updateEvent(selectedEvent._id, eventData);
@@ -251,6 +340,8 @@ const EventManagerDashboard = () => {
     } catch (error) {
       console.error('Error saving event:', error);
       alert('Failed to save event');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -352,6 +443,17 @@ const EventManagerDashboard = () => {
               }`}
             >
               Tickets
+            </button>
+            <button
+              onClick={() => setActiveTab('gallery')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === 'gallery'
+                  ? 'border-orange-500 text-orange-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              <PhotoIcon className="w-4 h-4 inline mr-2" />
+              Gallery
             </button>
           </nav>
         </div>
@@ -528,6 +630,20 @@ const EventManagerDashboard = () => {
             </button>
           </div>
 
+          {/* Search Bar */}
+          <div className="bg-white rounded-xl shadow-sm p-4">
+            <div className="relative">
+              <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search events by title, location, or type..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+              />
+            </div>
+          </div>
+
           <div className="bg-white rounded-xl shadow-sm overflow-hidden">
             {loading ? (
               <div className="flex items-center justify-center p-12">
@@ -551,7 +667,7 @@ const EventManagerDashboard = () => {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
-                {events.map((event) => (
+                {filteredEvents.map((event) => (
                   <div key={event._id} className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
                     {event.image_url && (
                       <img 
@@ -631,6 +747,13 @@ const EventManagerDashboard = () => {
             <br />
             <span className="text-sm">Features: Manage ticket types, prices, and inventory</span>
           </p>
+        </div>
+      )}
+
+      {/* Gallery Tab */}
+      {activeTab === 'gallery' && (
+        <div className="bg-white rounded-xl shadow-sm p-6">
+          <GalleryManager />
         </div>
       )}
 

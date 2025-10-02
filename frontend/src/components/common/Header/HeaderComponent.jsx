@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../../../context/AuthContext';
 import { toast } from 'react-hot-toast';
@@ -11,8 +11,10 @@ import {
   CogIcon,
   BookOpenIcon,
   HomeIcon,
-  MagnifyingGlassIcon
+  MagnifyingGlassIcon,
+  ShoppingCartIcon
 } from '@heroicons/react/24/outline';
+import api from '../../../services/api'; // Adjust the import based on your project structure
 
 const HeaderComponent = () => {
   const { user, logout } = useContext(AuthContext);
@@ -20,6 +22,12 @@ const HeaderComponent = () => {
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
+
+  useEffect(() => {
+    // Fetch cart count on mount
+    fetchCartCount();
+  }, [user]);
 
   const handleLogout = async () => {
     try {
@@ -31,26 +39,24 @@ const HeaderComponent = () => {
     }
   };
 
-  // const getDashboardRoute = () => {
-  //   if (!user) return '/';
-
-  //   switch (user.primary_role) {
-  //     case 'tourist':
-  //       return '/tourist/dashboard';
-  //     case 'tour_guide':
-  //       return '/tour-guide/dashboard';
-  //     case 'food_provider':
-  //       return '/food-provider/dashboard';
-  //     case 'event_manager':
-  //       return '/event-manager/dashboard';
-  //     case 'hotel_manager':
-  //       return '/hotel-manager/dashboard';
-  //     case 'admin':
-  //       return '/admin/dashboard';
-  //     default:
-  //       return '/';
-  //   }
-  // };
+  // Update the fetchCartCount function to handle errors gracefully
+  const fetchCartCount = async () => {
+    try {
+      // Only fetch cart count if user is a tourist
+      if (user && (user.primary_role === 'tourist' || user.role === 'tourist')) {
+        const response = await api.cart.getCartCount();
+        if (response.success) {
+          setCartCount(response.data.count || 0);
+        }
+      } else {
+        setCartCount(0);
+      }
+    } catch (error) {
+      console.error('Error fetching cart count:', error);
+      // Don't show error toast here - just fail silently
+      setCartCount(0);
+    }
+  };
 
   const getDashboardRoute = () => {
     if (!user) return '/';
@@ -85,7 +91,10 @@ const HeaderComponent = () => {
   // Add user-specific navigation items
   const userNavigationItems = user ? [
     ...navigationItems,
-    { name: 'My Bookings', href: '/bookings', icon: BookOpenIcon }
+    ...(user.primary_role === 'tourist' ? [
+      { name: 'My Bookings', href: '/tourist/bookings', icon: BookOpenIcon },
+      { name: 'Cart', href: '/cart', icon: ShoppingCartIcon }
+    ] : [])
   ] : navigationItems;
 
   const isActivePage = (path) => {
@@ -175,14 +184,24 @@ const HeaderComponent = () => {
                     </Link>
 
                     {user.primary_role === 'tourist' && (
-                      <Link
-                        to="/tourist/dashboard"
-                        onClick={() => setIsProfileMenuOpen(false)}
-                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                      >
-                        <BookOpenIcon className="w-4 h-4 mr-3" />
-                        My Bookings
-                      </Link>
+                      <>
+                        <Link
+                          to="/tourist/bookings"
+                          onClick={() => setIsProfileMenuOpen(false)}
+                          className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                        >
+                          <BookOpenIcon className="w-4 h-4 mr-3" />
+                          My Bookings
+                        </Link>
+                        <Link
+                          to="/cart"
+                          onClick={() => setIsProfileMenuOpen(false)}
+                          className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                        >
+                          <ShoppingCartIcon className="w-4 h-4 mr-3" />
+                          Cart {cartCount > 0 && <span className="ml-1 bg-orange-500 text-white text-xs rounded-full px-2 py-0.5">{cartCount}</span>}
+                        </Link>
+                      </>
                     )}
 
                     {/* Provider Reports Link - Only visible to providers */}

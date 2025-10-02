@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import { tourGuideBookingAPI } from '../../services/api';
-import api from '../../services/api';
+import { tourGuideBookingAPI, tripPackageAPI } from '../../services/api';
+import { toast } from 'react-hot-toast';
 import GalleryManager from '../../components/Provider/GalleryManager';
 import PackageModal from '../../components/TourGuide/PackageModal';
 import {
@@ -24,7 +24,7 @@ const TourGuideDashboard = () => {
   const [bookings, setBookings] = useState([]);
   const [packages, setPackages] = useState([]);
   const [gallery, setGallery] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedBooking, setSelectedBooking] = useState(null);
@@ -54,15 +54,17 @@ const TourGuideDashboard = () => {
   const fetchBookings = async () => {
     try {
       setLoading(true);
-      const params = selectedStatus !== 'all' ? { status: selectedStatus } : {};
-      const response = await tourGuideBookingAPI.getGuideBookings(params);
-
+      const response = await tourGuideBookingAPI.getGuideBookings();
       if (response.success) {
-        setBookings(response.data.bookings);
-        calculateStats(response.data.bookings);
+        setBookings(response.data || []);
+      } else {
+        setBookings([]);
+        toast.error(response.message || 'Failed to fetch bookings');
       }
     } catch (error) {
       console.error('Error fetching bookings:', error);
+      setBookings([]);
+      toast.error('Failed to fetch bookings');
     } finally {
       setLoading(false);
     }
@@ -77,6 +79,8 @@ const TourGuideDashboard = () => {
       }
     } catch (error) {
       console.error('Error fetching packages:', error);
+      setPackages([]);
+      toast.error('Failed to fetch packages');
     } finally {
       setLoading(false);
     }
@@ -246,11 +250,22 @@ const TourGuideDashboard = () => {
     });
   };
 
-  const filteredBookings = bookings.filter(booking =>
-    booking.tourist_id?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    booking.booking_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    booking.destination?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredBookings = bookings?.filter(booking => {
+    const matchesSearch = searchTerm === '' ||
+      booking.tourist_id?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      booking.booking_id?.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const matchesStatus = selectedStatus === 'all' || booking.status === selectedStatus;
+
+    return matchesSearch && matchesStatus;
+  }) || [];
+
+  // Filter packages based on search term
+  const filteredPackages = packages?.filter(pkg =>
+    searchTerm === '' ||
+    pkg.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    pkg.description?.toLowerCase().includes(searchTerm.toLowerCase())
+  ) || [];
 
   const handleCreatePackage = () => {
     setSelectedPackage(null);
@@ -389,8 +404,8 @@ const TourGuideDashboard = () => {
             <button
               onClick={() => setActiveTab('bookings')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'bookings'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Bookings
@@ -398,8 +413,8 @@ const TourGuideDashboard = () => {
             <button
               onClick={() => setActiveTab('packages')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'packages'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Trip Packages
@@ -407,8 +422,8 @@ const TourGuideDashboard = () => {
             <button
               onClick={() => setActiveTab('gallery')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'gallery'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Photo Gallery
@@ -416,8 +431,8 @@ const TourGuideDashboard = () => {
             <button
               onClick={() => setActiveTab('itinerary')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'itinerary'
-                  ? 'border-orange-500 text-orange-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Itinerary
@@ -443,13 +458,13 @@ const TourGuideDashboard = () => {
               </div>
 
               <div className="flex gap-2">
-                <button 
+                <button
                   onClick={() => downloadReport('bookings')}
                   className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
                 >
                   📊 Booking Report
                 </button>
-                <button 
+                <button
                   onClick={() => downloadReport('income')}
                   className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center gap-2"
                 >
@@ -463,8 +478,8 @@ const TourGuideDashboard = () => {
                     key={status}
                     onClick={() => setSelectedStatus(status)}
                     className={`px-4 py-2 rounded-lg font-medium whitespace-nowrap ${selectedStatus === status
-                        ? 'bg-orange-500 text-white'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      ? 'bg-orange-500 text-white'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                       }`}
                   >
                     {status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ')}
@@ -600,19 +615,33 @@ const TourGuideDashboard = () => {
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-bold">Trip Packages</h2>
             <div className="flex gap-2">
-              <button 
+              <button
                 onClick={() => downloadReport('packages')}
                 className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
               >
                 📊 Package Report
               </button>
-              <button 
+              <button
                 onClick={handleCreatePackage}
                 className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2"
               >
                 <PlusIcon className="w-5 h-5" />
                 Add Package
               </button>
+            </div>
+          </div>
+
+          {/* Search and Filter */}
+          <div className="bg-white rounded-lg shadow-sm p-4">
+            <div className="relative">
+              <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search packages by name, destination, or type..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+              />
             </div>
           </div>
 
@@ -630,7 +659,7 @@ const TourGuideDashboard = () => {
                 </div>
                 <h3 className="text-lg font-medium text-gray-900 mb-2">No packages yet</h3>
                 <p className="text-gray-500 mb-4">Create your first tour package to start attracting customers</p>
-                <button 
+                <button
                   onClick={handleCreatePackage}
                   className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
                 >
@@ -638,71 +667,63 @@ const TourGuideDashboard = () => {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
-                {packages.map((pkg) => (
-                  <div key={pkg._id} className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
-                    {pkg.images && pkg.images.length > 0 && (
-                      <img 
-                        src={pkg.images[0]} 
-                        alt={pkg.package_name}
-                        className="w-full h-48 object-cover"
-                      />
-                    )}
-                    <div className="p-4">
-                      <div className="flex justify-between items-start mb-2">
-                        <h3 className="text-lg font-semibold text-gray-900">{pkg.package_name}</h3>
-                        <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                          pkg.is_active 
-                            ? 'bg-green-100 text-green-800' 
-                            : 'bg-red-100 text-red-800'
-                        }`}>
-                          {pkg.is_active ? 'Active' : 'Inactive'}
-                        </span>
-                      </div>
-                      
-                      <p className="text-gray-600 text-sm mb-2">{pkg.destination}</p>
-                      <p className="text-gray-500 text-sm mb-3 line-clamp-2">{pkg.description}</p>
-                      
-                      <div className="flex justify-between items-center mb-3">
-                        <span className="text-sm text-gray-500">
-                          {pkg.duration?.days || 0} days, {pkg.duration?.nights || 0} nights
-                        </span>
-                        <span className="text-lg font-bold text-orange-600">
-                          ${pkg.price_per_person}
-                        </span>
-                      </div>
-
-                      <div className="flex justify-between items-center mb-3">
-                        <div className="flex items-center gap-1">
-                          <span className="text-yellow-400">★</span>
-                          <span className="text-sm text-gray-600">
-                            {pkg.average_rating?.toFixed(1) || '0.0'} ({pkg.total_reviews || 0})
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Package Name</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Destination</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Duration</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {filteredPackages.map((pkg) => (
+                      <tr key={pkg._id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{pkg.package_name}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{pkg.destination}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          <span className="px-2 py-1 text-xs font-semibold rounded-full capitalize bg-blue-100 text-blue-800">
+                            {pkg.tour_type}
                           </span>
-                        </div>
-                        <span className="text-sm text-gray-500 capitalize">
-                          {pkg.tour_type}
-                        </span>
-                      </div>
-
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleEditPackage(pkg)}
-                          className="flex-1 px-3 py-2 bg-blue-500 text-white text-sm rounded-lg hover:bg-blue-600 flex items-center justify-center gap-1"
-                        >
-                          <PencilIcon className="w-4 h-4" />
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDeletePackage(pkg._id)}
-                          className="flex-1 px-3 py-2 bg-red-500 text-white text-sm rounded-lg hover:bg-red-600 flex items-center justify-center gap-1"
-                        >
-                          <TrashIcon className="w-4 h-4" />
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {pkg.duration.days} days / {pkg.duration.nights} nights
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                          ${pkg.price_per_person}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className={`px-2 py-1 text-xs font-semibold rounded-full ${pkg.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                            }`}>
+                            {pkg.is_active ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => handleEditPackage(pkg)}
+                              className="text-blue-600 hover:text-blue-800 p-2 hover:bg-blue-50 rounded-lg"
+                              title="Edit Package"
+                            >
+                              <PencilIcon className="w-5 h-5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeletePackage(pkg._id)}
+                              className="text-red-600 hover:text-red-800 p-2 hover:bg-red-50 rounded-lg"
+                              title="Delete Package"
+                            >
+                              <TrashIcon className="w-5 h-5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>

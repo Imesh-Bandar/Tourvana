@@ -1,88 +1,97 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+
+import React, { useState, useEffect, useContext } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { AuthContext } from '../../context/AuthContext';
+import api from '../../services/api';
+import { toast } from 'react-hot-toast';
 import {
   MagnifyingGlassIcon,
-  FunnelIcon,
-  StarIcon,
+  AdjustmentsHorizontalIcon,
   CalendarIcon,
   MapPinIcon,
   TicketIcon,
-  ClockIcon
+  UserGroupIcon,
+  ClockIcon,
+  ChevronRightIcon
 } from '@heroicons/react/24/outline';
-import { searchAPI, eventBookingAPI } from '../../services/api';
+import api from '../../services/api';
 
 const EventsBrowsePage = () => {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
-  const [providers, setProviders] = useState([]);
+  const { user } = useContext(AuthContext);
+  const [loading, setLoading] = useState(true);
   const [events, setEvents] = useState([]);
-  const [selectedEvent, setSelectedEvent] = useState(null);
-  const [showBookingModal, setShowBookingModal] = useState(false);
+  const [eventManagers, setEventManagers] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filters, setFilters] = useState({
+    location: '',
+    eventType: '',
+    dateFrom: '',
+    dateTo: '',
+    priceRange: '',
+    minRating: ''
+  });
+  const [cartCount, setCartCount] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
 
-  const [filters, setFilters] = useState({
-    search_query: '',
-    location: '',
-    event_type: '',
-    date_from: '',
-    date_to: '',
-    price_range: '',
-    sort_by: 'date',
-    min_rating: ''
-  });
+  // Event types for filtering
+  const eventTypes = [
+    'All Types',
+    'Concert',
+    'Festival',
+    'Workshop',
+    'Conference',
+    'Exhibition',
+    'Sports',
+    'Party',
+    'Networking',
+    'Cultural',
+    'Food & Drink'
+  ];
 
-  const [bookingForm, setBookingForm] = useState({
-    number_of_tickets: 1,
-    special_requests: ''
-  });
+  // Price ranges for filtering
+  const priceRanges = [
+    { label: 'Any Price', value: '' },
+    { label: 'Free', value: 'free' },
+    { label: 'Under $25', value: '0-25' },
+    { label: '$25 - $50', value: '25-50' },
+    { label: '$50 - $100', value: '50-100' },
+    { label: '$100+', value: '100-9999' }
+  ];
 
   useEffect(() => {
-    fetchEventProviders();
+    fetchEvents();
   }, [filters]);
 
-  const fetchEventProviders = async () => {
+  const fetchEvents = async () => {
     try {
       setLoading(true);
-      const response = await searchAPI.searchProviders({
-        provider_type: 'event_manager',
-        ...filters
-      });
+      const params = {
+        page: 1,
+        limit: 50,
+      };
+
+      if (filters.location) params.location = filters.location;
+      if (filters.event_type) params.category = filters.event_type;
+      
+      const response = await api.publicEvents.getAllEvents(params);
 
       if (response.success) {
-        setProviders(response.data.providers || []);
-        // Fetch events from all providers
-        fetchAllEvents(response.data.providers || []);
+        const eventsData = response.data.events || [];
+        const formattedEvents = eventsData.map(event => ({
+          ...event,
+          id: event._id,
+          provider_id: event.event_manager_id?._id || event.event_manager_id,
+          provider_name: event.event_manager_id?.name || event.event_manager_id?.roles?.event_manager?.organization_name || 'Event Organizer',
+          start_date: event.event_date,
+          type: event.category || event.event_type || 'event'
+        }));
+        setEvents(formattedEvents);
       }
     } catch (error) {
-      console.error('Error fetching event managers:', error);
+      console.error('Error fetching events:', error);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fetchAllEvents = async (providersList) => {
-    try {
-      const allEvents = [];
-      for (const provider of providersList) {
-        try {
-          const response = await searchAPI.getProviderItems(provider.id, {
-            type: 'event'
-          });
-          if (response.success && response.data.items) {
-            const eventsWithProvider = response.data.items.map(event => ({
-              ...event,
-              provider_id: provider.id,
-              provider_name: provider.roles?.event_manager?.organization_name || provider.name
-            }));
-            allEvents.push(...eventsWithProvider);
-          }
-        } catch (err) {
-          console.error(`Error fetching events for provider ${provider.id}:`, err);
-        }
-      }
-      setEvents(allEvents);
-    } catch (error) {
-      console.error('Error fetching all events:', error);
     }
   };
 
@@ -91,380 +100,363 @@ const EventsBrowsePage = () => {
     setShowBookingModal(true);
   };
 
-  const handleSubmitBooking = async () => {
-    if (!selectedEvent) return;
+      // Combine all events into a single array
+      allEvents = results.flat();
 
+      // Apply any additional client-side filtering
+      const filteredEvents = allEvents.filter(event => {
+        // Filter by search query if provided
+        if (searchQuery &&
+          !event.title.toLowerCase().includes(searchQuery.toLowerCase()) &&
+          !event.description.toLowerCase().includes(searchQuery.toLowerCase())) {
+          return false;
+        }
+
+        // Filter by event type
+        if (filters.eventType && event.event_type !== filters.eventType) {
+          return false;
+        }
+
+        // Filter by date range
+        if (filters.dateFrom) {
+          const eventDate = new Date(event.event_date);
+          const fromDate = new Date(filters.dateFrom);
+          if (eventDate < fromDate) return false;
+        }
+
+        if (filters.dateTo) {
+          const eventDate = new Date(event.event_date);
+          const toDate = new Date(filters.dateTo);
+          if (eventDate > toDate) return false;
+        }
+
+        // Filter by price range
+        if (filters.priceRange) {
+          const [min, max] = filters.priceRange.split('-').map(Number);
+          const eventPrice = event.ticket_price || 0;
+
+          if (filters.priceRange === 'free') {
+            if (eventPrice > 0) return false;
+          } else {
+            if (eventPrice < min || eventPrice > max) return false;
+          }
+        }
+
+      const response = await api.eventBooking.createBooking(bookingData);
+
+  const fetchCartCount = async () => {
     try {
-      const bookingData = {
-        event_id: selectedEvent.id,
-        provider_id: selectedEvent.provider_id,
-        number_of_tickets: parseInt(bookingForm.number_of_tickets),
-        booking_date: new Date().toISOString(),
-        special_requests: bookingForm.special_requests
-      };
-
-      const response = await eventBookingAPI.createBooking(bookingData);
-
+      const response = await api.cart.getCartCount();
       if (response.success) {
-        alert(`Event booked successfully! Booking ID: ${response.data.booking.booking_number}`);
+        alert(`Event booked successfully! Booking ID: ${response.data.booking?.booking_number || response.data.booking?._id}`);
         setShowBookingModal(false);
         setBookingForm({ number_of_tickets: 1, special_requests: '' });
-        navigate('/tourist/dashboard');
+        navigate('/tourist/bookings');
       }
     } catch (error) {
-      console.error('Booking error:', error);
-      alert(error.message || 'Failed to book event');
+      console.error('Error fetching cart count:', error);
+      // Don't show error toast for this
     }
   };
 
+  const handleFilterChange = (key, value) => {
+    setFilters(prev => ({ ...prev, [key]: value }));
+  };
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    fetchEventProviders();
+  };
+
+  const resetFilters = () => {
+    setFilters({
+      location: '',
+      eventType: '',
+      dateFrom: '',
+      dateTo: '',
+      priceRange: '',
+      minRating: ''
+    });
+    setSearchQuery('');
+  };
+
+  const viewEventDetails = (eventId) => {
+    navigate(`/events/${eventId}`);
+  };
+
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
+    const options = { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: 'numeric' };
+    return new Date(dateString).toLocaleDateString('en-US', options);
   };
-
-  const formatTime = (dateString) => {
-    return new Date(dateString).toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
-
-  const getEventTypeIcon = (type) => {
-    const icons = {
-      concert: '🎵',
-      conference: '🎤',
-      workshop: '🛠️',
-      festival: '🎉',
-      sports: '⚽',
-      exhibition: '🎨',
-      default: '🎪'
-    };
-    return icons[type] || icons.default;
-  };
-
-  const filteredEvents = events.filter(event => {
-    if (filters.event_type && event.type !== filters.event_type) return false;
-    if (filters.date_from && new Date(event.start_date) < new Date(filters.date_from)) return false;
-    if (filters.date_to && new Date(event.start_date) > new Date(filters.date_to)) return false;
-    return true;
-  });
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-purple-500 to-pink-500 text-white py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-4xl font-bold mb-4">🎉 Browse Events & Activities</h1>
-          <p className="text-lg opacity-90">
-            Discover amazing events, concerts, workshops and more
-          </p>
-        </div>
-      </div>
+      {/* Hero Section */}
+      <div className="bg-gradient-to-r from-orange-500 to-amber-600 text-white py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <h1 className="text-4xl font-bold mb-4">Discover Events & Activities</h1>
+          <p className="text-xl mb-8 max-w-3xl">Find and book the best events, concerts, workshops and activities in your area.</p>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Search and Filters */}
-        <div className="bg-white rounded-xl shadow-md p-6 mb-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-            {/* Search */}
-            <div className="relative">
-              <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="relative flex-grow">
+              <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
               <input
                 type="text"
-                placeholder="Search events..."
-                value={filters.search_query}
-                onChange={(e) => setFilters({ ...filters, search_query: e.target.value })}
-                className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
+                placeholder="Search events, workshops, concerts..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 pr-4 py-3 w-full rounded-lg text-gray-800 focus:ring-2 focus:ring-orange-400 focus:outline-none"
               />
             </div>
 
-            {/* Location */}
-            <div className="relative">
-              <MapPinIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Enter location..."
-                value={filters.location}
-                onChange={(e) => setFilters({ ...filters, location: e.target.value })}
-                className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
-              />
-            </div>
-
-            {/* Event Type */}
-            <select
-              value={filters.event_type}
-              onChange={(e) => setFilters({ ...filters, event_type: e.target.value })}
-              className="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
+            <button
+              onClick={handleSearch}
+              className="bg-white text-orange-600 px-6 py-3 rounded-lg font-medium hover:bg-gray-100 transition-colors"
             >
-              <option value="">All Event Types</option>
-              <option value="concert">Concert</option>
-              <option value="conference">Conference</option>
-              <option value="workshop">Workshop</option>
-              <option value="festival">Festival</option>
-              <option value="sports">Sports</option>
-              <option value="exhibition">Exhibition</option>
-            </select>
+              Search
+            </button>
+
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className="bg-white text-orange-600 px-6 py-3 rounded-lg font-medium hover:bg-gray-100 transition-colors flex items-center gap-2"
+            >
+              <AdjustmentsHorizontalIcon className="h-5 w-5" />
+              Filters
+            </button>
           </div>
-
-          {/* Advanced Filters Toggle */}
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className="flex items-center gap-2 text-purple-600 hover:text-purple-700"
-          >
-            <FunnelIcon className="w-5 h-5" />
-            {showFilters ? 'Hide' : 'Show'} Advanced Filters
-          </button>
-
-          {showFilters && (
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4 pt-4 border-t">
-              <div>
-                <label className="block text-sm font-medium mb-2">Date From</label>
-                <input
-                  type="date"
-                  value={filters.date_from}
-                  onChange={(e) => setFilters({ ...filters, date_from: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Date To</label>
-                <input
-                  type="date"
-                  value={filters.date_to}
-                  onChange={(e) => setFilters({ ...filters, date_to: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Price Range</label>
-                <div className="flex gap-2">
-                  {['$', '$$', '$$$'].map((range, idx) => (
-                    <button
-                      key={range}
-                      onClick={() => setFilters({ ...filters, price_range: ['low', 'medium', 'high'][idx] })}
-                      className={`px-4 py-2 rounded-lg border ${filters.price_range === ['low', 'medium', 'high'][idx]
-                          ? 'bg-purple-500 text-white'
-                          : 'bg-white hover:bg-gray-50'
-                        }`}
-                    >
-                      {range}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Min Rating</label>
-                <div className="flex gap-2">
-                  {[3, 4, 5].map((rating) => (
-                    <button
-                      key={rating}
-                      onClick={() => setFilters({ ...filters, min_rating: rating.toString() })}
-                      className={`flex items-center gap-1 px-3 py-2 rounded-lg border ${filters.min_rating === rating.toString()
-                          ? 'bg-purple-500 text-white'
-                          : 'bg-white hover:bg-gray-50'
-                        }`}
-                    >
-                      <StarIcon className="w-4 h-4" />
-                      {rating}+
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
-
-        {/* Events Grid */}
-        {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500"></div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {events.map((event, index) => (
-              <div
-                key={event._id || event.id || `event-${index}`}
-                className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow"
-              >
-                <div className="h-48 bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center">
-                  <span className="text-6xl">{getEventTypeIcon(event.type)}</span>
-                </div>
-                <div className="p-6">
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">{event.name}</h3>
-                  <p className="text-sm text-gray-600 mb-3 line-clamp-2">
-                    {event.description || 'An exciting event you won\'t want to miss!'}
-                  </p>
-
-                  <div className="space-y-2 mb-4">
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <CalendarIcon className="w-4 h-4" />
-                      <span>{event.start_date ? formatDate(event.start_date) : 'TBA'}</span>
-                    </div>
-
-                    {event.start_date && (
-                      <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <ClockIcon className="w-4 h-4" />
-                        <span>{formatTime(event.start_date)}</span>
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <MapPinIcon className="w-4 h-4" />
-                      <span className="truncate">{event.location || 'Location TBA'}</span>
-                    </div>
-
-                    {event.ticket_price && (
-                      <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <TicketIcon className="w-4 h-4" />
-                        <span className="font-semibold text-purple-600">
-                          ${event.ticket_price?.toFixed(2)} per ticket
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="px-3 py-1 bg-purple-100 text-purple-700 text-xs font-semibold rounded-full capitalize">
-                      {event.type || 'Event'}
-                    </span>
-                    <span className="text-xs text-gray-500">
-                      by {event.provider_name}
-                    </span>
-                  </div>
-
-                  <button
-                    onClick={() => handleBookEvent(event)}
-                    className="w-full px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600"
-                  >
-                    Book Now
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {!loading && filteredEvents.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-gray-500 text-lg">No events found</p>
-            <p className="text-gray-400 text-sm mt-2">Try adjusting your filters</p>
-          </div>
-        )}
       </div>
 
-      {/* Booking Modal */}
-      {showBookingModal && selectedEvent && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl max-w-2xl w-full p-6">
-            <div className="flex justify-between items-start mb-6">
+      {/* Filters Section */}
+      {showFilters && (
+        <div className="bg-white shadow-md py-6 px-4 sm:px-6 lg:px-8 mb-8">
+          <div className="max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               <div>
-                <h2 className="text-2xl font-bold flex items-center gap-3">
-                  <span>{getEventTypeIcon(selectedEvent.type)}</span>
-                  Book Event
-                </h2>
-                <p className="text-gray-600 mt-1">{selectedEvent.name}</p>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                <input
+                  type="text"
+                  placeholder="City, venue, area"
+                  value={filters.location}
+                  onChange={(e) => handleFilterChange('location', e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg text-gray-800 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                />
               </div>
-              <button
-                onClick={() => {
-                  setShowBookingModal(false);
-                  setBookingForm({ number_of_tickets: 1, special_requests: '' });
-                }}
-                className="text-gray-400 hover:text-gray-600 text-2xl"
-              >
-                ×
-              </button>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Event Type</label>
+                <select
+                  value={filters.eventType}
+                  onChange={(e) => handleFilterChange('eventType', e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg text-gray-800 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                >
+                  <option value="">All Types</option>
+                  {eventTypes.slice(1).map((type) => (
+                    <option key={type} value={type.toLowerCase()}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">From Date</label>
+                <input
+                  type="date"
+                  value={filters.dateFrom}
+                  onChange={(e) => handleFilterChange('dateFrom', e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg text-gray-800 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">To Date</label>
+                <input
+                  type="date"
+                  value={filters.dateTo}
+                  onChange={(e) => handleFilterChange('dateTo', e.target.value)}
+                  min={filters.dateFrom}
+                  className="w-full px-3 py-2 border rounded-lg text-gray-800 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Price Range</label>
+                <select
+                  value={filters.priceRange}
+                  onChange={(e) => handleFilterChange('priceRange', e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg text-gray-800 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                >
+                  {priceRanges.map((range) => (
+                    <option key={range.value} value={range.value}>
+                      {range.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Minimum Rating</label>
+                <select
+                  value={filters.minRating}
+                  onChange={(e) => handleFilterChange('minRating', e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg text-gray-800 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                >
+                  <option value="">Any Rating</option>
+                  <option value="3">3+ Stars</option>
+                  <option value="4">4+ Stars</option>
+                  <option value="4.5">4.5+ Stars</option>
+                </select>
+              </div>
             </div>
 
-            <div className="space-y-6">
-              {/* Event Details */}
-              <div className="bg-gray-50 rounded-lg p-4">
-                <h3 className="font-semibold mb-3">Event Details</h3>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Date:</span>
-                    <span className="font-medium">
-                      {selectedEvent.start_date ? formatDate(selectedEvent.start_date) : 'TBA'}
-                    </span>
-                  </div>
-                  {selectedEvent.start_date && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Time:</span>
-                      <span className="font-medium">{formatTime(selectedEvent.start_date)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Location:</span>
-                    <span className="font-medium">{selectedEvent.location || 'TBA'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Price per ticket:</span>
-                    <span className="font-semibold text-purple-600">
-                      ${selectedEvent.ticket_price?.toFixed(2) || '0.00'}
-                    </span>
-                  </div>
-                </div>
-              </div>
+            <div className="mt-6 flex justify-end gap-4">
+              <button
+                onClick={resetFilters}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+              >
+                Reset Filters
+              </button>
 
-              {/* Booking Form */}
-              <div>
-                <label className="block text-sm font-medium mb-2">Number of Tickets</label>
-                <input
-                  type="number"
-                  min="1"
-                  value={bookingForm.number_of_tickets}
-                  onChange={(e) => setBookingForm({ ...bookingForm, number_of_tickets: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Special Requests (Optional)</label>
-                <textarea
-                  value={bookingForm.special_requests}
-                  onChange={(e) => setBookingForm({ ...bookingForm, special_requests: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500"
-                  rows="3"
-                  placeholder="Any special requirements or questions..."
-                />
-              </div>
-
-              {/* Total */}
-              <div className="border-t pt-4">
-                <div className="flex justify-between items-center text-lg font-bold">
-                  <span>Total Amount:</span>
-                  <span className="text-purple-600">
-                    ${((selectedEvent.ticket_price || 0) * parseInt(bookingForm.number_of_tickets || 1)).toFixed(2)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="flex gap-3">
-                <button
-                  onClick={() => {
-                    setShowBookingModal(false);
-                    setBookingForm({ number_of_tickets: 1, special_requests: '' });
-                  }}
-                  className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSubmitBooking}
-                  className="flex-1 px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600"
-                >
-                  Confirm Booking
-                </button>
-              </div>
+              <button
+                onClick={handleSearch}
+                className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+              >
+                Apply Filters
+              </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* Event Cards Section */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        {loading ? (
+          <div className="flex justify-center items-center py-16">
+            <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-orange-500"></div>
+          </div>
+        ) : events.length === 0 ? (
+          <div className="bg-white rounded-lg p-8 text-center shadow-sm">
+            <CalendarIcon className="h-16 w-16 mx-auto text-gray-400 mb-4" />
+            <h2 className="text-2xl font-bold text-gray-800 mb-2">No events found</h2>
+            <p className="text-gray-600 mb-6">
+              We couldn't find any events matching your criteria. Try adjusting your filters or search terms.
+            </p>
+            <button
+              onClick={resetFilters}
+              className="px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors"
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          <>
+            <h2 className="text-2xl font-bold text-gray-900 mb-8">
+              {events.length} Events Available
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {events.map((event) => (
+                <div
+                  key={event._id}
+                  className="bg-white rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow"
+                >
+                  {/* Event Image */}
+                  <div className="relative h-48">
+                    <img
+                      src={event.cover_image || 'https://via.placeholder.com/400x200?text=Event+Image'}
+                      alt={event.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute top-0 right-0 bg-orange-500 text-white px-3 py-1 m-2 rounded-full text-sm font-medium">
+                      ${event.ticket_price?.toFixed(2) || 'Free'}
+                    </div>
+                  </div>
+
+                  {/* Event Content */}
+                  <div className="p-4">
+                    <div className="flex items-center gap-2 text-xs text-gray-600 mb-2">
+                      <CalendarIcon className="w-4 h-4" />
+                      <span>{formatDate(event.event_date)}</span>
+                    </div>
+
+                    <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">
+                      {event.title}
+                    </h3>
+
+                    <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
+                      <MapPinIcon className="w-4 h-4 flex-shrink-0" />
+                      <span className="line-clamp-1">{event.location || 'Online'}</span>
+                    </div>
+
+                    <p className="text-gray-600 text-sm mb-4 line-clamp-2">
+                      {event.description}
+                    </p>
+
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1 text-sm">
+                        <UserGroupIcon className="w-4 h-4 text-gray-500" />
+                        <span className="text-gray-600">
+                          {event.attendees?.length || 0} going
+                        </span>
+                      </div>
+
+                      <button
+                        onClick={() => viewEventDetails(event._id)}
+                        className="flex items-center gap-1 text-sm text-orange-600 font-medium hover:text-orange-700"
+                      >
+                        View Details
+                        <ChevronRightIcon className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Featured Categories Section */}
+      <div className="bg-gray-100 py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <h2 className="text-2xl font-bold text-gray-900 mb-8">Browse by Category</h2>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {eventTypes.slice(1).map((type) => (
+              <button
+                key={type}
+                onClick={() => {
+                  handleFilterChange('eventType', type.toLowerCase());
+                  fetchEventProviders();
+                }}
+                className="bg-white rounded-lg p-4 text-center shadow-sm hover:shadow-md transition-shadow flex flex-col items-center"
+              >
+                <div className="p-3 bg-orange-100 rounded-full mb-3">
+                  <CalendarIcon className="h-6 w-6 text-orange-600" />
+                </div>
+                <span className="text-gray-900 font-medium">{type}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Upcoming Events Banner */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg text-white p-8 shadow-lg flex flex-col md:flex-row justify-between items-center">
+          <div className="mb-6 md:mb-0 md:mr-6">
+            <h3 className="text-2xl font-bold mb-2">Looking for something to do this weekend?</h3>
+            <p className="text-lg opacity-90">Explore our curated selection of weekend events!</p>
+          </div>
+          <Link
+            to="/browse/events?date=weekend"
+            className="px-6 py-3 bg-white text-blue-600 rounded-lg font-medium hover:bg-gray-100 transition-colors whitespace-nowrap"
+          >
+            View Weekend Events
+          </Link>
+        </div>
+      </div>
     </div>
   );
 };

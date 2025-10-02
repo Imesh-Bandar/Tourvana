@@ -2,6 +2,29 @@ import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { hotelBookingAPI } from '../../services/api';
 import api from '../../services/api';
+import GalleryManager from '../../components/Provider/GalleryManager';
+import {
+  PlusIcon,
+  MagnifyingGlassIcon,
+  PencilIcon,
+  TrashIcon,
+  EyeIcon,
+  CheckCircleIcon,
+  XCircleIcon,
+  ClockIcon,
+  ArrowRightOnRectangleIcon,
+  ArrowLeftOnRectangleIcon,
+  PhotoIcon
+} from '@heroicons/react/24/outline';
+
+const HotelManagerDashboard = () => {
+  const { user } = useContext(AuthContext);
+  const [activeTab, setActiveTab] = useState('bookings');
+  const [bookings, setBookings] = useState([]);
+  const [rooms, setRooms] = useState([]);import React, { useState, useEffect, useContext } from 'react';
+import { AuthContext } from '../../context/AuthContext';
+import { hotelBookingAPI } from '../../services/api';
+import api from '../../services/api';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -82,6 +105,7 @@ const HotelManagerDashboard = () => {
   const fetchPackages = async () => {
     try {
       setLoading(true);
+      // Note: Room packages endpoint may need to be implemented in the API
       const response = await api.get('/packages/all');
       if (response.success) {
         setPackages(response.data || []);
@@ -401,6 +425,17 @@ const HotelManagerDashboard = () => {
             >
               Calendar
             </button>
+            <button
+              onClick={() => setActiveTab('gallery')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === 'gallery'
+                  ? 'border-orange-500 text-orange-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <PhotoIcon className="w-4 h-4 inline mr-2" />
+              Gallery
+            </button>
           </nav>
         </div>
       </div>
@@ -676,20 +711,141 @@ const HotelManagerDashboard = () => {
         <div className="space-y-6">
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-bold">Manage Packages</h2>
-            <button className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2">
+            <button 
+              onClick={() => {
+                setSelectedPackage(null);
+                setPackageFormData({
+                  package_name: '',
+                  description: '',
+                  price: '',
+                  duration_nights: '',
+                  inclusions: '',
+                  room_type: '',
+                  max_guests: '',
+                  is_active: true,
+                  image_url: ''
+                });
+                setShowPackageForm(true);
+              }}
+              className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2"
+            >
               <PlusIcon className="w-5 h-5" />
               Add Package
             </button>
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <p className="text-gray-500 text-center py-8">
-              Package management interface
-              <br />
-              <span className="text-sm">API: GET /api/packages/all, POST /api/packages/create</span>
-              <br />
-              <span className="text-sm">Total packages: {packages.length}</span>
-            </p>
+          {/* Search Bar */}
+          <div className="bg-white rounded-xl shadow-sm p-4">
+            <div className="relative">
+              <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search packages by name, room type, or description..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+              />
+            </div>
+          </div>
+
+          {/* Packages Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {loading ? (
+              <div className="col-span-3 flex justify-center p-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+              </div>
+            ) : filteredPackages.length === 0 ? (
+              <div className="col-span-3 text-center py-12 bg-white rounded-lg shadow">
+                <p className="text-gray-600 mb-4">No packages found. Create your first package!</p>
+                <button 
+                  onClick={() => {
+                    setSelectedPackage(null);
+                    setPackageFormData({
+                      package_name: '',
+                      description: '',
+                      price: '',
+                      duration_nights: '',
+                      inclusions: '',
+                      room_type: '',
+                      max_guests: '',
+                      is_active: true,
+                      image_url: ''
+                    });
+                    setShowPackageForm(true);
+                  }}
+                  className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                >
+                  Create Package
+                </button>
+              </div>
+            ) : (
+              filteredPackages.map((pkg) => (
+                <div key={pkg._id} className="bg-white rounded-xl shadow-sm overflow-hidden">
+                  {pkg.image_url && (
+                    <img
+                      src={pkg.image_url}
+                      alt={pkg.package_name}
+                      className="w-full h-48 object-cover"
+                    />
+                  )}
+                  <div className="p-6">
+                    <div className="flex justify-between items-start mb-3">
+                      <h3 className="text-lg font-semibold text-gray-900">{pkg.package_name}</h3>
+                      <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                        pkg.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                      }`}>
+                        {pkg.is_active ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+
+                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">{pkg.description}</p>
+
+                    <div className="mb-3 space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">Room Type:</span>
+                        <span className="font-medium capitalize">{pkg.room_type}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">Duration:</span>
+                        <span className="font-medium">{pkg.duration_nights} nights</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-600">Max Guests:</span>
+                        <span className="font-medium">{pkg.max_guests} people</span>
+                      </div>
+                    </div>
+
+                    <div className="mb-4">
+                      <p className="text-xs text-gray-500 mb-1">Inclusions:</p>
+                      <div className="text-sm text-gray-600">
+                        {Array.isArray(pkg.inclusions) ? pkg.inclusions.join(', ') : pkg.inclusions}
+                      </div>
+                    </div>
+
+                    <p className="text-2xl font-bold text-orange-600 mb-4">
+                      ${parseFloat(pkg.price || 0).toFixed(2)}
+                    </p>
+
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleEditPackage(pkg)}
+                        className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center justify-center gap-2"
+                      >
+                        <PencilIcon className="w-4 h-4" />
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDeletePackage(pkg._id)}
+                        className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 flex items-center justify-center gap-2"
+                      >
+                        <TrashIcon className="w-4 h-4" />
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}
@@ -703,6 +859,13 @@ const HotelManagerDashboard = () => {
             <br />
             <span className="text-sm">Visual representation of check-ins and check-outs</span>
           </p>
+        </div>
+      )}
+
+      {/* Gallery Tab */}
+      {activeTab === 'gallery' && (
+        <div className="bg-white rounded-xl shadow-sm p-6">
+          <GalleryManager />
         </div>
       )}
 

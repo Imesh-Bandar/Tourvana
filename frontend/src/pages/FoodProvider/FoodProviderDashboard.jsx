@@ -3,6 +3,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { foodBookingAPI, foodProviderAPI } from '../../services/api';
 import { toast } from 'react-hot-toast';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
+import GalleryManager from '../../components/Provider/GalleryManager';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -15,8 +16,11 @@ import {
   ChartBarIcon,
   CurrencyDollarIcon,
   SparklesIcon,
-  BuildingStorefrontIcon
+  BuildingStorefrontIcon,
+  PhotoIcon
 } from '@heroicons/react/24/outline';
+import ViewMenuItemModal from '../../components/Food/ViewMenuItemModal';
+import ViewPackageModal from '../../components/Food/ViewPackageModal';
 
 const FoodProviderDashboard = () => {
   const { user } = useContext(AuthContext);
@@ -35,6 +39,8 @@ const FoodProviderDashboard = () => {
   const [editingPackage, setEditingPackage] = useState(null);
   const [imageUpload, setImageUpload] = useState(null);
   const [imageUploading, setImageUploading] = useState(false);
+  const [viewingItem, setViewingItem] = useState(null);
+  const [viewingPackage, setViewingPackage] = useState(null);
 
   const [stats, setStats] = useState({
     totalOrders: 0,
@@ -154,8 +160,8 @@ const FoodProviderDashboard = () => {
       console.log('Menu items response:', response);
 
       if (response.success) {
-        // Handle the correct data structure - items are directly in response.data array
-        const items = response.data || [];
+        // Extract menu items from correct data structure
+        const items = response.data.menuItems || [];
         setMenuItems(Array.isArray(items) ? items : []);
         console.log('Setting menu items:', items);
       } else {
@@ -174,10 +180,18 @@ const FoodProviderDashboard = () => {
   const fetchPackages = async () => {
     try {
       setLoading(true);
-      // For now, using dummy data
-      setPackages(dummyPackages);
+      // Replace dummy data with actual API call
+      const response = await foodProviderAPI.getAllPackages();
+      if (response.success) {
+        setPackages(response.data || []);
+      } else {
+        console.error('Failed to fetch packages:', response.message);
+        setPackages([]);
+      }
     } catch (error) {
       console.error('Error fetching packages:', error);
+      toast.error('Failed to load packages');
+      setPackages([]);
     } finally {
       setLoading(false);
     }
@@ -313,6 +327,7 @@ const FoodProviderDashboard = () => {
         imageUrl = await handleImageUpload(imageUpload);
       }
 
+      // Get provider ID from the authenticated user context
       const itemData = {
         name: menuFormData.name.trim(),
         description: menuFormData.description.trim(),
@@ -352,6 +367,7 @@ const FoodProviderDashboard = () => {
         imageUrl = await handleImageUpload(imageUpload);
       }
 
+      // No need to manually add provider_id, the backend will extract it from the auth token
       const itemData = {
         name: menuFormData.name.trim(),
         description: menuFormData.description.trim(),
@@ -408,58 +424,92 @@ const FoodProviderDashboard = () => {
   const handleAddPackage = async (e) => {
     e.preventDefault();
     try {
+      setLoading(true);
       const packageData = {
-        ...packageFormData,
-        _id: Date.now().toString(),
+        name: packageFormData.name.trim(),
+        description: packageFormData.description.trim(),
         price: parseFloat(packageFormData.price),
+        category: packageFormData.category.trim(),
+        items: packageFormData.items.split(',').map(i => i.trim()).filter(i => i),
         serves: parseInt(packageFormData.serves),
         preparation_time: parseInt(packageFormData.preparation_time),
-        items: packageFormData.items.split(',').map(i => i.trim())
+        is_available: packageFormData.is_available,
+        image_url: packageFormData.image_url || ''
       };
 
-      setPackages(prev => [...prev, packageData]);
-      toast.success('Package added successfully!');
-      setShowPackageForm(false);
-      resetPackageForm();
+      const response = await foodProviderAPI.createPackage(packageData);
+
+      if (response.success) {
+        toast.success('Package added successfully!');
+        setShowPackageForm(false);
+        resetPackageForm();
+        fetchPackages();
+      } else {
+        toast.error(response.message || 'Failed to add package');
+      }
     } catch (error) {
       console.error('Error adding package:', error);
-      toast.error('Failed to add package');
+      toast.error(error.message || 'Failed to add package');
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleEditPackage = async (e) => {
     e.preventDefault();
     try {
+      setLoading(true);
       const packageData = {
-        ...packageFormData,
+        name: packageFormData.name.trim(),
+        description: packageFormData.description.trim(),
         price: parseFloat(packageFormData.price),
+        category: packageFormData.category.trim(),
+        items: packageFormData.items.split(',').map(i => i.trim()).filter(i => i),
         serves: parseInt(packageFormData.serves),
         preparation_time: parseInt(packageFormData.preparation_time),
-        items: packageFormData.items.split(',').map(i => i.trim())
+        is_available: packageFormData.is_available,
+        image_url: packageFormData.image_url || ''
       };
 
-      setPackages(prev => prev.map(pkg =>
-        pkg._id === editingPackage._id ? { ...pkg, ...packageData } : pkg
-      ));
-      toast.success('Package updated successfully!');
-      setShowPackageForm(false);
-      setEditingPackage(null);
-      resetPackageForm();
+      const response = await foodProviderAPI.updatePackage(editingPackage._id, packageData);
+
+      if (response.success) {
+        toast.success('Package updated successfully!');
+        setShowPackageForm(false);
+        setEditingPackage(null);
+        resetPackageForm();
+        fetchPackages();
+      } else {
+        toast.error(response.message || 'Failed to update package');
+      }
     } catch (error) {
       console.error('Error updating package:', error);
-      toast.error('Failed to update package');
+      toast.error(error.message || 'Failed to update package');
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleDeletePackage = async (packageId) => {
-    if (!confirm('Are you sure you want to delete this package?')) return;
+    if (!window.confirm('Are you sure you want to delete this package? This action cannot be undone.')) {
+      return;
+    }
 
     try {
-      setPackages(prev => prev.filter(pkg => pkg._id !== packageId));
-      toast.success('Package deleted successfully!');
+      setLoading(true);
+      const response = await foodProviderAPI.deletePackage(packageId);
+
+      if (response.success) {
+        toast.success('Package deleted successfully!');
+        fetchPackages();
+      } else {
+        toast.error(response.message || 'Failed to delete package');
+      }
     } catch (error) {
       console.error('Error deleting package:', error);
-      toast.error('Failed to delete package');
+      toast.error(error.message || 'Failed to delete package');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -492,6 +542,22 @@ const FoodProviderDashboard = () => {
     });
     setEditingItem(null);
     setImageUpload(null);
+  };
+
+  const startEditPackage = (pkg) => {
+    setEditingPackage(pkg);
+    setPackageFormData({
+      name: pkg.name || '',
+      description: pkg.description || '',
+      price: pkg.price || '',
+      category: pkg.category || '',
+      items: Array.isArray(pkg.items) ? pkg.items.join(', ') : '',
+      serves: pkg.serves || '',
+      preparation_time: pkg.preparation_time || '',
+      is_available: pkg.is_available !== undefined ? pkg.is_available : true,
+      image_url: pkg.image_url || ''
+    });
+    setShowPackageForm(true);
   };
 
   const resetPackageForm = () => {
@@ -715,6 +781,16 @@ const FoodProviderDashboard = () => {
                 }`}
             >
               Analytics
+            </button>
+            <button
+              onClick={() => setActiveTab('gallery')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'gallery'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+            >
+              <PhotoIcon className="w-4 h-4 inline mr-2" />
+              Gallery
             </button>
           </nav>
         </div>
@@ -1054,6 +1130,13 @@ const FoodProviderDashboard = () => {
                           <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                             <div className="flex items-center justify-end gap-2">
                               <button
+                                onClick={() => viewMenuItemDetails(item._id)}
+                                className="text-indigo-600 hover:text-indigo-900 p-2 hover:bg-indigo-50 rounded-lg transition-colors"
+                                title="View Details"
+                              >
+                                <EyeIcon className="w-4 h-4" />
+                              </button>
+                              <button
                                 onClick={() => startEdit(item)}
                                 className="text-blue-600 hover:text-blue-900 p-2 hover:bg-blue-50 rounded-lg transition-colors"
                                 title="Edit Item"
@@ -1205,6 +1288,13 @@ const FoodProviderDashboard = () => {
 
                     <div className="flex gap-2">
                       <button
+                        onClick={() => viewPackageDetails(pkg._id)}
+                        className="flex-1 px-4 py-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 flex items-center justify-center gap-2"
+                      >
+                        <EyeIcon className="w-4 h-4" />
+                        View
+                      </button>
+                      <button
                         onClick={() => startEditPackage(pkg)}
                         className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center justify-center gap-2"
                       >
@@ -1256,6 +1346,13 @@ const FoodProviderDashboard = () => {
               <p className="text-sm text-gray-600 mt-2">Total revenue from all orders</p>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Gallery Tab */}
+      {activeTab === 'gallery' && (
+        <div className="bg-white rounded-xl shadow-sm p-6">
+          <GalleryManager />
         </div>
       )}
 
@@ -1577,7 +1674,7 @@ const FoodProviderDashboard = () => {
                 </label>
               </div>
 
-              <div className="flex gap-3 pt-4">
+              <div className="flex gap-3 pt-4 border-t">
                 <button
                   type="button"
                   onClick={() => {
@@ -1600,46 +1697,58 @@ const FoodProviderDashboard = () => {
         </div>
       )}
 
-      {/* Order Details Modal */}
+      {/* Order Details Modal - Enhanced */}
       {showOrderDetails && selectedOrder && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6">
-            <div className="flex justify-between items-start mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">Order Details</h2>
-              <button
-                onClick={() => setShowOrderDetails(false)}
-                className="text-gray-400 hover:text-gray-600 text-2xl"
-              >
-                ×
-              </button>
-            </div>
+          <div className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-2xl font-bold text-gray-900">
+                  Order Details - {selectedOrder.order_number}
+                </h2>
+                <button
+                  onClick={() => setShowOrderDetails(false)}
+                  className="text-gray-400 hover:text-gray-600 text-2xl"
+                >
+                  ×
+                </button>
+              </div>
 
-            <div className="space-y-6">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div>
-                  <label className="text-sm font-medium text-gray-500">Order Number</label>
-                  <p className="text-lg font-semibold text-gray-900">{selectedOrder.order_number}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">Status</label>
-                  <p><span className={getStatusBadgeClass(selectedOrder.status)}>{selectedOrder.status}</span></p>
+                  <div className="flex justify-between mb-2">
+                    <span className="text-sm font-medium text-gray-500">Order Number</span>
+                    <p className="text-sm font-semibold text-gray-900">{selectedOrder.order_number}</p>
+                  </div>
+                  <div className="flex justify-between mb-2">
+                    <span className="text-sm font-medium text-gray-500">Status</span>
+                    <span className={getStatusBadgeClass(selectedOrder.status)}>
+                      {selectedOrder.status}
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <div>
+              <div className="mb-6">
                 <h3 className="text-lg font-semibold text-gray-900 mb-3">Customer Information</h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-gray-500">Name</label>
-                    <p className="text-gray-900">{selectedOrder.contact_name}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-500">Phone</label>
-                    <p className="text-gray-900">{selectedOrder.contact_phone}</p>
-                  </div>
-                  <div className="col-span-2">
-                    <label className="text-sm font-medium text-gray-500">Delivery Address</label>
-                    <p className="text-gray-900">{selectedOrder.delivery_address?.full_address || 'N/A'}</p>
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <span className="text-sm text-gray-500">Name:</span>
+                      <p className="text-sm font-medium text-gray-900">{selectedOrder.tourist_id?.name || selectedOrder.contact_name || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <span className="text-sm text-gray-500">Email:</span>
+                      <p className="text-sm font-medium text-gray-900">{selectedOrder.tourist_id?.email || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <span className="text-sm text-gray-500">Phone:</span>
+                      <p className="text-sm font-medium text-gray-900">{selectedOrder.contact_phone || 'N/A'}</p>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <span className="text-sm text-gray-500">Delivery Address:</span>
+                      <p className="text-sm font-medium text-gray-900">{selectedOrder.delivery_address?.full_address || 'N/A'}</p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1662,7 +1771,7 @@ const FoodProviderDashboard = () => {
                 </div>
               </div>
 
-              <div>
+              <div className="mt-6">
                 <h3 className="text-lg font-semibold text-gray-900 mb-3">Payment Summary</h3>
                 <div className="bg-gray-50 rounded-lg p-4">
                   <div className="flex justify-between mb-2">
@@ -1684,7 +1793,7 @@ const FoodProviderDashboard = () => {
                 </div>
               </div>
 
-              <div className="flex gap-3 pt-4 border-t">
+              <div className="flex gap-3 pt-4 border-t mt-6">
                 <button
                   onClick={() => setShowOrderDetails(false)}
                   className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
@@ -1718,8 +1827,25 @@ const FoodProviderDashboard = () => {
           </div>
         </div>
       )}
-    </div>
+
+      {/* View Menu Item Modal */}
+      {viewingItem && (
+        <ViewMenuItemModal
+          item={viewingItem}
+          onClose={() => setViewingItem(null)}
+        />
+      )}
+
+      {/* View Package Modal */}
+      {viewingPackage && (
+        <ViewPackageModal
+          packageData={viewingPackage}
+
+
+          onClose={() => setViewingPackage(null)}
+        />
+      )}
+    </div >
   );
 };
-
 export default FoodProviderDashboard;
