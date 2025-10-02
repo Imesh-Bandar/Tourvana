@@ -76,18 +76,42 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/profile', profileRoutes);
 app.use('/api/v1/search', searchRoutes);
 app.use('/api/v1/admin', adminRoutes);
+
+// Food Provider Routes
 app.use('/api/v1/food-provider/menu', foodManagementRoutes);
 app.use('/api/v1/food-provider/orders', foodOrderRoutes);
-app.use('/api/v1/food-provider/packages', foodPackageRoutes); // Add food package routes
+app.use('/api/v1/food-provider/packages', foodPackageRoutes);
 app.use('/api/v1/food-provider/reviews', foodReviewRoutes);
-app.use('/api/v1/events', eventRoutes);  // Add event routes
-app.use('/api/v1/event-bookings', eventBookingRoutes);
-app.use('/api/v1/bookings', bookingRoutes);
-app.use('/api/v1/food-provider/menu', foodManagementRoutes);
+
+// Event Manager Routes
+app.use('/api/v1/Event-Manager', eventRoutes);
+app.use('/api/v1/events', eventBookingRoutes);
+
+// Tour Guide Routes
 app.use('/api/v1/tours', tourGuideBookingRoutes);
 app.use('/api/v1/trip-packages', tripPackageRoutes);
-app.use('/api/v1/packages', packageRoutes); // Add this line after other routes
+app.use('/api/v1/tour-guide', tripPackageRoutes); // Alias for consistency
+
+// Hotel Manager Routes
 app.use('/api/v1/hotel-manager/rooms', roomRoutes);
+app.use('/api/v1/packages', packageRoutes);
+app.use('/api/v1/hotels', hotelBookingRoutes);
+
+// Booking Routes (Generic)
+app.use('/api/v1/bookings', bookingRoutes);
+app.use('/api/v1/provider-bookings', providerBookingRoutesV2);
+app.use('/api/v1/food', foodBookingRoutes);
+
+// Customer Routes
+app.use('/api/v1/customer/bookings', customerBookingRoutes);
+
+// Provider Routes
+app.use('/api/v1/provider/bookings', providerBookingRoutes);
+app.use('/api/v1/provider/reports', providerReportRoutes);
+app.use('/api/v1/provider', galleryRoutes);
+
+// Cart Routes
+app.use('/api/v1/cart', cartRoutes);
 
 // Error handling
 app.use((err, req, res, next) => {

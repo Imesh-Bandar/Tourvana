@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useBookings } from '../../hooks/useBookings';
 import api from '../../services/api';
+import { handleApiError, showErrorNotification } from '../../utils/apiErrorHandler';
 import {
   CalendarDaysIcon,
   ClockIcon,
@@ -156,10 +157,14 @@ const UnifiedBookingDashboard = () => {
       if (response.success) {
         // Optimistically update the UI
         updateBookingStatus(booking._id, 'cancelled', booking.type);
+        alert('Booking cancelled successfully');
+      } else {
+        throw new Error(response.message || 'Failed to cancel booking');
       }
     } catch (err) {
       console.error('Error cancelling booking:', err);
-      alert('Failed to cancel booking');
+      const errorMessage = handleApiError(err, 'booking');
+      alert(errorMessage);
       // Refresh to get the actual state
       refreshBookings();
     }
