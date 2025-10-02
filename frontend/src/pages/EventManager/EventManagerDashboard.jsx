@@ -26,6 +26,30 @@ const EventManagerDashboard = () => {
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [showBookingDetails, setShowBookingDetails] = useState(false);
 
+  const [eventFormData, setEventFormData] = useState({
+    title: '',
+    description: '',
+    event_date: '',
+    event_time: '',
+    location: '',
+    venue_name: '',
+    address: '',
+    city: '',
+    state: '',
+    postal_code: '',
+    country: '',
+    event_type: '',
+    category: '',
+    capacity: '',
+    price: '',
+    vip_price: '',
+    early_bird_price: '',
+    image_url: '',
+    highlights: '',
+    requirements: '',
+    is_active: true
+  });
+
   // Stats
   const [stats, setStats] = useState({
     totalBookings: 0,
@@ -231,11 +255,57 @@ const EventManagerDashboard = () => {
 
   const handleCreateEvent = () => {
     setSelectedEvent(null);
+    setEventFormData({
+      title: '',
+      description: '',
+      event_date: '',
+      event_time: '',
+      location: '',
+      venue_name: '',
+      address: '',
+      city: '',
+      state: '',
+      postal_code: '',
+      country: '',
+      event_type: '',
+      category: '',
+      capacity: '',
+      price: '',
+      vip_price: '',
+      early_bird_price: '',
+      image_url: '',
+      highlights: '',
+      requirements: '',
+      is_active: true
+    });
     setShowEventForm(true);
   };
 
   const handleEditEvent = (event) => {
     setSelectedEvent(event);
+    setEventFormData({
+      title: event.title || '',
+      description: event.description || '',
+      event_date: event.event_date ? new Date(event.event_date).toISOString().split('T')[0] : '',
+      event_time: event.event_time || '',
+      location: event.location || '',
+      venue_name: event.venue_name || '',
+      address: event.address || '',
+      city: event.city || '',
+      state: event.state || '',
+      postal_code: event.postal_code || '',
+      country: event.country || '',
+      event_type: event.event_type || '',
+      category: event.category || '',
+      capacity: event.capacity || '',
+      price: event.price || '',
+      vip_price: event.vip_price || '',
+      early_bird_price: event.early_bird_price || '',
+      image_url: event.image_url || '',
+      highlights: Array.isArray(event.highlights) ? event.highlights.join(', ') : '',
+      requirements: Array.isArray(event.requirements) ? event.requirements.join(', ') : '',
+      is_active: event.is_active !== undefined ? event.is_active : true
+    });
     setShowEventForm(true);
   };
 
@@ -254,8 +324,20 @@ const EventManagerDashboard = () => {
     }
   };
 
-  const handleSaveEvent = async (eventData) => {
+  const handleSaveEvent = async (e) => {
+    e.preventDefault();
     try {
+      setLoading(true);
+      const eventData = {
+        ...eventFormData,
+        capacity: parseInt(eventFormData.capacity),
+        price: parseFloat(eventFormData.price),
+        vip_price: eventFormData.vip_price ? parseFloat(eventFormData.vip_price) : undefined,
+        early_bird_price: eventFormData.early_bird_price ? parseFloat(eventFormData.early_bird_price) : undefined,
+        highlights: eventFormData.highlights.split(',').map(h => h.trim()).filter(h => h),
+        requirements: eventFormData.requirements.split(',').map(r => r.trim()).filter(r => r)
+      };
+
       let response;
       if (selectedEvent) {
         response = await api.put(`/Event-Manager/events/${selectedEvent._id}`, eventData);
@@ -271,6 +353,8 @@ const EventManagerDashboard = () => {
     } catch (error) {
       console.error('Error saving event:', error);
       alert('Failed to save event');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -781,6 +865,283 @@ const EventManagerDashboard = () => {
                 )}
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Event Form Modal */}
+      {showEventForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6">
+            <h2 className="text-2xl font-bold mb-6">{selectedEvent ? 'Edit' : 'Create'} Event</h2>
+            <form onSubmit={handleSaveEvent} className="space-y-6">
+              {/* Basic Information */}
+              <div>
+                <h3 className="text-lg font-semibold mb-4">Basic Information</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="col-span-2">
+                    <label className="block text-sm font-medium mb-2">Event Title *</label>
+                    <input
+                      type="text"
+                      value={eventFormData.title}
+                      onChange={(e) => setEventFormData({ ...eventFormData, title: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                      required
+                    />
+                  </div>
+
+                  <div className="col-span-2">
+                    <label className="block text-sm font-medium mb-2">Description *</label>
+                    <textarea
+                      value={eventFormData.description}
+                      onChange={(e) => setEventFormData({ ...eventFormData, description: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                      rows="4"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Event Type *</label>
+                    <input
+                      type="text"
+                      value={eventFormData.event_type}
+                      onChange={(e) => setEventFormData({ ...eventFormData, event_type: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                      placeholder="e.g., Conference, Concert, Workshop"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Category</label>
+                    <input
+                      type="text"
+                      value={eventFormData.category}
+                      onChange={(e) => setEventFormData({ ...eventFormData, category: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                      placeholder="e.g., Entertainment, Business, Education"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Event Date *</label>
+                    <input
+                      type="date"
+                      value={eventFormData.event_date}
+                      onChange={(e) => setEventFormData({ ...eventFormData, event_date: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Event Time</label>
+                    <input
+                      type="time"
+                      value={eventFormData.event_time}
+                      onChange={(e) => setEventFormData({ ...eventFormData, event_time: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Capacity *</label>
+                    <input
+                      type="number"
+                      value={eventFormData.capacity}
+                      onChange={(e) => setEventFormData({ ...eventFormData, capacity: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Image URL</label>
+                    <input
+                      type="url"
+                      value={eventFormData.image_url}
+                      onChange={(e) => setEventFormData({ ...eventFormData, image_url: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                      placeholder="https://example.com/image.jpg"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Venue Information */}
+              <div>
+                <h3 className="text-lg font-semibold mb-4">Venue Information</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Venue Name</label>
+                    <input
+                      type="text"
+                      value={eventFormData.venue_name}
+                      onChange={(e) => setEventFormData({ ...eventFormData, venue_name: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Location *</label>
+                    <input
+                      type="text"
+                      value={eventFormData.location}
+                      onChange={(e) => setEventFormData({ ...eventFormData, location: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                      required
+                    />
+                  </div>
+
+                  <div className="col-span-2">
+                    <label className="block text-sm font-medium mb-2">Address</label>
+                    <input
+                      type="text"
+                      value={eventFormData.address}
+                      onChange={(e) => setEventFormData({ ...eventFormData, address: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">City</label>
+                    <input
+                      type="text"
+                      value={eventFormData.city}
+                      onChange={(e) => setEventFormData({ ...eventFormData, city: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">State</label>
+                    <input
+                      type="text"
+                      value={eventFormData.state}
+                      onChange={(e) => setEventFormData({ ...eventFormData, state: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Postal Code</label>
+                    <input
+                      type="text"
+                      value={eventFormData.postal_code}
+                      onChange={(e) => setEventFormData({ ...eventFormData, postal_code: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Country</label>
+                    <input
+                      type="text"
+                      value={eventFormData.country}
+                      onChange={(e) => setEventFormData({ ...eventFormData, country: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Pricing */}
+              <div>
+                <h3 className="text-lg font-semibold mb-4">Pricing</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-2">General Price *</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={eventFormData.price}
+                      onChange={(e) => setEventFormData({ ...eventFormData, price: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">VIP Price</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={eventFormData.vip_price}
+                      onChange={(e) => setEventFormData({ ...eventFormData, vip_price: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Early Bird Price</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={eventFormData.early_bird_price}
+                      onChange={(e) => setEventFormData({ ...eventFormData, early_bird_price: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Additional Details */}
+              <div>
+                <h3 className="text-lg font-semibold mb-4">Additional Details</h3>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Event Highlights (comma separated)</label>
+                    <input
+                      type="text"
+                      value={eventFormData.highlights}
+                      onChange={(e) => setEventFormData({ ...eventFormData, highlights: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                      placeholder="e.g., Live Music, Free Parking, Networking Session"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Requirements (comma separated)</label>
+                    <input
+                      type="text"
+                      value={eventFormData.requirements}
+                      onChange={(e) => setEventFormData({ ...eventFormData, requirements: e.target.value })}
+                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
+                      placeholder="e.g., ID Required, Age 18+, Dress Code"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="event_active"
+                      checked={eventFormData.is_active}
+                      onChange={(e) => setEventFormData({ ...eventFormData, is_active: e.target.checked })}
+                      className="w-4 h-4 text-orange-600 rounded focus:ring-orange-500"
+                    />
+                    <label htmlFor="event_active" className="text-sm font-medium">Event is active and accepting bookings</label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-4 border-t">
+                <button
+                  type="button"
+                  onClick={() => setShowEventForm(false)}
+                  className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50"
+                >
+                  {loading ? 'Saving...' : selectedEvent ? 'Update Event' : 'Create Event'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
