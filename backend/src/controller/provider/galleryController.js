@@ -175,3 +175,57 @@ export const deleteGalleryImage = async (req, res) => {
         });
     }
 };
+
+/**
+ * Get gallery images for any provider (public access for tourists)
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ */
+export const getPublicGalleryImages = async (req, res) => {
+    try {
+        const { providerId } = req.params;
+
+        if (!providerId || !mongoose.Types.ObjectId.isValid(providerId)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid provider ID'
+            });
+        }
+
+        // Get the user
+        const user = await User.findById(providerId);
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: 'Provider not found'
+            });
+        }
+
+        const providerRole = user.primary_role;
+        
+        // Get gallery images
+        const galleryImages = user.roles[providerRole]?.gallery || [];
+
+        // Format images with full URLs for response
+        const formattedImages = galleryImages.map((path, index) => ({
+            id: index.toString(),
+            path: path,
+            url: getFileUrl(path)
+        }));
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                images: formattedImages
+            }
+        });
+
+    } catch (error) {
+        console.error('Error getting public gallery images:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to get gallery images',
+            error: process.env.NODE_ENV === 'development' ? error.message : 'An error occurred'
+        });
+    }
+};

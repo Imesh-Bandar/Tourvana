@@ -13,12 +13,20 @@ import {
 import {
     addGalleryImage,
     getGalleryImages,
-    deleteGalleryImage
+    deleteGalleryImage,
+    getPublicGalleryImages
 } from '../../controller/provider/galleryController.js';
 
 const router = express.Router();
 
-// All routes require authentication as a provider
+/**
+ * @route GET /api/v1/provider/gallery/public/:providerId
+ * @desc Get gallery images for any provider (public access for tourists)
+ * @access Public
+ */
+router.get('/public/:providerId', getPublicGalleryImages);
+
+// All routes below require authentication as a provider
 router.use(verifyToken);
 
 /**
