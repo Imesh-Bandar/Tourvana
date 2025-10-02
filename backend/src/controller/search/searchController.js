@@ -16,168 +16,95 @@ import { getFileUrl } from '../../middleware/upload.js';
 export const searchProviders = async (req, res) => {
     try {
         const {
-            provider_type, // Single provider type (legacy support)
-            provider_types, // Array of provider types
-            locations, // Array of locations
-            ratings, // Array of minimum ratings
-            date,
-            search_query,
-            min_rating = 0,
-            max_rating = 5,
-            price_range, // 'low', 'medium', 'high'
+            search,
+            category,
+            rating,
+            price_range,
+            location,
+            sort_by = 'rating',
             page = 1,
-            limit = 12,
-            sort_by = 'created_at', // 'created_at', 'rating', 'price', 'name'
-            sort_order = 'desc' // 'asc', 'desc'
+            limit = 20
         } = req.query;
 
-        // Build base filter for providers only
-        const baseFilter = {
-            primary_role: { $in: ['food_provider', 'tour_guide', 'event_manager', 'hotel_manager'] },
-            is_active: true,
-            verification_status: 'verified'
-        };
+        const pageNum = parseInt(page);
+        const pageSize = Math.min(parseInt(limit), 50); // Cap at 50 items per page
+        const skip = (pageNum - 1) * pageSize;
 
-        // Add provider type filter - supports both legacy single type and new array of types
-        if (provider_types) {
-            // Convert to array if it's a string (single value from query param)
-            const typesArray = Array.isArray(provider_types) ? provider_types : [provider_types];
-            if (typesArray.length > 0) {
-                baseFilter.primary_role = { $in: typesArray };
-            }
-        } else if (provider_type && provider_type !== 'all') {
-            baseFilter.primary_role = provider_type;
-        }
+        // Build filter object
+        let filter = { roles: { $in: ['tour_guide', 'food_provider', 'event_manager', 'hotel_manager'] } };
 
-        // Add search query filter
-        if (search_query) {
-            baseFilter.$or = [
-                { name: { $regex: search_query, $options: 'i' } },
-                { email: { $regex: search_query, $options: 'i' } },
-                { 'roles.food_provider.business_name': { $regex: search_query, $options: 'i' } },
-                { 'roles.food_provider.description': { $regex: search_query, $options: 'i' } },
-                { 'roles.tour_guide.bio': { $regex: search_query, $options: 'i' } },
-                { 'roles.event_manager.organization_name': { $regex: search_query, $options: 'i' } },
-                { 'roles.hotel_manager.hotel_name': { $regex: search_query, $options: 'i' } }
+        // Add search query if provided
+        if (search) {
+            filter.$or = [
+                { name: { $regex: new RegExp(search, "i") } },
+                { business_name: { $regex: new RegExp(search, "i") } },
+                { description: { $regex: new RegExp(search, "i") } }
             ];
         }
 
-        // Add location filter - support both legacy location param and new array
-        if (locations) {
-            // Convert to array if it's a string
-            const locationsArray = Array.isArray(locations) ? locations : [locations];
-
-            if (locationsArray.length > 0) {
-                const locationQueries = [];
-
-                locationsArray.forEach(loc => {
-                    locationQueries.push(
-                        { 'roles.food_provider.location': { $regex: loc, $options: 'i' } },
-                        { 'roles.food_provider.delivery_areas': { $regex: loc, $options: 'i' } },
-                        { 'roles.tour_guide.locations_served': { $regex: loc, $options: 'i' } },
-                        { 'roles.event_manager.location': { $regex: loc, $options: 'i' } },
-                        { 'roles.hotel_manager.location': { $regex: loc, $options: 'i' } },
-                        { address: { $regex: loc, $options: 'i' } }
-                    );
-                });
-
-                baseFilter.$or = baseFilter.$or || [];
-                baseFilter.$or = [...baseFilter.$or, ...locationQueries];
-            }
-        } else if (location) {
-            // Legacy support
-            baseFilter.$or = baseFilter.$or || [];
-            baseFilter.$or.push(
-                { 'roles.food_provider.location': { $regex: location, $options: 'i' } },
-                { 'roles.food_provider.delivery_areas': { $regex: location, $options: 'i' } },
-                { 'roles.tour_guide.locations_served': { $regex: location, $options: 'i' } },
-                { 'roles.event_manager.location': { $regex: location, $options: 'i' } },
-                { 'roles.hotel_manager.location': { $regex: location, $options: 'i' } },
-                { address: { $regex: location, $options: 'i' } }
-            );
+        // Add category filter if provided
+        if (category && category !== 'all') {
+            filter.provider_type = category;
         }
 
-        // Handle ratings filter
-        if (ratings && (Array.isArray(ratings) || typeof ratings === 'string')) {
-            const ratingsArray = Array.isArray(ratings) ? ratings : [ratings];
-            if (ratingsArray.length > 0) {
-                // Convert string ratings to numbers and filter out invalid values
-                const validRatings = ratingsArray
-                    .map(r => parseInt(r))
-                    .filter(r => !isNaN(r) && r >= 1 && r <= 5);
-
-                if (validRatings.length > 0) {
-                    const minRatingValue = Math.min(...validRatings);
-                    baseFilter.rating = { $gte: minRatingValue };
-                }
-            }
-        } else if (min_rating) {
-            // Legacy support
-            baseFilter.rating = { $gte: parseFloat(min_rating) };
+        // Add rating filter if provided
+        if (rating) {
+            filter.average_rating = { $gte: parseFloat(rating) };
         }
 
-        // Calculate pagination
-        const pageNum = parseInt(page) || 1;
-        const pageSize = Math.min(parseInt(limit) || 12, parseInt(process.env.MAX_PAGE_SIZE) || 50);
-        const skip = (pageNum - 1) * pageSize;
+        // Add price range filter if provided
+        if (price_range) {
+            const [min, max] = price_range.split('-').map(Number);
+            if (!isNaN(min) && !isNaN(max)) {
+                filter.price_range = { $gte: min, $lte: max };
+            }
+        }
+
+        // Add location filter if provided
+        if (location && location.trim()) {
+            filter['address.city'] = { $regex: new RegExp(location.trim(), "i") };
+        }
 
         // Build sort object
-        const sortObject = {};
+        let sortObj = {};
         switch (sort_by) {
-            case 'name':
-                sortObject.name = sort_order === 'asc' ? 1 : -1;
-                break;
             case 'rating':
-                // For now, sort by created date as we don't have ratings yet
-                sortObject.createdAt = sort_order === 'asc' ? 1 : -1;
+                sortObj = { average_rating: -1 };
                 break;
-            case 'price':
-                sortObject['roles.tour_guide.hourly_rate'] = sort_order === 'asc' ? 1 : -1;
+            case 'price_low':
+                sortObj = { 'price_range.min': 1 };
+                break;
+            case 'price_high':
+                sortObj = { 'price_range.max': -1 };
+                break;
+            case 'newest':
+                sortObj = { createdAt: -1 };
                 break;
             default:
-                sortObject.createdAt = sort_order === 'asc' ? 1 : -1;
+                sortObj = { average_rating: -1 };
         }
 
-        // Execute search with pagination
+        // Execute query with pagination
         const [providers, totalCount] = await Promise.all([
-            User.find(baseFilter)
-                .select('-password_hash -reset_password_token -email_verification_token')
-                .sort(sortObject)
+            User.find(filter)
+                .select('name business_name description provider_type average_rating price_range address roles profile_picture')
+                .sort(sortObj)
                 .skip(skip)
                 .limit(pageSize),
-            User.countDocuments(baseFilter)
+            User.countDocuments(filter)
         ]);
 
-        // Format providers for response
-        const formattedProviders = providers.map(provider => formatProviderCard(provider));
-
-        // Calculate pagination info
-        const totalPages = Math.ceil(totalCount / pageSize);
-        const hasNextPage = pageNum < totalPages;
-        const hasPrevPage = pageNum > 1;
-
+        // Return response
         res.status(200).json({
             success: true,
+            message: "Providers fetched successfully",
             data: {
-                providers: formattedProviders,
+                providers,
                 pagination: {
                     currentPage: pageNum,
-                    totalPages,
+                    totalPages: Math.ceil(totalCount / pageSize),
                     totalCount,
-                    pageSize,
-                    hasNextPage,
-                    hasPrevPage
-                },
-                filters: {
-                    provider_type,
-                    locations,
-                    date,
-                    search_query,
-                    min_rating,
-                    max_rating,
-                    price_range,
-                    sort_by,
-                    sort_order
+                    hasMore: skip + providers.length < totalCount
                 }
             }
         });
@@ -187,7 +114,7 @@ export const searchProviders = async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Error searching providers',
-            error: process.env.NODE_ENV === 'development' ? error.message : 'Search failed'
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
         });
     }
 };
