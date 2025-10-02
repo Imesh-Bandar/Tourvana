@@ -16,8 +16,10 @@ import {
   ChatBubbleLeftRightIcon,
   FunnelIcon,
   MagnifyingGlassIcon,
-  ArrowPathIcon
+  ArrowPathIcon,
+  DocumentArrowDownIcon
 } from '@heroicons/react/24/outline';
+import BookingDetailsModal from '../Booking/BookingDetailsModal';
 
 /**
  * ProviderOrdersTab Component
@@ -134,7 +136,13 @@ const ProviderOrdersTab = () => {
     setModalMode(mode);
     setFinalPrice(booking.final_price || booking.estimated_price || '');
     setResponseText(booking.provider_response || '');
-    setShowModal(true);
+    
+    // If mode is 'view', use the detailed modal, otherwise use action modal
+    if (mode === 'view') {
+      setShowModal(true);
+    } else {
+      setShowModal(true);
+    }
   };
 
   // Close modal
@@ -513,8 +521,17 @@ const ProviderOrdersTab = () => {
         </div>
       )}
 
-      {/* Booking Details Modal */}
-      {showModal && selectedBooking && (
+      {/* Booking Details Modal - View Mode */}
+      {showModal && selectedBooking && modalMode === 'view' && (
+        <BookingDetailsModal
+          booking={selectedBooking}
+          onClose={closeModal}
+          userRole="provider"
+        />
+      )}
+
+      {/* Booking Action Modal - Approve/Reject Mode */}
+      {showModal && selectedBooking && modalMode !== 'view' && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
