@@ -21,6 +21,7 @@ import {
 
 import GalleryManager from '../../components/Provider/GalleryManager';
 import PackageModal from '../../components/TourGuide/PackageModal';
+import ProviderOrdersTab from '../../components/Dashboard/ProviderOrdersTab';
 
 const TourGuideDashboard = () => {
   const { user } = useContext(AuthContext);
@@ -480,9 +481,23 @@ const TourGuideDashboard = () => {
             >
               Itinerary
             </button>
+            <button
+              onClick={() => setActiveTab('orders')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'orders'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+            >
+              Orders
+            </button>
           </nav>
         </div>
       </div>
+
+      {/* Orders Tab - New Unified Booking System */}
+      {activeTab === 'orders' && (
+        <ProviderOrdersTab />
+      )}
 
       {/* Bookings Tab */}
       {activeTab === 'bookings' && (

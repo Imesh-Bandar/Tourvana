@@ -55,6 +55,7 @@ import TourGuideBookingPage from './pages/Booking/TourGuideBookingPage';
 import UnifiedBookingPage from './pages/Booking/UnifiedBookingPage';
 import BookingDetailsPage from './pages/Tourist/BookingDetailsPage';
 import BookingRedirect from './components/Booking/BookingRedirect';
+import CreateProviderBooking from './pages/Tourist/CreateProviderBooking';
 
 // Food Pages
 import FoodPackagesPage from './pages/Food/FoodPackagesPage';
@@ -180,6 +181,16 @@ function App() {
           <Route path="/booking/tour-guide" element={
             <ProtectedRoute allowedRoles={['tourist']}>
               <TourGuideBookingPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/booking/provider/:providerId" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <CreateProviderBooking />
+            </ProtectedRoute>
+          } />
+          <Route path="/booking/provider" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <CreateProviderBooking />
             </ProtectedRoute>
           } />
 
