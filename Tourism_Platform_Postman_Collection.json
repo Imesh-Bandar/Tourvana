@@ -1,0 +1,600 @@
+{
+  "info": {
+    "name": "Tourism Platform API",
+    "description": "Complete API collection for Tourism Booking Platform",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8085/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "tourist_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "guide_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "event_manager_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "food_provider_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "hotel_manager_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Register Tourist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.collectionVariables.set(\"tourist_token\", jsonData.data.token);",
+                  "    pm.environment.set(\"tourist_token\", jsonData.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"tourist@example.com\",\n  \"password\": \"Test123!\",\n  \"confirm_password\": \"Test123!\",\n  \"contact_number\": \"+1234567890\",\n  \"primary_role\": \"tourist\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Register Tour Guide",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.collectionVariables.set(\"guide_token\", jsonData.data.token);",
+                  "    pm.environment.set(\"guide_token\", jsonData.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tour Guide Pro\",\n  \"email\": \"guide@example.com\",\n  \"password\": \"Test123!\",\n  \"confirm_password\": \"Test123!\",\n  \"contact_number\": \"+1234567891\",\n  \"primary_role\": \"tour_guide\",\n  \"business_name\": \"Amazing Tours\",\n  \"years_of_experience\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.collectionVariables.set(\"tourist_token\", jsonData.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tourist@example.com\",\n  \"password\": \"Test123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tourist_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "me"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Tourist - Search",
+      "item": [
+        {
+          "name": "Search Tour Packages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/trip-packages/public?page=1&limit=12&destination=Paris",
+              "host": ["{{base_url}}"],
+              "path": ["trip-packages", "public"],
+              "query": [
+                {"key": "page", "value": "1"},
+                {"key": "limit", "value": "12"},
+                {"key": "destination", "value": "Paris"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/Event-Manager/public?upcoming=true&page=1&limit=12",
+              "host": ["{{base_url}}"],
+              "path": ["Event-Manager", "public"],
+              "query": [
+                {"key": "upcoming", "value": "true"},
+                {"key": "page", "value": "1"},
+                {"key": "limit", "value": "12"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Food Items",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/public/food/items?page=1&limit=20&category=appetizer",
+              "host": ["{{base_url}}"],
+              "path": ["public", "food", "items"],
+              "query": [
+                {"key": "page", "value": "1"},
+                {"key": "limit", "value": "20"},
+                {"key": "category", "value": "appetizer"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Hotel Rooms",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/public/hotels/rooms/available?location=New York&page=1",
+              "host": ["{{base_url}}"],
+              "path": ["public", "hotels", "rooms", "available"],
+              "query": [
+                {"key": "location", "value": "New York"},
+                {"key": "page", "value": "1"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Provider Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/search/providers/:providerId",
+              "host": ["{{base_url}}"],
+              "path": ["search", "providers", ":providerId"],
+              "variable": [
+                {
+                  "key": "providerId",
+                  "value": "PROVIDER_ID_HERE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Provider Gallery",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/provider/gallery/public/:providerId",
+              "host": ["{{base_url}}"],
+              "path": ["provider", "gallery", "public", ":providerId"],
+              "variable": [
+                {
+                  "key": "providerId",
+                  "value": "PROVIDER_ID_HERE"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Tourist - Bookings",
+      "item": [
+        {
+          "name": "Book Tour Package",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tourist_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tour_guide_id\": \"TOUR_GUIDE_ID_HERE\",\n  \"trip_package_id\": \"PACKAGE_ID_HERE\",\n  \"booking_type\": \"package\",\n  \"destination\": \"Paris\",\n  \"start_date\": \"2024-12-01\",\n  \"end_date\": \"2024-12-05\",\n  \"number_of_people\": 2,\n  \"travelers\": [\n    {\"name\": \"John Doe\"},\n    {\"name\": \"Jane Doe\"}\n  ],\n  \"contact_name\": \"John Doe\",\n  \"contact_email\": \"john@example.com\",\n  \"contact_phone\": \"+1234567890\",\n  \"language_preference\": \"English\",\n  \"special_requests\": \"Vegetarian meals\",\n  \"total_amount\": 700\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/booking/tour-guide/create",
+              "host": ["{{base_url}}"],
+              "path": ["booking", "tour-guide", "create"]
+            }
+          }
+        },
+        {
+          "name": "Book Event Tickets",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tourist_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"EVENT_ID_HERE\",\n  \"number_of_tickets\": 2,\n  \"ticket_type\": \"VIP\",\n  \"attendees\": [\n    {\n      \"name\": \"John Doe\",\n      \"email\": \"john@example.com\",\n      \"phone\": \"+1234567890\"\n    }\n  ],\n  \"total_amount\": 150\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/booking/event/create",
+              "host": ["{{base_url}}"],
+              "path": ["booking", "event", "create"]
+            }
+          }
+        },
+        {
+          "name": "Book Hotel Room",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tourist_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room_id\": \"ROOM_ID_HERE\",\n  \"hotel_manager_id\": \"MANAGER_ID_HERE\",\n  \"check_in_date\": \"2024-12-01\",\n  \"check_out_date\": \"2024-12-05\",\n  \"number_of_guests\": 2,\n  \"special_requests\": \"Late check-in\",\n  \"total_amount\": 600\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/booking/hotel/create",
+              "host": ["{{base_url}}"],
+              "path": ["booking", "hotel", "create"]
+            }
+          }
+        },
+        {
+          "name": "Add to Cart",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tourist_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_id\": \"FOOD_ITEM_ID_HERE\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/cart/add",
+              "host": ["{{base_url}}"],
+              "path": ["cart", "add"]
+            }
+          }
+        },
+        {
+          "name": "Get My Tour Bookings",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tourist_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/booking/tour-guide/my-bookings",
+              "host": ["{{base_url}}"],
+              "path": ["booking", "tour-guide", "my-bookings"]
+            }
+          }
+        },
+        {
+          "name": "Get Cart",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tourist_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cart",
+              "host": ["{{base_url}}"],
+              "path": ["cart"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Tour Guide",
+      "item": [
+        {
+          "name": "Create Trip Package",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{guide_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"package_name\": \"Paris Adventure\",\n  \"description\": \"Amazing tour of Paris\",\n  \"destination\": \"Paris\",\n  \"tour_type\": \"cultural\",\n  \"duration\": {\"days\": 5, \"nights\": 4},\n  \"price_per_person\": 350,\n  \"min_group_size\": 2,\n  \"max_group_size\": 10,\n  \"difficulty_level\": \"easy\",\n  \"languages_offered\": [\"English\", \"French\"],\n  \"inclusions\": [\"Hotel\", \"Meals\", \"Transport\"],\n  \"exclusions\": [\"Airfare\"],\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/trip-packages",
+              "host": ["{{base_url}}"],
+              "path": ["trip-packages"]
+            }
+          }
+        },
+        {
+          "name": "Get My Packages",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{guide_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/trip-packages/guide/my-packages",
+              "host": ["{{base_url}}"],
+              "path": ["trip-packages", "guide", "my-packages"]
+            }
+          }
+        },
+        {
+          "name": "Get My Bookings",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{guide_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tour-guide/bookings?status=pending",
+              "host": ["{{base_url}}"],
+              "path": ["tour-guide", "bookings"],
+              "query": [
+                {"key": "status", "value": "pending"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Booking Status",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{guide_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/tour-guide/bookings/:bookingId/status",
+              "host": ["{{base_url}}"],
+              "path": ["tour-guide", "bookings", ":bookingId", "status"],
+              "variable": [
+                {
+                  "key": "bookingId",
+                  "value": "BOOKING_ID_HERE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Download Booking Report PDF",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{guide_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/tour-guide/bookings?start_date=2024-01-01&end_date=2024-12-31&format=pdf",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "tour-guide", "bookings"],
+              "query": [
+                {"key": "start_date", "value": "2024-01-01"},
+                {"key": "end_date", "value": "2024-12-31"},
+                {"key": "format", "value": "pdf"}
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
