@@ -77,6 +77,12 @@ app.use('/api/v1/profile', profileRoutes);
 app.use('/api/v1/search', searchRoutes);
 app.use('/api/v1/admin', adminRoutes);
 
+// Backward compatibility: register old /<service>/bookings/* endpoints BEFORE the generic service mounts
+app.use('/api/v1/food/bookings', foodBookingRoutes);
+app.use('/api/v1/hotels/bookings', hotelBookingRoutes);
+app.use('/api/v1/events/bookings', eventBookingRoutes);
+app.use('/api/v1/event/bookings', eventBookingRoutes);
+
 // Food Provider Routes
 app.use('/api/v1/food-provider/menu', foodManagementRoutes);
 app.use('/api/v1/food-provider/orders', foodOrderRoutes);
@@ -130,6 +136,12 @@ app.use('/api/v1/hotel-manager/reports', hotelManagerReportRoutes);
 app.use('/api/v1/food-bookings', foodBookingRoutes);
 app.use('/api/v1/hotel-bookings', hotelBookingRoutes);
 app.use('/api/v1/event-bookings', eventBookingRoutes);
+
+// Register backward compatibility booking aliases BEFORE generic mounts
+app.use('/api/v1/food/bookings', foodBookingRoutes);
+app.use('/api/v1/hotels/bookings', hotelBookingRoutes);
+app.use('/api/v1/events/bookings', eventBookingRoutes);
+app.use('/api/v1/event/bookings', eventBookingRoutes);
 
 // Public API routes (no authentication required)
 app.use('/api/v1/public/food', publicFoodRoutes);
