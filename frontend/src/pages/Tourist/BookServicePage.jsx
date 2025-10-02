@@ -97,17 +97,24 @@ const BookServicePage = () => {
       return;
     }
 
-    // Navigate to appropriate booking page based on service type
-    const bookingRoutes = {
-      food: '/browse/food',
-      event: '/browse/events',
-      hotel: '/browse/hotels',
-      tour: '/browse/tours'
-    };
+    // Navigate to the unified booking form for provider bookings
+    if (service.provider && service.provider.id) {
+      navigate(`/booking/provider/${service.provider.id}`, {
+        state: { provider: service.provider }
+      });
+    } else {
+      // Fallback to browse pages for specific service types
+      const bookingRoutes = {
+        food: '/browse/food',
+        event: '/browse/events',
+        hotel: '/browse/hotels',
+        tour: '/browse/tours'
+      };
 
-    const route = bookingRoutes[service.service_type];
-    if (route) {
-      navigate(route);
+      const route = bookingRoutes[service.service_type];
+      if (route) {
+        navigate(route);
+      }
     }
   };
 
