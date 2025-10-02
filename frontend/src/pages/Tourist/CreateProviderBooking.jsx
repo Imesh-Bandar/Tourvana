@@ -89,21 +89,26 @@ const CreateProviderBooking = () => {
 
   // Fetch provider details on mount
   useEffect(() => {
-    if (providerId) {
-      fetchProviderDetails();
-    }
-    
-    // Pre-fill from location state if available
+    // Pre-fill from location state if available (takes priority)
     if (location.state?.provider) {
       const providerData = location.state.provider;
       setProvider(providerData);
       setFormData(prev => ({
         ...prev,
         provider_id: providerData._id || providerData.id,
-        provider_type: providerData.primary_role || providerData.provider_type
+        provider_type: providerData.primary_role || providerData.provider_type || providerData.role
       }));
+    } else if (providerId) {
+      // Otherwise fetch provider details
+      fetchProviderDetails();
+    } else {
+      // No provider information available
+      toast.error('No provider information available. Please select a provider first.');
+      setTimeout(() => {
+        navigate('/browse/providers');
+      }, 2000);
     }
-  }, [providerId, location.state]);
+  }, [providerId, location.state, navigate]);
 
   // Fetch provider details
   const fetchProviderDetails = async () => {
@@ -155,18 +160,21 @@ const CreateProviderBooking = () => {
   const validateForm = () => {
     const newErrors = {};
 
-    if (!formData.provider_id) newErrors.provider_id = 'Provider is required';
-    if (!formData.provider_type) newErrors.provider_type = 'Provider type is required';
-    if (!formData.booking_date) newErrors.booking_date = 'Booking date is required';
-    if (!formData.number_of_people || formData.number_of_people < 1) {
-      newErrors.number_of_people = 'Number of people must be at least 1';
+    // Provider validation
+    if (!formData.provider_id) {
+      newErrors.provider_id = 'Provider is required';
+      toast.error('Provider information is missing. Please go back and select a provider.');
     }
-    if (!formData.contact_name) newErrors.contact_name = 'Contact name is required';
-    if (!formData.contact_email) newErrors.contact_email = 'Contact email is required';
-    if (!formData.contact_phone) newErrors.contact_phone = 'Contact phone is required';
+    if (!formData.provider_type) {
+      newErrors.provider_type = 'Provider type is required';
+      toast.error('Provider type is missing. Please go back and select a provider.');
+    }
 
-    // Validate date is in the future
-    if (formData.booking_date) {
+    // Booking details validation
+    if (!formData.booking_date) {
+      newErrors.booking_date = 'Booking date is required';
+    } else {
+      // Validate date is in the future
       const selectedDate = new Date(formData.booking_date);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -175,13 +183,39 @@ const CreateProviderBooking = () => {
       }
     }
 
-    // Email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (formData.contact_email && !emailRegex.test(formData.contact_email)) {
-      newErrors.contact_email = 'Invalid email format';
+    if (!formData.number_of_people || formData.number_of_people < 1) {
+      newErrors.number_of_people = 'Number of people must be at least 1';
+    }
+
+    // Contact information validation
+    if (!formData.contact_name || formData.contact_name.trim() === '') {
+      newErrors.contact_name = 'Contact name is required';
+    }
+
+    if (!formData.contact_email || formData.contact_email.trim() === '') {
+      newErrors.contact_email = 'Contact email is required';
+    } else {
+      // Email format validation
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(formData.contact_email)) {
+        newErrors.contact_email = 'Invalid email format';
+      }
+    }
+
+    if (!formData.contact_phone || formData.contact_phone.trim() === '') {
+      newErrors.contact_phone = 'Contact phone is required';
     }
 
     setErrors(newErrors);
+    
+    // Show specific error messages
+    if (Object.keys(newErrors).length > 0) {
+      const firstError = Object.values(newErrors)[0];
+      if (!firstError.includes('Provider')) {
+        toast.error(firstError);
+      }
+    }
+    
     return Object.keys(newErrors).length === 0;
   };
 
@@ -189,13 +223,16 @@ const CreateProviderBooking = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Validate form - validation function will show specific error toasts
     if (!validateForm()) {
-      toast.error('Please fix the errors in the form');
       return;
     }
 
     try {
       setSubmitting(true);
+
+      // Log the data being sent for debugging
+      console.log('Submitting booking data:', formData);
 
       const response = await providerBookingAPI.createBooking(formData);
 
@@ -206,10 +243,22 @@ const CreateProviderBooking = () => {
         setTimeout(() => {
           navigate('/tourist/bookings');
         }, 1500);
+      } else {
+        throw new Error(response.message || 'Failed to create booking');
       }
     } catch (error) {
       console.error('Error creating booking:', error);
-      toast.error(error.message || 'Failed to create booking');
+      
+      // Provide more specific error messages
+      if (error.message && error.message.includes('Provider not found')) {
+        toast.error('The selected provider could not be found. Please try selecting another provider.');
+      } else if (error.message && error.message.includes('Provider type mismatch')) {
+        toast.error('There was a mismatch with the provider type. Please try again.');
+      } else if (error.message && error.message.includes('Network') || error.message.includes('fetch')) {
+        toast.error('Network error. Please check your connection and try again.');
+      } else {
+        toast.error(error.message || 'Failed to create booking. Please try again later.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -261,6 +310,27 @@ const CreateProviderBooking = () => {
 
         {/* Booking Form */}
         <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm p-6 space-y-6">
+          {/* Error Summary */}
+          {Object.keys(errors).length > 0 && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+              <div className="flex items-start">
+                <div className="flex-shrink-0">
+                  <svg className="h-5 w-5 text-red-600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                  </svg>
+                </div>
+                <div className="ml-3">
+                  <h3 className="text-sm font-semibold text-red-800">Please fix the following errors:</h3>
+                  <ul className="mt-2 text-sm text-red-700 list-disc list-inside space-y-1">
+                    {Object.entries(errors).map(([field, message]) => (
+                      <li key={field}>{message}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Service Information */}
           <div className="border-b border-gray-200 pb-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
