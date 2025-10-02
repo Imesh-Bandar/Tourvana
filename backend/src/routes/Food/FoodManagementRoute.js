@@ -6,7 +6,7 @@
 import express from "express";
 
 import {
-  getAllMenuItems,
+  getAllFoodItems,
   createFoodItem,
   updateFoodItem,
   deleteFoodItem,
@@ -24,7 +24,7 @@ const router = express.Router();
 router.get("/all", getAllFoodItemsForTourists); // Public access for browsing
 
 // Protected routes (require authentication)
-router.get("/my-items", verifyToken, isFoodProvider, getAllMenuItems);
+router.get("/my-items", verifyToken, isFoodProvider, getAllFoodItems);
 router.post("/create", verifyToken, isFoodProvider, createFoodItem);
 router.put("/update/:id", verifyToken, isFoodProvider, updateFoodItem);
 router.delete("/delete/:id", verifyToken, isFoodProvider, deleteFoodItem);
