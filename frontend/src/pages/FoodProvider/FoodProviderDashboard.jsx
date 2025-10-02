@@ -704,6 +704,16 @@ const FoodProviderDashboard = () => {
             >
               Analytics
             </button>
+            <button
+              onClick={() => setActiveTab('gallery')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'gallery'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+            >
+              <PhotoIcon className="w-4 h-4 inline mr-2" />
+              Gallery
+            </button>
           </nav>
         </div>
       </div>
@@ -1236,6 +1246,13 @@ const FoodProviderDashboard = () => {
               <p className="text-sm text-gray-600 mt-2">Total revenue from all orders</p>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Gallery Tab */}
+      {activeTab === 'gallery' && (
+        <div className="bg-white rounded-xl shadow-sm p-6">
+          <GalleryManager />
         </div>
       )}
 
