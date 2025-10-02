@@ -277,3 +277,38 @@ export const deleteOrder = async (req, res) => {
   }
 };
 
+
+export const getProviderOrders = async (req, res) => {
+  try {
+    const providerId = req.user._id;
+
+    if (!mongoose.Types.ObjectId.isValid(providerId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid provider ID format'
+      });
+    }
+
+    const orders = await FoodOrder.find({ provider_id: providerId })
+      .sort({ createdAt: -1 })
+      .populate('tourist_id', 'name email contact_number');
+
+    res.status(200).json({
+      success: true,
+      data: {
+        bookings: orders || []
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching provider orders:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching orders',
+      error: error.message
+    });
+  }
+};
+
+// Export all required methods
+
+

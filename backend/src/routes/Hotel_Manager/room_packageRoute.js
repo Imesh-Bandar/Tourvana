@@ -1,20 +1,24 @@
 import express from "express";
-import { 
-  createPackage, 
-  getAllPackages, 
-  getPackageById, 
-  updatePackage, 
-  deletePackage 
-} from "../../controller/Hotel_Manager/rooms/room_packageController.js";
-import { verifyToken, isHotelManager } from "../../middleware/Auth/Verfiytoken.js";
+import { verifyToken } from "../../middleware/auth.js";
+import {
+  getAllPackages,
+  createPackage,
+  getPackageById,
+  updatePackage,
+  deletePackage,
+  getPackagesByHotel
+} from "../../controller/Hotel_Manager/packageController.js";
 
 const router = express.Router();
 
-// CRUD routes
-router.post("/",verifyToken , isHotelManager , createPackage);            // Create package
-router.get("/",verifyToken , isHotelManager , getAllPackages);           // Get all packages
-router.get("/:id",verifyToken , isHotelManager , getPackageById);        // Get package by ID
-router.put("/:id",verifyToken , isHotelManager , updatePackage);         // Update package
-router.delete("/:id", verifyToken , isHotelManager , deletePackage);      // Delete package
+// Public routes
+router.get("/all", getAllPackages);
+router.get("/:id", getPackageById);
+router.get("/hotel/:hotelId", getPackagesByHotel);
+
+// Protected routes
+router.post("/create", verifyToken, createPackage);
+router.put("/:id", verifyToken, updatePackage);
+router.delete("/:id", verifyToken, deletePackage);
 
 export default router;

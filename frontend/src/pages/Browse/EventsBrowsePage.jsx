@@ -106,7 +106,7 @@ const EventsBrowsePage = () => {
             is_public: true,
             upcoming: true
           });
-          
+
           if (response.success) {
             // Add provider info to each event
             return response.data.events.map(event => ({
@@ -125,55 +125,55 @@ const EventsBrowsePage = () => {
 
       // Wait for all promises to resolve
       const results = await Promise.all(eventPromises);
-      
+
       // Combine all events into a single array
       allEvents = results.flat();
-      
+
       // Apply any additional client-side filtering
       const filteredEvents = allEvents.filter(event => {
         // Filter by search query if provided
-        if (searchQuery && 
-            !event.title.toLowerCase().includes(searchQuery.toLowerCase()) && 
-            !event.description.toLowerCase().includes(searchQuery.toLowerCase())) {
+        if (searchQuery &&
+          !event.title.toLowerCase().includes(searchQuery.toLowerCase()) &&
+          !event.description.toLowerCase().includes(searchQuery.toLowerCase())) {
           return false;
         }
-        
+
         // Filter by event type
         if (filters.eventType && event.event_type !== filters.eventType) {
           return false;
         }
-        
+
         // Filter by date range
         if (filters.dateFrom) {
           const eventDate = new Date(event.event_date);
           const fromDate = new Date(filters.dateFrom);
           if (eventDate < fromDate) return false;
         }
-        
+
         if (filters.dateTo) {
           const eventDate = new Date(event.event_date);
           const toDate = new Date(filters.dateTo);
           if (eventDate > toDate) return false;
         }
-        
+
         // Filter by price range
         if (filters.priceRange) {
           const [min, max] = filters.priceRange.split('-').map(Number);
           const eventPrice = event.ticket_price || 0;
-          
+
           if (filters.priceRange === 'free') {
             if (eventPrice > 0) return false;
           } else {
             if (eventPrice < min || eventPrice > max) return false;
           }
         }
-        
+
         return true;
       });
-      
+
       // Sort events by date (soonest first)
       filteredEvents.sort((a, b) => new Date(a.event_date) - new Date(b.event_date));
-      
+
       setEvents(filteredEvents);
     } catch (error) {
       console.error('Error processing events:', error);
@@ -232,7 +232,7 @@ const EventsBrowsePage = () => {
         <div className="max-w-7xl mx-auto">
           <h1 className="text-4xl font-bold mb-4">Discover Events & Activities</h1>
           <p className="text-xl mb-8 max-w-3xl">Find and book the best events, concerts, workshops and activities in your area.</p>
-          
+
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-grow">
               <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -244,15 +244,15 @@ const EventsBrowsePage = () => {
                 className="pl-10 pr-4 py-3 w-full rounded-lg text-gray-800 focus:ring-2 focus:ring-orange-400 focus:outline-none"
               />
             </div>
-            
-            <button 
+
+            <button
               onClick={handleSearch}
               className="bg-white text-orange-600 px-6 py-3 rounded-lg font-medium hover:bg-gray-100 transition-colors"
             >
               Search
             </button>
-            
-            <button 
+
+            <button
               onClick={() => setShowFilters(!showFilters)}
               className="bg-white text-orange-600 px-6 py-3 rounded-lg font-medium hover:bg-gray-100 transition-colors flex items-center gap-2"
             >
@@ -262,7 +262,7 @@ const EventsBrowsePage = () => {
           </div>
         </div>
       </div>
-      
+
       {/* Filters Section */}
       {showFilters && (
         <div className="bg-white shadow-md py-6 px-4 sm:px-6 lg:px-8 mb-8">
@@ -278,7 +278,7 @@ const EventsBrowsePage = () => {
                   className="w-full px-3 py-2 border rounded-lg text-gray-800 focus:ring-2 focus:ring-orange-500 focus:outline-none"
                 />
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Event Type</label>
                 <select
@@ -294,7 +294,7 @@ const EventsBrowsePage = () => {
                   ))}
                 </select>
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">From Date</label>
                 <input
@@ -304,7 +304,7 @@ const EventsBrowsePage = () => {
                   className="w-full px-3 py-2 border rounded-lg text-gray-800 focus:ring-2 focus:ring-orange-500 focus:outline-none"
                 />
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">To Date</label>
                 <input
@@ -315,7 +315,7 @@ const EventsBrowsePage = () => {
                   className="w-full px-3 py-2 border rounded-lg text-gray-800 focus:ring-2 focus:ring-orange-500 focus:outline-none"
                 />
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Price Range</label>
                 <select
@@ -330,7 +330,7 @@ const EventsBrowsePage = () => {
                   ))}
                 </select>
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Minimum Rating</label>
                 <select
@@ -345,7 +345,7 @@ const EventsBrowsePage = () => {
                 </select>
               </div>
             </div>
-            
+
             <div className="mt-6 flex justify-end gap-4">
               <button
                 onClick={resetFilters}
@@ -353,7 +353,7 @@ const EventsBrowsePage = () => {
               >
                 Reset Filters
               </button>
-              
+
               <button
                 onClick={handleSearch}
                 className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
@@ -390,10 +390,10 @@ const EventsBrowsePage = () => {
             <h2 className="text-2xl font-bold text-gray-900 mb-8">
               {events.length} Events Available
             </h2>
-            
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {events.map((event) => (
-                <div 
+                <div
                   key={event._id}
                   className="bg-white rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow"
                 >
@@ -408,27 +408,27 @@ const EventsBrowsePage = () => {
                       ${event.ticket_price?.toFixed(2) || 'Free'}
                     </div>
                   </div>
-                  
+
                   {/* Event Content */}
                   <div className="p-4">
                     <div className="flex items-center gap-2 text-xs text-gray-600 mb-2">
                       <CalendarIcon className="w-4 h-4" />
                       <span>{formatDate(event.event_date)}</span>
                     </div>
-                    
+
                     <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">
                       {event.title}
                     </h3>
-                    
+
                     <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
                       <MapPinIcon className="w-4 h-4 flex-shrink-0" />
                       <span className="line-clamp-1">{event.location || 'Online'}</span>
                     </div>
-                    
+
                     <p className="text-gray-600 text-sm mb-4 line-clamp-2">
                       {event.description}
                     </p>
-                    
+
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1 text-sm">
                         <UserGroupIcon className="w-4 h-4 text-gray-500" />
@@ -436,7 +436,7 @@ const EventsBrowsePage = () => {
                           {event.attendees?.length || 0} going
                         </span>
                       </div>
-                      
+
                       <button
                         onClick={() => viewEventDetails(event._id)}
                         className="flex items-center gap-1 text-sm text-orange-600 font-medium hover:text-orange-700"
@@ -452,12 +452,12 @@ const EventsBrowsePage = () => {
           </>
         )}
       </div>
-      
+
       {/* Featured Categories Section */}
       <div className="bg-gray-100 py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <h2 className="text-2xl font-bold text-gray-900 mb-8">Browse by Category</h2>
-          
+
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {eventTypes.slice(1).map((type) => (
               <button
@@ -477,7 +477,7 @@ const EventsBrowsePage = () => {
           </div>
         </div>
       </div>
-      
+
       {/* Upcoming Events Banner */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg text-white p-8 shadow-lg flex flex-col md:flex-row justify-between items-center">
@@ -485,7 +485,7 @@ const EventsBrowsePage = () => {
             <h3 className="text-2xl font-bold mb-2">Looking for something to do this weekend?</h3>
             <p className="text-lg opacity-90">Explore our curated selection of weekend events!</p>
           </div>
-          <Link 
+          <Link
             to="/browse/events?date=weekend"
             className="px-6 py-3 bg-white text-blue-600 rounded-lg font-medium hover:bg-gray-100 transition-colors whitespace-nowrap"
           >

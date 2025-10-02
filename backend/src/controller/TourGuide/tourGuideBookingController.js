@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import TourGuideBooking from '../../models/Booking/TourGuideBooking.model.js';
+import TourBooking from '../../models/TourGuide/TourBooking.model.js';
 import TripPackage from '../../models/TourGuide/TripPackage.model.js';
 import User from '../../models/Auth/User.Model.js';
 import { sendEmail } from '../../mail/email.js';
@@ -50,7 +50,7 @@ export const createTourGuideBooking = async (req, res) => {
     const finalEndDate = end_date || tour_date;
     const finalNumberOfPeople = number_of_people || number_of_travelers || 1;
     const finalLanguagePreference = language_preference || preferred_language || 'English';
-    
+
     // Handle traveler names conversion
     let finalTravelers = travelers || [];
     if (traveler_names && Array.isArray(traveler_names)) {
@@ -103,7 +103,7 @@ export const createTourGuideBooking = async (req, res) => {
 
     // Handle tour guide ID validation and mock ID conversion
     let finalTourGuideId = tour_guide_id;
-    
+
     if (!mongoose.Types.ObjectId.isValid(tour_guide_id)) {
       // For demo purposes, if it's a mock ID, try to find any tour guide
       if (tour_guide_id.startsWith('guide_')) {
@@ -231,7 +231,7 @@ export const createTourGuideBooking = async (req, res) => {
 
     console.log('Creating booking with data:', bookingData);
 
-    const booking = new TourGuideBooking(bookingData);
+    const booking = new TourBooking(bookingData);
     await booking.save();
 
     console.log('Booking created successfully:', booking._id);
@@ -259,7 +259,7 @@ export const createTourGuideBooking = async (req, res) => {
     });
 
     // Populate and return booking
-    const populatedBooking = await TourGuideBooking.findById(booking._id)
+    const populatedBooking = await TourBooking.findById(booking._id)
       .populate('tourist_id', 'name email contact_number')
       .populate('tour_guide_id', 'name email contact_number roles profile_picture')
       .populate('trip_package_id');
@@ -315,13 +315,13 @@ export const getTouristTourBookings = async (req, res) => {
     }
 
     const [bookings, totalCount] = await Promise.all([
-      TourGuideBooking.find(filter)
+      TourBooking.find(filter)
         .populate('tour_guide_id', 'name email contact_number profile_picture roles average_rating')
         .populate('trip_package_id')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(pageSize),
-      TourGuideBooking.countDocuments(filter)
+      TourBooking.countDocuments(filter)
     ]);
 
     res.status(200).json({
@@ -352,45 +352,20 @@ export const getTouristTourBookings = async (req, res) => {
  */
 export const getGuideTourBookings = async (req, res) => {
   try {
-    const { status, page = 1, limit = 10 } = req.query;
-    const pageNum = parseInt(page);
-    const pageSize = Math.min(parseInt(limit), 50);
-    const skip = (pageNum - 1) * pageSize;
-
-    const filter = { tour_guide_id: req.user.userId };
-    if (status && status !== 'all') {
-      filter.status = status;
-    }
-
-    const [bookings, totalCount] = await Promise.all([
-      TourGuideBooking.find(filter)
-        .populate('tourist_id', 'name email contact_number profile_picture')
-        .populate('trip_package_id')
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(pageSize),
-      TourGuideBooking.countDocuments(filter)
-    ]);
+    const bookings = await TourBooking.find({ guide_id: req.user._id })
+      .sort({ createdAt: -1 })
+      .populate('tourist_id', 'name email contact_number');
 
     res.status(200).json({
       success: true,
-      data: {
-        bookings,
-        pagination: {
-          currentPage: pageNum,
-          totalPages: Math.ceil(totalCount / pageSize),
-          totalCount,
-          pageSize
-        }
-      }
+      data: bookings || []
     });
-
   } catch (error) {
-    console.error('Get guide tour bookings error:', error);
+    console.error('Error fetching guide bookings:', error);
     res.status(500).json({
       success: false,
       message: 'Error fetching bookings',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+      error: error.message
     });
   }
 };
@@ -402,7 +377,7 @@ export const getTourBookingDetails = async (req, res) => {
   try {
     const { bookingId } = req.params;
 
-    const booking = await TourGuideBooking.findById(bookingId)
+    const booking = await TourBooking.findById(bookingId)
       .populate('tourist_id', 'name email contact_number profile_picture')
       .populate('tour_guide_id', 'name email contact_number profile_picture roles average_rating')
       .populate('trip_package_id');
@@ -457,7 +432,7 @@ export const updateTourBookingStatus = async (req, res) => {
       additional_charges
     } = req.body;
 
-    const booking = await TourGuideBooking.findOne({
+    const booking = await TourBooking.findOne({
       _id: bookingId,
       tour_guide_id: req.user.userId
     }).populate('tourist_id', 'name email');
@@ -538,7 +513,7 @@ export const startTrip = async (req, res) => {
   try {
     const { bookingId } = req.params;
 
-    const booking = await TourGuideBooking.findOne({
+    const booking = await TourBooking.findOne({
       _id: bookingId,
       tour_guide_id: req.user.userId
     });
@@ -586,7 +561,7 @@ export const completeTrip = async (req, res) => {
   try {
     const { bookingId } = req.params;
 
-    const booking = await TourGuideBooking.findOne({
+    const booking = await TourBooking.findOne({
       _id: bookingId,
       tour_guide_id: req.user.userId
     });
@@ -635,7 +610,7 @@ export const cancelTourBooking = async (req, res) => {
     const { bookingId } = req.params;
     const { cancellation_reason } = req.body;
 
-    const booking = await TourGuideBooking.findById(bookingId)
+    const booking = await TourBooking.findById(bookingId)
       .populate('tourist_id', 'name email')
       .populate('tour_guide_id', 'name email');
 
@@ -725,7 +700,7 @@ export const addTourBookingReview = async (req, res) => {
     const { bookingId } = req.params;
     const { rating, review, tour_guide_rating } = req.body;
 
-    const booking = await TourGuideBooking.findOne({
+    const booking = await TourBooking.findOne({
       _id: bookingId,
       tourist_id: req.user.userId
     });
