@@ -1,7 +1,7 @@
 import React, { useState, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
-import { toast } from 'react-hot-toast';
+import { showError, showBookingSuccess, showValidationErrors } from '../../utils/notifications';
 import {
   XMarkIcon,
   CalendarIcon,
@@ -36,12 +36,12 @@ const FoodBookingModal = ({ foodItem, onClose, onSuccess }) => {
     e.preventDefault();
 
     if (!bookingData.delivery_date || !bookingData.delivery_time) {
-      toast.error('Please select delivery date and time');
+      showError('Please select delivery date and time');
       return;
     }
 
     if (!bookingData.contact_name || !bookingData.contact_email || !bookingData.contact_phone) {
-      toast.error('Please fill in all contact information');
+      showError('Please fill in all contact information');
       return;
     }
 
@@ -49,7 +49,7 @@ const FoodBookingModal = ({ foodItem, onClose, onSuccess }) => {
 
     try {
       const orderData = {
-        food_provider_id: foodItem.provider_id || foodItem.food_provider_id,
+        provider_id: foodItem.provider_id || foodItem.food_provider_id,
         items: [{
           menu_item_id: foodItem._id || foodItem.id,
           quantity: parseInt(bookingData.quantity),
@@ -57,7 +57,7 @@ const FoodBookingModal = ({ foodItem, onClose, onSuccess }) => {
           subtotal: parseFloat(foodItem.price || foodItem.discounted_price || 0) * parseInt(bookingData.quantity)
         }],
         delivery_address: bookingData.delivery_address,
-        delivery_date: bookingData.delivery_date,
+        booking_date: bookingData.delivery_date,
         delivery_time: bookingData.delivery_time,
         contact_name: bookingData.contact_name,
         contact_email: bookingData.contact_email,
@@ -66,16 +66,16 @@ const FoodBookingModal = ({ foodItem, onClose, onSuccess }) => {
         dietary_restrictions: bookingData.dietary_restrictions
       };
 
-      const response = await api.food.createOrder(orderData);
+      const response = await api.foodBooking.createFoodBooking(orderData);
 
       if (response.success) {
-        toast.success('Food order created successfully!');
+        showBookingSuccess('food', response.data);
         if (onSuccess) onSuccess(response.data.order);
         onClose();
       }
     } catch (error) {
       console.error('Food booking error:', error);
-      toast.error(error.message || 'Failed to create order');
+      showError(error.message || 'Failed to create order');
     } finally {
       setLoading(false);
     }

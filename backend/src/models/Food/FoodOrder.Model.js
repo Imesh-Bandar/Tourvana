@@ -25,19 +25,43 @@ const orderItemSchema = new mongoose.Schema({
 }, { _id: false });
 
 const foodOrderSchema = new mongoose.Schema({
-  tourist_id: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User",  // links to tourist 
-    required: true
-  },
   provider_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",  // links to provider 
     required: true
   },
-  order_date: {
-    type: Date,
-    default: Date.now
+  tourist_id: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",  // links to tourist 
+    required: true
+  },
+  order_number: {
+    type: String,
+    required: true,
+    unique: true
+  },
+  items: {
+    type: [orderItemSchema],
+    required: true,
+    validate: (arr) => arr.length > 0
+  },
+  subtotal: {
+    type: mongoose.Schema.Types.Decimal128,
+    required: true,
+    get: (v) => parseFloat(v.toString()),
+    set: (v) => parseFloat(v).toFixed(2)
+  },
+  delivery_fee: {
+    type: mongoose.Schema.Types.Decimal128,
+    required: true,
+    get: (v) => parseFloat(v.toString()),
+    set: (v) => parseFloat(v).toFixed(2)
+  },
+  tax: {
+    type: mongoose.Schema.Types.Decimal128,
+    required: true,
+    get: (v) => parseFloat(v.toString()),
+    set: (v) => parseFloat(v).toFixed(2)
   },
   total_amount: {
     type: mongoose.Schema.Types.Decimal128,
@@ -47,32 +71,46 @@ const foodOrderSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ["pending", "confirmed", "preparing", "delivering", "delivered", "cancelled"],
+    enum: ["pending", "confirmed", "preparing", "ready", "delivered", "completed", "cancelled", "rejected"],
     default: "pending"
   },
   delivery_address: {
+    full_address: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    coordinates: {
+      lat: {
+        type: Number,
+        required: true
+      },
+      lng: {
+        type: Number,
+        required: true
+      }
+    }
+  },
+  contact_name: {
     type: String,
     required: true,
     trim: true
   },
-  special_instructions: {
+  contact_phone: {
+    type: String,
+    required: true,
+    trim: true
+  },
+  provider_response: {
     type: String,
     default: ""
   },
-  payment_status: {
-    type: String,
-    enum: ["pending", "completed", "failed", "refunded"],
-    default: "pending"
-  },
-  created_at: {
+  status_updated_at: {
     type: Date,
     default: Date.now
-  },
-  items: {
-    type: [orderItemSchema],
-    required: true,
-    validate: (arr) => arr.length > 0
   }
+}, {
+  timestamps: true
 });
 
 // Enable toJSON getters (so Decimal128 converts nicely)

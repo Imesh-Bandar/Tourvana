@@ -1,512 +1,614 @@
-import EventBooking from '../../models/Booking/EventBooking.model.js';
-import Event from '../../models/EventManager/Event.model.js';
-import User from '../../models/Auth/User.Model.js';
-import { sendEmail } from '../../mail/email.js';
+import EventBookingModel from '../../models/EventManager/EventBookingModel.js';
+import EventModel from '../../models/EventManager/EventModel.js';
+import mongoose from 'mongoose';
 
 /**
- * Create a new event booking
+ * @desc    Create a new event booking
+ * @route   POST /api/v1/event-bookings
+ * @access  Private (Tourist only)
  */
-export const createEventBooking = async (req, res) => {
+export const createBooking = async (req, res) => {
   try {
     const {
       event_id,
       number_of_tickets,
-      attendees,
+      ticket_type = 'standard',
       contact_name,
       contact_email,
       contact_phone,
       special_requests,
-      dietary_requirements,
-      accessibility_needs
+      attendees = []
     } = req.body;
-
-    // Validate tourist
-    const tourist = await User.findById(req.user.userId);
-    if (!tourist || tourist.primary_role !== 'tourist') {
-      return res.status(403).json({
-        success: false,
-        message: 'Only tourists can create event bookings'
-      });
-    }
-
-    // Validate event
-    const event = await Event.findById(event_id).populate('organizer_id');
+    
+    // Validate event existence
+    const event = await EventModel.findById(event_id);
     if (!event) {
       return res.status(404).json({
         success: false,
         message: 'Event not found'
       });
     }
-
-    if (!event.is_active) {
+    
+    // Check if event is active and public
+    if (event.status !== 'active' || !event.is_public) {
       return res.status(400).json({
         success: false,
-        message: 'Event is not active'
+        message: 'This event is not available for booking'
       });
     }
-
-    // Check availability
-    const availableTickets = event.capacity - event.registered_count;
-    if (number_of_tickets > availableTickets) {
-      return res.status(400).json({
-        success: false,
-        message: `Only ${availableTickets} tickets available`
-      });
-    }
-
-    // Check if event is in the future
+    
+    // Check if event date has passed
     if (new Date(event.event_date) < new Date()) {
       return res.status(400).json({
         success: false,
-        message: 'Cannot book tickets for past events'
+        message: 'Cannot book past events'
       });
     }
-
+    
+    // Check if enough tickets are available
+    if (event.remaining_tickets < number_of_tickets) {
+      return res.status(400).json({
+        success: false,
+        message: `Only ${event.remaining_tickets} tickets are available`
+      });
+    }
+    
     // Calculate total amount
-    const ticket_price = event.price || 0;
-    const total_amount = ticket_price * number_of_tickets;
-
+    const total_amount = event.ticket_price * number_of_tickets;
+    
     // Create booking
-    const booking = new EventBooking({
-      tourist_id: req.user.userId,
+    const booking = await EventBookingModel.create({
       event_id,
-      event_manager_id: event.organizer_id._id,
+      tourist_id: req.user._id,
       number_of_tickets,
-      attendees: attendees || [],
-      contact_name,
-      contact_email,
-      contact_phone,
-      special_requests: special_requests || '',
-      dietary_requirements: dietary_requirements || [],
-      accessibility_needs: accessibility_needs || [],
-      ticket_price,
-      total_amount
+      ticket_type,
+      total_amount,
+      contact_name: contact_name || req.user.name,
+      contact_email: contact_email || req.user.email,
+      contact_phone: contact_phone || req.user.phone,
+      special_requests,
+      attendees: attendees.length > 0 ? attendees : Array(number_of_tickets).fill({
+        name: contact_name || req.user.name,
+        email: contact_email || req.user.email
+      })
     });
-
-    await booking.save();
-
-    // Update event registered count
-    event.registered_count += number_of_tickets;
-    await event.save();
-
-    // Send confirmation email to tourist
-    try {
-      await sendEmail({
-        to: contact_email,
-        subject: 'Event Booking Confirmation',
-        template: 'event_booking_confirmation',
-        data: {
-          tourist_name: contact_name,
-          event_title: event.title,
-          confirmation_code: booking.confirmation_code,
-          event_date: event.event_date.toLocaleDateString(),
-          event_time: event.start_time.toLocaleTimeString(),
-          location: event.location,
-          number_of_tickets,
-          total_amount
-        }
-      });
-    } catch (emailError) {
-      console.error('Failed to send confirmation email:', emailError);
-    }
-
-    // Populate and return booking
-    const populatedBooking = await EventBooking.findById(booking._id)
-      .populate('tourist_id', 'name email contact_number')
-      .populate('event_id', 'title event_date start_time location')
-      .populate('event_manager_id', 'name email');
-
+    
+    // Update event ticket count
+    await event.updateTicketCount(number_of_tickets);
+    
     res.status(201).json({
       success: true,
-      message: 'Event booking created successfully',
-      data: { booking: populatedBooking }
+      message: 'Booking created successfully',
+      data: booking
     });
-
   } catch (error) {
-    console.error('Create event booking error:', error);
+    console.error('Error creating event booking:', error);
     res.status(500).json({
       success: false,
-      message: 'Error creating event booking',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Booking creation failed'
+      message: 'Failed to create booking',
+      error: error.message
     });
   }
 };
 
 /**
- * Get all event bookings for a tourist
+ * @desc    Get all bookings for a tourist
+ * @route   GET /api/v1/event-bookings/tourist
+ * @access  Private (Tourist only)
  */
-export const getTouristEventBookings = async (req, res) => {
+export const getTouristBookings = async (req, res) => {
   try {
-    const { status, page = 1, limit = 10 } = req.query;
-    const pageNum = parseInt(page);
-    const pageSize = Math.min(parseInt(limit), 50);
-    const skip = (pageNum - 1) * pageSize;
-
-    const filter = { tourist_id: req.user.userId };
+    const {
+      status,
+      sort = 'desc',
+      page = 1,
+      limit = 10
+    } = req.query;
+    
+    const filter = { tourist_id: req.user._id };
+    
+    // Filter by status if provided
     if (status && status !== 'all') {
       filter.status = status;
     }
-
-    const [bookings, totalCount] = await Promise.all([
-      EventBooking.find(filter)
-        .populate('event_manager_id', 'name email contact_number roles')
-        .populate('event_id')
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(pageSize),
-      EventBooking.countDocuments(filter)
-    ]);
-
+    
+    const pageNum = parseInt(page);
+    const pageSize = parseInt(limit);
+    const skip = (pageNum - 1) * pageSize;
+    
+    // Get bookings with event details
+    const bookings = await EventBookingModel.find(filter)
+      .sort({ createdAt: sort === 'asc' ? 1 : -1 })
+      .skip(skip)
+      .limit(pageSize)
+      .populate({
+        path: 'event_id',
+        select: 'title event_date location cover_image event_type status'
+      });
+      
+    const total = await EventBookingModel.countDocuments(filter);
+    
     res.status(200).json({
       success: true,
+      count: bookings.length,
+      pagination: {
+        totalPages: Math.ceil(total / pageSize),
+        currentPage: pageNum,
+        pageSize,
+        total
+      },
       data: {
-        bookings,
-        pagination: {
-          currentPage: pageNum,
-          totalPages: Math.ceil(totalCount / pageSize),
-          totalCount,
-          pageSize
-        }
+        bookings
       }
     });
-
   } catch (error) {
-    console.error('Get tourist event bookings error:', error);
+    console.error('Error getting tourist bookings:', error);
     res.status(500).json({
       success: false,
-      message: 'Error fetching bookings',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+      message: 'Failed to retrieve bookings',
+      error: error.message
     });
   }
 };
 
 /**
- * Get all event bookings for a manager
+ * @desc    Get all bookings for an event manager
+ * @route   GET /api/v1/event-bookings/manager
+ * @access  Private (Event Manager only)
  */
-export const getManagerEventBookings = async (req, res) => {
+export const getManagerBookings = async (req, res) => {
   try {
-    const { status, page = 1, limit = 10 } = req.query;
-    const pageNum = parseInt(page);
-    const pageSize = Math.min(parseInt(limit), 50);
-    const skip = (pageNum - 1) * pageSize;
-
-    const filter = { event_manager_id: req.user.userId };
+    const {
+      status,
+      event_id,
+      sort = 'desc',
+      page = 1,
+      limit = 10,
+      search
+    } = req.query;
+    
+    // First, get all events managed by this user
+    const events = await EventModel.find({ manager_id: req.user._id }, '_id');
+    const eventIds = events.map(event => event._id);
+    
+    // Base filter using event IDs
+    const filter = { event_id: { $in: eventIds } };
+    
+    // Filter by specific event if provided
+    if (event_id) {
+      filter.event_id = event_id;
+    }
+    
+    // Filter by status if provided
     if (status && status !== 'all') {
       filter.status = status;
     }
-
-    const [bookings, totalCount] = await Promise.all([
-      EventBooking.find(filter)
-        .populate('tourist_id', 'name email contact_number')
-        .populate('event_id')
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(pageSize),
-      EventBooking.countDocuments(filter)
-    ]);
-
+    
+    // Add search functionality if provided
+    if (search) {
+      filter.$or = [
+        { booking_number: { $regex: search, $options: 'i' } },
+        { contact_name: { $regex: search, $options: 'i' } },
+        { contact_email: { $regex: search, $options: 'i' } }
+      ];
+    }
+    
+    const pageNum = parseInt(page);
+    const pageSize = parseInt(limit);
+    const skip = (pageNum - 1) * pageSize;
+    
+    // Get bookings with tourist and event details
+    const bookings = await EventBookingModel.find(filter)
+      .sort({ createdAt: sort === 'asc' ? 1 : -1 })
+      .skip(skip)
+      .limit(pageSize)
+      .populate({
+        path: 'tourist_id',
+        select: 'name email phone profile_picture'
+      })
+      .populate({
+        path: 'event_id',
+        select: 'title event_date location ticket_price'
+      });
+      
+    const total = await EventBookingModel.countDocuments(filter);
+    
     res.status(200).json({
       success: true,
+      count: bookings.length,
+      pagination: {
+        totalPages: Math.ceil(total / pageSize),
+        currentPage: pageNum,
+        pageSize,
+        total
+      },
       data: {
-        bookings,
-        pagination: {
-          currentPage: pageNum,
-          totalPages: Math.ceil(totalCount / pageSize),
-          totalCount,
-          pageSize
-        }
+        bookings
       }
     });
-
   } catch (error) {
-    console.error('Get manager event bookings error:', error);
+    console.error('Error getting manager bookings:', error);
     res.status(500).json({
       success: false,
-      message: 'Error fetching bookings',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+      message: 'Failed to retrieve bookings',
+      error: error.message
     });
   }
 };
 
 /**
- * Get event booking details by ID
+ * @desc    Get a single booking by ID
+ * @route   GET /api/v1/event-bookings/:id
+ * @access  Private (Owner or Event Manager only)
  */
-export const getEventBookingDetails = async (req, res) => {
+export const getBookingById = async (req, res) => {
   try {
-    const { bookingId } = req.params;
-
-    const booking = await EventBooking.findById(bookingId)
-      .populate('tourist_id', 'name email contact_number')
-      .populate('event_manager_id', 'name email contact_number roles')
-      .populate('event_id');
-
+    const booking = await EventBookingModel.findById(req.params.id)
+      .populate({
+        path: 'event_id',
+        select: 'title event_date location ticket_price cover_image manager_id'
+      })
+      .populate({
+        path: 'tourist_id',
+        select: 'name email phone profile_picture'
+      });
+    
     if (!booking) {
       return res.status(404).json({
         success: false,
         message: 'Booking not found'
       });
     }
-
-    // Check authorization
-    const isTourist = booking.tourist_id._id.toString() === req.user.userId;
-    const isManager = booking.event_manager_id._id.toString() === req.user.userId;
-
-    if (!isTourist && !isManager) {
+    
+    // Check if user is authorized to view this booking
+    const isOwner = booking.tourist_id._id.toString() === req.user._id.toString();
+    const isManager = booking.event_id.manager_id.toString() === req.user._id.toString();
+    
+    if (!isOwner && !isManager) {
       return res.status(403).json({
         success: false,
-        message: 'You are not authorized to view this booking'
+        message: 'Not authorized to view this booking'
       });
     }
-
+    
     res.status(200).json({
       success: true,
-      data: { booking }
+      data: booking
     });
-
   } catch (error) {
-    console.error('Get event booking details error:', error);
+    console.error('Error getting booking by ID:', error);
     res.status(500).json({
       success: false,
-      message: 'Error fetching booking details',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+      message: 'Failed to retrieve booking',
+      error: error.message
     });
   }
 };
 
 /**
- * Update event booking status (Manager)
+ * @desc    Update booking status
+ * @route   PUT /api/v1/event-bookings/:id/status
+ * @access  Private (Event Manager only)
  */
-export const updateEventBookingStatus = async (req, res) => {
+export const updateBookingStatus = async (req, res) => {
   try {
-    const { bookingId } = req.params;
-    const { status, manager_response } = req.body;
-
-    const booking = await EventBooking.findOne({
-      _id: bookingId,
-      event_manager_id: req.user.userId
-    }).populate('tourist_id', 'name email');
-
-    if (!booking) {
-      return res.status(404).json({
-        success: false,
-        message: 'Booking not found'
-      });
-    }
-
-    // Update status
-    booking.status = status;
-    if (manager_response) {
-      booking.manager_response = manager_response;
-      booking.response_date = new Date();
-    }
-
-    await booking.save();
-
-    // Send notification email to tourist
-    try {
-      const manager = await User.findById(req.user.userId);
-      await sendEmail({
-        to: booking.tourist_id.email,
-        subject: `Event Booking ${status.charAt(0).toUpperCase() + status.slice(1)}`,
-        template: 'event_booking_status_update',
-        data: {
-          tourist_name: booking.tourist_id.name,
-          manager_name: manager.name,
-          booking_id: booking.booking_id,
-          status,
-          manager_response
-        }
-      });
-    } catch (emailError) {
-      console.error('Failed to send notification email:', emailError);
-    }
-
-    res.status(200).json({
-      success: true,
-      message: 'Booking status updated successfully',
-      data: { booking }
-    });
-
-  } catch (error) {
-    console.error('Update event booking status error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error updating booking status',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Update failed'
-    });
-  }
-};
-
-/**
- * Check-in to event
- */
-export const checkInToEvent = async (req, res) => {
-  try {
-    const { bookingId } = req.params;
-
-    const booking = await EventBooking.findOne({
-      _id: bookingId,
-      event_manager_id: req.user.userId
-    });
-
-    if (!booking) {
-      return res.status(404).json({
-        success: false,
-        message: 'Booking not found'
-      });
-    }
-
-    if (booking.status !== 'confirmed') {
+    const { status } = req.body;
+    
+    if (!status || !['pending', 'confirmed', 'cancelled', 'completed'].includes(status)) {
       return res.status(400).json({
         success: false,
-        message: 'Only confirmed bookings can be checked in'
+        message: 'Invalid status'
       });
     }
-
-    booking.status = 'checked_in';
-    booking.checked_in_at = new Date();
-    await booking.save();
-
-    res.status(200).json({
-      success: true,
-      message: 'Check-in successful',
-      data: { booking }
-    });
-
-  } catch (error) {
-    console.error('Event check-in error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error checking in',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Check-in failed'
-    });
-  }
-};
-
-/**
- * Cancel event booking
- */
-export const cancelEventBooking = async (req, res) => {
-  try {
-    const { bookingId } = req.params;
-    const { cancellation_reason } = req.body;
-
-    const booking = await EventBooking.findById(bookingId)
-      .populate('tourist_id', 'name email')
-      .populate('event_manager_id', 'name email')
-      .populate('event_id');
-
+    
+    const booking = await EventBookingModel.findById(req.params.id)
+      .populate({
+        path: 'event_id',
+        select: 'manager_id'
+      });
+    
     if (!booking) {
       return res.status(404).json({
         success: false,
         message: 'Booking not found'
       });
     }
-
-    // Check authorization
-    const isTourist = booking.tourist_id._id.toString() === req.user.userId;
-    const isManager = booking.event_manager_id._id.toString() === req.user.userId;
-
-    if (!isTourist && !isManager) {
+    
+    // Check if user is the event manager
+    if (booking.event_id.manager_id.toString() !== req.user._id.toString()) {
       return res.status(403).json({
         success: false,
-        message: 'You are not authorized to cancel this booking'
+        message: 'Not authorized to update this booking'
       });
     }
-
-    if (!booking.canBeCancelled()) {
-      return res.status(400).json({
-        success: false,
-        message: 'This booking cannot be cancelled (event is too soon or already started)'
-      });
-    }
-
-    booking.status = 'cancelled';
-    booking.cancellation_reason = cancellation_reason || 'Cancelled by user';
-    booking.cancelled_at = new Date();
-    booking.cancelled_by = req.user.userId;
-
-    await booking.save();
-
-    // Update event registered count
-    const event = await Event.findById(booking.event_id);
-    if (event) {
-      event.registered_count -= booking.number_of_tickets;
+    
+    // Handle specific status change logic
+    if (status === 'cancelled' && booking.status === 'confirmed') {
+      // If cancelling a confirmed booking, update event ticket count
+      const event = await EventModel.findById(booking.event_id._id);
+      event.sold_tickets -= booking.number_of_tickets;
+      event.remaining_tickets = event.capacity - event.sold_tickets;
       await event.save();
     }
+    
+    // Update the booking status
+    booking.status = status;
+    await booking.save();
+    
+    res.status(200).json({
+      success: true,
+      message: `Booking status updated to ${status}`,
+      data: booking
+    });
+  } catch (error) {
+    console.error('Error updating booking status:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update booking status',
+      error: error.message
+    });
+  }
+};
 
+/**
+ * @desc    Cancel a booking (Tourist only)
+ * @route   PUT /api/v1/event-bookings/:id/cancel
+ * @access  Private (Tourist only)
+ */
+export const cancelBooking = async (req, res) => {
+  try {
+    const { cancellation_reason } = req.body;
+    
+    const booking = await EventBookingModel.findById(req.params.id);
+    
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: 'Booking not found'
+      });
+    }
+    
+    // Check if user is the booking owner
+    if (booking.tourist_id.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Not authorized to cancel this booking'
+      });
+    }
+    
+    // Check if booking is already cancelled or completed
+    if (['cancelled', 'completed'].includes(booking.status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot cancel a booking that is already ${booking.status}`
+      });
+    }
+    
+    // Check if event date has passed
+    const event = await EventModel.findById(booking.event_id);
+    if (new Date(event.event_date) < new Date()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot cancel a booking for a past event'
+      });
+    }
+    
+    // Update the booking
+    booking.status = 'cancelled';
+    booking.cancellation_reason = cancellation_reason || 'Cancelled by tourist';
+    await booking.save();
+    
+    // Update event ticket count
+    event.sold_tickets -= booking.number_of_tickets;
+    event.remaining_tickets = event.capacity - event.sold_tickets;
+    await event.save();
+    
     res.status(200).json({
       success: true,
       message: 'Booking cancelled successfully',
-      data: { booking }
+      data: booking
     });
-
   } catch (error) {
-    console.error('Cancel event booking error:', error);
+    console.error('Error cancelling booking:', error);
     res.status(500).json({
       success: false,
-      message: 'Error cancelling booking',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Cancellation failed'
+      message: 'Failed to cancel booking',
+      error: error.message
     });
   }
 };
 
 /**
- * Add review to event booking
+ * @desc    Check in attendees for an event
+ * @route   POST /api/v1/event-bookings/:id/check-in
+ * @access  Private (Event Manager only)
  */
-export const addEventBookingReview = async (req, res) => {
+export const checkIn = async (req, res) => {
   try {
-    const { bookingId } = req.params;
-    const { rating, review } = req.body;
-
-    const booking = await EventBooking.findOne({
-      _id: bookingId,
-      tourist_id: req.user.userId
-    });
-
+    const { attendee_index } = req.body;
+    
+    const booking = await EventBookingModel.findById(req.params.id)
+      .populate({
+        path: 'event_id',
+        select: 'manager_id event_date'
+      });
+    
     if (!booking) {
       return res.status(404).json({
         success: false,
         message: 'Booking not found'
       });
     }
-
-    if (booking.status !== 'completed' && booking.status !== 'checked_in') {
-      return res.status(400).json({
+    
+    // Check if user is the event manager
+    if (booking.event_id.manager_id.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
         success: false,
-        message: 'You can only review completed events'
+        message: 'Not authorized to check in attendees for this event'
       });
     }
-
-    booking.rating = rating;
-    booking.review = review;
-    booking.review_date = new Date();
-
+    
+    // Check if booking is confirmed
+    if (booking.status !== 'confirmed') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot check in attendees for a booking that is not confirmed'
+      });
+    }
+    
+    // Check in specific attendee or all attendees
+    if (attendee_index !== undefined) {
+      // Check in specific attendee
+      if (attendee_index < 0 || attendee_index >= booking.attendees.length) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid attendee index'
+        });
+      }
+      
+      booking.attendees[attendee_index].checked_in = true;
+      booking.attendees[attendee_index].check_in_time = Date.now();
+    } else {
+      // Check in all attendees
+      booking.attendees.forEach(attendee => {
+        attendee.checked_in = true;
+        attendee.check_in_time = Date.now();
+      });
+    }
+    
+    // If all attendees are checked in, mark booking as completed
+    const allCheckedIn = booking.attendees.every(attendee => attendee.checked_in);
+    if (allCheckedIn) {
+      booking.status = 'completed';
+    }
+    
     await booking.save();
+    
+    // Add to event attendees list
+    await EventModel.findByIdAndUpdate(booking.event_id._id, {
+      $addToSet: {
+        attendees: {
+          user_id: booking.tourist_id,
+          booking_id: booking._id,
+          check_in_time: Date.now()
+        }
+      }
+    });
+    
+    res.status(200).json({
+      success: true,
+      message: attendee_index !== undefined 
+        ? `Attendee ${attendee_index + 1} checked in successfully`
+        : 'All attendees checked in successfully',
+      data: booking
+    });
+  } catch (error) {
+    console.error('Error checking in attendees:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to check in attendees',
+      error: error.message
+    });
+  }
+};
 
+/**
+ * @desc    Add review to an event booking
+ * @route   POST /api/v1/event-bookings/:id/review
+ * @access  Private (Tourist only)
+ */
+export const addReview = async (req, res) => {
+  try {
+    const { rating, comment } = req.body;
+    
+    if (!rating || rating < 1 || rating > 5) {
+      return res.status(400).json({
+        success: false,
+        message: 'Rating is required and must be between 1 and 5'
+      });
+    }
+    
+    const booking = await EventBookingModel.findById(req.params.id);
+    
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: 'Booking not found'
+      });
+    }
+    
+    // Check if user is the booking owner
+    if (booking.tourist_id.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Not authorized to review this booking'
+      });
+    }
+    
+    // Check if booking is completed
+    if (booking.status !== 'completed') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot review a booking that is not completed'
+      });
+    }
+    
+    // Check if booking already has a review
+    if (booking.review && booking.review.rating) {
+      return res.status(400).json({
+        success: false,
+        message: 'Booking already has a review'
+      });
+    }
+    
+    // Add review to booking
+    booking.review = {
+      rating,
+      comment,
+      created_at: Date.now()
+    };
+    
+    await booking.save();
+    
+    // Update event average rating
+    const event = await EventModel.findById(booking.event_id);
+    
+    // Add review to event reviews array
+    event.reviews.push({
+      user_id: req.user._id,
+      rating,
+      review: comment,
+      created_at: Date.now()
+    });
+    
+    // Calculate new average rating
+    const totalRatings = event.reviews.reduce((sum, review) => sum + review.rating, 0);
+    event.average_rating = totalRatings / event.reviews.length;
+    
+    await event.save();
+    
     res.status(200).json({
       success: true,
       message: 'Review added successfully',
-      data: { booking }
+      data: booking
     });
-
   } catch (error) {
-    console.error('Add event booking review error:', error);
+    console.error('Error adding review:', error);
     res.status(500).json({
       success: false,
-      message: 'Error adding review',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Review failed'
+      message: 'Failed to add review',
+      error: error.message
     });
   }
 };
 
 export default {
-  createEventBooking,
-  getTouristEventBookings,
-  getManagerEventBookings,
-  getEventBookingDetails,
-  updateEventBookingStatus,
-  checkInToEvent,
-  cancelEventBooking,
-  addEventBookingReview
+  createBooking,
+  getTouristBookings,
+  getManagerBookings,
+  getBookingById,
+  updateBookingStatus,
+  cancelBooking,
+  checkIn,
+  addReview
 };

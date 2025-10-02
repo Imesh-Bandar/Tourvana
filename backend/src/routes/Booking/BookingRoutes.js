@@ -13,7 +13,7 @@ import {
     getBookingDetails,
     getProviderStats
 } from '../../controller/booking/bookingController.js';
-import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
+import { verifyToken } from '../../middleware/auth.js';
 
 const router = express.Router();
 

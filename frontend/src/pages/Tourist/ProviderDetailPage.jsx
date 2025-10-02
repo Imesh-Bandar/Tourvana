@@ -44,14 +44,19 @@ const ProviderDetailPage = () => {
       // Fetch packages/offerings based on provider type
       await fetchProviderOfferings();
 
-      // Fetch gallery images
+      // Fetch gallery images using public endpoint
       try {
-        const galleryResponse = await api.helpers.getProviderGallery(providerId);
-        if (galleryResponse.success) {
-          setGallery(galleryResponse.data.images || []);
+        const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085/api/v1';
+        const galleryResponse = await fetch(
+          `${API_BASE_URL}/provider/gallery/public/${providerId}`
+        );
+        const galleryData = await galleryResponse.json();
+        if (galleryData.success && galleryData.data?.images) {
+          setGallery(galleryData.data.images);
         }
       } catch (error) {
-        console.log('Gallery not available');
+        console.log('Gallery not available:', error);
+        setGallery([]);
       }
 
     } catch (error) {
@@ -63,34 +68,64 @@ const ProviderDetailPage = () => {
 
   const fetchProviderOfferings = async () => {
     try {
-      // For now, we'll just set empty packages since we need proper API endpoints
-      // TODO: Implement provider-specific package fetching endpoints
-      setPackages([]);
-      
-      /* Placeholder for when provider-specific endpoints are available:
+      const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085/api/v1';
       let response;
       
       switch (providerType) {
         case 'tour_guide':
-          response = await fetch(`${API_BASE_URL}/trip-packages?tour_guide_id=${providerId}`);
+          // Fetch public packages from this tour guide
+          response = await fetch(
+            `${API_BASE_URL}/trip-packages/public?page=1&limit=20`
+          );
+          const tourData = await response.json();
+          if (tourData.success && tourData.data?.packages) {
+            // Filter by tour guide ID
+            const guidePacks = tourData.data.packages.filter(
+              pkg => pkg.tour_guide_id?._id === providerId || pkg.tour_guide_id === providerId
+            );
+            setPackages(guidePacks);
+          }
           break;
-        case 'food_provider':
-          response = await api.foodProvider.getProviderMenu(providerId);
-          break;
+          
         case 'event_manager':
-          response = await fetch(`${API_BASE_URL}/Event-Manager?event_manager_id=${providerId}`);
+          // Fetch public events from this manager
+          response = await fetch(
+            `${API_BASE_URL}/Event-Manager/public?manager_id=${providerId}&page=1&limit=20`
+          );
+          const eventData = await response.json();
+          if (eventData.success && eventData.data?.events) {
+            setPackages(eventData.data.events);
+          }
           break;
+          
+        case 'food_provider':
+          // Fetch menu items from this provider
+          response = await fetch(
+            `${API_BASE_URL}/public/food/items?provider_id=${providerId}&page=1&limit=20`
+          );
+          const foodData = await response.json();
+          if (foodData.success && foodData.data) {
+            setPackages(foodData.data);
+          }
+          break;
+          
         case 'hotel_manager':
-          response = await fetch(`${API_BASE_URL}/rooms?manager_id=${providerId}`);
+          // Fetch rooms from this manager
+          response = await fetch(
+            `${API_BASE_URL}/public/hotels/rooms?manager_id=${providerId}`
+          );
+          const hotelData = await response.json();
+          if (hotelData.success) {
+            setPackages(hotelData.data?.rooms || hotelData.data || []);
+          }
           break;
+          
+        default:
+          setPackages([]);
       }
-
-      if (response && response.success) {
-        setPackages(response.data.packages || response.data.items || response.data.events || response.data.rooms || []);
-      }
-      */
     } catch (error) {
-      console.log('No offerings found');
+      console.error('Error fetching provider offerings:', error);
+      setPackages([]);
     }
   };
 

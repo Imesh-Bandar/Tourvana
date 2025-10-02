@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../../../context/AuthContext';
 import { toast } from 'react-hot-toast';
@@ -11,8 +11,10 @@ import {
   CogIcon,
   BookOpenIcon,
   HomeIcon,
-  MagnifyingGlassIcon
+  MagnifyingGlassIcon,
+  ShoppingCartIcon
 } from '@heroicons/react/24/outline';
+import api from '../../../services/api'; // Adjust the import based on your project structure
 
 const HeaderComponent = () => {
   const { user, logout } = useContext(AuthContext);
@@ -20,6 +22,12 @@ const HeaderComponent = () => {
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
+
+  useEffect(() => {
+    // Fetch cart count on mount
+    fetchCartCount();
+  }, [user]);
 
   const handleLogout = async () => {
     try {
@@ -31,26 +39,24 @@ const HeaderComponent = () => {
     }
   };
 
-  // const getDashboardRoute = () => {
-  //   if (!user) return '/';
-
-  //   switch (user.primary_role) {
-  //     case 'tourist':
-  //       return '/tourist/dashboard';
-  //     case 'tour_guide':
-  //       return '/tour-guide/dashboard';
-  //     case 'food_provider':
-  //       return '/food-provider/dashboard';
-  //     case 'event_manager':
-  //       return '/event-manager/dashboard';
-  //     case 'hotel_manager':
-  //       return '/hotel-manager/dashboard';
-  //     case 'admin':
-  //       return '/admin/dashboard';
-  //     default:
-  //       return '/';
-  //   }
-  // };
+  // Update the fetchCartCount function to handle errors gracefully
+  const fetchCartCount = async () => {
+    try {
+      // Only fetch cart count if user is a tourist
+      if (user && (user.primary_role === 'tourist' || user.role === 'tourist')) {
+        const response = await api.cart.getCartCount();
+        if (response.success) {
+          setCartCount(response.data.count || 0);
+        }
+      } else {
+        setCartCount(0);
+      }
+    } catch (error) {
+      console.error('Error fetching cart count:', error);
+      // Don't show error toast here - just fail silently
+      setCartCount(0);
+    }
+  };
 
   const getDashboardRoute = () => {
     if (!user) return '/';

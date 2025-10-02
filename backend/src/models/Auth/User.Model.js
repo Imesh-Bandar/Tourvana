@@ -189,38 +189,26 @@ userSchema.pre('save', async function (next) {
  * @param {String} password - Password to compare
  * @returns {Boolean} - True if passwords match
  */
-userSchema.methods.comparePassword = async function (password) {
+userSchema.methods.comparePassword = async function (candidatePassword) {
   try {
-    // First, check if inputs are valid
-    if (!password) {
-      console.error('Missing password in comparePassword method');
-      throw new Error('Password must be provided for comparison');
-    }
-
-    if (!this.password_hash) {
-      console.error('User record is missing password_hash');
-      throw new Error('User password hash is not available for comparison');
-    }
-
-    // Now safely compare passwords
-    return await bcrypt.compare(password, this.password_hash);
+    // Use bcrypt compare
+    const isMatch = await bcrypt.compare(candidatePassword, this.password_hash);
+    return isMatch;
   } catch (error) {
-    console.error('Password comparison error:', error);
-    throw new Error(`Password comparison failed: ${error.message}`);
+    throw new Error('Password comparison failed');
   }
 };
 
 // Method to generate JWT token
 userSchema.methods.generateAuthToken = function () {
-  // Make sure we're including the primary_role in the token
-  return jwt.sign({
-    id: this._id,
-    name: this.name,
-    email: this.email,
-    role: this.primary_role
-  },
+  return jwt.sign(
+    {
+      id: this._id,
+      role: this.primary_role
+    },
     process.env.JWT_SECRET,
-    { expiresIn: '24h' });
+    { expiresIn: process.env.JWT_EXPIRE || '7d' }
+  );
 };
 
 // Method to update last login timestamp
@@ -232,3 +220,4 @@ userSchema.methods.updateLastLogin = async function () {
 const User = mongoose.model('User', userSchema);
 
 export default User;
+ 

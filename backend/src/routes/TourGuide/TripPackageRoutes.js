@@ -1,30 +1,25 @@
 import express from 'express';
+import { verifyToken } from '../../middleware/auth.js';
 import {
-  getAllTripPackages,
-  getTripPackageById,
-  getFeaturedTripPackages,
-  getPackagesByGuide,
   createTripPackage,
+  getTripPackages,
+  getTripPackageById,
   updateTripPackage,
   deleteTripPackage,
-  searchTripPackages,
-  getPackageStats
-} from '../../controller/TourGuide/TripPackageController.js';
-import { verifyToken, isTourGuide } from '../../middleware/auth.js';
+  getMyTripPackages
+} from '../../controller/TourGuide/tripPackageController.js';
 
 const router = express.Router();
 
-// Public routes (no authentication required)
-router.get('/', getAllTripPackages);
-router.get('/featured', getFeaturedTripPackages);
-router.get('/search', searchTripPackages);
-router.get('/stats', getPackageStats);
-router.get('/:id', getTripPackageById);
+// Public routes
+router.get('/', getTripPackages);
+router.get('/:packageId', getTripPackageById);
 
-// Protected routes (tour guides only)
-router.get('/guide/my-packages', verifyToken, isTourGuide, getPackagesByGuide);
-router.post('/', verifyToken, isTourGuide, createTripPackage);
-router.put('/:id', verifyToken, isTourGuide, updateTripPackage);
-router.delete('/:id', verifyToken, isTourGuide, deleteTripPackage);
+// Protected routes (require authentication)
+router.use(verifyToken);
+router.get('/guide/my-packages', getMyTripPackages);
+router.post('/', createTripPackage);
+router.put('/:packageId', updateTripPackage);
+router.delete('/:packageId', deleteTripPackage);
 
 export default router;

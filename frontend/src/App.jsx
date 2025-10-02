@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import HeaderComponent from './components/common/Header/HeaderComponent';
 import FooterComponent from './components/common/Footer/FooterComponent';
+import ErrorBoundary from './components/common/ErrorBoundary';
 
 // Pages
 import HomePage from './pages/Home/HomePage';
@@ -67,10 +68,14 @@ import EventsBrowsePage from './pages/Browse/EventsBrowsePage';
 import HotelsBrowsePage from './pages/Browse/HotelsBrowsePage';
 import ToursBrowsePage from './pages/Browse/ToursBrowsePage';
 
+// Import the new EventDetailsPage
+import EventDetailsPage from './pages/Events/EventDetailsPage';
+
 function App() {
   return (
-    <AuthProvider>
-      <Router>
+    <ErrorBoundary>
+      <AuthProvider>
+        <Router>
         <HeaderComponent />
         <Toaster
           position="top-right"
@@ -268,6 +273,9 @@ function App() {
             </ProtectedRoute>
           } />
 
+          {/* Event Routes */}
+          <Route path="/events/:eventId" element={<EventDetailsPage />} />
+
           {/* Unauthorized Route */}
           <Route path="/unauthorized" element={
             <div className="min-h-screen flex items-center justify-center">
@@ -282,8 +290,9 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <FooterComponent />
-      </Router>
-    </AuthProvider>
+        </Router>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
 

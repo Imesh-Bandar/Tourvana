@@ -10,7 +10,8 @@ import {
   cancelHotelBooking,
   addHotelBookingReview
 } from '../../controller/Hotel_Manager/hotelBookingController.js';
-import { verifyToken, isTourist, isHotelManager } from '../../middleware/auth.js';
+import { verifyToken } from '../../middleware/auth.js';
+import { isTourist, isHotelManager } from '../../middleware/auth.js';
 
 const router = express.Router();
 

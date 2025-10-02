@@ -1,103 +1,46 @@
 import React, { useState, useEffect } from 'react';
-import { XMarkIcon } from '@heroicons/react/24/outline';
+import { 
+  XMarkIcon,
+  PlusIcon,
+  MinusIcon,
+  PhotoIcon
+} from '@heroicons/react/24/outline';
 
-const PackageModal = ({ isOpen, onClose, onSave, package: selectedPackage, isEditing }) => {
-  const [formData, setFormData] = useState({
+const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing }) => {
+  const defaultPackage = {
     package_name: '',
     description: '',
     destination: '',
     tour_type: 'cultural',
-    difficulty_level: 'easy',
-    price_per_person: '',
     duration: {
-      days: '',
-      nights: ''
+      days: 1,
+      nights: 0
     },
-    max_group_size: '',
-    min_group_size: '',
+    price_per_person: 0,
+    min_group_size: 1,
+    max_group_size: 10,
+    difficulty_level: 'moderate',
     languages_offered: ['English'],
     transportation_included: false,
     accommodation_included: false,
     meals_included: false,
-    equipment_provided: [],
-    what_to_bring: [],
-    itinerary: [],
-    inclusions: [],
-    exclusions: [],
-    cancellation_policy: '',
-    is_active: true,
-    is_featured: false
-  });
+    cancellation_policy: 'Standard cancellation policy applies',
+    special_requirements: '',
+    is_active: true
+  };
 
-  const [currentDay, setCurrentDay] = useState({
-    day: 1,
-    title: '',
-    description: '',
-    activities: [],
-    meals: [],
-    accommodation: ''
-  });
+  const [formData, setFormData] = useState(defaultPackage);
+  const [errors, setErrors] = useState({});
 
   useEffect(() => {
-    if (isEditing && selectedPackage) {
-      setFormData({
-        package_name: selectedPackage.package_name || '',
-        description: selectedPackage.description || '',
-        destination: selectedPackage.destination || '',
-        tour_type: selectedPackage.tour_type || 'cultural',
-        difficulty_level: selectedPackage.difficulty_level || 'easy',
-        price_per_person: selectedPackage.price_per_person || '',
-        duration: {
-          days: selectedPackage.duration?.days || '',
-          nights: selectedPackage.duration?.nights || ''
-        },
-        max_group_size: selectedPackage.max_group_size || '',
-        min_group_size: selectedPackage.min_group_size || '',
-        languages_offered: selectedPackage.languages_offered || ['English'],
-        transportation_included: selectedPackage.transportation_included || false,
-        accommodation_included: selectedPackage.accommodation_included || false,
-        meals_included: selectedPackage.meals_included || false,
-        equipment_provided: selectedPackage.equipment_provided || [],
-        what_to_bring: selectedPackage.what_to_bring || [],
-        itinerary: selectedPackage.itinerary || [],
-        inclusions: selectedPackage.inclusions || [],
-        exclusions: selectedPackage.exclusions || [],
-        cancellation_policy: selectedPackage.cancellation_policy || '',
-        is_active: selectedPackage.is_active !== undefined ? selectedPackage.is_active : true,
-        is_featured: selectedPackage.is_featured || false
-      });
+    if (isEditing && packageData) {
+      setFormData(packageData);
     } else {
-      // Reset form for new package
-      setFormData({
-        package_name: '',
-        description: '',
-        destination: '',
-        tour_type: 'cultural',
-        difficulty_level: 'easy',
-        price_per_person: '',
-        duration: {
-          days: '',
-          nights: ''
-        },
-        max_group_size: '',
-        min_group_size: '',
-        languages_offered: ['English'],
-        transportation_included: false,
-        accommodation_included: false,
-        meals_included: false,
-        equipment_provided: [],
-        what_to_bring: [],
-        itinerary: [],
-        inclusions: [],
-        exclusions: [],
-        cancellation_policy: '',
-        is_active: true,
-        is_featured: false
-      });
+      setFormData(defaultPackage);
     }
-  }, [isEditing, selectedPackage, isOpen]);
+  }, [isEditing, packageData, isOpen]);
 
-  const handleInputChange = (e) => {
+  const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     
     if (name.includes('.')) {
@@ -106,81 +49,64 @@ const PackageModal = ({ isOpen, onClose, onSave, package: selectedPackage, isEdi
         ...prev,
         [parent]: {
           ...prev[parent],
-          [child]: type === 'checkbox' ? checked : value
+          [child]: type === 'number' ? Number(value) : value
         }
       }));
     } else {
       setFormData(prev => ({
         ...prev,
-        [name]: type === 'checkbox' ? checked : value
+        [name]: type === 'checkbox' ? checked : 
+               type === 'number' ? Number(value) : value
       }));
     }
   };
 
-  const handleArrayInput = (field, value) => {
-    if (value.trim()) {
-      setFormData(prev => ({
-        ...prev,
-        [field]: [...prev[field], value.trim()]
-      }));
-    }
-  };
-
-  const removeArrayItem = (field, index) => {
+  const handleLanguageChange = (e) => {
+    const { value } = e.target;
+    const languages = value.split(',').map(lang => lang.trim()).filter(Boolean);
     setFormData(prev => ({
       ...prev,
-      [field]: prev[field].filter((_, i) => i !== index)
+      languages_offered: languages
     }));
   };
 
-  const addItineraryDay = () => {
-    if (currentDay.title && currentDay.description) {
-      setFormData(prev => ({
-        ...prev,
-        itinerary: [...prev.itinerary, { ...currentDay }]
-      }));
-      setCurrentDay({
-        day: currentDay.day + 1,
-        title: '',
-        description: '',
-        activities: [],
-        meals: [],
-        accommodation: ''
-      });
+  const validateForm = () => {
+    const newErrors = {};
+    
+    if (!formData.package_name) newErrors.package_name = 'Package name is required';
+    if (!formData.description) newErrors.description = 'Description is required';
+    if (!formData.destination) newErrors.destination = 'Destination is required';
+    if (formData.price_per_person <= 0) newErrors.price_per_person = 'Price must be greater than 0';
+    if (formData.duration.days < 1) newErrors.duration_days = 'Duration must be at least 1 day';
+    if (formData.min_group_size < 1) newErrors.min_group_size = 'Minimum group size must be at least 1';
+    if (formData.max_group_size < formData.min_group_size) {
+      newErrors.max_group_size = 'Maximum group size must be greater than or equal to minimum group size';
     }
-  };
-
-  const removeItineraryDay = (index) => {
-    setFormData(prev => ({
-      ...prev,
-      itinerary: prev.itinerary.filter((_, i) => i !== index)
-    }));
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     
-    // Validate required fields
-    if (!formData.package_name || !formData.description || !formData.destination || !formData.price_per_person) {
-      alert('Please fill in all required fields');
-      return;
+    if (validateForm()) {
+      onSave(formData);
     }
-
-    onSave(formData);
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="sticky top-0 bg-white border-b px-6 py-4 flex justify-between items-center">
-          <h2 className="text-2xl font-bold">
+    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+        <div className="flex justify-between items-center p-4 border-b">
+          <h2 className="text-xl font-bold">
             {isEditing ? 'Edit Package' : 'Create New Package'}
           </h2>
-          <button
+          <button 
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-2xl"
+            className="text-gray-500 hover:text-gray-700"
           >
             <XMarkIcon className="w-6 h-6" />
           </button>
@@ -188,259 +114,335 @@ const PackageModal = ({ isOpen, onClose, onSave, package: selectedPackage, isEdi
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* Basic Information */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Package Name *
-              </label>
-              <input
-                type="text"
-                name="package_name"
-                value={formData.package_name}
-                onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Destination *
-              </label>
-              <input
-                type="text"
-                name="destination"
-                value={formData.destination}
-                onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Tour Type
-              </label>
-              <select
-                name="tour_type"
-                value={formData.tour_type}
-                onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              >
-                <option value="adventure">Adventure</option>
-                <option value="cultural">Cultural</option>
-                <option value="historical">Historical</option>
-                <option value="nature">Nature</option>
-                <option value="city">City</option>
-                <option value="food">Food</option>
-                <option value="photography">Photography</option>
-                <option value="custom">Custom</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Difficulty Level
-              </label>
-              <select
-                name="difficulty_level"
-                value={formData.difficulty_level}
-                onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              >
-                <option value="easy">Easy</option>
-                <option value="moderate">Moderate</option>
-                <option value="challenging">Challenging</option>
-                <option value="extreme">Extreme</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Price per Person ($) *
-              </label>
-              <input
-                type="number"
-                name="price_per_person"
-                value={formData.price_per_person}
-                onChange={handleInputChange}
-                min="0"
-                step="0.01"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-4">
+            <h3 className="font-semibold text-lg">Basic Information</h3>
+                        
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Days
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Package Name *
+                </label>
+                <input
+                  type="text"
+                  name="package_name"
+                  value={formData.package_name}
+                  onChange={handleChange}
+                  className={`w-full px-3 py-2 border rounded-md ${
+                    errors.package_name ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                />
+                {errors.package_name && (
+                  <p className="text-red-500 text-xs mt-1">{errors.package_name}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Destination *
+                </label>
+                <input
+                  type="text"
+                  name="destination"
+                  value={formData.destination}
+                  onChange={handleChange}
+                  className={`w-full px-3 py-2 border rounded-md ${
+                    errors.destination ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                />
+                {errors.destination && (
+                  <p className="text-red-500 text-xs mt-1">{errors.destination}</p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Description *
+              </label>
+              <textarea
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                rows="3"
+                className={`w-full px-3 py-2 border rounded-md ${
+                  errors.description ? 'border-red-500' : 'border-gray-300'
+                }`}
+              ></textarea>
+              {errors.description && (
+                <p className="text-red-500 text-xs mt-1">{errors.description}</p>
+              )}
+            </div>  
+          </div>
+
+          {/* Tour Details */}
+          <div className="space-y-4">
+            <h3 className="font-semibold text-lg">Tour Details</h3>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Tour Type *
+                </label>
+                <select
+                  name="tour_type"
+                  value={formData.tour_type}
+                  onChange={handleChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                >
+                  <option value="adventure">Adventure</option>
+                  <option value="cultural">Cultural</option>
+                  <option value="historical">Historical</option>
+                  <option value="nature">Nature</option>
+                  <option value="city">City</option>
+                  <option value="food">Food</option>
+                  <option value="photography">Photography</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Duration (Days) *
                 </label>
                 <input
                   type="number"
                   name="duration.days"
                   value={formData.duration.days}
-                  onChange={handleInputChange}
+                  onChange={handleChange}
                   min="1"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                  className={`w-full px-3 py-2 border rounded-md ${
+                    errors.duration_days ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 />
+                {errors.duration_days && (
+                  <p className="text-red-500 text-xs mt-1">{errors.duration_days}</p>
+                )}
               </div>
+
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Nights
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Duration (Nights)
                 </label>
                 <input
                   type="number"
                   name="duration.nights"
                   value={formData.duration.nights}
-                  onChange={handleInputChange}
+                  onChange={handleChange}
                   min="0"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Price per Person ($) *
+                </label>
+                <input
+                  type="number"
+                  name="price_per_person"
+                  value={formData.price_per_person}
+                  onChange={handleChange}
+                  min="0"
+                  step="0.01"
+                  className={`w-full px-3 py-2 border rounded-md ${
+                    errors.price_per_person ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                />
+                {errors.price_per_person && (
+                  <p className="text-red-500 text-xs mt-1">{errors.price_per_person}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Min Group Size *
+                </label>
+                <input
+                  type="number"
+                  name="min_group_size"
+                  value={formData.min_group_size}
+                  onChange={handleChange}
+                  min="1"
+                  className={`w-full px-3 py-2 border rounded-md ${
+                    errors.min_group_size ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                />
+                {errors.min_group_size && (
+                  <p className="text-red-500 text-xs mt-1">{errors.min_group_size}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Max Group Size *
+                </label>
+                <input
+                  type="number"
+                  name="max_group_size"
+                  value={formData.max_group_size}
+                  onChange={handleChange}
+                  min="1"
+                  className={`w-full px-3 py-2 border rounded-md ${
+                    errors.max_group_size ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                />
+                {errors.max_group_size && (
+                  <p className="text-red-500 text-xs mt-1">{errors.max_group_size}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Difficulty Level
+                </label>
+                <select
+                  name="difficulty_level"
+                  value={formData.difficulty_level}
+                  onChange={handleChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                >
+                  <option value="easy">Easy</option>
+                  <option value="moderate">Moderate</option>
+                  <option value="challenging">Challenging</option>
+                  <option value="extreme">Extreme</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Languages Offered (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={formData.languages_offered.join(', ')}
+                  onChange={handleLanguageChange}
+                  placeholder="English, Spanish, French..."
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
                 />
               </div>
             </div>
           </div>
 
-          {/* Description */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Description *
-            </label>
-            <textarea
-              name="description"
-              value={formData.description}
-              onChange={handleInputChange}
-              rows={4}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              required
-            />
-          </div>
-
-          {/* Group Size */}
-          <div className="grid grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Minimum Group Size
-              </label>
-              <input
-                type="number"
-                name="min_group_size"
-                value={formData.min_group_size}
-                onChange={handleInputChange}
-                min="1"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Maximum Group Size
-              </label>
-              <input
-                type="number"
-                name="max_group_size"
-                value={formData.max_group_size}
-                onChange={handleInputChange}
-                min="1"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              />
-            </div>
-          </div>
-
           {/* Inclusions */}
-          <div className="grid grid-cols-3 gap-6">
-            <div className="flex items-center">
-              <input
-                type="checkbox"
-                name="transportation_included"
-                checked={formData.transportation_included}
-                onChange={handleInputChange}
-                className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
-              />
-              <label className="ml-2 block text-sm text-gray-900">
-                Transportation Included
-              </label>
-            </div>
-            <div className="flex items-center">
-              <input
-                type="checkbox"
-                name="accommodation_included"
-                checked={formData.accommodation_included}
-                onChange={handleInputChange}
-                className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
-              />
-              <label className="ml-2 block text-sm text-gray-900">
-                Accommodation Included
-              </label>
-            </div>
-            <div className="flex items-center">
-              <input
-                type="checkbox"
-                name="meals_included"
-                checked={formData.meals_included}
-                onChange={handleInputChange}
-                className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
-              />
-              <label className="ml-2 block text-sm text-gray-900">
-                Meals Included
-              </label>
+          <div className="space-y-4">
+            <h3 className="font-semibold text-lg">Inclusions</h3>
+            
+            <div className="flex flex-wrap gap-4">
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  id="transportation_included"
+                  name="transportation_included"
+                  checked={formData.transportation_included}
+                  onChange={handleChange}
+                  className="h-4 w-4 text-orange-600 border-gray-300 rounded"
+                />
+                <label htmlFor="transportation_included" className="ml-2 text-sm text-gray-700">
+                  Transportation Included
+                </label>
+              </div>
+              
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  id="accommodation_included"
+                  name="accommodation_included"
+                  checked={formData.accommodation_included}
+                  onChange={handleChange}
+                  className="h-4 w-4 text-orange-600 border-gray-300 rounded"
+                />
+                <label htmlFor="accommodation_included" className="ml-2 text-sm text-gray-700">
+                  Accommodation Included
+                </label>
+              </div>
+              
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  id="meals_included"
+                  name="meals_included"
+                  checked={formData.meals_included}
+                  onChange={handleChange}
+                  className="h-4 w-4 text-orange-600 border-gray-300 rounded"
+                />
+                <label htmlFor="meals_included" className="ml-2 text-sm text-gray-700">
+                  Meals Included
+                </label>
+              </div>
             </div>
           </div>
 
-          {/* Status */}
-          <div className="grid grid-cols-2 gap-6">
+          {/* Additional Details */}
+          <div className="space-y-4">
+            <h3 className="font-semibold text-lg">Additional Details</h3>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Cancellation Policy
+              </label>
+              <textarea
+                name="cancellation_policy"
+                value={formData.cancellation_policy}
+                onChange={handleChange}
+                rows="2"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md"
+              ></textarea>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Special Requirements
+              </label>
+              <textarea
+                name="special_requirements"
+                value={formData.special_requirements}
+                onChange={handleChange}
+                rows="2"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md"
+              ></textarea>
+            </div>
+
             <div className="flex items-center">
               <input
                 type="checkbox"
+                id="is_active"
                 name="is_active"
                 checked={formData.is_active}
-                onChange={handleInputChange}
-                className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
+                onChange={handleChange}
+                className="h-4 w-4 text-orange-600 border-gray-300 rounded"
               />
-              <label className="ml-2 block text-sm text-gray-900">
-                Active Package
-              </label>
-            </div>
-            <div className="flex items-center">
-              <input
-                type="checkbox"
-                name="is_featured"
-                checked={formData.is_featured}
-                onChange={handleInputChange}
-                className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
-              />
-              <label className="ml-2 block text-sm text-gray-900">
-                Featured Package
+              <label htmlFor="is_active" className="ml-2 text-sm text-gray-700">
+                Package is Active (visible to tourists)
               </label>
             </div>
           </div>
 
-          {/* Cancellation Policy */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Cancellation Policy
-            </label>
-            <textarea
-              name="cancellation_policy"
-              value={formData.cancellation_policy}
-              onChange={handleInputChange}
-              rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              placeholder="Describe your cancellation policy..."
-            />
+          {/* Images - Placeholder for future implementation */}
+          <div className="space-y-4">
+            <h3 className="font-semibold text-lg">Package Images</h3>
+            
+            <div className="border-2 border-dashed border-gray-300 rounded-md p-6 flex flex-col items-center justify-center">
+              <PhotoIcon className="w-12 h-12 text-gray-400" />
+              <p className="mt-2 text-sm text-gray-500">
+                Upload images feature will be available soon
+              </p>
+            </div>
           </div>
 
-          {/* Form Actions */}
-          <div className="flex gap-3 pt-6 border-t">
+          {/* Submit buttons */}
+          <div className="flex justify-end gap-2 pt-4 border-t">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
+              className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+              className="px-4 py-2 bg-orange-500 text-white rounded-md hover:bg-orange-600"
             >
               {isEditing ? 'Update Package' : 'Create Package'}
             </button>
@@ -450,5 +452,6 @@ const PackageModal = ({ isOpen, onClose, onSave, package: selectedPackage, isEdi
     </div>
   );
 };
+
 
 export default PackageModal;

@@ -13,7 +13,7 @@ import searchRoutes from "./src/routes/search/searchRoutes.js";
 import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
 import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute.js";
 import eventRoutes from "./src/routes/EventManager/EventRoutes.js";
-import eventBookingRoutes from "./src/routes/Booking/EventBooking.Routes.js";
+import eventBookingRoutes from './src/routes/EventManager/eventBookingRoutes.js';
 import bookingRoutes from "./src/routes/Booking/BookingRoutes.js";
 import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js";
 import foodOrderRoutes from "./src/routes/Food/FoodOrderRoute.js";
@@ -26,7 +26,7 @@ import galleryRoutes from "./src/routes/provider/galleryRoutes.js";
 import reportRoutes from "./src/routes/reports/reportRoutes.js";
 import providerBookingRoutesV2 from "./src/routes/Booking/ProviderBookingRoutes.js";
 import foodBookingRoutes from "./src/routes/Food/FoodBookingRoute.js";
-import eventBookingRoutesV2 from "./src/routes/EventManager/EventBookingRoutes.js";
+//import eventBookingRoutesV2 from "./src/routes/EventManager/EventBookingRoutes.js";
 import hotelBookingRoutes from "./src/routes/Hotel_Manager/HotelBookingRoutes.js";
 import tourGuideBookingRoutes from "./src/routes/TourGuide/TourGuideBookingRoutes.js";
 import tripPackageRoutes from "./src/routes/TourGuide/TripPackageRoutes.js";
@@ -76,34 +76,60 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/profile', profileRoutes);
 app.use('/api/v1/search', searchRoutes);
 app.use('/api/v1/admin', adminRoutes);
-app.use('/api/v1/admin/users', userManagementRoutes);
-app.use("/api/rooms", roomRoutes);
-app.use("/api/packages", packageRoutes);
-app.use('/api/v1/Event-Manager', eventRoutes);
-app.use('/api/v1/event-bookings', eventBookingRoutes);
-app.use('/api/v1/bookings', bookingRoutes);
+
+// Food Provider Routes
 app.use('/api/v1/food-provider/menu', foodManagementRoutes);
 app.use('/api/v1/food-provider/orders', foodOrderRoutes);
 app.use('/api/v1/food-provider/packages', foodPackageRoutes);
 app.use('/api/v1/food-provider/reviews', foodReviewRoutes);
+app.use('/api/v1/events', eventRoutes);  // Add event routes
+app.use('/api/v1/bookings', bookingRoutes);
+app.use('/api/v1/food-provider/menu', foodManagementRoutes);
+app.use('/api/v1/tours', tourGuideBookingRoutes);
+app.use('/api/v1/trip-packages', tripPackageRoutes);
+app.use('/api/v1/tour-guide', tripPackageRoutes); // Alias for consistency
+
+// Hotel Manager Routes
+app.use('/api/v1/hotel-manager/rooms', roomRoutes);
+app.use('/api/v1/packages', packageRoutes);
+app.use('/api/v1/hotels', hotelBookingRoutes);
+
+// Booking Routes (Generic)
+app.use('/api/v1/bookings', bookingRoutes);
+app.use('/api/v1/provider-bookings', providerBookingRoutesV2);
+app.use('/api/v1/food', foodBookingRoutes);
+
+// Customer Routes
 app.use('/api/v1/customer/bookings', customerBookingRoutes);
+
+// Provider Routes
 app.use('/api/v1/provider/bookings', providerBookingRoutes);
 app.use('/api/v1/provider/reports', providerReportRoutes);
-app.use('/api/v1/provider/gallery', galleryRoutes);
-app.use('/api/v1/reports', reportRoutes);
-app.use('/api/v1/provider-bookings', providerBookingRoutesV2);
-app.use('/api/v1/food/bookings', foodBookingRoutes);
-app.use('/api/v1/events/bookings', eventBookingRoutesV2);
-app.use('/api/v1/hotels/bookings', hotelBookingRoutes);
-app.use('/api/v1/tours/bookings', tourGuideBookingRoutes);
-app.use('/api/v1/trip-packages', tripPackageRoutes);
+app.use('/api/v1/provider', galleryRoutes);
+
+// Cart Routes
 app.use('/api/v1/cart', cartRoutes);
+
+// Error handling
+app.use((err, req, res, next) => {
+  console.error('Global error:', err);
+  res.status(err.status || 500).json({
+    success: false,
+    message: err.message || 'Internal server error',
+    error: process.env.NODE_ENV === 'development' ? err : undefined
+  });
+});
 
 // Report routes for different roles
 app.use('/api/v1/tour-guide/reports', tourGuideReportRoutes);
 app.use('/api/v1/event-manager/reports', eventManagerReportRoutes);
 app.use('/api/v1/food-provider/reports', foodProviderReportRoutes);
 app.use('/api/v1/hotel-manager/reports', hotelManagerReportRoutes);
+
+// Specific booking routes for different services
+app.use('/api/v1/food-bookings', foodBookingRoutes);
+app.use('/api/v1/hotel-bookings', hotelBookingRoutes);
+app.use('/api/v1/event-bookings', eventBookingRoutes);
 
 // Public API routes (no authentication required)
 app.use('/api/v1/public/food', publicFoodRoutes);
@@ -131,3 +157,5 @@ app.listen(PORT, async () => {
   await dbconnection();
   console.log(`Tourvana backend server is running at http://localhost:${PORT}`);
 });
+
+
