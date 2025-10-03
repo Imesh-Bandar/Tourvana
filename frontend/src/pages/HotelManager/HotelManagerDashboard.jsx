@@ -386,6 +386,33 @@ const HotelManagerDashboard = () => {
     }
   };
 
+  const handleSavePackage = async (packageData) => {
+    try {
+      setLoading(true);
+
+      let response;
+      if (selectedPackage) {
+        response = await api.packageManagement.updatePackage(selectedPackage._id, packageData);
+      } else {
+        response = await api.packageManagement.createPackage(packageData);
+      }
+
+      if (response.success) {
+        toast.success(`Package ${selectedPackage ? 'updated' : 'created'} successfully!`);
+        setShowPackageForm(false);
+        setSelectedPackage(null);
+        fetchPackages();
+      } else {
+        toast.error(response.message || `Failed to ${selectedPackage ? 'update' : 'create'} package`);
+      }
+    } catch (error) {
+      console.error('Error saving package:', error);
+      toast.error(error.message || `Failed to ${selectedPackage ? 'update' : 'create'} package`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       {/* Header */}
@@ -1107,10 +1134,7 @@ const HotelManagerDashboard = () => {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                // Handle package save logic here
-                toast.success(`Package ${selectedPackage ? 'updated' : 'created'} successfully!`);
-                setShowPackageForm(false);
-                fetchPackages();
+                handleSavePackage(packageFormData);
               }}
               className="space-y-4"
             >

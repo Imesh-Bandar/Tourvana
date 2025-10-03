@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
+import toast from 'react-hot-toast';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -65,10 +66,11 @@ const TourGuideDashboard = () => {
         calculateStats(response.data || []);
       } else {
         setBookings([]);
-        console.error('Failed to fetch bookings:', response.message);
+        toast.error(response.message || 'Failed to fetch bookings');
       }
     } catch (error) {
       console.error('Error fetching bookings:', error);
+      toast.error(error.message || 'Failed to fetch bookings');
       setBookings([]);
     } finally {
       setLoading(false);
@@ -82,15 +84,22 @@ const TourGuideDashboard = () => {
         const response = await api.tourGuide.getPackages();
         if (response.success) {
           setPackages(response.data.packages || []);
+        } else {
+          toast.error(response.message || 'Failed to fetch packages');
+          setPackages([]);
         }
       } else {
         const response = await api.get('/tour-guide/packages');
         if (response.success) {
           setPackages(response.data.packages || []);
+        } else {
+          toast.error(response.message || 'Failed to fetch packages');
+          setPackages([]);
         }
       }
     } catch (error) {
       console.error('Error fetching packages:', error);
+      toast.error(error.message || 'Failed to fetch packages');
       setPackages([]);
     } finally {
       setLoading(false);
@@ -308,12 +317,14 @@ const TourGuideDashboard = () => {
       }
 
       if (response.success) {
-        alert('Package deleted successfully!');
+        toast.success('Package deleted successfully!');
         fetchPackages();
+      } else {
+        toast.error(response.message || 'Failed to delete package');
       }
     } catch (error) {
       console.error('Error deleting package:', error);
-      alert('Failed to delete package');
+      toast.error(error.message || 'Failed to delete package');
     }
   };
 
@@ -336,13 +347,17 @@ const TourGuideDashboard = () => {
       }
 
       if (response.success) {
-        alert(`Package ${selectedPackage ? 'updated' : 'created'} successfully!`);
+        toast.success(`Package ${selectedPackage ? 'updated' : 'created'} successfully!`);
         setShowPackageModal(false);
+        setSelectedPackage(null);
+        setIsEditingPackage(false);
         fetchPackages();
+      } else {
+        toast.error(response.message || 'Failed to save package');
       }
     } catch (error) {
       console.error('Error saving package:', error);
-      alert('Failed to save package');
+      toast.error(error.message || 'Failed to save package');
     }
   };
 

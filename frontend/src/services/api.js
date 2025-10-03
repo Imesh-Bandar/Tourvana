@@ -1623,10 +1623,78 @@ const api = {
       
       return api.get('/packages', { manager_id: managerId });
     },
-    createPackage: (packageData) => api.post('/packages', packageData),
+    createPackage: (packageData) => {
+      // Ensure manager_id is included in request
+      const userData = JSON.parse(localStorage.getItem('user') || '{}');
+      const managerId = userData.id || userData._id;
+      
+      if (!managerId) {
+        throw new Error('Manager ID is required');
+      }
+      
+      const payload = {
+        ...packageData,
+        manager_id: managerId
+      };
+      
+      return api.post('/packages', payload);
+    },
     updatePackage: (packageId, packageData) => api.put(`/packages/${packageId}`, packageData),
     deletePackage: (packageId) => api.delete(`/packages/${packageId}`),
     getPackageById: (packageId) => api.get(`/packages/${packageId}`)
+  },
+
+  // Tour Guide API methods
+  tourGuide: {
+    // Get tour guide packages
+    getPackages: () => {
+      // Ensure guide_id is included in request
+      const userData = JSON.parse(localStorage.getItem('user') || '{}');
+      const guideId = userData.id || userData._id;
+      
+      if (!guideId) {
+        throw new Error('Guide ID is required');
+      }
+      
+      return api.get('/tour-guide/packages', { guide_id: guideId });
+    },
+
+    // Create new package
+    createPackage: (packageData) => {
+      // Ensure guide_id is included in request
+      const userData = JSON.parse(localStorage.getItem('user') || '{}');
+      const guideId = userData.id || userData._id;
+      
+      if (!guideId) {
+        throw new Error('Guide ID is required');
+      }
+      
+      const payload = {
+        ...packageData,
+        guide_id: guideId
+      };
+      
+      return api.post('/tour-guide/packages', payload);
+    },
+
+    // Update package
+    updatePackage: (packageId, packageData) => {
+      const userData = JSON.parse(localStorage.getItem('user') || '{}');
+      const guideId = userData.id || userData._id;
+      
+      const payload = {
+        ...packageData,
+        guide_id: guideId
+      };
+      
+      return api.put(`/tour-guide/packages/${packageId}`, payload);
+    },
+
+    // Delete package
+    deletePackage: (packageId) => api.delete(`/tour-guide/packages/${packageId}`),
+
+    // Get package by ID
+    getPackageById: (packageId) => api.get(`/tour-guide/packages/${packageId}`)
   },
 
   // Public API functions that don't require authentication
