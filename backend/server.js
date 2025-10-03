@@ -14,6 +14,7 @@ import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
 import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute.js";
 import eventRoutes from "./src/routes/EventManager/EventRoutes.js";
 import eventBookingRoutes from './src/routes/EventManager/eventBookingRoutes.js';
+import ticketRoutes from "./src/routes/EventManager/TicketRoutes.js";
 import bookingRoutes from "./src/routes/Booking/BookingRoutes.js";
 import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js";
 import foodOrderRoutes from "./src/routes/Food/FoodOrderRoute.js";
@@ -84,6 +85,7 @@ app.use('/api/v1/food-provider/orders', foodOrderRoutes);
 app.use('/api/v1/food-provider/packages', foodPackageRoutes);
 app.use('/api/v1/food-provider/reviews', foodReviewRoutes);
 app.use('/api/v1/events', eventRoutes);  // Add event routes
+app.use('/api/v1/event-manager/tickets', ticketRoutes);  // Event Manager tickets
 app.use('/api/v1/bookings', bookingRoutes);
 app.use('/api/v1/food-provider/menu', foodManagementRoutes);
 app.use('/api/v1/tours', tourGuideBookingRoutes);

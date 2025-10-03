@@ -11,6 +11,27 @@ export async function getAllRooms (req, res) {
   }
 }
 
+// Get rooms for the logged-in manager
+export async function getMyRooms(req, res) {
+  try {
+    const managerId = req.user.id; // Get from authenticated user
+    
+    const rooms = await Room.find({ manager_id: managerId });
+    
+    res.status(200).json({
+      success: true,
+      data: { rooms }
+    });
+  } catch (error) {
+    console.error("Error in getMyRooms:", error);
+    res.status(500).json({ 
+      success: false,
+      message: "Internal server error",
+      error: error.message 
+    });
+  }
+}
+
 
 export async function createRooms (req, res) {
   try {
@@ -27,9 +48,19 @@ export async function createRooms (req, res) {
       availability,
     } = req.body;
 
+    // Use manager_id from request body or from authenticated user
+    const actualManagerId = manager_id || req.user?.id;
+
+    if (!actualManagerId) {
+      return res.status(400).json({ 
+        success: false,
+        message: "Manager ID is required" 
+      });
+    }
+
     // Create a new room instance
     const room = new Room({
-      manager_id,
+      manager_id: actualManagerId,
       location,
       room_type,
       description,
@@ -45,11 +76,15 @@ export async function createRooms (req, res) {
     const savedRoom = await room.save();
 
     res.status(201).json({
+      success: true,
       message: "Room created successfully",
       data: savedRoom,
     });
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    res.status(400).json({ 
+      success: false,
+      message: error.message 
+    });
   }
 }
 
@@ -60,10 +95,22 @@ export async function updateRooms (req, res) {
       new: true, // return updated doc
       runValidators: true, // validate against schema
     });
-    if (!updatedRoom) return res.status(404).json({ message: "Room not found" });
-    res.json(updatedRoom);
+    if (!updatedRoom) {
+      return res.status(404).json({ 
+        success: false,
+        message: "Room not found" 
+      });
+    }
+    res.json({
+      success: true,
+      message: "Room updated successfully",
+      data: updatedRoom
+    });
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    res.status(400).json({ 
+      success: false,
+      message: error.message 
+    });
   }
 };
 
@@ -71,10 +118,21 @@ export async function updateRooms (req, res) {
 export async function deleteRooms (req, res) {
   try {
     const deletedRoom = await Room.findByIdAndDelete(req.params.id);
-    if (!deletedRoom) return res.status(404).json({ message: "Room not found" });
-    res.json({ message: "Room deleted successfully" });
+    if (!deletedRoom) {
+      return res.status(404).json({ 
+        success: false,
+        message: "Room not found" 
+      });
+    }
+    res.json({ 
+      success: true,
+      message: "Room deleted successfully" 
+    });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ 
+      success: false,
+      message: error.message 
+    });
   }
 };
 
