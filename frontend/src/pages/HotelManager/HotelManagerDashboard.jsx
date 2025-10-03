@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { hotelBookingAPI } from '../../services/api';
 import api from '../../services/api';
+import { toast } from 'react-hot-toast';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -311,25 +312,58 @@ const HotelManagerDashboard = () => {
       };
 
       let response;
-      if (editingRoom) {
-        response = await api.roomManagement.updateRoom(editingRoom._id, roomPayload);
+      if (selectedRoom) {
+        response = await api.roomManagement.updateRoom(selectedRoom._id, roomPayload);
       } else {
         response = await api.roomManagement.createRoom(roomPayload);
       }
 
       if (response.success) {
-        toast.success(`Room ${editingRoom ? 'updated' : 'created'} successfully!`);
+        toast.success(`Room ${selectedRoom ? 'updated' : 'created'} successfully!`);
         fetchRooms();
         setShowRoomForm(false);
-        setEditingRoom(null);
+        setSelectedRoom(null);
       } else {
-        toast.error(response.message || `Failed to ${editingRoom ? 'update' : 'create'} room`);
+        toast.error(response.message || `Failed to ${selectedRoom ? 'update' : 'create'} room`);
       }
     } catch (error) {
       console.error('Error saving room:', error);
-      toast.error(error.message || `Failed to ${editingRoom ? 'update' : 'create'} room`);
+      toast.error(error.message || `Failed to ${selectedRoom ? 'update' : 'create'} room`);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleEditPackage = (pkg) => {
+    setSelectedPackage(pkg);
+    setPackageFormData({
+      package_name: pkg.package_name || '',
+      description: pkg.description || '',
+      price: pkg.price || '',
+      duration_nights: pkg.duration_nights || '',
+      inclusions: Array.isArray(pkg.inclusions) ? pkg.inclusions.join(', ') : pkg.inclusions || '',
+      room_type: pkg.room_type || '',
+      max_guests: pkg.max_guests || '',
+      is_active: pkg.is_active !== undefined ? pkg.is_active : true,
+      image_url: pkg.image_url || ''
+    });
+    setShowPackageForm(true);
+  };
+
+  const handleDeletePackage = async (packageId) => {
+    if (!confirm('Are you sure you want to delete this package?')) return;
+
+    try {
+      const response = await api.packageManagement.deletePackage(packageId);
+      if (response.success) {
+        toast.success('Package deleted successfully!');
+        fetchPackages();
+      } else {
+        toast.error(response.message || 'Failed to delete package');
+      }
+    } catch (error) {
+      console.error('Error deleting package:', error);
+      toast.error('Failed to delete package');
     }
   };
 
@@ -1053,10 +1087,37 @@ const HotelManagerDashboard = () => {
           package={selectedPackage}
           formData={packageFormData}
           setFormData={setPackageFormData}
-          onSave={() => {
-            // Handle save package logic here
-            setShowPackageForm(false);
-            fetchPackages();
+          onSave={async (packageData) => {
+            try {
+              setLoading(true);
+              const userData = JSON.parse(localStorage.getItem('user'));
+              
+              // Prepare package payload with manager_id
+              const packagePayload = {
+                ...packageData,
+                manager_id: userData?.id || userData?._id
+              };
+
+              let response;
+              if (selectedPackage) {
+                response = await api.packageManagement.updatePackage(selectedPackage._id, packagePayload);
+              } else {
+                response = await api.packageManagement.createPackage(packagePayload);
+              }
+
+              if (response.success) {
+                toast.success(`Package ${selectedPackage ? 'updated' : 'created'} successfully!`);
+                setShowPackageForm(false);
+                fetchPackages();
+              } else {
+                toast.error(response.message || `Failed to ${selectedPackage ? 'update' : 'create'} package`);
+              }
+            } catch (error) {
+              console.error('Error saving package:', error);
+              toast.error(error.message || 'Failed to save package');
+            } finally {
+              setLoading(false);
+            }
           }}
           onCancel={() => setShowPackageForm(false)}
         />
@@ -1330,7 +1391,16 @@ const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) 
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSave(formData);
+    
+    // Convert inclusions to array if it's a string
+    const packageData = {
+      ...formData,
+      inclusions: typeof formData.inclusions === 'string' 
+        ? formData.inclusions.split(',').map(item => item.trim()).filter(item => item)
+        : formData.inclusions
+    };
+    
+    onSave(packageData);
   };
 
   return (
