@@ -1,5 +1,5 @@
 import express from "express";
-import { getAllRooms, createRooms, updateRooms, deleteRooms, checkAvailableRooms } from "../../controller/Hotel_Manager/rooms/hotel_roomsController.js";
+import { getAllRooms, getMyRooms, createRooms, updateRooms, deleteRooms, checkAvailableRooms } from "../../controller/Hotel_Manager/rooms/hotel_roomsController.js";
 import { bookRoom, viewBookings, viewUserBookings, updateBooking, deleteBooking } from "../../controller/Hotel_Manager/rooms/room_bookingController.js";
 import { verifyToken, isHotelManager } from "../../middleware/auth.js";
 import { searchRooms } from "../../controller/Hotel_Manager/Search/searchRoomController.js";
@@ -9,7 +9,7 @@ import Room from "../../models/Hotel_Manager/hotel_rooms.model.js";
 const router = express.Router();
 
 // Public route for getting rooms by manager (for booking page)
-router.get('/', async (req, res) => {
+router.get('/public', async (req, res) => {
     try {
         const { manager_id } = req.query;
 
@@ -21,7 +21,7 @@ router.get('/', async (req, res) => {
         }
 
         const rooms = await Room.find({
-            hotel_manager_id: manager_id,
+            manager_id: manager_id,
             is_available: true
         }).select('room_type description price_per_night capacity amenities images location is_available');
 
@@ -44,6 +44,9 @@ router.use(verifyToken);
 router.use(isHotelManager);
 
 // CRUD API for managing rooms (protected routes)
+
+// GET /api/v1/hotel-manager/rooms - Get logged-in manager's rooms
+router.get("/", getMyRooms);
 
 // GET /api/rooms/all - Get all rooms (accessible by hotel managers only)
 router.get("/all", getAllRooms);
