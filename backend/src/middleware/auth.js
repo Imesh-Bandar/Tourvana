@@ -6,7 +6,11 @@ import User from '../models/Auth/User.Model.js';
  */
 export const verifyToken = async (req, res, next) => {
     try {
-        const token = req.header('Authorization')?.replace('Bearer ', '') || req.cookies.auth_token;
+        // Try Authorization header first, then cookie
+        let token = req.header('Authorization')?.replace('Bearer ', '');
+        if (!token && req.cookies) {
+            token = req.cookies.auth_token;
+        }
 
         if (!token) {
             return res.status(401).json({
@@ -149,6 +153,8 @@ export const isAdmin = (req, res, next) => {
     next();
 };
 
+
+
 export default {
     verifyToken,
     isTourist,
@@ -158,4 +164,3 @@ export default {
     isHotelManager,
     isAdmin
 };
- 

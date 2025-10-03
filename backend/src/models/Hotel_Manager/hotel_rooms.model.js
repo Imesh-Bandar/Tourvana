@@ -8,7 +8,7 @@ const roomSchema = new mongoose.Schema(
     manager_id: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User", // The manager is a User (Hotel Manager)
-      required: true,
+      required: false,
     },
     location: {
       type: String,
