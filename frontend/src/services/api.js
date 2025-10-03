@@ -1579,7 +1579,17 @@ const api = {
   // Room Management API (for Hotel Managers)
   roomManagement: {
     // Update to use the correct endpoint
-    getMyRooms: () => api.get('/hotel-manager/rooms'),
+    getMyRooms: () => {
+      // Ensure manager_id is included in request
+      const userData = JSON.parse(localStorage.getItem('user') || '{}');
+      const managerId = userData.id || userData._id;
+      
+      if (!managerId) {
+        throw new Error('Manager ID is required');
+      }
+      
+      return api.get('/hotel-manager/rooms', { manager_id: managerId });
+    },
     createRoom: (roomData) => {
       // Ensure manager_id is included in request
       const userData = JSON.parse(localStorage.getItem('user') || '{}');
@@ -1602,7 +1612,17 @@ const api = {
   packageManagement: {
     // Update to use correct endpoints
     getAllPackages: () => api.get('/packages/all'),
-    getMyPackages: () => api.get('/packages'),
+    getMyPackages: () => {
+      // Ensure manager_id is included in request
+      const userData = JSON.parse(localStorage.getItem('user') || '{}');
+      const managerId = userData.id || userData._id;
+      
+      if (!managerId) {
+        throw new Error('Manager ID is required');
+      }
+      
+      return api.get('/packages', { manager_id: managerId });
+    },
     createPackage: (packageData) => api.post('/packages', packageData),
     updatePackage: (packageId, packageData) => api.put(`/packages/${packageId}`, packageData),
     deletePackage: (packageId) => api.delete(`/packages/${packageId}`),
