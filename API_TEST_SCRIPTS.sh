@@ -352,3 +352,10 @@ else
   echo -e "${RED}Some tests failed! ✗${NC}"
   exit 1
 fi
+
+# Use one of these valid branch name formats:
+# git checkout -b tourguide-dashboard
+# or
+# git checkout -b tourguide_dashboard
+# or
+# git checkout -b final-tourguide-dashboard

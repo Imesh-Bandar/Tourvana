@@ -359,11 +359,11 @@ const TourGuideDashboard = () => {
         } else if (typeof api.reports.downloadTourGuideBookingsReportPDF === 'function') {
           await api.reports.downloadTourGuideBookingsReportPDF(params);
         } else {
-          const endpoint = `/reports/tour-guide/${reportType}`;
+          const endpoint = `/tour-guide/reports/${reportType}`;
           await api.get(endpoint, { params, responseType: 'blob' });
         }
       } else {
-        const endpoint = `/reports/tour-guide/${reportType}`;
+        const endpoint = `/tour-guide/reports/${reportType}`;
         await api.get(endpoint, { params, responseType: 'blob' });
       }
     } catch (error) {

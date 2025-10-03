@@ -1,0 +1,9 @@
+# Use any of these valid commands:
+
+git checkout -b tourguide-dashboard
+# or
+git checkout -b final-tourguide
+# or
+git checkout -b tourguide_dashboard
+# or
+git checkout -b final_tourguide_dashboard
