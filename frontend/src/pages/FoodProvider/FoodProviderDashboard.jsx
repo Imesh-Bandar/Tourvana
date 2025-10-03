@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import { foodBookingAPI, foodProviderAPI } from '../../services/api';
+import api from '../../services/api';
 import { toast } from 'react-hot-toast';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
 import {
@@ -17,6 +17,7 @@ import {
   SparklesIcon,
   BuildingStorefrontIcon
 } from '@heroicons/react/24/outline';
+import AddMenuItemPage from './AddMenuItemPage';
 
 const FoodProviderDashboard = () => {
   const { user } = useContext(AuthContext);
@@ -133,15 +134,14 @@ const FoodProviderDashboard = () => {
     try {
       setLoading(true);
       const params = selectedStatus !== 'all' ? { status: selectedStatus } : {};
-      const response = await foodBookingAPI.getProviderBookings(params);
-
+      const response = await api.foodBooking.getProviderBookings(params);
       if (response.success) {
         setOrders(response.data.bookings);
         calculateStats(response.data.bookings);
       }
     } catch (error) {
       console.error('Error fetching orders:', error);
-      alert('Failed to fetch orders');
+      toast.error('Failed to fetch orders');
     } finally {
       setLoading(false);
     }
@@ -150,22 +150,13 @@ const FoodProviderDashboard = () => {
   const fetchMenuItems = async () => {
     try {
       setLoading(true);
-      const response = await foodProviderAPI.getAllMenuItems();
-      console.log('Menu items response:', response);
-
+      const response = await api.foodProvider.getMyMenuItems();
       if (response.success) {
-        // Handle the correct data structure - items are directly in response.data array
-        const items = response.data || [];
-        setMenuItems(Array.isArray(items) ? items : []);
-        console.log('Setting menu items:', items);
-      } else {
-        console.error('Failed to fetch menu items:', response.message);
-        setMenuItems([]);
+        setMenuItems(response.data || []);
       }
     } catch (error) {
       console.error('Error fetching menu items:', error);
       toast.error('Failed to load menu items');
-      setMenuItems([]);
     } finally {
       setLoading(false);
     }
@@ -198,21 +189,20 @@ const FoodProviderDashboard = () => {
 
   const handleAcceptOrder = async (orderId) => {
     if (!confirm('Accept this order?')) return;
-
     try {
-      const response = await foodBookingAPI.updateStatus(orderId, {
+      const response = await api.foodBooking.updateStatus(orderId, {
         status: 'confirmed',
         provider_response: 'Order confirmed! We will start preparing it soon.',
         estimated_preparation_time: 30
       });
 
       if (response.success) {
-        alert('Order accepted successfully!');
+        toast.success('Order accepted successfully!');
         fetchOrders();
       }
     } catch (error) {
       console.error('Error accepting order:', error);
-      alert('Failed to accept order');
+      toast.error('Failed to accept order');
     }
   };
 
@@ -221,48 +211,47 @@ const FoodProviderDashboard = () => {
     if (!reason) return;
 
     try {
-      const response = await foodBookingAPI.updateStatus(orderId, {
+      const response = await api.foodBooking.updateStatus(orderId, {
         status: 'rejected',
         provider_response: reason
       });
 
       if (response.success) {
-        alert('Order rejected');
+        toast.success('Order rejected');
         fetchOrders();
       }
     } catch (error) {
       console.error('Error rejecting order:', error);
-      alert('Failed to reject order');
+      toast.error('Failed to reject order');
     }
   };
 
   const handleUpdateStatus = async (orderId, newStatus) => {
     try {
-      const response = await foodBookingAPI.updateStatus(orderId, {
+      const response = await api.foodBooking.updateStatus(orderId, {
         status: newStatus,
         provider_response: `Order status updated to ${newStatus}`
       });
 
       if (response.success) {
-        alert(`Order ${newStatus}!`);
+        toast.success(`Order ${newStatus}!`);
         fetchOrders();
       }
     } catch (error) {
-      console.error('Error updating status:', error);
-      alert('Failed to update status');
+      toast.error('Failed to update status');
     }
   };
 
   const viewOrderDetails = async (orderId) => {
     try {
-      const response = await foodBookingAPI.getBookingDetails(orderId);
+      const response = await api.foodBooking.getBookingDetails(orderId);
       if (response.success) {
         setSelectedOrder(response.data.booking);
         setShowOrderDetails(true);
       }
     } catch (error) {
       console.error('Error fetching order details:', error);
-      alert('Failed to load order details');
+      toast.error('Failed to load order details');
     }
   };
 
@@ -324,7 +313,7 @@ const FoodProviderDashboard = () => {
         is_available: menuFormData.is_available
       };
 
-      const response = await foodProviderAPI.createMenuItem(itemData);
+      const response = await api.foodProvider.createMenuItem(itemData);
 
       if (response.success) {
         toast.success('Menu item added successfully!');
@@ -363,7 +352,7 @@ const FoodProviderDashboard = () => {
         is_available: menuFormData.is_available
       };
 
-      const response = await foodProviderAPI.updateMenuItem(editingItem._id, itemData);
+      const response = await api.foodProvider.updateMenuItem(editingItem._id, itemData);
 
       if (response.success) {
         toast.success('Menu item updated successfully!');
@@ -383,23 +372,17 @@ const FoodProviderDashboard = () => {
   };
 
   const handleDeleteMenuItem = async (itemId, itemName) => {
-    if (!window.confirm(`Are you sure you want to delete "${itemName}"? This action cannot be undone.`)) {
-      return;
-    }
+    if (!window.confirm(`Delete "${itemName}"?`)) return;
 
     try {
       setLoading(true);
-      const response = await foodProviderAPI.deleteMenuItem(itemId);
-
+      const response = await api.foodProvider.deleteMenuItem(itemId);
       if (response.success) {
-        toast.success('Menu item deleted successfully!');
+        toast.success('Menu item deleted');
         fetchMenuItems();
-      } else {
-        toast.error(response.message || 'Failed to delete menu item');
       }
     } catch (error) {
-      console.error('Error deleting menu item:', error);
-      toast.error(error.message || 'Failed to delete menu item');
+      toast.error('Failed to delete item');
     } finally {
       setLoading(false);
     }
@@ -572,6 +555,8 @@ const FoodProviderDashboard = () => {
   return (
     <div className="dashboard-container">
       {/* Hero Header */}
+
+      
       <div className="relative mb-8 overflow-hidden rounded-2xl">
         <div
           className="absolute inset-0 bg-cover bg-center"
@@ -910,6 +895,7 @@ const FoodProviderDashboard = () => {
                 <span className="ml-3 text-gray-600">Loading menu items...</span>
               </div>
             ) : (
+              // else
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">

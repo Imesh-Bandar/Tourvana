@@ -9,17 +9,23 @@ if (import.meta.env.MODE === 'development') {
   console.log('🔗 API Base URL:', API_BASE_URL);
 }
 
-/**
- * API Service Layer for Tourvana
- * Handles all API requests with error handling and token management
- */
+// =====================================================
+// HELPER FUNCTIONS
+// =====================================================
 
-// Helper function to get auth token from localStorage
+/**
+ * Get authentication token from localStorage
+ * @returns {string|null} JWT token if exists
+ */
 const getAuthToken = () => {
   return localStorage.getItem('token');
 };
 
-// Helper function to build headers
+/**
+ * Build request headers with optional authentication
+ * @param {boolean} includeAuth - Whether to include auth token
+ * @returns {object} Headers object
+ */
 const buildHeaders = (includeAuth = false) => {
   const headers = {
     'Content-Type': 'application/json',
@@ -35,23 +41,35 @@ const buildHeaders = (includeAuth = false) => {
   return headers;
 };
 
-// Generic API call handler
+/**
+ * Generic API call handler with error management
+ * @param {string} endpoint - API endpoint path
+ * @param {object} options - Fetch options
+ * @returns {Promise} API response data
+ */
 const apiCall = async (endpoint, options = {}) => {
   try {
     const fetchOptions = {
       ...options,
       headers: options.rawBody ?
-        { 'Authorization': options.auth ? `Bearer ${getAuthToken()}` : undefined, ...options.headers } :
-        { ...buildHeaders(options.auth), ...options.headers },
+        { 
+          'Authorization': options.auth ? `Bearer ${getAuthToken()}` : undefined, 
+          ...options.headers 
+        } :
+        { 
+          ...buildHeaders(options.auth), 
+          ...options.headers 
+        },
     };
 
     // If using raw body (FormData), don't stringify it
     if (options.body && !options.rawBody) {
-      fetchOptions.body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
+      fetchOptions.body = typeof options.body === 'string' 
+        ? options.body 
+        : JSON.stringify(options.body);
     }
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, fetchOptions);
-
     const data = await response.json();
 
     if (!response.ok) {
@@ -65,9 +83,15 @@ const apiCall = async (endpoint, options = {}) => {
   }
 };
 
-// Authentication APIs
+// =====================================================
+// AUTHENTICATION APIs
+// =====================================================
+
 export const authAPI = {
-  // Register new user
+  /**
+   * Register new user
+   * @param {object} userData - User registration data
+   */
   register: async (userData) => {
     return apiCall('/auth/register', {
       method: 'POST',
@@ -75,9 +99,11 @@ export const authAPI = {
     });
   },
 
-  // Register new user with file uploads
+  /**
+   * Register new user with file uploads (profile picture, documents)
+   * @param {FormData} formData - Form data with files
+   */
   registerWithFiles: async (formData) => {
-    // For FormData, don't set Content-Type header, let browser set it
     const response = await fetch(`${API_BASE_URL}/auth/register`, {
       method: 'POST',
       body: formData,
@@ -90,7 +116,10 @@ export const authAPI = {
     return data;
   },
 
-  // Login user
+  /**
+   * Login user
+   * @param {object} credentials - Login credentials (email, password)
+   */
   login: async (credentials) => {
     return apiCall('/auth/login', {
       method: 'POST',
@@ -98,7 +127,9 @@ export const authAPI = {
     });
   },
 
-  // Logout user
+  /**
+   * Logout current user
+   */
   logout: async () => {
     return apiCall('/auth/logout', {
       method: 'POST',
@@ -106,7 +137,9 @@ export const authAPI = {
     });
   },
 
-  // Get current user profile
+  /**
+   * Get current authenticated user profile
+   */
   getCurrentUser: async () => {
     return apiCall('/auth/me', {
       method: 'GET',
@@ -114,7 +147,10 @@ export const authAPI = {
     });
   },
 
-  // Get user by ID (Admin only)
+  /**
+   * Get user by ID (Admin only)
+   * @param {string} userId - User ID
+   */
   getUserById: async (userId) => {
     return apiCall(`/auth/user/${userId}`, {
       method: 'GET',
@@ -122,7 +158,10 @@ export const authAPI = {
     });
   },
 
-  // Update user profile (Legacy - kept for backward compatibility)
+  /**
+   * Update user profile (Legacy - kept for backward compatibility)
+   * @param {object} profileData - Profile update data
+   */
   updateProfileLegacy: async (profileData) => {
     return apiCall('/auth/edit/profile', {
       method: 'PUT',
@@ -131,7 +170,10 @@ export const authAPI = {
     });
   },
 
-  // Forgot password
+  /**
+   * Request password reset
+   * @param {string} email - User email
+   */
   forgotPassword: async (email) => {
     return apiCall('/auth/forgot-password', {
       method: 'POST',
@@ -139,7 +181,11 @@ export const authAPI = {
     });
   },
 
-  // Reset password
+  /**
+   * Reset password with token
+   * @param {string} token - Reset token
+   * @param {object} passwords - New password data
+   */
   resetPassword: async (token, passwords) => {
     return apiCall(`/auth/reset-password/${token}`, {
       method: 'POST',
@@ -148,9 +194,14 @@ export const authAPI = {
   },
 };
 
-// Profile APIs
+// =====================================================
+// USER PROFILE APIs
+// =====================================================
+
 export const profileAPI = {
-  // Get current user profile
+  /**
+   * Get current user profile
+   */
   getProfile: async () => {
     return apiCall('/profile', {
       method: 'GET',
@@ -158,9 +209,11 @@ export const profileAPI = {
     });
   },
 
-  // Update user profile with file uploads
+  /**
+   * Update user profile with file uploads
+   * @param {FormData} formData - Form data with files
+   */
   updateProfile: async (formData) => {
-    // For FormData, don't set Content-Type header, let browser set it
     const token = getAuthToken();
     const headers = {};
     if (token) {
@@ -180,7 +233,10 @@ export const profileAPI = {
     return data;
   },
 
-  // Update profile with JSON data (for simple updates without files)
+  /**
+   * Update profile with JSON data (for simple updates without files)
+   * @param {object} profileData - Profile data
+   */
   updateProfileData: async (profileData) => {
     return apiCall('/profile', {
       method: 'PUT',
@@ -189,7 +245,10 @@ export const profileAPI = {
     });
   },
 
-  // Upload profile picture only
+  /**
+   * Upload profile picture only
+   * @param {File} file - Image file
+   */
   uploadProfilePicture: async (file) => {
     const formData = new FormData();
     formData.append('profile_picture', file);
@@ -214,9 +273,14 @@ export const profileAPI = {
   },
 };
 
-// Admin APIs
+// =====================================================
+// ADMIN APIs
+// =====================================================
+
 export const adminAPI = {
-  // Get dashboard statistics
+  /**
+   * Get admin dashboard statistics
+   */
   getDashboardStats: async () => {
     return apiCall('/admin/dashboard/stats', {
       method: 'GET',
@@ -224,7 +288,10 @@ export const adminAPI = {
     });
   },
 
-  // Get all users with filters
+  /**
+   * Get all users with filters
+   * @param {object} params - Query parameters
+   */
   getAllUsers: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/admin/users?${queryString}`, {
@@ -233,7 +300,10 @@ export const adminAPI = {
     });
   },
 
-  // Get user details by ID
+  /**
+   * Get user details by ID
+   * @param {string} userId - User ID
+   */
   getUserDetails: async (userId) => {
     return apiCall(`/admin/users/${userId}`, {
       method: 'GET',
@@ -241,7 +311,11 @@ export const adminAPI = {
     });
   },
 
-  // Update user status (activate/deactivate)
+  /**
+   * Update user status (activate/deactivate)
+   * @param {string} userId - User ID
+   * @param {object} statusData - Status data
+   */
   updateUserStatus: async (userId, statusData) => {
     return apiCall(`/admin/users/${userId}/status`, {
       method: 'PUT',
@@ -250,7 +324,11 @@ export const adminAPI = {
     });
   },
 
-  // Approve/Reject service provider
+  /**
+   * Approve/Reject service provider
+   * @param {string} userId - User ID
+   * @param {object} statusData - Status data
+   */
   updateProviderStatus: async (userId, statusData) => {
     return apiCall(`/admin/users/${userId}/provider-status`, {
       method: 'PUT',
@@ -259,7 +337,10 @@ export const adminAPI = {
     });
   },
 
-  // Generate user reports
+  /**
+   * Generate user reports
+   * @param {object} params - Report parameters
+   */
   generateUserReport: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/admin/reports/users?${queryString}`, {
@@ -268,7 +349,10 @@ export const adminAPI = {
     });
   },
 
-  // Download user report as CSV
+  /**
+   * Download user report as CSV
+   * @param {object} params - Report parameters
+   */
   downloadUserReportCSV: async (params = {}) => {
     const queryString = new URLSearchParams({ ...params, format: 'csv' }).toString();
     const token = getAuthToken();
@@ -285,11 +369,13 @@ export const adminAPI = {
     if (!response.ok) {
       throw new Error('Report download failed');
     }
-
     return response.blob();
   },
 
-  // Generate booking reports
+  /**
+   * Generate booking reports
+   * @param {object} params - Report parameters
+   */
   generateBookingReport: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/admin/reports/bookings?${queryString}`, {
@@ -298,7 +384,10 @@ export const adminAPI = {
     });
   },
 
-  // Download booking report as CSV
+  /**
+   * Download booking report as CSV
+   * @param {object} params - Report parameters
+   */
   downloadBookingReportCSV: async (params = {}) => {
     const queryString = new URLSearchParams({ ...params, format: 'csv' }).toString();
     const token = getAuthToken();
@@ -315,11 +404,13 @@ export const adminAPI = {
     if (!response.ok) {
       throw new Error('Booking report download failed');
     }
-
     return response.blob();
   },
 
-  // Generate provider reports
+  /**
+   * Generate provider reports
+   * @param {object} params - Report parameters
+   */
   generateProviderReport: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/admin/reports/providers?${queryString}`, {
@@ -328,7 +419,10 @@ export const adminAPI = {
     });
   },
 
-  // Download provider report as CSV
+  /**
+   * Download provider report as CSV
+   * @param {object} params - Report parameters
+   */
   downloadProviderReportCSV: async (params = {}) => {
     const queryString = new URLSearchParams({ ...params, format: 'csv' }).toString();
     const token = getAuthToken();
@@ -345,11 +439,13 @@ export const adminAPI = {
     if (!response.ok) {
       throw new Error('Provider report download failed');
     }
-
     return response.blob();
   },
 
-  // Download user details as PDF
+  /**
+   * Download user details as PDF
+   * @param {string} userId - User ID
+   */
   downloadUserPDF: async (userId) => {
     const token = getAuthToken();
     const headers = {};
@@ -366,58 +462,112 @@ export const adminAPI = {
       const errorData = await response.json();
       throw new Error(errorData.message || 'PDF download failed');
     }
-
     return response.blob();
   },
 };
 
-// Food Provider APIs
+// =====================================================
+// FOOD PROVIDER APIs
+// =====================================================
+
 export const foodProviderAPI = {
-  // Get all menu items (public access)
+  /**
+   * Get all menu items (PUBLIC ACCESS)
+   * @param {object} params - Query parameters
+   */
   getAllMenuItems: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/food-provider/menu/all?${queryString}`, {
       method: 'GET',
-      // Remove auth: true to make this public
     });
   },
 
-  // Get all food packages (public access)
+  /**
+   * Get provider's own menu items (PRIVATE)
+   * @param {object} params - Query parameters
+   */
+  getMyMenuItems: async (params = {}) => {
+    const queryString = new URLSearchParams(params).toString();
+    return apiCall(`/food-provider/menu/my-items?${queryString}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  /**
+   * Get all food packages (PUBLIC ACCESS)
+   * @param {object} params - Query parameters
+   */
   getAllPackages: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/food-provider/packages/all?${queryString}`, {
       method: 'GET',
-      // Remove auth: true to make this public
     });
   },
 
-  // Get menu items by provider (public access)
+  /**
+   * Get menu items by specific provider (PUBLIC ACCESS)
+   * @param {string} providerId - Provider ID
+   * @param {object} params - Query parameters
+   */
   getMenuItemsByProvider: async (providerId, params = {}) => {
     const queryString = new URLSearchParams({ provider_id: providerId, ...params }).toString();
     return apiCall(`/food-provider/menu/all?${queryString}`, {
       method: 'GET',
-      // Remove auth: true to make this public
     });
   },
 
-  // Get packages by provider (public access)
+  /**
+   * Get packages by specific provider (PUBLIC ACCESS)
+   * @param {string} providerId - Provider ID
+   * @param {object} params - Query parameters
+   */
   getPackagesByProvider: async (providerId, params = {}) => {
     const queryString = new URLSearchParams({ provider_id: providerId, ...params }).toString();
     return apiCall(`/food-provider/packages/all?${queryString}`, {
       method: 'GET',
-      // Remove auth: true to make this public
     });
   },
 
-  // Provider-only operations (require auth)
-  createMenuItem: async (itemData) => {
+  /**
+   * Create new menu item (PROVIDER ONLY)
+   * @param {object} menuData - Menu item data
+   */
+
+   
+  createMenuItem: async (menuData) => {
     return apiCall('/food-provider/menu/create', {
       method: 'POST',
       auth: true,
-      body: JSON.stringify(itemData),
+      body: menuData,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getAuthToken()}`
+      }
     });
   },
 
+  /**
+   * Upload menu item image (PROVIDER ONLY)
+   * @param {FormData} formData - Form data with image
+   */
+  uploadMenuImage: async (formData) => {
+    return apiCall('/provider/gallery/upload', {
+      method: 'POST',
+      auth: true,
+      body: formData,
+      rawBody: true,
+      headers: {
+        'Authorization': `Bearer ${getAuthToken()}`
+      }
+    });
+  },
+
+  /**
+   * Update menu item (PROVIDER ONLY)
+   * @param {string} itemId - Item ID
+   * @param {object} itemData - Updated item data
+   */
   updateMenuItem: async (itemId, itemData) => {
     return apiCall(`/food-provider/menu/update/${itemId}`, {
       method: 'PUT',
@@ -426,6 +576,10 @@ export const foodProviderAPI = {
     });
   },
 
+  /**
+   * Delete menu item (PROVIDER ONLY)
+   * @param {string} itemId - Item ID
+   */
   deleteMenuItem: async (itemId) => {
     return apiCall(`/food-provider/menu/delete/${itemId}`, {
       method: 'DELETE',
@@ -433,6 +587,10 @@ export const foodProviderAPI = {
     });
   },
 
+  /**
+   * Search menu items by category
+   * @param {string} category - Category name
+   */
   searchByCategory: async (category) => {
     return apiCall(`/food-provider/menu/category/search/?category=${category}`, {
       method: 'GET',
@@ -440,6 +598,22 @@ export const foodProviderAPI = {
     });
   },
 
+  /**
+   * Toggle menu item availability
+   * @param {string} itemId - Item ID
+   */
+  toggleItemAvailability: async (itemId) => {
+    return apiCall(`/food-provider/menu/${itemId}/toggle-availability`, {
+      method: 'PATCH',
+      auth: true,
+    });
+  },
+
+  /**
+   * Update order status
+   * @param {string} orderId - Order ID
+   * @param {object} statusData - Status update data
+   */
   updateOrderStatus: async (orderId, statusData) => {
     return apiCall(`/food-provider/orders/update/${orderId}`, {
       method: 'PUT',
@@ -448,7 +622,10 @@ export const foodProviderAPI = {
     });
   },
 
-  // Get package by ID (public access)
+  /**
+   * Get package by ID (PUBLIC ACCESS)
+   * @param {string} packageId - Package ID
+   */
   getPackageByIdPublic: async (packageId) => {
     return apiCall(`/food-provider/packages/public/${packageId}`, {
       method: 'GET',
@@ -456,9 +633,15 @@ export const foodProviderAPI = {
   },
 };
 
-// Search APIs
+// =====================================================
+// SEARCH APIs
+// =====================================================
+
 export const searchAPI = {
-  // Search providers with filters
+  /**
+   * Search providers with filters
+   * @param {object} params - Search parameters
+   */
   searchProviders: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/search/providers?${queryString}`, {
@@ -466,14 +649,21 @@ export const searchAPI = {
     });
   },
 
-  // Get provider details by ID
+  /**
+   * Get provider details by ID
+   * @param {string} providerId - Provider ID
+   */
   getProviderDetails: async (providerId) => {
     return apiCall(`/search/providers/${providerId}`, {
       method: 'GET',
     });
   },
 
-  // Get providers by category
+  /**
+   * Get providers by category
+   * @param {string} category - Provider category
+   * @param {object} params - Additional parameters
+   */
   getProvidersByCategory: async (category, params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/search/category/${category}?${queryString}`, {
@@ -481,7 +671,11 @@ export const searchAPI = {
     });
   },
 
-  // Get search suggestions
+  /**
+   * Get search suggestions
+   * @param {string} query - Search query
+   * @param {string} type - Type of suggestions
+   */
   getSearchSuggestions: async (query, type = 'all') => {
     const params = new URLSearchParams({ query, type }).toString();
     return apiCall(`/search/suggestions?${params}`, {
@@ -489,7 +683,10 @@ export const searchAPI = {
     });
   },
 
-  // Get all services with provider details
+  /**
+   * Get all services with provider details
+   * @param {object} params - Query parameters
+   */
   getAllServices: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/search/services?${queryString}`, {
@@ -497,14 +694,21 @@ export const searchAPI = {
     });
   },
 
-  // Get provider profile with all their services
+  /**
+   * Get provider profile with all their services
+   * @param {string} providerId - Provider ID
+   */
   getProviderProfile: async (providerId) => {
     return apiCall(`/search/profile/${providerId}`, {
       method: 'GET',
     });
   },
 
-  // Get provider items (food, rooms, events, tours)
+  /**
+   * Get provider items (food, rooms, events, tours)
+   * @param {string} providerId - Provider ID
+   * @param {object} params - Query parameters
+   */
   getProviderItems: async (providerId, params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/search/providers/${providerId}/items?${queryString}`, {
@@ -513,9 +717,15 @@ export const searchAPI = {
   },
 };
 
-// Booking APIs
+// =====================================================
+// BOOKING APIs (GENERAL)
+// =====================================================
+
 export const bookingAPI = {
-  // Create a new booking
+  /**
+   * Create a new booking
+   * @param {object} bookingData - Booking data
+   */
   createBooking: async (bookingData) => {
     return apiCall('/bookings/create', {
       method: 'POST',
@@ -524,7 +734,10 @@ export const bookingAPI = {
     });
   },
 
-  // Get tourist bookings
+  /**
+   * Get tourist bookings
+   * @param {object} params - Query parameters
+   */
   getTouristBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/bookings/tourist?${queryString}`, {
@@ -533,7 +746,10 @@ export const bookingAPI = {
     });
   },
 
-  // Get provider bookings
+  /**
+   * Get provider bookings
+   * @param {object} params - Query parameters
+   */
   getProviderBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/bookings/provider?${queryString}`, {
@@ -542,7 +758,10 @@ export const bookingAPI = {
     });
   },
 
-  // Get booking details by ID
+  /**
+   * Get booking details by ID
+   * @param {string} bookingId - Booking ID
+   */
   getBookingDetails: async (bookingId) => {
     return apiCall(`/bookings/${bookingId}`, {
       method: 'GET',
@@ -550,7 +769,11 @@ export const bookingAPI = {
     });
   },
 
-  // Confirm booking (Provider)
+  /**
+   * Confirm booking (Provider)
+   * @param {string} bookingId - Booking ID
+   * @param {object} data - Confirmation data
+   */
   confirmBooking: async (bookingId, data) => {
     return apiCall(`/bookings/${bookingId}/confirm`, {
       method: 'PUT',
@@ -559,7 +782,11 @@ export const bookingAPI = {
     });
   },
 
-  // Reject booking (Provider)
+  /**
+   * Reject booking (Provider)
+   * @param {string} bookingId - Booking ID
+   * @param {object} data - Rejection data
+   */
   rejectBooking: async (bookingId, data) => {
     return apiCall(`/bookings/${bookingId}/reject`, {
       method: 'PUT',
@@ -568,7 +795,11 @@ export const bookingAPI = {
     });
   },
 
-  // Cancel booking (Tourist or Provider)
+  /**
+   * Cancel booking (Tourist or Provider)
+   * @param {string} bookingId - Booking ID
+   * @param {object} data - Cancellation data
+   */
   cancelBooking: async (bookingId, data = {}) => {
     return apiCall(`/bookings/${bookingId}/cancel`, {
       method: 'PUT',
@@ -577,7 +808,10 @@ export const bookingAPI = {
     });
   },
 
-  // Get provider statistics
+  /**
+   * Get provider statistics
+   * @param {object} params - Query parameters
+   */
   getProviderStats: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/bookings/provider/stats?${queryString}`, {
@@ -586,7 +820,7 @@ export const bookingAPI = {
     });
   },
 
-  // Legacy provider booking routes
+  // Legacy provider booking routes (kept for backward compatibility)
   getProviderBookingsLegacy: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/provider/bookings?${queryString}`, {
@@ -619,9 +853,15 @@ export const bookingAPI = {
   },
 };
 
-// Food Booking APIs
+// =====================================================
+// FOOD BOOKING APIs
+// =====================================================
+
 export const foodBookingAPI = {
-  // Create food booking
+  /**
+   * Create food booking
+   * @param {object} bookingData - Booking data
+   */
   createFoodBooking: async (bookingData) => {
     return apiCall('/food/bookings', {
       method: 'POST',
@@ -630,7 +870,10 @@ export const foodBookingAPI = {
     });
   },
 
-  // Get tourist food bookings
+  /**
+   * Get tourist food bookings
+   * @param {object} params - Query parameters
+   */
   getTouristBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/food/bookings/tourist?${queryString}`, {
@@ -639,7 +882,10 @@ export const foodBookingAPI = {
     });
   },
 
-  // Get provider food bookings
+  /**
+   * Get provider food bookings
+   * @param {object} params - Query parameters
+   */
   getProviderBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/food/bookings/provider?${queryString}`, {
@@ -648,7 +894,10 @@ export const foodBookingAPI = {
     });
   },
 
-  // Get booking details
+  /**
+   * Get booking details
+   * @param {string} bookingId - Booking ID
+   */
   getBookingDetails: async (bookingId) => {
     return apiCall(`/food/bookings/${bookingId}`, {
       method: 'GET',
@@ -656,7 +905,11 @@ export const foodBookingAPI = {
     });
   },
 
-  // Update booking status (Provider)
+  /**
+   * Update booking status (Provider)
+   * @param {string} bookingId - Booking ID
+   * @param {object} data - Status data
+   */
   updateStatus: async (bookingId, data) => {
     return apiCall(`/food/bookings/${bookingId}/status`, {
       method: 'PUT',
@@ -665,7 +918,11 @@ export const foodBookingAPI = {
     });
   },
 
-  // Cancel booking
+  /**
+   * Cancel booking
+   * @param {string} bookingId - Booking ID
+   * @param {object} data - Cancellation data
+   */
   cancelBooking: async (bookingId, data = {}) => {
     return apiCall(`/food/bookings/${bookingId}/cancel`, {
       method: 'PUT',
@@ -674,7 +931,11 @@ export const foodBookingAPI = {
     });
   },
 
-  // Add review
+  /**
+   * Add review
+   * @param {string} bookingId - Booking ID
+   * @param {object} reviewData - Review data
+   */
   addReview: async (bookingId, reviewData) => {
     return apiCall(`/food/bookings/${bookingId}/review`, {
       method: 'POST',
@@ -683,7 +944,10 @@ export const foodBookingAPI = {
     });
   },
 
-  // Create food package booking
+  /**
+   * Create food package booking
+   * @param {object} bookingData - Package booking data
+   */
   createPackageBooking: async (bookingData) => {
     return apiCall('/food/bookings/package', {
       method: 'POST',
@@ -693,9 +957,15 @@ export const foodBookingAPI = {
   },
 };
 
-// Food Package APIs
+// =====================================================
+// FOOD PACKAGE APIs
+// =====================================================
+
 export const foodPackageAPI = {
-  // Get all public food packages
+  /**
+   * Get all public food packages
+   * @param {object} params - Query parameters
+   */
   getAllPackages: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/public/food/packages?${queryString}`, {
@@ -703,14 +973,21 @@ export const foodPackageAPI = {
     });
   },
 
-  // Get food package by ID
+  /**
+   * Get food package by ID
+   * @param {string} packageId - Package ID
+   */
   getPackageById: async (packageId) => {
     return apiCall(`/public/food/packages/${packageId}`, {
       method: 'GET',
     });
   },
 
-  // Get food packages by provider
+  /**
+   * Get food packages by provider
+   * @param {string} providerId - Provider ID
+   * @param {object} params - Query parameters
+   */
   getPackagesByProvider: async (providerId, params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/public/food/packages/provider/${providerId}?${queryString}`, {
@@ -719,9 +996,15 @@ export const foodPackageAPI = {
   },
 };
 
-// Event Booking APIs
+// =====================================================
+// EVENT BOOKING APIs
+// =====================================================
+
 export const eventBookingAPI = {
-  // Create event booking
+  /**
+   * Create event booking
+   * @param {object} bookingData - Booking data
+   */
   createBooking: async (bookingData) => {
     return apiCall('/events/bookings', {
       method: 'POST',
@@ -730,7 +1013,10 @@ export const eventBookingAPI = {
     });
   },
 
-  // Get tourist event bookings
+  /**
+   * Get tourist event bookings
+   * @param {object} params - Query parameters
+   */
   getTouristBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/events/bookings/tourist?${queryString}`, {
@@ -739,7 +1025,10 @@ export const eventBookingAPI = {
     });
   },
 
-  // Get manager event bookings
+  /**
+   * Get manager event bookings
+   * @param {object} params - Query parameters
+   */
   getManagerBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/events/bookings/manager?${queryString}`, {
@@ -748,7 +1037,10 @@ export const eventBookingAPI = {
     });
   },
 
-  // Get booking details
+  /**
+   * Get booking details
+   * @param {string} bookingId - Booking ID
+   */
   getBookingDetails: async (bookingId) => {
     return apiCall(`/events/bookings/${bookingId}`, {
       method: 'GET',
@@ -756,7 +1048,11 @@ export const eventBookingAPI = {
     });
   },
 
-  // Update booking status (Manager)
+  /**
+   * Update booking status (Manager)
+   * @param {string} bookingId - Booking ID
+   * @param {object} data - Status data
+   */
   updateStatus: async (bookingId, data) => {
     return apiCall(`/events/bookings/${bookingId}/status`, {
       method: 'PUT',
@@ -765,7 +1061,11 @@ export const eventBookingAPI = {
     });
   },
 
-  // Cancel booking
+  /**
+   * Cancel booking
+   * @param {string} bookingId - Booking ID
+   * @param {object} data - Cancellation data
+   */
   cancelBooking: async (bookingId, data = {}) => {
     return apiCall(`/events/bookings/${bookingId}/cancel`, {
       method: 'PUT',
@@ -774,7 +1074,10 @@ export const eventBookingAPI = {
     });
   },
 
-  // Check-in to event
+  /**
+   * Check-in to event
+   * @param {string} bookingId - Booking ID
+   */
   checkIn: async (bookingId) => {
     return apiCall(`/events/bookings/${bookingId}/checkin`, {
       method: 'POST',
@@ -782,7 +1085,11 @@ export const eventBookingAPI = {
     });
   },
 
-  // Add review
+  /**
+   * Add review
+   * @param {string} bookingId - Booking ID
+   * @param {object} reviewData - Review data
+   */
   addReview: async (bookingId, reviewData) => {
     return apiCall(`/events/bookings/${bookingId}/review`, {
       method: 'POST',
@@ -1069,6 +1376,10 @@ export const roomBookingsAPI = {
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Tour Guide Booking APIs
 export const tourGuideBookingAPI = {
+  /**
+   * Create tour booking
+   * @param {object} bookingData - Booking data
+   */
   createBooking: async (bookingData) => {
     return await apiCall('/tours/bookings', {
       method: 'POST',
@@ -1076,6 +1387,11 @@ export const tourGuideBookingAPI = {
       body: JSON.stringify(bookingData)
     });
   },
+
+  /**
+   * Get tourist tour bookings
+   * @param {object} params - Query parameters
+   */
   getTouristBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return await apiCall(`/tours/bookings/tourist?${queryString}`, {
@@ -1083,6 +1399,11 @@ export const tourGuideBookingAPI = {
       headers: buildHeaders(true)
     });
   },
+
+  /**
+   * Get guide tour bookings
+   * @param {object} params - Query parameters
+   */
   getGuideBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return await apiCall(`/tours/bookings/guide?${queryString}`, {
@@ -1090,12 +1411,23 @@ export const tourGuideBookingAPI = {
       headers: buildHeaders(true)
     });
   },
+
+  /**
+   * Get booking details
+   * @param {string} bookingId - Booking ID
+   */
   getBookingDetails: async (bookingId) => {
     return await apiCall(`/tours/bookings/${bookingId}`, {
       method: 'GET',
       headers: buildHeaders(true)
     });
   },
+
+  /**
+   * Update booking status
+   * @param {string} bookingId - Booking ID
+   * @param {object} statusData - Status data
+   */
   updateBookingStatus: async (bookingId, statusData) => {
     return await apiCall(`/tours/bookings/${bookingId}/status`, {
       method: 'PUT',
@@ -1103,6 +1435,12 @@ export const tourGuideBookingAPI = {
       body: JSON.stringify(statusData)
     });
   },
+
+  /**
+   * Cancel booking
+   * @param {string} bookingId - Booking ID
+   * @param {string} reason - Cancellation reason
+   */
   cancelBooking: async (bookingId, reason) => {
     return await apiCall(`/tours/bookings/${bookingId}/cancel`, {
       method: 'PUT',
@@ -1110,6 +1448,12 @@ export const tourGuideBookingAPI = {
       body: JSON.stringify({ cancellation_reason: reason })
     });
   },
+
+  /**
+   * Add review
+   * @param {string} bookingId - Booking ID
+   * @param {object} reviewData - Review data
+   */
   addReview: async (bookingId, reviewData) => {
     return await apiCall(`/tours/bookings/${bookingId}/review`, {
       method: 'POST',
@@ -1119,9 +1463,15 @@ export const tourGuideBookingAPI = {
   }
 };
 
-// Provider Booking APIs (Generic system)
+// =====================================================
+// PROVIDER BOOKING APIs (GENERIC SYSTEM)
+// =====================================================
+
 export const providerBookingAPI = {
-  // Create provider booking
+  /**
+   * Create provider booking
+   * @param {object} bookingData - Booking data
+   */
   createBooking: async (bookingData) => {
     return apiCall('/provider-bookings', {
       method: 'POST',
@@ -1130,7 +1480,10 @@ export const providerBookingAPI = {
     });
   },
 
-  // Get tourist bookings
+  /**
+   * Get tourist bookings
+   * @param {object} params - Query parameters
+   */
   getTouristBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/provider-bookings/tourist/my-bookings?${queryString}`, {
@@ -1139,7 +1492,10 @@ export const providerBookingAPI = {
     });
   },
 
-  // Get provider bookings
+  /**
+   * Get provider bookings
+   * @param {object} params - Query parameters
+   */
   getProviderBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
     return apiCall(`/provider-bookings/provider/my-bookings?${queryString}`, {
@@ -1148,7 +1504,10 @@ export const providerBookingAPI = {
     });
   },
 
-  // Get booking details
+  /**
+   * Get booking details
+   * @param {string} bookingId - Booking ID
+   */
   getBookingDetails: async (bookingId) => {
     return apiCall(`/provider-bookings/${bookingId}`, {
       method: 'GET',
@@ -1156,7 +1515,11 @@ export const providerBookingAPI = {
     });
   },
 
-  // Approve booking
+  /**
+   * Approve booking
+   * @param {string} bookingId - Booking ID
+   * @param {object} data - Approval data
+   */
   approveBooking: async (bookingId, data) => {
     return apiCall(`/provider-bookings/${bookingId}/approve`, {
       method: 'PUT',
@@ -1165,7 +1528,11 @@ export const providerBookingAPI = {
     });
   },
 
-  // Reject booking
+  /**
+   * Reject booking
+   * @param {string} bookingId - Booking ID
+   * @param {object} data - Rejection data
+   */
   rejectBooking: async (bookingId, data) => {
     return apiCall(`/provider-bookings/${bookingId}/reject`, {
       method: 'PUT',
@@ -1174,7 +1541,10 @@ export const providerBookingAPI = {
     });
   },
 
-  // Cancel booking
+  /**
+   * Cancel booking
+   * @param {string} bookingId - Booking ID
+   */
   cancelBooking: async (bookingId) => {
     return apiCall(`/provider-bookings/${bookingId}/cancel`, {
       method: 'DELETE',
@@ -1182,7 +1552,9 @@ export const providerBookingAPI = {
     });
   },
 
-  // Get provider stats
+  /**
+   * Get provider stats
+   */
   getProviderStats: async () => {
     return apiCall('/provider-bookings/provider/stats', {
       method: 'GET',
@@ -1191,9 +1563,14 @@ export const providerBookingAPI = {
   },
 };
 
-// Cart APIs
+// =====================================================
+// CART APIs
+// =====================================================
+
 export const cartAPI = {
-  // Get user's cart
+  /**
+   * Get user's cart
+   */
   getCart: async () => {
     return apiCall('/cart', {
       method: 'GET',
@@ -1201,7 +1578,10 @@ export const cartAPI = {
     });
   },
 
-  // Add item to cart
+  /**
+   * Add item to cart
+   * @param {object} itemData - Item data
+   */
   addToCart: async (itemData) => {
     return apiCall('/cart/add', {
       method: 'POST',
@@ -1210,7 +1590,10 @@ export const cartAPI = {
     });
   },
 
-  // Update cart item quantity
+  /**
+   * Update cart item quantity
+   * @param {object} itemData - Item data with new quantity
+   */
   updateCartItem: async (itemData) => {
     return apiCall('/cart/update', {
       method: 'PUT',
@@ -1219,7 +1602,11 @@ export const cartAPI = {
     });
   },
 
-  // Remove item from cart
+  /**
+   * Remove item from cart
+   * @param {string} itemId - Item ID
+   * @param {string} itemType - Type of item
+   */
   removeFromCart: async (itemId, itemType) => {
     return apiCall(`/cart/remove/${itemType}/${itemId}`, {
       method: 'DELETE',
@@ -1227,7 +1614,9 @@ export const cartAPI = {
     });
   },
 
-  // Clear entire cart
+  /**
+   * Clear entire cart
+   */
   clearCart: async () => {
     return apiCall('/cart/clear', {
       method: 'DELETE',
@@ -1235,7 +1624,9 @@ export const cartAPI = {
     });
   },
 
-  // Get cart item count
+  /**
+   * Get cart item count
+   */
   getCartCount: async () => {
     return apiCall('/cart/count', {
       method: 'GET',
@@ -1244,9 +1635,14 @@ export const cartAPI = {
   },
 };
 
-// Provider Gallery APIs
+// =====================================================
+// PROVIDER GALLERY APIs
+// =====================================================
+
 export const galleryAPI = {
-  // Get provider gallery images
+  /**
+   * Get provider gallery images
+   */
   getGalleryImages: async () => {
     return apiCall('/provider/gallery', {
       method: 'GET',
@@ -1254,33 +1650,42 @@ export const galleryAPI = {
     });
   },
 
-  // Upload single gallery image
+  /**
+   * Upload single gallery image
+   * @param {FormData} formData - Form data with image
+   */
   uploadGalleryImage: async (formData) => {
     return apiCall('/provider/gallery/upload', {
       method: 'POST',
       auth: true,
-      headers: {
-        'Content-Type': undefined // Let browser set the content type for FormData
-      },
       body: formData,
-      rawBody: true
+      rawBody: true,
+      headers: {
+        'Authorization': `Bearer ${getAuthToken()}`
+      }
     });
   },
 
-  // Upload multiple gallery images
+  /**
+   * Upload multiple gallery images
+   * @param {FormData} formData - Form data with images
+   */
   uploadGalleryImages: async (formData) => {
     return apiCall('/provider/gallery/upload-multiple', {
       method: 'POST',
       auth: true,
-      headers: {
-        'Content-Type': undefined // Let browser set the content type for FormData
-      },
       body: formData,
-      rawBody: true
+      rawBody: true,
+      headers: {
+        'Authorization': `Bearer ${getAuthToken()}`
+      }
     });
   },
 
-  // Delete gallery image
+  /**
+   * Delete gallery image
+   * @param {string} imageId - Image ID
+   */
   deleteGalleryImage: async (imageId) => {
     return apiCall(`/provider/gallery/${imageId}`, {
       method: 'DELETE',
@@ -1289,14 +1694,80 @@ export const galleryAPI = {
   },
 };
 
-// Main API export object
+// =====================================================
+// PROVIDER REPORTS APIs
+// =====================================================
+
+export const providerReportsAPI = {
+  /**
+   * Get booking report
+   * @param {object} params - Report parameters
+   */
+  getBookingReport: async (params = {}) => {
+    const queryParams = new URLSearchParams(params).toString();
+    return apiCall(`/provider/reports/bookings?${queryParams}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  /**
+   * Get income report
+   * @param {object} params - Report parameters
+   */
+  getIncomeReport: async (params = {}) => {
+    const queryParams = new URLSearchParams(params).toString();
+    return apiCall(`/provider/reports/income?${queryParams}`, {
+      method: 'GET',
+      auth: true,
+    });
+  },
+
+  /**
+   * Download booking report as CSV
+   * @param {object} params - Report parameters
+   * @returns {string} Download URL
+   */
+  downloadBookingReportCSV: (params = {}) => {
+    const queryParams = new URLSearchParams({ ...params, format: 'csv' }).toString();
+    const token = getAuthToken();
+    return `${API_BASE_URL}/provider/reports/bookings?${queryParams}&token=${token}`;
+  },
+
+  /**
+   * Download income report as CSV
+   * @param {object} params - Report parameters
+   * @returns {string} Download URL
+   */
+  downloadIncomeReportCSV: (params = {}) => {
+    const queryParams = new URLSearchParams({ ...params, format: 'csv' }).toString();
+    const token = getAuthToken();
+    return `${API_BASE_URL}/provider/reports/income?${queryParams}&token=${token}`;
+  },
+};
+
+// =====================================================
+// MAIN API EXPORT
+// =====================================================
+
+/**
+ * Main API object containing all service endpoints
+ */
 const api = {
+  // Authentication & User Management
   auth: authAPI,
   profile: profileAPI,
   admin: adminAPI,
+
+  // Service Provider APIs
   foodProvider: foodProviderAPI,
   foodPackage: foodPackageAPI,
+  gallery: galleryAPI,
+
+  // Search & Discovery
   search: searchAPI,
+
+  // Booking Systems
   booking: bookingAPI,
   foodBooking: foodBookingAPI,
   eventBooking: eventBookingAPI,
@@ -1307,45 +1778,12 @@ const api = {
   ///////////////////////////////////////////////////////////////////////
   tourGuideBooking: tourGuideBookingAPI,
   providerBooking: providerBookingAPI,
+
+  // Shopping Cart
   cart: cartAPI,
-  gallery: galleryAPI,
 
-  // Provider Reports API
-  providerReports: {
-    // Get booking report
-    getBookingReport: async (params = {}) => {
-      const queryParams = new URLSearchParams(params).toString();
-      return apiCall(`/provider/reports/bookings?${queryParams}`, {
-        method: 'GET',
-        auth: true,
-      });
-    },
-
-    // Get income report
-    getIncomeReport: async (params = {}) => {
-      const queryParams = new URLSearchParams(params).toString();
-      return apiCall(`/provider/reports/income?${queryParams}`, {
-        method: 'GET',
-        auth: true,
-      });
-    },
-
-    // Download booking report as CSV
-    downloadBookingReportCSV: (params = {}) => {
-      const queryParams = new URLSearchParams({ ...params, format: 'csv' }).toString();
-      const token = getAuthToken();
-      // Return the URL for direct download
-      return `${API_BASE_URL}/provider/reports/bookings?${queryParams}&token=${token}`;
-    },
-
-    // Download income report as CSV
-    downloadIncomeReportCSV: (params = {}) => {
-      const queryParams = new URLSearchParams({ ...params, format: 'csv' }).toString();
-      const token = getAuthToken();
-      // Return the URL for direct download
-      return `${API_BASE_URL}/provider/reports/income?${queryParams}&token=${token}`;
-    },
-  },
+  // Reporting
+  providerReports: providerReportsAPI,
 };
 
 export default api;

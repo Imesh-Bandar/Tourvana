@@ -54,6 +54,8 @@ import BookingRedirect from './components/Booking/BookingRedirect';
 // Food Pages
 import FoodPackagesPage from './pages/Food/FoodPackagesPage';
 import RestaurantMenuPage from './pages/Food/RestaurantMenuPage';
+import AddMenuItemPage from './pages/FoodProvider/AddMenuItemPage';
+import EditMenuItemPage from './pages/FoodProvider/EditMenuItemPage';
 import CartPage from './pages/Food/CartPage';
 import PackageDetailsPage from './pages/Food/PackageDetailsPage';
 import PackageBookingPage from './pages/Food/PackageBookingPage';

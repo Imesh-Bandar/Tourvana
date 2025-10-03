@@ -20,6 +20,7 @@ import bookingRoutes from "./src/routes/Hotel_Manager/HotelBookingRoutes.js";//b
 import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js";
 import foodOrderRoutes from "./src/routes/Food/FoodOrderRoute.js";
 import foodPackageRoutes from "./src/routes/Food/FoodPackagesRoute.js";
+import foodMenuRoutes from "./src/routes/Food/FoodMenuRoute.js";
 import foodReviewRoutes from "./src/routes/Food/FoodReviewRoute.js";
 import customerBookingRoutes from "./src/routes/customer/bookingRoutes.js";
 import providerBookingRoutes from "./src/routes/provider/providerBookingRoutes.js";
@@ -41,10 +42,9 @@ import { globalErrorHandler } from "./src/middleware/errorHandler.js";
 dotenv.config();
 const app = express();
 
-
 // Middleware
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(cookieParser()); // Add cookie parser middleware
 
 // Serve static files for uploads
@@ -87,6 +87,7 @@ app.use('/api/v1/bookings', bookingRoutes);//
 app.use('/api/v1/food-provider/menu', foodManagementRoutes);
 app.use('/api/v1/food-provider/orders', foodOrderRoutes);
 app.use('/api/v1/food-provider/packages', foodPackageRoutes);
+app.use('/api/v1/food-provider/menu/test', foodMenuRoutes);
 app.use('/api/v1/food-provider/reviews', foodReviewRoutes);
 app.use('/api/v1/customer/bookings', customerBookingRoutes);
 app.use('/api/v1/provider/bookings', providerBookingRoutes);
@@ -128,3 +129,4 @@ app.listen(PORT, async () => {
   await dbconnection();
   console.log(`Tourvana backend server is running at http://localhost:${PORT}`);
 });
+
