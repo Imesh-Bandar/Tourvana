@@ -2,6 +2,7 @@ import express from "express";
 import { verifyToken, isHotelManager } from "../../middleware/auth.js";
 import {
   getAllPackages,
+  getMyPackages,
   createPackage,
   getPackageById,
   updatePackage,
@@ -20,7 +21,7 @@ router.use(verifyToken);
 router.use(isHotelManager);
 
 router.post("/", createPackage); // Create package
-router.get("/", getAllPackages); // Get all packages (authenticated version)
+router.get("/", getMyPackages); // Get logged-in manager's packages
 router.get("/:id", getPackageById); // Get package by ID
 router.put("/:id", updatePackage); // Update package
 router.delete("/:id", deletePackage); // Delete package

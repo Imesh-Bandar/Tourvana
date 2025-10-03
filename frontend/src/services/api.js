@@ -1489,7 +1489,7 @@ const api = {
     // Get all events for the manager
     getMyEvents: async (params = {}) => {
       const queryParams = new URLSearchParams(params).toString();
-      return apiCall(`/Event-Manager/my/events?${queryParams}`, {
+      return apiCall(`/events/my/events?${queryParams}`, {
         method: 'GET',
         auth: true,
       });
@@ -1497,7 +1497,7 @@ const api = {
 
     // Create new event
     createEvent: async (eventData) => {
-      return apiCall('/Event-Manager/', {
+      return apiCall('/events', {
         method: 'POST',
         auth: true,
         body: eventData,
@@ -1506,7 +1506,7 @@ const api = {
 
     // Update event
     updateEvent: async (eventId, eventData) => {
-      return apiCall(`/Event-Manager/${eventId}`, {
+      return apiCall(`/events/${eventId}`, {
         method: 'PUT',
         auth: true,
         body: eventData,
@@ -1515,7 +1515,7 @@ const api = {
 
     // Delete event
     deleteEvent: async (eventId) => {
-      return apiCall(`/Event-Manager/${eventId}`, {
+      return apiCall(`/events/${eventId}`, {
         method: 'DELETE',
         auth: true,
       });
@@ -1523,7 +1523,7 @@ const api = {
 
     // Get event statistics
     getEventStatistics: async (eventId) => {
-      return apiCall(`/Event-Manager/${eventId}/statistics`, {
+      return apiCall(`/events/${eventId}/statistics`, {
         method: 'GET',
         auth: true,
       });
@@ -1531,7 +1531,77 @@ const api = {
 
     // Get single event details
     getEventById: async (eventId) => {
-      return apiCall(`/Event-Manager/${eventId}`, {
+      return apiCall(`/events/${eventId}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+  },
+
+  // Ticket Management API (for Event Managers)
+  ticketManagement: {
+    // Get all tickets for the manager
+    getMyTickets: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/event-manager/tickets?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+
+    // Get tickets by event ID
+    getTicketsByEvent: async (eventId) => {
+      return apiCall(`/event-manager/tickets/event/${eventId}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+
+    // Get single ticket by ID
+    getTicketById: async (ticketId) => {
+      return apiCall(`/event-manager/tickets/${ticketId}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+
+    // Create new ticket
+    createTicket: async (ticketData) => {
+      return apiCall('/event-manager/tickets', {
+        method: 'POST',
+        auth: true,
+        body: JSON.stringify(ticketData),
+      });
+    },
+
+    // Update ticket
+    updateTicket: async (ticketId, ticketData) => {
+      return apiCall(`/event-manager/tickets/${ticketId}`, {
+        method: 'PUT',
+        auth: true,
+        body: JSON.stringify(ticketData),
+      });
+    },
+
+    // Delete ticket
+    deleteTicket: async (ticketId) => {
+      return apiCall(`/event-manager/tickets/${ticketId}`, {
+        method: 'DELETE',
+        auth: true,
+      });
+    },
+
+    // Toggle ticket availability
+    toggleTicketAvailability: async (ticketId) => {
+      return apiCall(`/event-manager/tickets/${ticketId}/toggle-availability`, {
+        method: 'PATCH',
+        auth: true,
+      });
+    },
+
+    // Get ticket statistics
+    getTicketStatistics: async (ticketId) => {
+      return apiCall(`/event-manager/tickets/${ticketId}/statistics`, {
         method: 'GET',
         auth: true,
       });
