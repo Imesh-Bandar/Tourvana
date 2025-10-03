@@ -1,7 +1,7 @@
 // API Base URL Configuration
 // Uses environment variable from .env file, fallback to localhost for development
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085/api/v1';
- 
+
 // Log the API URL being used (only in development)
 if (import.meta.env.MODE === 'development') {
   console.log('🔗 API Base URL:', API_BASE_URL);
@@ -72,6 +72,89 @@ const apiCall = async (endpoint, options = {}) => {
     throw error;
   }
 };
+
+
+
+//event manger api
+export const eventManagerAPI = {
+  ticketManagement: {
+    // Get all tickets for the manager
+    getMyTickets: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/event-manager/tickets?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+
+    // Get tickets by event ID
+    getTicketsByEvent: async (eventId) => {
+      return apiCall(`/event-manager/tickets/event/${eventId}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+
+    // Get single ticket by ID
+    getTicketById: async (ticketId) => {
+      return apiCall(`/event-manager/tickets/${ticketId}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+
+    // View ticket with comprehensive details and statistics
+    viewTicket: async (ticketId) => {
+      return apiCall(`/event-manager/tickets/${ticketId}/view`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+
+    // Create new ticket
+    createTicket: async (ticketData) => {
+      return apiCall('/event-manager/tickets', {
+        method: 'POST',
+        auth: true,
+        body: JSON.stringify(ticketData),
+      });
+    },
+
+    // Update ticket
+    updateTicket: async (ticketId, ticketData) => {
+      return apiCall(`/event-manager/tickets/${ticketId}`, {
+        method: 'PUT',
+        auth: true,
+        body: JSON.stringify(ticketData),
+      });
+    },
+
+    // Delete ticket
+    deleteTicket: async (ticketId) => {
+      return apiCall(`/event-manager/tickets/${ticketId}`, {
+        method: 'DELETE',
+        auth: true,
+      });
+    },
+
+    // Toggle ticket availability
+    toggleTicketAvailability: async (ticketId) => {
+      return apiCall(`/event-manager/tickets/${ticketId}/toggle-availability`, {
+        method: 'PATCH',
+        auth: true,
+      });
+    },
+
+    // Get ticket statistics
+    getTicketStatistics: async (ticketId) => {
+      return apiCall(`/event-manager/tickets/${ticketId}/statistics`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+  },
+}
+
 
 // Authentication APIs
 export const authAPI = {

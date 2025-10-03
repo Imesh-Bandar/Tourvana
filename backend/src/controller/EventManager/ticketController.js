@@ -663,7 +663,50 @@ export const createTicket = async (req, res) => {
     }
 };
 
+// Add this function after getTicketStatistics
+export const viewTicket = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const managerId = req.user._id;
 
+        const ticket = await Ticket.findOne({ _id: id, manager_id: managerId })
+            .populate('event_id', 'title location event_date capacity description event_type');
+
+        if (!ticket) {
+            return res.status(404).json({
+                success: false,
+                message: 'Ticket not found or you do not have permission to access it'
+            });
+        }
+
+        // Get additional statistics for the view
+        const statistics = {
+            total_quantity: ticket.quantity,
+            sold_count: ticket.sold_count,
+            available_quantity: ticket.available_quantity,
+            revenue: ticket.sold_count * ticket.price,
+            is_sold_out: ticket.is_sold_out,
+            is_available: ticket.is_available,
+            sales_percentage: ticket.quantity > 0 ? ((ticket.sold_count / ticket.quantity) * 100).toFixed(2) : 0
+        };
+
+        res.status(200).json({
+            success: true,
+            data: { 
+                ticket,
+                statistics,
+                event: ticket.event_id
+            }
+        });
+    } catch (error) {
+        console.error('Error viewing ticket:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to view ticket',
+            error: error.message
+        });
+    }
+};
 
 // Update a ticket
 export const updateTicket = async (req, res) => {
