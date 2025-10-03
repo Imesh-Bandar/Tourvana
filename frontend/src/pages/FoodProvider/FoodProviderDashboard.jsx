@@ -4,6 +4,8 @@ import { foodBookingAPI, foodProviderAPI } from '../../services/api';
 import { toast } from 'react-hot-toast';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
 import GalleryManager from '../../components/Provider/GalleryManager';
+import api from '../../services/api';
+
 import {
   PlusIcon,
   MagnifyingGlassIcon,

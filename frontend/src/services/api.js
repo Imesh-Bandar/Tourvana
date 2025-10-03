@@ -1424,7 +1424,7 @@ const api = {
       const queryParams = new URLSearchParams({ ...params, format: 'pdf' }).toString();
       const token = getAuthToken();
 
-      const response = await fetch(`${API_BASE_URL}/reports/food-provider/income?${queryParams}`, {
+      const response = await fetch(`${API_BASE_URL}/food-provider/reports/income?${queryParams}`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
