@@ -422,7 +422,7 @@ const FoodBrowsePage = () => {
                         <div className="mb-3">
                           <div className="flex flex-wrap gap-1">
                             {item.dietary_info.slice(0, 2).map((info, index) => (
-                              <span key={index} className="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">
+                              <span key={`${item._id}-diet-${index}`} className="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">
                                 {info.replace('_', ' ')}
                               </span>
                             ))}

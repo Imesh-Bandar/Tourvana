@@ -23,6 +23,8 @@ const BookServicePage = () => {
   const [loading, setLoading] = useState(false);
   const [services, setServices] = useState([]);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [filters, setFilters] = useState({
     service_type: 'all',
@@ -144,6 +146,60 @@ const BookServicePage = () => {
       page: 1,
       limit: 12
     });
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+
+    // Required field validations
+    if (!bookingDetails.destination) newErrors.destination = 'Destination is required';
+    if (!bookingDetails.start_date) newErrors.start_date = 'Start date is required';
+    if (!bookingDetails.end_date) newErrors.end_date = 'End date is required';
+    if (!bookingDetails.contact_name) newErrors.contact_name = 'Contact name is required';
+    if (!bookingDetails.contact_phone) newErrors.contact_phone = 'Contact phone is required';
+    if (!bookingDetails.number_of_people || bookingDetails.number_of_people < 1) {
+      newErrors.number_of_people = 'Number of people must be at least 1';
+    }
+
+    // Date validation
+    const start = new Date(bookingDetails.start_date);
+    const end = new Date(bookingDetails.end_date);
+    if (start >= end) {
+      newErrors.end_date = 'End date must be after start date';
+    }
+    if (start < new Date()) {
+      newErrors.start_date = 'Start date cannot be in the past';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    try {
+      if (!validateForm()) {
+        setIsSubmitting(false);
+        toast.error('Please fill in all required fields correctly');
+        return;
+      }
+
+      const response = await api.tourGuide.createBooking(bookingDetails);
+
+      if (response.success) {
+        toast.success('Booking request submitted successfully!');
+        navigate('/tourist/bookings');
+      } else {
+        toast.error(response.message || 'Failed to submit booking');
+      }
+    } catch (error) {
+      console.error('Booking submission error:', error);
+      toast.error('Error submitting booking request');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -358,9 +414,9 @@ const BookServicePage = () => {
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {services.map((service) => (
+              {services.map((service, idx) => (
                 <div
-                  key={service._id}
+                  key={service._id || idx}
                   className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1"
                 >
                   {/* Service Image */}

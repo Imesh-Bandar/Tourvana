@@ -19,6 +19,7 @@ router.get('/public/:id', getEventById);
 
 // Special handling for the /events route
 router.get('/events', verifyToken, authorizeRoles('event_manager'), getAllEvents);
+router.get('/allevent',getAllEvents);
 router.get('/my/events', verifyToken, authorizeRoles('event_manager'), getManagerEvents);
 
 // Event Manager routes - protected

@@ -9,7 +9,7 @@ const tripPackageSchema = new mongoose.Schema({
     ref: 'User',
     required: true
   },
-  name: {
+  package_name: {
     type: String,
     required: true,
     trim: true
@@ -18,34 +18,70 @@ const tripPackageSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  destination: {
+    type: String,
+    required: true
+  },
+  tour_type: {
+    type: String,
+    enum: [
+      'adventure', 'cultural', 'historical', 'nature', 'city', 'food', 'photography', 'custom'
+    ],
+    default: 'cultural'
+  },
   duration: {
-    type: Number, // in hours
-    required: true
+    days: { type: Number, required: true, min: 1 },
+    nights: { type: Number, required: true, min: 0 }
   },
-  price: {
+  price_per_person: {
     type: Number,
-    required: true
+    required: true,
+    min: 0
   },
-  max_participants: {
+  min_group_size: {
     type: Number,
-    required: true
+    required: true,
+    min: 1
   },
-  locations: [{
-    name: String,
-    description: String
-  }],
-  included_services: [String],
-  excluded_services: [String],
-  requirements: [String],
-  images: [String],
-  is_available: {
+  max_group_size: {
+    type: Number,
+    required: true,
+    min: 1
+  },
+  difficulty_level: {
+    type: String,
+    enum: ['easy', 'moderate', 'challenging', 'extreme'],
+    default: 'moderate'
+  },
+  languages_offered: {
+    type: [String],
+    default: ['English']
+  },
+  transportation_included: {
     type: Boolean,
-    default: true
+    default: false
+  },
+  accommodation_included: {
+    type: Boolean,
+    default: false
+  },
+  meals_included: {
+    type: Boolean,
+    default: false
   },
   cancellation_policy: {
     type: String,
-    default: 'Standard 24-hour cancellation policy applies'
-  }
+    default: 'Standard cancellation policy applies'
+  },
+  special_requirements: {
+    type: String,
+    default: ''
+  },
+  is_active: {
+    type: Boolean,
+    default: true
+  },
+  images: [String], // keep for future use
 }, {
   timestamps: true
 });

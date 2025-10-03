@@ -1,6 +1,7 @@
 import EventModel from '../../models/EventManager/EventModel.js';
 import EventBookingModel from '../../models/EventManager/EventBookingModel.js';
 import mongoose from 'mongoose';
+import Event from '../../models/Event/Event.model.js';
 
 /**
  * @desc    Create new event
@@ -321,73 +322,19 @@ export const deleteEvent = async (req, res, next) => {
  */
 export const getPublicEvents = async (req, res) => {
   try {
-    // Extract query parameters directly from req.query
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
-    const location = req.query.location;
-    const category = req.query.category;
-    const date_from = req.query.date_from;
-    const date_to = req.query.date_to;
-    const price_min = req.query.price_min;
-    const price_max = req.query.price_max;
-    
-    const skip = (page - 1) * limit;
-    
-    // Build query filters
-    const filter = { status: 'published' };
-    
-    if (location) {
-      filter.location = { $regex: location, $options: 'i' };
-    }
-    
-    if (category) {
-      filter.category = { $regex: category, $options: 'i' };
-    }
-    
-    // Date filters
-    if (date_from || date_to) {
-      filter.event_date = {};
-      if (date_from) filter.event_date.$gte = new Date(date_from);
-      if (date_to) filter.event_date.$lte = new Date(date_to);
-    }
-    
-    // Price filters
-    if (price_min || price_max) {
-      filter.ticket_price = {};
-      if (price_min) filter.ticket_price.$gte = Number(price_min);
-      if (price_max) filter.ticket_price.$lte = Number(price_max);
-    }
+    const events = await Event.find({ is_active: true })
+      .populate('event_manager_id', 'name email roles')
+      .sort({ createdAt: -1 });
 
-    // Import Event model dynamically to avoid circular dependencies
-    const { default: Event } = await import('../../models/EventManager/Event.model.js');
-    
-    const [events, totalEvents] = await Promise.all([
-      Event.find(filter)
-        .sort({ event_date: 1 })
-        .skip(skip)
-        .limit(limit)
-        .populate('event_manager_id', 'name roles'),
-      Event.countDocuments(filter)
-    ]);
-    
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: "Public events retrieved successfully",
-      data: {
-        events,
-        pagination: {
-          total: totalEvents,
-          page: page,
-          pageSize: limit,
-          totalPages: Math.ceil(totalEvents / limit)
-        }
-      }
+      data: { events }
     });
   } catch (error) {
-    console.error("Error getting public events:", error);
-    res.status(500).json({
+    console.error('Error getting public events:', error);
+    return res.status(500).json({
       success: false,
-      message: "Error retrieving public events",
+      message: 'Error fetching events',
       error: error.message
     });
   }
@@ -401,22 +348,22 @@ export const getPublicEvents = async (req, res) => {
 export const getPublicEventById = async (req, res) => {
   try {
     const { id } = req.params;
-    
+
     // Import Event model dynamically to avoid circular dependencies
     const { default: Event } = await import('../../models/EventManager/Event.model.js');
-    
-    const event = await Event.findOne({ 
+
+    const event = await Event.findOne({
       _id: id,
-      status: 'published' 
+      status: 'published'
     }).populate('event_manager_id', 'name email roles');
-    
+
     if (!event) {
       return res.status(404).json({
         success: false,
         message: "Event not found"
       });
     }
-    
+
     res.status(200).json({
       success: true,
       data: event
@@ -496,17 +443,5 @@ export const getEventStatistics = async (req, res, next) => {
       error: error.message
     });
   }
-};
-
-export default {
-  createEvent,
-  getAllEvents,
-  getEventById,
-  updateEvent,
-  deleteEvent,
-  getPublicEvents,
-  getManagerEvents,
-  getEventStatistics,
-  getPublicEventById
 };
  

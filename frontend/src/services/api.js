@@ -1382,7 +1382,7 @@ const api = {
       const token = getAuthToken();
 
       if (format === 'pdf') {
-        const response = await fetch(`${API_BASE_URL}/reports/event-manager/event/${eventId}/tickets?${queryParams}`, {
+        const response = await fetch(`${API_BASE_URL}/reports/event-manager/tickets/event/${eventId}/tickets?${queryParams}`, {
           method: 'GET',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -1531,7 +1531,7 @@ const api = {
 
     // Get single event details
     getEventById: async (eventId) => {
-      return apiCall(`/events/${eventId}`, {
+      return apiCall(`/events/public/${eventId}`, {
         method: 'GET',
         auth: true,
       });

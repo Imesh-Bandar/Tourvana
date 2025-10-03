@@ -84,9 +84,9 @@ const TourGuideDashboard = () => {
           setPackages(response.data.packages || []);
         }
       } else {
-        const response = await api.get('/tour-guide/packages');
+        const response = await api.get('/trip-packages/guide/my-packages');
         if (response.success) {
-          setPackages(response.data.packages || []);
+          setPackages(response.data || []);
         }
       }
     } catch (error) {
@@ -304,7 +304,7 @@ const TourGuideDashboard = () => {
       if (api.tourGuide && typeof api.tourGuide.deletePackage === 'function') {
         response = await api.tourGuide.deletePackage(packageId);
       } else {
-        response = await api.delete(`/tour-guide/packages/${packageId}`);
+        response = await api.delete(`/trip-packages/${packageId}`);
       }
 
       if (response.success) {
@@ -325,13 +325,13 @@ const TourGuideDashboard = () => {
         if (api.tourGuide && typeof api.tourGuide.updatePackage === 'function') {
           response = await api.tourGuide.updatePackage(selectedPackage._id, packageData);
         } else {
-          response = await api.put(`/tour-guide/packages/${selectedPackage._id}`, packageData);
+          response = await api.put(`/trip-packages/${selectedPackage._id}`, packageData);
         }
       } else {
         if (api.tourGuide && typeof api.tourGuide.createPackage === 'function') {
           response = await api.tourGuide.createPackage(packageData);
         } else {
-          response = await api.post('/tour-guide/packages', packageData);
+          response = await api.post('/trip-packages', packageData);
         }
       }
 

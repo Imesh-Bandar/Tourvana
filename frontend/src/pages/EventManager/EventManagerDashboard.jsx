@@ -81,7 +81,7 @@ const EventManagerDashboard = () => {
     try {
       setLoading(true);
       // Fix: Update the API endpoint path to match the backend route
-      const response = await api.get('/events/manager/my-events'); // Updated endpoint path
+      const response = await api.get('/events/my/events'); // Updated endpoint path
       if (response.success) {
         setEvents(response.data.events || []);
       }
@@ -291,8 +291,7 @@ const EventManagerDashboard = () => {
       price: event.price || '',
       image_url: event.image_url || '',
       is_active: event.is_active !== undefined ? event.is_active : true,
-      requirements: event.requirements || '',
-      age_restrictions: event.age_restrictions || ''
+   
     });
 
     setShowEventForm(true);
@@ -303,7 +302,7 @@ const EventManagerDashboard = () => {
 
     try {
       // Fix: Update the API endpoint path
-      const response = await api.delete(`/events/manager/${eventId}`);
+      const response = await api.delete(`/events/${eventId}`);
       if (response.success) {
         alert('Event deleted successfully!');
         fetchEvents();
@@ -330,10 +329,10 @@ const EventManagerDashboard = () => {
       let response;
       if (selectedEvent) {
         // Fix: Update the API endpoint path
-        response = await api.put(`/events/manager/${selectedEvent._id}`, eventData);
+        response = await api.put(`/events/${selectedEvent._id}`, eventData);
       } else {
         // Fix: Update the API endpoint path
-        response = await api.post('/events/manager', eventData);
+        response = await api.post('/events/', eventData);
       }
 
       if (response.success) {
@@ -904,17 +903,19 @@ const EventForm = ({ event, onSave, onCancel }) => {
     title: event?.title || '',
     description: event?.description || '',
     event_date: event?.event_date ? new Date(event.event_date).toISOString().split('T')[0] : '',
-    event_time: event?.event_time || '',
+    start_time: event?.start_time || '', // changed from event_time
     location: event?.location || '',
-    category: event?.category || '',
-    ticket_price: event?.ticket_price || '',
-    max_attendees: event?.max_attendees || '',
+    event_type: event?.event_type || '', // added event_type
+    capacity: event?.capacity || 1, // changed from max_attendees, default 1
+    price: event?.price || '', // changed from ticket_price
     image_url: event?.image_url || '',
-    is_active: event?.is_active !== undefined ? event.is_active : true
+    is_active: event?.is_active !== undefined ? event.is_active : true,
+    requirements: event?.requirements || '',
+    age_restrictions: event?.age_restrictions || ''
   });
 
   const handleSubmit = (e) => {
-    e.preventDefault(); // This is where preventDefault should be called
+    e.preventDefault();
     onSave(formData);
   };
 
@@ -988,13 +989,14 @@ const EventForm = ({ event, onSave, onCancel }) => {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Event Time
+                  Start Time *
                 </label>
                 <input
                   type="time"
-                  name="event_time"
-                  value={formData.event_time}
+                  name="start_time"
+                  value={formData.start_time}
                   onChange={handleChange}
+                  required
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
                 />
               </div>
@@ -1015,15 +1017,16 @@ const EventForm = ({ event, onSave, onCancel }) => {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Category
+                  Event Type *
                 </label>
                 <select
-                  name="category"
-                  value={formData.category}
+                  name="event_type"
+                  value={formData.event_type}
                   onChange={handleChange}
+                  required
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
                 >
-                  <option value="">Select Category</option>
+                  <option value="">Select Type</option>
                   <option value="conference">Conference</option>
                   <option value="workshop">Workshop</option>
                   <option value="seminar">Seminar</option>
@@ -1037,29 +1040,30 @@ const EventForm = ({ event, onSave, onCancel }) => {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Ticket Price ($)
+                  Capacity *
                 </label>
                 <input
                   type="number"
-                  name="ticket_price"
-                  value={formData.ticket_price}
+                  name="capacity"
+                  value={formData.capacity}
                   onChange={handleChange}
-                  min="0"
-                  step="0.01"
+                  min="1"
+                  required
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Max Attendees
+                  Price ($)
                 </label>
                 <input
                   type="number"
-                  name="max_attendees"
-                  value={formData.max_attendees}
+                  name="price"
+                  value={formData.price}
                   onChange={handleChange}
-                  min="1"
+                  min="0"
+                  step="0.01"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
                 />
               </div>
@@ -1088,6 +1092,32 @@ const EventForm = ({ event, onSave, onCancel }) => {
                   />
                   <span className="text-sm font-medium text-gray-700">Active Event</span>
                 </label>
+              </div>
+
+              {/* Optional fields */}
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Requirements
+                </label>
+                <input
+                  type="text"
+                  name="requirements"
+                  value={formData.requirements}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Age Restrictions
+                </label>
+                <input
+                  type="text"
+                  name="age_restrictions"
+                  value={formData.age_restrictions}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
               </div>
             </div>
 

@@ -90,7 +90,7 @@ app.use('/api/v1/bookings', bookingRoutes);
 app.use('/api/v1/food-provider/menu', foodManagementRoutes);
 app.use('/api/v1/tours', tourGuideBookingRoutes);
 app.use('/api/v1/trip-packages', tripPackageRoutes);
-app.use('/api/v1/tour-guide', tripPackageRoutes); // Alias for consistency
+//app.use('/api/v1/tour-guide', tripPackageRoutes); // Alias for consistency
 
 // Hotel Manager Routes
 app.use('/api/v1/hotel-manager/rooms', roomRoutes);
