@@ -1,7 +1,7 @@
 // API Base URL Configuration
 // Uses environment variable from .env file, fallback to localhost for development
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085/api/v1';
-
+ 
 // Log the API URL being used (only in development)
 if (import.meta.env.MODE === 'development') {
   console.log('🔗 API Base URL:', API_BASE_URL);
@@ -1424,7 +1424,7 @@ const api = {
       const queryParams = new URLSearchParams({ ...params, format: 'pdf' }).toString();
       const token = getAuthToken();
 
-      const response = await fetch(`${API_BASE_URL}/reports/food-provider/income?${queryParams}`, {
+      const response = await fetch(`${API_BASE_URL}/food-provider/reports/income?${queryParams}`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
