@@ -782,6 +782,15 @@ export const bookingAPI = {
 // Food Booking APIs
 export const foodBookingAPI = {
   // Create food booking
+  createBooking: async (bookingData) => {
+    return apiCall('/food-bookings', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(bookingData),
+    });
+  },
+
+  // Create food booking (alias for backward compatibility)
   createFoodBooking: async (bookingData) => {
     return apiCall('/food-bookings', {
       method: 'POST',

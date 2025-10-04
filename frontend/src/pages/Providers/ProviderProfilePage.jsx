@@ -8,7 +8,8 @@ import {
   EnvelopeIcon,
   CalendarIcon,
   CheckBadgeIcon,
-  ShoppingCartIcon
+  ShoppingCartIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 import { searchAPI, foodBookingAPI, eventBookingAPI, hotelBookingAPI, tourGuideBookingAPI } from '../../services/api';
 
@@ -22,6 +23,17 @@ const ProviderProfilePage = () => {
   const [selectedService, setSelectedService] = useState(null);
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookingForm, setBookingForm] = useState({
+    quantity: 1,
+    service_date: '',
+    service_time: '',
+    special_requests: '',
+    delivery_address: '',
+    contact_phone: '',
+    guest_count: 1,
+    check_in_date: '',
+    check_out_date: ''
+  });
 
   useEffect(() => {
     fetchProviderProfile();
@@ -68,10 +80,31 @@ const ProviderProfilePage = () => {
 
     console.log('Opening booking modal for service:', service);
     setSelectedService(service);
+    setBookingForm({
+      quantity: 1,
+      service_date: '',
+      service_time: '',
+      special_requests: '',
+      delivery_address: '',
+      contact_phone: user.phone_number || '',
+      guest_count: 1,
+      check_in_date: '',
+      check_out_date: ''
+    });
     setShowBookingModal(true);
   };
 
-  const handleSubmitBooking = async (bookingData) => {
+  const handleFormChange = (e) => {
+    const { name, value } = e.target;
+    setBookingForm(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleSubmitBooking = async (e) => {
+    e.preventDefault();
+    
     try {
       setBookingLoading(true);
       
@@ -434,7 +467,7 @@ const ProviderProfilePage = () => {
         </div>
       </div>
 
-      {/* Simple Booking Confirmation Modal */}
+      {/* Booking Form Modal */}
       {showBookingModal && selectedService && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl max-w-md w-full p-6">
