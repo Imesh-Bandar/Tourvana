@@ -113,44 +113,69 @@ const ProviderProfilePage = () => {
       switch (provider.role) {
         case 'tour_guide':
           bookingData = {
-            ...baseBookingData,
+            tour_guide_id: providerId,
+            destination: selectedService.name,
             tour_date: bookingForm.service_date,
-            tour_time: bookingForm.service_time,
-            group_size: bookingForm.guest_count
+            number_of_people: bookingForm.guest_count,
+            contact_name: user.name,
+            contact_email: user.email,
+            contact_phone: bookingForm.contact_phone,
+            special_requests: bookingForm.special_requests,
+            language_preference: 'English',
+            booking_type: 'custom'
           };
           response = await tourGuideBookingAPI.createBooking(bookingData);
           break;
         case 'food_provider':
           bookingData = {
-            ...baseBookingData,
+            provider_id: providerId,
             items: [{
-              item_id: selectedService.id,
-              name: selectedService.name,
+              menu_item_id: selectedService.id,
               quantity: bookingForm.quantity,
-              price: selectedService.price
+              special_instructions: bookingForm.special_requests
             }],
             service_type: 'delivery',
             delivery_address: bookingForm.delivery_address,
-            preferred_delivery_time: bookingForm.service_time
+            delivery_time: bookingForm.service_time,
+            contact_name: user.name,
+            contact_email: user.email,
+            contact_phone: bookingForm.contact_phone,
+            special_requests: bookingForm.special_requests,
+            booking_date: new Date().toISOString().split('T')[0]
           };
           response = await foodBookingAPI.createBooking(bookingData);
           break;
         case 'event_manager':
           bookingData = {
-            ...baseBookingData,
             event_id: selectedService.id,
-            ticket_quantity: bookingForm.quantity,
-            attendee_count: bookingForm.guest_count
+            number_of_tickets: bookingForm.quantity,
+            contact_name: user.name,
+            contact_email: user.email,
+            contact_phone: bookingForm.contact_phone,
+            special_requests: bookingForm.special_requests,
+            ticket_type: 'standard'
           };
           response = await eventBookingAPI.createBooking(bookingData);
           break;
         case 'hotel_manager':
           bookingData = {
-            ...baseBookingData,
-            room_id: selectedService.id,
+            hotel_manager_id: providerId,
+            booking_type: 'room',
+            rooms: [{
+              room_id: selectedService.id,
+              quantity: 1
+            }],
             check_in_date: bookingForm.check_in_date,
             check_out_date: bookingForm.check_out_date,
-            guest_count: bookingForm.guest_count
+            number_of_guests: bookingForm.guest_count,
+            number_of_adults: bookingForm.guest_count,
+            number_of_children: 0,
+            primary_guest: {
+              name: user.name,
+              email: user.email,
+              phone: bookingForm.contact_phone
+            },
+            special_requests: bookingForm.special_requests
           };
           response = await hotelBookingAPI.createBooking(bookingData);
           break;
