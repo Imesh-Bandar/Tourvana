@@ -24,15 +24,6 @@ const ProviderProfilePage = () => {
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingForm, setBookingForm] = useState({
-    date: '',
-    time: '',
-    endDate: '',
-    address: '',
-    phone: '',
-    specialRequests: '',
-    numberOfPeople: 1
-  });
-  const [bookingForm, setBookingForm] = useState({
     quantity: 1,
     service_date: '',
     service_time: '',
@@ -89,16 +80,23 @@ const ProviderProfilePage = () => {
 
     console.log('Opening booking modal for service:', service);
     setSelectedService(service);
+    
+    // Initialize form with default values
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    const dayAfterStr = new Date(tomorrow.getTime() + 86400000).toISOString().split('T')[0];
+    
     setBookingForm({
       quantity: 1,
-      service_date: '',
-      service_time: '',
+      service_date: tomorrowStr,
+      service_time: '12:00',
       special_requests: '',
       delivery_address: '',
-      contact_phone: user.phone_number || '',
+      contact_phone: user.contact_number || user.phone || user.phone_number || '',
       guest_count: 1,
-      check_in_date: '',
-      check_out_date: ''
+      check_in_date: tomorrowStr,
+      check_out_date: dayAfterStr
     });
     setShowBookingModal(true);
   };
