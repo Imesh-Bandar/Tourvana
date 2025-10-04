@@ -432,6 +432,77 @@ body {
   background-color: var(--color-gray-50);
 }
 
+/* Dark mode variables */
+.dark {
+  --color-gray-50: #0b0f14;
+  --color-gray-100: #0f172a;
+  --color-gray-200: #111827;
+  --color-gray-300: #1f2937;
+  --color-gray-400: #334155;
+  --color-gray-500: #475569;
+  --color-gray-600: #64748b;
+  --color-gray-700: #94a3b8;
+  --color-gray-800: #cbd5e1;
+  --color-gray-900: #e2e8f0;
+
+  /* surface and card defaults */
+  --secondary-50: #0b0f14;
+  --secondary-100: #0f172a;
+  --secondary-200: #111827;
+  --secondary-300: #1f2937;
+  --secondary-400: #334155;
+  --secondary-500: #475569;
+  --secondary-600: #64748b;
+  --secondary-700: #94a3b8;
+  --secondary-800: #cbd5e1;
+  --secondary-900: #e2e8f0;
+}
+
+/* Dark mode overrides for common containers */
+.dark .dashboard-container {
+  background: linear-gradient(135deg, var(--secondary-200), #0b0f14);
+}
+
+.dark .dashboard-card,
+.dark .stats-card {
+  background: var(--secondary-200);
+  border-color: var(--secondary-400);
+  box-shadow: none;
+}
+
+.dark .heading-primary,
+.dark .heading-secondary,
+.dark .heading-tertiary,
+.dark .text-body {
+  color: var(--color-gray-900);
+}
+
+.dark .btn-secondary {
+  background: var(--secondary-200);
+  color: var(--primary-400);
+  border-color: var(--primary-600);
+}
+
+.dark header,
+.dark .header,
+.dark .page-header {
+  background: var(--secondary-200);
+  color: var(--color-gray-900);
+  border-color: var(--secondary-400);
+}
+
+/* Generic dark overrides for Tailwind utility classes used widely */
+.dark .bg-white { background-color: var(--secondary-200) !important; }
+.dark .bg-gray-50 { background-color: var(--secondary-100) !important; }
+.dark .text-gray-900 { color: var(--color-gray-900) !important; }
+.dark .text-gray-800 { color: var(--color-gray-900) !important; }
+.dark .text-gray-700 { color: var(--color-gray-800) !important; }
+.dark .text-gray-600 { color: var(--color-gray-700) !important; }
+.dark .text-gray-500 { color: var(--color-gray-600) !important; }
+.dark .border-gray-200 { border-color: var(--secondary-400) !important; }
+.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) { border-color: var(--secondary-400) !important; }
+.dark .hover\:bg-gray-50:hover { background-color: var(--secondary-100) !important; }
+
 /* Smooth scrolling */
 html {
   scroll-behavior: smooth;

@@ -3254,6 +3254,7 @@
 
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext.jsx';
 import { hotelBookingAPI } from '../../services/api';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
@@ -3278,6 +3279,7 @@ const GalleryManager = () => <div>Gallery Manager Component</div>;
 
 const HotelManagerDashboard = () => {
   const { user } = useContext(AuthContext);
+  const { theme, setTheme } = useTheme();
   const [activeTab, setActiveTab] = useState('bookings');
   const [bookings, setBookings] = useState([]);
   const [rooms, setRooms] = useState([]);
@@ -3691,9 +3693,35 @@ const HotelManagerDashboard = () => {
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Hotel Manager Dashboard</h1>
-        <p className="text-gray-600">Manage your hotel bookings, rooms, and packages</p>
+      <div className="mb-8 flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Hotel Manager Dashboard</h1>
+          <p className="text-gray-600">Manage your hotel bookings, rooms, and packages</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTheme('light')}
+            className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors border ${
+              theme === 'light'
+                ? 'bg-orange-500 text-white border-orange-600'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-300'
+            }`}
+          >
+            Light
+          </button>
+          <button
+            type="button"
+            onClick={() => setTheme('dark')}
+            className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors border ${
+              theme === 'dark'
+                ? 'bg-orange-500 text-white border-orange-600'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-300'
+            }`}
+          >
+            Dark
+          </button>
+        </div>
       </div>
 
       {/* Stats Cards */}
