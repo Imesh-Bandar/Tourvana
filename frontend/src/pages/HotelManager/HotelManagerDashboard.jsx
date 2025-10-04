@@ -1091,7 +1091,7 @@
 // //             try {
 // //               setLoading(true);
 // //               const userData = JSON.parse(localStorage.getItem('user'));
-              
+
 // //               // Prepare package payload with manager_id
 // //               const packagePayload = {
 // //                 ...packageData,
@@ -1391,7 +1391,7 @@
 
 // //   const handleSubmit = (e) => {
 // //     e.preventDefault();
-    
+
 // //     // Convert inclusions to array if it's a string
 // //     const packageData = {
 // //       ...formData,
@@ -1399,7 +1399,7 @@
 // //         ? formData.inclusions.split(',').map(item => item.trim()).filter(item => item)
 // //         : formData.inclusions
 // //     };
-    
+
 // //     onSave(packageData);};
 
 // //   return (
@@ -2665,7 +2665,7 @@
 //             try {
 //               setLoading(true);
 //               const userData = JSON.parse(localStorage.getItem('user'));
-              
+
 //               const packagePayload = {
 //                 ...packageData,
 //                 manager_id: userData?.id || userData?._id
@@ -3070,14 +3070,14 @@
 
 //   const handleSubmit = (e) => {
 //     e.preventDefault();
-    
+
 //     const packageData = {
 //       ...formData,
 //       inclusions: typeof formData.inclusions === 'string' 
 //         ? formData.inclusions.split(',').map(item => item.trim()).filter(item => item)
 //         : formData.inclusions
 //     };
-    
+
 //     onSave(packageData);
 //   };
 
@@ -4336,7 +4336,7 @@ const HotelManagerDashboard = () => {
             try {
               setLoading(true);
               const userData = JSON.parse(localStorage.getItem('user'));
-              
+
               // Map frontend fields to backend model fields
               const packagePayload = {
                 name: packageData.package_name,
@@ -4409,9 +4409,8 @@ const HotelManagerDashboard = () => {
                 <div>
                   <label className="text-sm font-medium text-gray-500">Status</label>
                   <p>
-                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                      selectedPackage.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                    }`}>
+                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${selectedPackage.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                      }`}>
                       {selectedPackage.is_active ? 'Active' : 'Inactive'}
                     </span>
                   </p>
@@ -4488,7 +4487,8 @@ const HotelManagerDashboard = () => {
 // Room Form Component
 const RoomForm = ({ room, onSave, onCancel }) => {
   const [formData, setFormData] = useState({
-    room_type: room?.room_type || '',
+    room_type: room?.room_type || 'single',
+    location: room?.location || '',
     description: room?.description || '',
     price_per_night: room?.price_per_night || '',
     capacity: room?.capacity || '',
@@ -4569,15 +4569,18 @@ const RoomForm = ({ room, onSave, onCancel }) => {
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Room Type *
                 </label>
-                <input
-                  type="text"
+                <select
                   name="room_type"
                   value={formData.room_type}
                   onChange={handleChange}
                   required
-                  placeholder="e.g., Deluxe Suite, Standard Room"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                >
+                  <option value="single">Single</option>
+                  <option value="double">Double</option>
+                  <option value="suite">Suite</option>
+                  <option value="deluxe">Deluxe</option>
+                </select>
               </div>
 
               <div>
@@ -4592,6 +4595,21 @@ const RoomForm = ({ room, onSave, onCancel }) => {
                   required
                   min="0"
                   step="0.01"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                />
+              </div>
+              {/* Add location field */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Location *
+                </label>
+                <input
+                  type="text"
+                  name="location"
+                  value={formData.location}
+                  onChange={handleChange}
+                  required
+                  placeholder="e.g., New York, Beach Front"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
                 />
               </div>
@@ -4750,14 +4768,14 @@ const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) 
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    
+
     const packageData = {
       ...formData,
-      inclusions: typeof formData.inclusions === 'string' 
+      inclusions: typeof formData.inclusions === 'string'
         ? formData.inclusions.split(',').map(item => item.trim()).filter(item => item)
         : formData.inclusions
     };
-    
+
     onSave(packageData);
   };
 
