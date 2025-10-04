@@ -18,6 +18,7 @@ import {
   PlayIcon,
   CheckIcon
 } from '@heroicons/react/24/outline';
+import { toast } from 'react-hot-toast';
 
 import GalleryManager from '../../components/Provider/GalleryManager';
 import PackageModal from '../../components/TourGuide/PackageModal';
@@ -373,27 +374,46 @@ const TourGuideDashboard = () => {
 
   const downloadReport = async (reportType = 'bookings') => {
     try {
+      setLoading(true);
       const params = {
         start_date: '2024-01-01',
-        end_date: new Date().toISOString().split('T')[0]
+        end_date: new Date().toISOString().split('T')[0],
+        format: 'pdf'
       };
 
-      if (api.reports) {
-        if (reportType === 'income' && typeof api.reports.downloadTourGuideIncomeReportPDF === 'function') {
-          await api.reports.downloadTourGuideIncomeReportPDF(params);
-        } else if (typeof api.reports.downloadTourGuideBookingsReportPDF === 'function') {
-          await api.reports.downloadTourGuideBookingsReportPDF(params);
-        } else {
-          const endpoint = `/tour-guide/reports/${reportType}`;
-          await api.get(endpoint);
+      // Use api service directly
+      const response = await api.get(`/tour-guide/reports/${reportType}`, {
+        params,
+        responseType: 'blob',
+        headers: {
+          Accept: 'application/pdf'
         }
-      } else {
-        const endpoint = `/tour-guide/reports/${reportType}`;
-        await api.get(endpoint);
-      }
+      });
+
+      // Create a blob from the PDF stream
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+
+      // Create download link
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = `tour_guide_${reportType}_report_${new Date().toISOString().split('T')[0]}.pdf`;
+
+      // Trigger download
+      document.body.appendChild(a);
+      a.click();
+
+      // Cleanup
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      toast.success('Report downloaded successfully');
     } catch (error) {
       console.error('Error downloading report:', error);
-      alert('Failed to download report');
+      toast.error('Failed to download report: ' + (error.response?.data?.message || error.message || 'Unknown error'));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -544,8 +564,16 @@ const TourGuideDashboard = () => {
                 <button
                   onClick={() => downloadReport('bookings')}
                   className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
+                  disabled={loading}
                 >
-                  📊 Booking Report
+                  {loading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white"></div>
+                      <span>Downloading...</span>
+                    </>
+                  ) : (
+                    <>📊 Booking Report</>
+                  )}
                 </button>
                 <button
                   onClick={() => downloadReport('income')}

@@ -4,39 +4,53 @@ import User from '../../models/Auth/User.Model.js';
 import PDFDocument from 'pdfkit';
 import fs from 'fs';
 import path from 'path';
+import mongoose from 'mongoose';
 
 /**
  * Generate Tour Guide Booking Report
  */
 export const generateBookingReport = async (req, res) => {
   try {
-    const guideId = req.user.userId;
-    const { 
-      start_date, 
-      end_date, 
-      status, 
+    // Get manager ID from multiple possible sources
+    const guideId = req.user.id || req.user._id || req.user.userId;
+    console.log("Guide ID for report:", guideId);
+
+    const {
+      start_date,
+      end_date,
+      status,
       format = 'json',
       include_details = 'true'
     } = req.query;
 
     // Build filter
-    const filter = { tour_guide_id: guideId };
-    
+    const filter = {
+      $or: [
+        { tour_guide_id: guideId },
+        { tour_guide_id: new mongoose.Types.ObjectId(guideId) }
+      ]
+    };
+
+    // Add date filters if present
     if (start_date || end_date) {
       filter.createdAt = {};
       if (start_date) filter.createdAt.$gte = new Date(start_date);
       if (end_date) filter.createdAt.$lte = new Date(end_date);
     }
-    
+
     if (status && status !== 'all') {
       filter.status = status;
     }
+
+    console.log("Applied filter:", filter);
 
     // Fetch bookings with population
     const bookings = await TourGuideBooking.find(filter)
       .populate('tourist_id', 'name email contact_number')
       .populate('trip_package_id', 'package_name tour_type')
       .sort({ createdAt: -1 });
+
+    console.log("Found bookings:", bookings.length);
 
     // Calculate statistics
     const stats = {
@@ -101,11 +115,12 @@ export const generateBookingReport = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Error generating booking report:', error);
+    console.error("Error in generateBookingReport:", error);
     res.status(500).json({
       success: false,
-      message: 'Error generating booking report',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Report generation failed'
+      message: "Error generating booking report",
+      error: error.message,
+      guide_id: req.user?.id || req.user?._id || req.user?.userId
     });
   }
 };
@@ -115,30 +130,40 @@ export const generateBookingReport = async (req, res) => {
  */
 export const generateIncomeReport = async (req, res) => {
   try {
-    const guideId = req.user.userId;
-    const { 
-      start_date, 
-      end_date, 
+    // Get manager ID from multiple possible sources
+    const guideId = req.user.id || req.user._id || req.user.userId;
+    console.log("Guide ID for income report:", guideId);
+
+    const {
+      start_date,
+      end_date,
       format = 'json'
     } = req.query;
 
     // Build filter for completed bookings only
-    const filter = { 
-      tour_guide_id: guideId,
+    const filter = {
+      $or: [
+        { tour_guide_id: guideId },
+        { tour_guide_id: new mongoose.Types.ObjectId(guideId) }
+      ],
       status: { $in: ['confirmed', 'in_progress', 'completed'] }
     };
-    
+
     if (start_date || end_date) {
       filter.createdAt = {};
       if (start_date) filter.createdAt.$gte = new Date(start_date);
       if (end_date) filter.createdAt.$lte = new Date(end_date);
     }
 
+    console.log("Applied filter:", filter);
+
     // Fetch revenue bookings
     const bookings = await TourGuideBooking.find(filter)
       .populate('tourist_id', 'name')
       .populate('trip_package_id', 'package_name')
       .sort({ createdAt: -1 });
+
+    console.log("Found bookings:", bookings.length);
 
     // Calculate income statistics
     const totalIncome = bookings.reduce((sum, b) => sum + (b.total_amount || 0), 0);
@@ -234,11 +259,12 @@ export const generateIncomeReport = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Error generating income report:', error);
+    console.error("Error in generateIncomeReport:", error);
     res.status(500).json({
       success: false,
-      message: 'Error generating income report',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Report generation failed'
+      message: "Error generating income report",
+      error: error.message,
+      guide_id: req.user?.id || req.user?._id || req.user?.userId
     });
   }
 };
@@ -248,11 +274,20 @@ export const generateIncomeReport = async (req, res) => {
  */
 export const generatePackageReport = async (req, res) => {
   try {
-    const guideId = req.user.userId;
-    const { format = 'json' } = req.query;
+    // Get manager ID from multiple possible sources
+    const guideId = req.user.id || req.user._id || req.user.userId;
+    console.log("Guide ID for package report:", guideId);
 
-    // Get all packages for this guide
-    const packages = await TripPackage.find({ tour_guide_id: guideId });
+    // Update filter to handle both string and ObjectId
+    const packagesFilter = {
+      $or: [
+        { tour_guide_id: guideId },
+        { tour_guide_id: new mongoose.Types.ObjectId(guideId) }
+      ]
+    };
+
+    const packages = await TripPackage.find(packagesFilter);
+    console.log("Found packages:", packages.length);
 
     // Get bookings for each package
     const packageStats = await Promise.all(
@@ -313,11 +348,12 @@ export const generatePackageReport = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Error generating package report:', error);
+    console.error("Error in generatePackageReport:", error);
     res.status(500).json({
       success: false,
-      message: 'Error generating package report',
-      error: process.env.NODE_ENV === 'development' ? error.message : 'Report generation failed'
+      message: "Error generating package report",
+      error: error.message,
+      guide_id: req.user?.id || req.user?._id || req.user?.userId
     });
   }
 };
@@ -329,11 +365,11 @@ const generatePDFReport = (res, data, reportType) => {
   try {
     const doc = new PDFDocument();
     const filename = `${reportType}_${Date.now()}.pdf`;
-    
+
     // Set response headers
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    
+
     // Pipe PDF to response
     doc.pipe(res);
 
@@ -366,7 +402,7 @@ const generateBookingPDF = (doc, data) => {
   // Summary
   doc.fontSize(16).text('Summary', 50, 140);
   let yPos = 160;
-  
+
   const summaryItems = [
     ['Total Bookings', data.summary.total_bookings],
     ['Pending Bookings', data.summary.pending_bookings],
@@ -405,7 +441,7 @@ const generateIncomePDF = (doc, data) => {
   // Income Summary
   doc.fontSize(16).text('Income Summary', 50, 140);
   let yPos = 160;
-  
+
   const incomeItems = [
     ['Total Income', `$${data.income_summary.total_income.toFixed(2)}`],
     ['Package Income', `$${data.income_summary.package_income.toFixed(2)}`],
@@ -427,7 +463,7 @@ const generateIncomePDF = (doc, data) => {
 
     data.top_destinations.slice(0, 5).forEach((dest, index) => {
       doc.fontSize(12).text(
-        `${index + 1}. ${dest.destination}: $${dest.total_income.toFixed(2)} (${dest.booking_count} bookings)`, 
+        `${index + 1}. ${dest.destination}: $${dest.total_income.toFixed(2)} (${dest.booking_count} bookings)`,
         50, yPos
       );
       yPos += 15;
@@ -444,7 +480,7 @@ const generatePackagePDF = (doc, data) => {
   // Summary
   doc.fontSize(16).text('Summary', 50, 125);
   let yPos = 145;
-  
+
   const summaryItems = [
     ['Total Packages', data.summary.total_packages],
     ['Active Packages', data.summary.active_packages],
@@ -465,7 +501,7 @@ const generatePackagePDF = (doc, data) => {
 
   data.package_performance.slice(0, 10).forEach((pkg, index) => {
     doc.fontSize(12).text(
-      `${index + 1}. ${pkg.package_name} - $${pkg.total_revenue.toFixed(2)} (${pkg.total_bookings} bookings)`, 
+      `${index + 1}. ${pkg.package_name} - $${pkg.total_revenue.toFixed(2)} (${pkg.total_bookings} bookings)`,
       50, yPos
     );
     yPos += 15;

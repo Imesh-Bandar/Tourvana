@@ -3360,10 +3360,13 @@ const HotelManagerDashboard = () => {
     }
   };
 
+
+
+  // In your frontend fetchPackages function
   const fetchPackages = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/packages/all');
+      const response = await api.get('/packages/my');
 
       if (response.success) {
         setPackages(response.data.packages || []);
@@ -3379,6 +3382,43 @@ const HotelManagerDashboard = () => {
     }
   };
 
+  // const fetchPackages = async () => {
+  //   try {
+  //     setLoading(true);
+  //     const response = await api.get('/packages/my');
+
+  //     if (response.success) {
+  //       setPackages(response.data.packages || []);
+  //     } else {
+  //       toast.error(response.message || 'Failed to fetch packages');
+  //       setPackages([]);
+  //     }
+  //   } catch (error) {
+  //     console.error('Error fetching packages:', error);
+  //     setPackages([]);
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
+  // const fetchPackages = async () => {
+  //   try {
+  //     setLoading(true);
+  //     const response = await api.get('/packages/my'); // This should now match the backend route
+
+  //     if (response.success) {
+  //       setPackages(response.data.packages || []);
+  //     } else {
+  //       toast.error(response.message || 'Failed to fetch packages');
+  //       setPackages([]);
+  //     }
+  //   } catch (error) {
+  //     console.error('Error fetching packages:', error);
+  //     setPackages([]);
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
   const calculateStats = (bookingsList) => {
     const stats = {
       totalBookings: bookingsList.length,
@@ -3600,11 +3640,28 @@ const HotelManagerDashboard = () => {
     setShowPackageForm(true);
   };
 
+  // const handleDeletePackage = async (packageId) => {
+  //   if (!confirm('Are you sure you want to delete this package?')) return;
+
+  //   try {
+  //     const response = await api.delete(`/packages/delete/${packageId}`);
+  //     if (response.success) {
+  //       toast.success('Package deleted successfully!');
+  //       fetchPackages();
+  //     } else {
+  //       toast.error(response.message || 'Failed to delete package');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error deleting package:', error);
+  //     toast.error('Failed to delete package');
+  //   }
+  // };
+
   const handleDeletePackage = async (packageId) => {
     if (!confirm('Are you sure you want to delete this package?')) return;
 
     try {
-      const response = await api.packageManagement.deletePackage(packageId);
+      const response = await api.delete(`/packages/delete/${packageId}`);
       if (response.success) {
         toast.success('Package deleted successfully!');
         fetchPackages();
@@ -4332,16 +4389,55 @@ const HotelManagerDashboard = () => {
           package={selectedPackage}
           formData={packageFormData}
           setFormData={setPackageFormData}
+          // onSave={async (packageData) => {
+          //   try {
+          //     setLoading(true);
+          //     const userData = JSON.parse(localStorage.getItem('user'));
+
+          //     // Map frontend fields to backend model fields
+          //     const packagePayload = {
+          //       name: packageData.package_name,
+          //       duration: packageData.duration_nights,
+          //       hotel_id: userData?.id || userData?._id,
+          //       description: packageData.description,
+          //       price: packageData.price,
+          //       inclusions: packageData.inclusions,
+          //       room_type: packageData.room_type,
+          //       max_guests: packageData.max_guests,
+          //       is_active: packageData.is_active,
+          //       image_url: packageData.image_url
+          //     };
+
+          //     let response;
+          //     if (selectedPackage) {
+          //       response = await api.put(`/packages/edit/${selectedPackage._id}`, packagePayload);
+          //     } else {
+          //       response = await api.packageManagement.createPackage(packagePayload);
+          //     }
+
+          //     if (response.success) {
+          //       toast.success(`Package ${selectedPackage ? 'updated' : 'created'} successfully!`);
+          //       setShowPackageForm(false);
+          //       fetchPackages();
+          //     } else {
+          //       toast.error(response.message || `Failed to ${selectedPackage ? 'update' : 'create'} package`);
+          //     }
+          //   } catch (error) {
+          //     console.error('Error saving package:', error);
+          //     toast.error(error.message || 'Failed to save package');
+          //   } finally {
+          //     setLoading(false);
+          //   }
+          // }}
           onSave={async (packageData) => {
             try {
               setLoading(true);
               const userData = JSON.parse(localStorage.getItem('user'));
 
-              // Map frontend fields to backend model fields
               const packagePayload = {
                 name: packageData.package_name,
                 duration: packageData.duration_nights,
-                hotel_id: userData?.id || userData?._id,
+                manager_id: userData?.id || userData?._id,
                 description: packageData.description,
                 price: packageData.price,
                 inclusions: packageData.inclusions,
@@ -4353,9 +4449,9 @@ const HotelManagerDashboard = () => {
 
               let response;
               if (selectedPackage) {
-                response = await api.packageManagement.updatePackage(selectedPackage._id, packagePayload);
+                response = await api.put(`/packages/edit/${selectedPackage._id}`, packagePayload);
               } else {
-                response = await api.packageManagement.createPackage(packagePayload);
+                response = await api.post('/packages/create', packagePayload);
               }
 
               if (response.success) {

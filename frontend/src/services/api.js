@@ -1552,26 +1552,42 @@ const api = {
       const queryParams = new URLSearchParams({ ...params, format: 'pdf' }).toString();
       const token = getAuthToken();
 
-      const response = await fetch(`${API_BASE_URL}/reports/hotel-manager/income?${queryParams}`, {
+      // Use correct endpoint: /api/v1/hotel-manager/reports/income
+      const url = `${API_BASE_URL.replace(/\/$/, '')}/hotel-manager/reports/income?${queryParams}`;
+
+      const response = await fetch(url, {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/pdf'
         }
       });
 
       if (response.ok) {
         const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
+        const urlObj = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
+        a.href = urlObj;
         a.download = `hotel-manager-report-${Date.now()}.pdf`;
         document.body.appendChild(a);
         a.click();
-        window.URL.revokeObjectURL(url);
+        window.URL.revokeObjectURL(urlObj);
         document.body.removeChild(a);
       } else {
-        throw new Error('Failed to download report');
+        // try to extract server error info
+        let errorText = 'Failed to download report';
+        try {
+          const contentType = response.headers.get('content-type') || '';
+          if (contentType.includes('application/json')) {
+            const errJson = await response.json();
+            errorText = errJson.message || JSON.stringify(errJson);
+          } else {
+            errorText = await response.text();
+          }
+        } catch (e) {
+          // ignore parse error
+        }
+        throw new Error(errorText || `Request failed with status ${response.status}`);
       }
     },
   },

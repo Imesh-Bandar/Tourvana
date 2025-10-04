@@ -34,7 +34,7 @@ import tripPackageRoutes from "./src/routes/TourGuide/TripPackageRoutes.js";
 import tourGuideReportRoutes from "./src/routes/TourGuide/TourGuideReportRoutes.js";
 import eventManagerReportRoutes from "./src/routes/EventManager/EventManagerReportRoutes.js";
 import foodProviderReportRoutes from "./src/routes/Food/FoodProviderReportRoutes.js";
-import hotelManagerReportRoutes from "./src/routes/Hotel_Manager/HotelManagerReportRoutes.js";
+import hotelManagerReportRoutes from './src/routes/Hotel_Manager/HotelManagerReportRoutes.js';
 import publicEventRoutes from "./src/routes/Public/EventRoutes.js";
 import publicFoodRoutes from "./src/routes/Public/FoodRoutes.js";
 import publicHotelRoutes from "./src/routes/Public/HotelRoutes.js";
