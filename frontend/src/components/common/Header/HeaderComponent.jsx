@@ -15,9 +15,11 @@ import {
   ShoppingCartIcon
 } from '@heroicons/react/24/outline';
 import api from '../../../services/api'; // Adjust the import based on your project structure
+import { useTheme } from '../../../context/ThemeContext';
 
 const HeaderComponent = () => {
   const { user, logout } = useContext(AuthContext);
+  const { theme, toggleTheme, setTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -134,6 +136,31 @@ const HeaderComponent = () => {
 
           {/* User Actions */}
           <div className="flex items-center space-x-4">
+            {/* Theme toggle */}
+            <div className="hidden md:flex items-center">
+              <button
+                aria-label="Toggle theme"
+                onClick={toggleTheme}
+                className="inline-flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors text-gray-700 hover:text-orange-600 hover:bg-gray-50"
+                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              >
+                {theme === 'dark' ? (
+                  <span className="flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 mr-2">
+                      <path d="M21.752 15.002A9.718 9.718 0 0 1 12 21.75 9.75 9.75 0 0 1 8.25 3a.75.75 0 0 1 .835.989 8.251 8.251 0 0 0 10.926 10.926.75.75 0 0 1 .989.835 9.842 9.842 0 0 1-.248 1.252Z" />
+                    </svg>
+                    Dark
+                  </span>
+                ) : (
+                  <span className="flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 mr-2">
+                      <path fillRule="evenodd" d="M12 2.25a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0V3A.75.75 0 0 1 12 2.25Zm5.657 3.093a.75.75 0 0 1 1.06 0l1.06 1.06a.75.75 0 0 1-1.06 1.061l-1.06-1.06a.75.75 0 0 1 0-1.061ZM12 18.75a.75.75 0 0 1 .75.75V21a.75.75 0 0 1-1.5 0v-1.5a.75.75 0 0 1 .75-.75Zm-7.5-6a.75.75 0 0 1 .75-.75h1.5a.75.75 0 0 1 0 1.5H5.25a.75.75 0 0 1-.75-.75Zm12.75 0a.75.75 0 0 1 .75-.75h1.5a.75.75 0 0 1 0 1.5h-1.5a.75.75 0 0 1-.75-.75ZM6.343 5.343a.75.75 0 0 1 0 1.06L5.282 7.464a.75.75 0 1 1-1.06-1.06l1.06-1.061a.75.75 0 0 1 1.06 0Zm10.607 10.607a.75.75 0 0 1 0 1.061l-1.06 1.06a.75.75 0 1 1-1.061-1.06l1.061-1.061a.75.75 0 0 1 1.06 0ZM12 6.75A5.25 5.25 0 1 0 17.25 12 5.257 5.257 0 0 0 12 6.75Z" clipRule="evenodd" />
+                    </svg>
+                    Light
+                  </span>
+                )}
+              </button>
+            </div>
             {user ? (
               <div className="relative">
                 <button
@@ -279,6 +306,21 @@ const HeaderComponent = () => {
                   {item.name}
                 </Link>
               ))}
+              {/* Theme controls on mobile */}
+              <div className="flex items-center gap-2 px-3 pt-2">
+                <button
+                  onClick={() => setTheme('light')}
+                  className={`flex-1 px-3 py-2 rounded-md text-sm font-medium border ${theme === 'light' ? 'bg-orange-500 text-white border-orange-600' : 'bg-gray-100 text-gray-700 border-gray-300'}`}
+                >
+                  Light
+                </button>
+                <button
+                  onClick={() => setTheme('dark')}
+                  className={`flex-1 px-3 py-2 rounded-md text-sm font-medium border ${theme === 'dark' ? 'bg-orange-500 text-white border-orange-600' : 'bg-gray-100 text-gray-700 border-gray-300'}`}
+                >
+                  Dark
+                </button>
+              </div>
             </nav>
           </div>
         )}
