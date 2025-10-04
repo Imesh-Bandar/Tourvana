@@ -3367,7 +3367,6 @@ const HotelManagerDashboard = () => {
     try {
       setLoading(true);
       const response = await api.get('/packages/my');
-      console.log('Fetch Packages Response:', response);
 
       if (response.success) {
         setPackages(response.data.packages || []);
@@ -3662,7 +3661,6 @@ const HotelManagerDashboard = () => {
     if (!confirm('Are you sure you want to delete this package?')) return;
 
     try {
-      console.log('Deleting package with ID:', packageId); // Debug log
       const response = await api.delete(`/packages/delete/${packageId}`);
       if (response.success) {
         toast.success('Package deleted successfully!');
@@ -4439,7 +4437,7 @@ const HotelManagerDashboard = () => {
               const packagePayload = {
                 name: packageData.package_name,
                 duration: packageData.duration_nights,
-                hotel_id: userData?.id || userData?._id,
+                manager_id: userData?.id || userData?._id,
                 description: packageData.description,
                 price: packageData.price,
                 inclusions: packageData.inclusions,
