@@ -30,14 +30,21 @@ const ProviderProfilePage = () => {
   const fetchProviderProfile = async () => {
     try {
       setLoading(true);
+      console.log('Fetching provider profile for ID:', providerId);
+      
       const response = await searchAPI.getProviderProfile(providerId);
+      console.log('Provider profile response:', response);
 
       if (response.success) {
         setProvider(response.data.provider);
         setServices(response.data.services || []);
+      } else {
+        console.error('Failed to load provider:', response.message);
+        alert(`Failed to load provider details: ${response.message || 'Unknown error'}`);
       }
     } catch (error) {
       console.error('Error fetching provider profile:', error);
+      alert(`Failed to load provider details: ${error.message || 'Unable to connect to server'}`);
     } finally {
       setLoading(false);
     }
@@ -45,15 +52,21 @@ const ProviderProfilePage = () => {
 
   const handleBookService = (service) => {
     if (!user) {
+      alert('Please sign in to book services');
       navigate('/signin');
       return;
     }
 
-    if (user.role !== 'tourist') {
-      alert('Only tourists can book services');
+    // Check user role (handle both role and primary_role)
+    const userRole = user.primary_role || user.role;
+    console.log('User role:', userRole, 'User object:', user);
+    
+    if (userRole !== 'tourist') {
+      alert('Only tourists can book services. Your role is: ' + userRole);
       return;
     }
 
+    console.log('Opening booking modal for service:', service);
     setSelectedService(service);
     setShowBookingModal(true);
   };
@@ -61,13 +74,32 @@ const ProviderProfilePage = () => {
   const handleSubmitBooking = async (bookingData) => {
     try {
       setBookingLoading(true);
+      
+      if (!user) {
+        alert('Please sign in to continue');
+        navigate('/signin');
+        return;
+      }
+
+      if (!provider) {
+        alert('Provider information not loaded. Please refresh the page.');
+        return;
+      }
+
+      if (!selectedService) {
+        alert('No service selected. Please try again.');
+        return;
+      }
+
       let response;
 
       // Get the provider role (handle both primary_role and role fields)
       const providerRole = provider.primary_role || provider.role;
 
       console.log('Provider role:', providerRole);
-      console.log('Booking data:', bookingData);
+      console.log('Provider:', provider);
+      console.log('Selected service:', selectedService);
+      console.log('User:', user);
 
       switch (providerRole) {
         case 'tour_guide':
