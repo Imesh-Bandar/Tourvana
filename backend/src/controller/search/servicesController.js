@@ -7,6 +7,10 @@
 import User from '../../models/Auth/User.Model.js';
 import FoodMenu from '../../models/Food/FoodMenu.Model.js';
 import FoodItem from '../../models/FoodItem.Model.js';
+import FoodPackage from '../../models/Food/FoodPackages.Model.js';
+import Event from '../../models/Events/Event.Model.js';
+import Room from '../../models/Hotel_Manager/hotel_rooms.model.js';
+import TripPackage from '../../models/TourGuide/TripPackage.model.js';
 import { getFileUrl } from '../../middleware/upload.js';
 
 /**
@@ -306,69 +310,105 @@ export const getProviderProfile = async (req, res) => {
         let services = [];
 
         if (provider.primary_role === 'food_provider') {
-            const foodItems = await FoodItem.find({ 
-                provider_id: providerId,
-                is_active: true 
-            });
+            // Fetch both menu items and packages
+            const [foodItems, foodPackages] = await Promise.all([
+                FoodItem.find({ 
+                    provider_id: providerId,
+                    is_active: true 
+                }).limit(50),
+                FoodPackage.find({ 
+                    provider_id: providerId,
+                    is_available: true 
+                }).limit(50)
+            ]);
 
-            services = foodItems.map(item => ({
+            // Map menu items
+            const menuServices = foodItems.map(item => ({
                 id: item._id.toString(),
-                service_type: 'food',
+                service_type: 'food_menu',
+                item_type: 'menu_item',
                 name: item.name,
                 description: item.description,
                 price: item.price,
                 image: item.image_url,
                 category: item.category,
-                availability: item.is_available
+                availability: item.is_available !== false
             }));
+
+            // Map food packages
+            const packageServices = foodPackages.map(pkg => ({
+                id: pkg._id.toString(),
+                service_type: 'food_package',
+                item_type: 'package',
+                name: pkg.package_name || pkg.name,
+                description: pkg.description,
+                price: pkg.discounted_price || pkg.total_price || pkg.price,
+                image: pkg.image_url || pkg.images?.[0],
+                category: pkg.category || 'Package',
+                serves: pkg.serves || pkg.serving_size,
+                items_count: pkg.food_items?.length || 0,
+                availability: pkg.is_available !== false
+            }));
+
+            // Combine both types
+            services = [...menuServices, ...packageServices];
         } else if (provider.primary_role === 'event_manager') {
-            // Mock events - implement with actual Event model
-            services = [
-                {
-                    id: `event_${providerId}_1`,
-                    service_type: 'event',
-                    name: 'Summer Music Festival',
-                    description: 'Amazing summer festival with live music',
-                    price: 50,
-                    event_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-                    location: providerInfo.location || 'Venue TBA'
-                }
-            ];
+            // Fetch real events from database
+            const events = await Event.find({ 
+                manager_id: providerId,
+                is_active: true 
+            }).limit(20);
+
+            services = events.map(event => ({
+                id: event._id.toString(),
+                service_type: 'event',
+                name: event.title,
+                description: event.description,
+                price: event.price ?? event.ticket_price ?? 0,
+                image: event.image_url ?? event.cover_image,
+                event_date: event.event_date ?? event.date_time,
+                location: event.location,
+                category: event.category,
+                availability: event.is_active !== false
+            }));
         } else if (provider.primary_role === 'hotel_manager') {
-            // Mock rooms - implement with actual Room model
-            services = [
-                {
-                    id: `room_${providerId}_1`,
-                    service_type: 'hotel',
-                    name: 'Deluxe Room',
-                    description: 'Spacious room with city view',
-                    price: 150,
-                    room_type: 'deluxe',
-                    max_occupancy: 2
-                },
-                {
-                    id: `room_${providerId}_2`,
-                    service_type: 'hotel',
-                    name: 'Suite Room',
-                    description: 'Luxurious suite with premium amenities',
-                    price: 250,
-                    room_type: 'suite',
-                    max_occupancy: 4
-                }
-            ];
+            // Fetch real rooms from database
+            const rooms = await Room.find({ 
+                manager_id: providerId,
+                is_available: true 
+            }).limit(20);
+
+            services = rooms.map(room => ({
+                id: room._id.toString(),
+                service_type: 'hotel',
+                name: room.room_type,
+                description: room.description,
+                price: room.price_per_night,
+                image: room.images?.[0],
+                room_type: room.room_type,
+                max_occupancy: room.capacity,
+                amenities: room.amenities,
+                availability: room.is_available !== false
+            }));
         } else if (provider.primary_role === 'tour_guide') {
-            // Mock tour packages - implement with actual TourPackage model
-            services = [
-                {
-                    id: `tour_${providerId}_1`,
-                    service_type: 'tour',
-                    name: 'City Highlights Tour',
-                    description: 'Explore the best of the city',
-                    price: providerInfo.hourly_rate || 100,
-                    duration: '4 hours',
-                    max_group_size: 10
-                }
-            ];
+            // Fetch real tour packages from database
+            const packages = await TripPackage.find({ 
+                guide_id: providerId,
+                is_active: true 
+            }).limit(20);
+
+            services = packages.map(pkg => ({
+                id: pkg._id.toString(),
+                service_type: 'tour',
+                name: pkg.package_name,
+                description: pkg.description,
+                price: pkg.price_per_person,
+                image: pkg.images?.[0],
+                duration: pkg.duration,
+                max_group_size: pkg.max_group_size,
+                destinations: pkg.destinations,
+                availability: pkg.is_active !== false
+            }));
         }
 
         return res.status(200).json({

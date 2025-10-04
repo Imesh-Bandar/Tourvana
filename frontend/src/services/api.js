@@ -310,6 +310,42 @@ export const profileAPI = {
     }
     return data;
   },
+
+  // Upload multiple images (for gallery, service images, etc.)
+  uploadImages: async (files, type = 'gallery') => {
+    const formData = new FormData();
+    
+    // Append files based on type
+    if (Array.isArray(files)) {
+      files.forEach(file => {
+        formData.append(`${type}_images`, file);
+      });
+    } else {
+      formData.append(`${type}_image`, files);
+    }
+
+    const token = getAuthToken();
+    const headers = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const endpoint = Array.isArray(files) 
+      ? `/provider/${type}/upload-multiple` 
+      : `/provider/${type}/upload`;
+
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || 'Image upload failed');
+    }
+    return data;
+  },
 };
 
 // Admin APIs
