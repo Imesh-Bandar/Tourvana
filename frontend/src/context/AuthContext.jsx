@@ -27,7 +27,7 @@ const AuthProvider = ({ children }) => {
         if (response.success) {
           const userData = response.user || response.data?.user;
           setUser(userData);
-          storeAuthData(userData, localStorage.getItem('token'));
+          storeAuthData(userData, localStorage.getItem('auth_token'));
         }
       } catch (err) {
         console.error('Auth check failed:', err);
