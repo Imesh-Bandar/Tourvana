@@ -21,7 +21,7 @@ router.use(verifyToken);
 router.use(isHotelManager);
 
 router.post("/", createPackage); // Create package
-router.get("/", getMyPackages); // Get logged-in manager's packages
+router.get("/my", getMyPackages); // Get logged-in manager's packages
 router.get("/:id", getPackageById); // Get package by ID
 router.put("/:id", updatePackage); // Update package
 router.delete("/:id", deletePackage); // Delete package
