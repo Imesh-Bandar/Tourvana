@@ -3699,7 +3699,7 @@ const HotelManagerDashboard = () => {
           <p className="text-gray-600">Manage your hotel bookings, rooms, and packages</p>
         </div>
         <div className="flex items-center gap-2">
-          <button
+          {/* <button
             type="button"
             onClick={() => setTheme('light')}
             className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors border ${
@@ -3720,7 +3720,7 @@ const HotelManagerDashboard = () => {
             }`}
           >
             Dark
-          </button>
+          </button> */}
         </div>
       </div>
 
