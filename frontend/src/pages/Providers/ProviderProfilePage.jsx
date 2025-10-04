@@ -184,21 +184,41 @@ const ProviderProfilePage = () => {
             return;
           }
           
-          // Book MENU ITEMS (not the food provider)
-          response = await foodBookingAPI.createFoodBooking({
-            food_provider_id: providerId,
-            items: [{
-              menu_item_id: selectedService.id, // Booking the menu item
-              quantity: bookingForm.quantity || 1
-            }],
-            delivery_address: bookingForm.delivery_address,
-            delivery_date: bookingForm.service_date,
-            delivery_time: bookingForm.service_time || '12:00',
-            contact_name: user.name,
-            contact_email: user.email,
-            contact_phone: bookingForm.contact_phone,
-            special_requests: bookingForm.special_requests || ''
-          });
+          // Check if booking a package or menu item
+          const isPackage = selectedService.service_type === 'food_package' || selectedService.item_type === 'package';
+          
+          if (isPackage) {
+            // Book FOOD PACKAGE
+            response = await foodBookingAPI.createPackageBooking({
+              package_id: selectedService.id,
+              booking_date: bookingForm.service_date,
+              delivery_time: bookingForm.service_time || '12:00',
+              service_type: 'delivery',
+              delivery_address: bookingForm.delivery_address,
+              contact_name: user.name,
+              contact_email: user.email,
+              contact_phone: bookingForm.contact_phone,
+              special_requests: bookingForm.special_requests || '',
+              dietary_restrictions: [],
+              allergies: []
+            });
+          } else {
+            // Book MENU ITEM
+            response = await foodBookingAPI.createFoodBooking({
+              food_provider_id: providerId,
+              items: [{
+                menu_item_id: selectedService.id,
+                quantity: bookingForm.quantity || 1
+              }],
+              delivery_address: bookingForm.delivery_address,
+              delivery_date: bookingForm.service_date,
+              delivery_time: bookingForm.service_time || '12:00',
+              contact_name: user.name,
+              contact_email: user.email,
+              contact_phone: bookingForm.contact_phone,
+              special_requests: bookingForm.special_requests || ''
+            });
+          }
           break;
         case 'event_manager':
           // Validate required fields
@@ -274,6 +294,8 @@ const ProviderProfilePage = () => {
   const getServiceIcon = (type) => {
     const icons = {
       food: '🍔',
+      food_menu: '🍽️',
+      food_package: '📦',
       event: '🎉',
       hotel: '🏨',
       tour: '🗺️'
@@ -284,6 +306,8 @@ const ProviderProfilePage = () => {
   const getServiceBadgeColor = (type) => {
     const colors = {
       food: 'bg-orange-100 text-orange-700',
+      food_menu: 'bg-orange-100 text-orange-700',
+      food_package: 'bg-green-100 text-green-700',
       event: 'bg-purple-100 text-purple-700',
       hotel: 'bg-blue-100 text-blue-700',
       tour: 'bg-green-100 text-green-700'
@@ -482,9 +506,18 @@ const ProviderProfilePage = () => {
                   </div>
 
                   <div className="p-4">
-                    <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold mb-2 ${getServiceBadgeColor(service.service_type)}`}>
-                      {service.service_type.charAt(0).toUpperCase() + service.service_type.slice(1)}
-                    </span>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold ${getServiceBadgeColor(service.service_type)}`}>
+                        {service.service_type === 'food_menu' ? 'Menu Item' : 
+                         service.service_type === 'food_package' ? 'Package' :
+                         service.service_type.charAt(0).toUpperCase() + service.service_type.slice(1)}
+                      </span>
+                      {service.items_count > 0 && (
+                        <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
+                          {service.items_count} items
+                        </span>
+                      )}
+                    </div>
 
                     <h3 className="font-semibold text-lg text-gray-900 mb-2">
                       {service.name}
@@ -495,9 +528,16 @@ const ProviderProfilePage = () => {
                     </p>
 
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-xl font-bold text-orange-600">
-                        ${service.price?.toFixed(2) || '0.00'}
-                      </span>
+                      <div>
+                        <span className="text-xl font-bold text-orange-600">
+                          ${service.price?.toFixed(2) || '0.00'}
+                        </span>
+                        {service.serves && (
+                          <span className="text-xs text-gray-500 ml-2">
+                            Serves {service.serves}
+                          </span>
+                        )}
+                      </div>
                       {service.availability !== undefined && (
                         <span className={`text-xs px-2 py-1 rounded-full ${service.availability ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                           {service.availability ? 'Available' : 'Unavailable'}
@@ -532,9 +572,30 @@ const ProviderProfilePage = () => {
             <form onSubmit={handleSubmitBooking} className="space-y-4">
               {/* Service Info */}
               <div className="bg-orange-50 p-4 rounded-lg mb-4">
-                <p className="text-sm text-gray-600 mb-1">Provider</p>
-                <p className="font-semibold">{provider.business_name || provider.hotel_name || provider.organization_name || provider.name}</p>
-                <p className="text-lg font-bold text-orange-600 mt-2">${selectedService.price?.toFixed(2)}</p>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <p className="text-sm text-gray-600 mb-1">
+                      {selectedService.service_type === 'food_package' ? '📦 Food Package' : 
+                       selectedService.service_type === 'food_menu' ? '🍽️ Menu Item' :
+                       selectedService.service_type === 'tour' ? '🗺️ Tour Package' :
+                       selectedService.service_type === 'hotel' ? '🏨 Hotel Room' :
+                       selectedService.service_type === 'event' ? '🎟️ Event Ticket' : 'Service'}
+                    </p>
+                    <p className="font-semibold">{provider.business_name || provider.hotel_name || provider.organization_name || provider.name}</p>
+                    {selectedService.items_count > 0 && (
+                      <p className="text-xs text-blue-600 mt-1">Includes {selectedService.items_count} items</p>
+                    )}
+                    {selectedService.serves && (
+                      <p className="text-xs text-green-600 mt-1">Serves {selectedService.serves} people</p>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <p className="text-2xl font-bold text-orange-600">${selectedService.price?.toFixed(2)}</p>
+                    {selectedService.service_type === 'food_package' && (
+                      <p className="text-xs text-gray-500">Total package price</p>
+                    )}
+                  </div>
+                </div>
               </div>
 
               {/* Contact Phone */}
@@ -582,7 +643,7 @@ const ProviderProfilePage = () => {
                 <>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Address *</label>
-                    <textarea name="delivery_address" value={bookingForm.delivery_address} onChange={handleFormChange} required rows="2" placeholder="Enter your full delivery address" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                    <textarea name="delivery_address" value={bookingForm.delivery_address} onChange={handleFormChange} required rows="2" placeholder="Enter your full delivery address (street, city, postal code)" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -594,10 +655,21 @@ const ProviderProfilePage = () => {
                       <input type="time" name="service_time" value={bookingForm.service_time} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
                     </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Quantity *</label>
-                    <input type="number" name="quantity" min="1" value={bookingForm.quantity} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-                  </div>
+                  {/* Only show quantity for menu items, packages have fixed quantities */}
+                  {selectedService.service_type !== 'food_package' && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Quantity *</label>
+                      <input type="number" name="quantity" min="1" value={bookingForm.quantity} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                    </div>
+                  )}
+                  {selectedService.service_type === 'food_package' && (
+                    <div className="bg-blue-50 p-3 rounded-lg">
+                      <p className="text-sm text-gray-700">
+                        <strong>Note:</strong> This package includes {selectedService.items_count} pre-selected items
+                        {selectedService.serves && ` and serves ${selectedService.serves} people`}.
+                      </p>
+                    </div>
+                  )}
                 </>
               )}
 

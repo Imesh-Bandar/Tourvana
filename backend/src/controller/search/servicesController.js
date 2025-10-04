@@ -7,6 +7,7 @@
 import User from '../../models/Auth/User.Model.js';
 import FoodMenu from '../../models/Food/FoodMenu.Model.js';
 import FoodItem from '../../models/FoodItem.Model.js';
+import FoodPackage from '../../models/Food/FoodPackages.Model.js';
 import Event from '../../models/Events/Event.Model.js';
 import Room from '../../models/Hotel_Manager/hotel_rooms.model.js';
 import TripPackage from '../../models/TourGuide/TripPackage.model.js';
@@ -309,21 +310,48 @@ export const getProviderProfile = async (req, res) => {
         let services = [];
 
         if (provider.primary_role === 'food_provider') {
-            const foodItems = await FoodItem.find({ 
-                provider_id: providerId,
-                is_active: true 
-            });
+            // Fetch both menu items and packages
+            const [foodItems, foodPackages] = await Promise.all([
+                FoodItem.find({ 
+                    provider_id: providerId,
+                    is_active: true 
+                }).limit(50),
+                FoodPackage.find({ 
+                    provider_id: providerId,
+                    is_available: true 
+                }).limit(50)
+            ]);
 
-            services = foodItems.map(item => ({
+            // Map menu items
+            const menuServices = foodItems.map(item => ({
                 id: item._id.toString(),
-                service_type: 'food',
+                service_type: 'food_menu',
+                item_type: 'menu_item',
                 name: item.name,
                 description: item.description,
                 price: item.price,
                 image: item.image_url,
                 category: item.category,
-                availability: item.is_available
+                availability: item.is_available !== false
             }));
+
+            // Map food packages
+            const packageServices = foodPackages.map(pkg => ({
+                id: pkg._id.toString(),
+                service_type: 'food_package',
+                item_type: 'package',
+                name: pkg.package_name || pkg.name,
+                description: pkg.description,
+                price: pkg.discounted_price || pkg.total_price || pkg.price,
+                image: pkg.image_url || pkg.images?.[0],
+                category: pkg.category || 'Package',
+                serves: pkg.serves || pkg.serving_size,
+                items_count: pkg.food_items?.length || 0,
+                availability: pkg.is_available !== false
+            }));
+
+            // Combine both types
+            services = [...menuServices, ...packageServices];
         } else if (provider.primary_role === 'event_manager') {
             // Fetch real events from database
             const events = await Event.find({ 
