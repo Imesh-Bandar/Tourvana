@@ -8,7 +8,8 @@ import {
   EnvelopeIcon,
   CalendarIcon,
   CheckBadgeIcon,
-  ShoppingCartIcon
+  ShoppingCartIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 import { searchAPI, foodBookingAPI, eventBookingAPI, hotelBookingAPI, tourGuideBookingAPI } from '../../services/api';
 
@@ -22,6 +23,17 @@ const ProviderProfilePage = () => {
   const [selectedService, setSelectedService] = useState(null);
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookingForm, setBookingForm] = useState({
+    quantity: 1,
+    service_date: '',
+    service_time: '',
+    special_requests: '',
+    delivery_address: '',
+    contact_phone: '',
+    guest_count: 1,
+    check_in_date: '',
+    check_out_date: ''
+  });
 
   useEffect(() => {
     fetchProviderProfile();
@@ -55,25 +67,116 @@ const ProviderProfilePage = () => {
     }
 
     setSelectedService(service);
+    setBookingForm({
+      quantity: 1,
+      service_date: '',
+      service_time: '',
+      special_requests: '',
+      delivery_address: '',
+      contact_phone: user.phone_number || '',
+      guest_count: 1,
+      check_in_date: '',
+      check_out_date: ''
+    });
     setShowBookingModal(true);
   };
 
-  const handleSubmitBooking = async (bookingData) => {
+  const handleFormChange = (e) => {
+    const { name, value } = e.target;
+    setBookingForm(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleSubmitBooking = async (e) => {
+    e.preventDefault();
+    
     try {
       setBookingLoading(true);
       let response;
 
-      switch (provider.primary_role) {
+      // Prepare booking data based on provider type
+      const baseBookingData = {
+        provider_id: providerId,
+        service_id: selectedService.id,
+        service_name: selectedService.name,
+        quantity: bookingForm.quantity,
+        unit_price: selectedService.price,
+        total_amount: selectedService.price * bookingForm.quantity,
+        special_requests: bookingForm.special_requests,
+        contact_phone: bookingForm.contact_phone
+      };
+
+      let bookingData = { ...baseBookingData };
+
+      switch (provider.role) {
         case 'tour_guide':
+          bookingData = {
+            tour_guide_id: providerId,
+            destination: selectedService.name,
+            tour_date: bookingForm.service_date,
+            number_of_people: bookingForm.guest_count,
+            contact_name: user.name,
+            contact_email: user.email,
+            contact_phone: bookingForm.contact_phone,
+            special_requests: bookingForm.special_requests,
+            language_preference: 'English',
+            booking_type: 'custom'
+          };
           response = await tourGuideBookingAPI.createBooking(bookingData);
           break;
         case 'food_provider':
+          bookingData = {
+            provider_id: providerId,
+            items: [{
+              menu_item_id: selectedService.id,
+              quantity: bookingForm.quantity,
+              special_instructions: bookingForm.special_requests
+            }],
+            service_type: 'delivery',
+            delivery_address: bookingForm.delivery_address,
+            delivery_time: bookingForm.service_time,
+            contact_name: user.name,
+            contact_email: user.email,
+            contact_phone: bookingForm.contact_phone,
+            special_requests: bookingForm.special_requests,
+            booking_date: new Date().toISOString().split('T')[0]
+          };
           response = await foodBookingAPI.createBooking(bookingData);
           break;
         case 'event_manager':
+          bookingData = {
+            event_id: selectedService.id,
+            number_of_tickets: bookingForm.quantity,
+            contact_name: user.name,
+            contact_email: user.email,
+            contact_phone: bookingForm.contact_phone,
+            special_requests: bookingForm.special_requests,
+            ticket_type: 'standard'
+          };
           response = await eventBookingAPI.createBooking(bookingData);
           break;
         case 'hotel_manager':
+          bookingData = {
+            hotel_manager_id: providerId,
+            booking_type: 'room',
+            rooms: [{
+              room_id: selectedService.id,
+              quantity: 1
+            }],
+            check_in_date: bookingForm.check_in_date,
+            check_out_date: bookingForm.check_out_date,
+            number_of_guests: bookingForm.guest_count,
+            number_of_adults: bookingForm.guest_count,
+            number_of_children: 0,
+            primary_guest: {
+              name: user.name,
+              email: user.email,
+              phone: bookingForm.contact_phone
+            },
+            special_requests: bookingForm.special_requests
+          };
           response = await hotelBookingAPI.createBooking(bookingData);
           break;
         default:
@@ -345,51 +448,216 @@ const ProviderProfilePage = () => {
         </div>
       </div>
 
-      {/* Simple Booking Confirmation Modal */}
+      {/* Booking Form Modal */}
       {showBookingModal && selectedService && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl max-w-md w-full p-6">
-            <h2 className="text-2xl font-bold mb-4">Confirm Booking</h2>
+          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold text-gray-900">Book Service</h2>
+                <button
+                  onClick={() => {
+                    setShowBookingModal(false);
+                    setSelectedService(null);
+                  }}
+                  className="p-2 hover:bg-gray-100 rounded-full"
+                >
+                  <XMarkIcon className="w-6 h-6" />
+                </button>
+              </div>
 
-            <div className="mb-6">
-              <p className="text-gray-700 mb-2">
-                <strong>Service:</strong> {selectedService.name}
-              </p>
-              <p className="text-gray-700 mb-2">
-                <strong>Provider:</strong> {provider.name}
-              </p>
-              <p className="text-gray-700 mb-2">
-                <strong>Price:</strong> <span className="text-orange-600 font-bold">${selectedService.price?.toFixed(2)}</span>
-              </p>
-            </div>
+              {/* Service Info */}
+              <div className="bg-gray-50 rounded-lg p-4 mb-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 bg-gradient-to-br from-orange-400 to-pink-500 rounded-lg flex items-center justify-center">
+                    <span className="text-2xl">{getServiceIcon(selectedService.service_type)}</span>
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-semibold text-lg">{selectedService.name}</h3>
+                    <p className="text-gray-600">{provider.name}</p>
+                    <p className="text-orange-600 font-bold text-xl">${selectedService.price?.toFixed(2)}</p>
+                  </div>
+                </div>
+              </div>
 
-            <div className="flex gap-3">
-              <button
-                onClick={() => {
-                  setShowBookingModal(false);
-                  setSelectedService(null);
-                }}
-                className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => handleSubmitBooking({
-                  provider_id: providerId,
-                  items: [{
-                    item_id: selectedService.id,
-                    name: selectedService.name,
-                    quantity: 1,
-                    price: selectedService.price
-                  }],
-                  service_type: 'delivery',
-                  delivery_address: 'Your address',
-                  special_requests: ''
-                })}
-                className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
-              >
-                {bookingLoading ? 'Processing...' : 'Confirm'}
-              </button>
+              {/* Booking Form */}
+              <form onSubmit={handleSubmitBooking} className="space-y-4">
+                {/* Basic Fields */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Quantity/Guests
+                    </label>
+                    <input
+                      type="number"
+                      name="quantity"
+                      min="1"
+                      value={bookingForm.quantity}
+                      onChange={handleFormChange}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Contact Phone
+                    </label>
+                    <input
+                      type="tel"
+                      name="contact_phone"
+                      value={bookingForm.contact_phone}
+                      onChange={handleFormChange}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Provider-specific fields */}
+                {provider.role === 'food_provider' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Delivery Address
+                    </label>
+                    <textarea
+                      name="delivery_address"
+                      value={bookingForm.delivery_address}
+                      onChange={handleFormChange}
+                      rows="2"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                      placeholder="Enter your delivery address"
+                      required
+                    />
+                  </div>
+                )}
+
+                {provider.role === 'hotel_manager' && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Check-in Date
+                      </label>
+                      <input
+                        type="date"
+                        name="check_in_date"
+                        value={bookingForm.check_in_date}
+                        onChange={handleFormChange}
+                        min={new Date().toISOString().split('T')[0]}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Check-out Date
+                      </label>
+                      <input
+                        type="date"
+                        name="check_out_date"
+                        value={bookingForm.check_out_date}
+                        onChange={handleFormChange}
+                        min={bookingForm.check_in_date || new Date().toISOString().split('T')[0]}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                        required
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {(provider.role === 'tour_guide' || provider.role === 'event_manager') && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Service Date
+                      </label>
+                      <input
+                        type="date"
+                        name="service_date"
+                        value={bookingForm.service_date}
+                        onChange={handleFormChange}
+                        min={new Date().toISOString().split('T')[0]}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Preferred Time
+                      </label>
+                      <input
+                        type="time"
+                        name="service_time"
+                        value={bookingForm.service_time}
+                        onChange={handleFormChange}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {(provider.role === 'tour_guide' || provider.role === 'hotel_manager' || provider.role === 'event_manager') && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Number of Guests
+                    </label>
+                    <input
+                      type="number"
+                      name="guest_count"
+                      min="1"
+                      value={bookingForm.guest_count}
+                      onChange={handleFormChange}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                      required
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Special Requests (Optional)
+                  </label>
+                  <textarea
+                    name="special_requests"
+                    value={bookingForm.special_requests}
+                    onChange={handleFormChange}
+                    rows="3"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                    placeholder="Any special requests or notes..."
+                  />
+                </div>
+
+                {/* Total Amount */}
+                <div className="bg-orange-50 rounded-lg p-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-lg font-semibold">Total Amount:</span>
+                    <span className="text-2xl font-bold text-orange-600">
+                      ${(selectedService.price * bookingForm.quantity).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowBookingModal(false);
+                      setSelectedService(null);
+                    }}
+                    className="flex-1 px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 font-medium"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={bookingLoading}
+                    className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {bookingLoading ? 'Processing...' : 'Confirm Booking'}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         </div>
