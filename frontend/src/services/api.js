@@ -1770,7 +1770,7 @@ const api = {
   // Room Management API (for Hotel Managers)
   roomManagement: {
     // Update to use the correct endpoint
-    getMyRooms: () => api.get('/hotel-manager/rooms'),
+    getMyRooms: () => api.get('/hotel-manager/rooms/id'),
     createRoom: (roomData) => {
       // Ensure manager_id is included in request
       const userData = JSON.parse(localStorage.getItem('user') || '{}');
