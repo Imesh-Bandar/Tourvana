@@ -431,6 +431,14 @@ export const foodProviderAPI = {
     });
   },
 
+  // View menu item
+  viewMenuItemDetails: async (itemId) => {
+    return apiCall(`/food-provider/menu/${itemId}`, {
+      method: 'GET',
+      auth: true
+    });
+  },
+
   // Toggle menu item availability
   toggleMenuItemAvailability: async (itemId) => {
     return apiCall(`/food-provider/menu/${itemId}/toggle-availability`, {
@@ -454,6 +462,7 @@ export const foodProviderAPI = {
       auth: true
     });
   },
+
 
   createPackage: async (packageData) => {
     return apiCall('/food-provider/packages/create', {

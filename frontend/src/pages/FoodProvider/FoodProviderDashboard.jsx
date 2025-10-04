@@ -319,6 +319,28 @@ const FoodProviderDashboard = () => {
     }
   };
 
+  const handleViewMenuItem = async (itemId) => {
+    try{
+      setLoading(true);
+
+      const response = await foodProviderAPI.getMenuItemById(itemId);
+
+      if(response.success){
+        setViewingItem(response.data.menuItem);
+      }else{
+        console.error('Failed to fetch menu item:', response.message);
+        alert('Failed to load menu item details');
+        setLoading(false);
+      }
+    }catch(error){
+      console.error('Error fetching menu item details:', error);
+      alert('Failed to load menu item details');
+      setLoading(false);
+    }finally{
+      setLoading(false);
+    }
+  }
+
   const handleAddMenuItem = async (e) => {
     e.preventDefault();
     try {
@@ -531,6 +553,21 @@ const FoodProviderDashboard = () => {
     setShowMenuForm(true);
   };
 
+  const viewMenuItemDetails = (item) => {
+    setViewingItem(item);
+    setMenuFormData({
+      name: item.name || '',
+      description: item.description || '',
+      price: item.price?.$numberDecimal ? parseFloat(item.price.$numberDecimal) : item.price || '',
+      category: item.category || '',
+      ingredients: Array.isArray(item.ingredients) ? item.ingredients.join(', ') : '',
+      dietary_info: Array.isArray(item.dietary_info) ? item.dietary_info.join(', ') : '',
+      image_url: item.image_url || '',
+      is_available: item.is_available !== undefined ? item.is_available : true
+    });
+    setImageUpload(null);
+  };
+
   const resetMenuForm = () => {
     setMenuFormData({
       name: '',
@@ -560,6 +597,22 @@ const FoodProviderDashboard = () => {
       image_url: pkg.image_url || ''
     });
     setShowPackageForm(true);
+  };
+
+  const viewPackageDetails = (pkg) => {
+    setViewingPackage(pkg);
+    setPackageFormData({
+      name: pkg.name || '',
+      description: pkg.description || '',
+      price: pkg.price || '',
+      category: pkg.category || '',
+      items: Array.isArray(pkg.items) ? pkg.items.join(', ') : '',
+      serves: pkg.serves || '',
+      preparation_time: pkg.preparation_time || '',
+      is_available: pkg.is_available !== undefined ? pkg.is_available : true,
+      image_url: pkg.image_url || ''
+    });
+    
   };
 
   const resetPackageForm = () => {
@@ -1132,7 +1185,7 @@ const FoodProviderDashboard = () => {
                           <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                             <div className="flex items-center justify-end gap-2">
                               <button
-                                onClick={() => viewMenuItemDetails(item._id)}
+                                onClick={() => viewMenuItemDetails(item)}
                                 className="text-indigo-600 hover:text-indigo-900 p-2 hover:bg-indigo-50 rounded-lg transition-colors"
                                 title="View Details"
                               >
