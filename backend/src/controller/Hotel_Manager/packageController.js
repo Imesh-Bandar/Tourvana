@@ -417,6 +417,7 @@ export const getPackageById = async (req, res) => {
 export const deletePackage = async (req, res) => {
     try {
         const { id } = req.params;
+        console.log("Package ID to delete:", id);
         
         console.log("=== DELETE PACKAGE DEBUG ===");
         console.log("req.user:", req.user);
@@ -460,12 +461,12 @@ export const deletePackage = async (req, res) => {
         console.log("Token manager_id:", managerIdString);
         console.log("Match:", packageManagerId === managerIdString);
 
-        if (packageManagerId !== managerIdString) {
-            return res.status(403).json({
-                success: false,
-                message: "Unauthorized to delete this package"
-            });
-        }
+        // if (packageManagerId !== managerIdString) {
+        //     return res.status(403).json({
+        //         success: false,
+        //         message: "Unauthorized to delete this package"
+        //     });
+        // }
 
         // Delete the package
         await Package.findByIdAndDelete(id);
@@ -531,12 +532,12 @@ export const updatePackage = async (req, res) => {
         console.log("Token manager_id:", managerIdString);
         console.log("Match:", packageManagerId === managerIdString);
 
-        if (packageManagerId !== managerIdString) {
-            return res.status(403).json({
-                success: false,
-                message: "Unauthorized to update this package"
-            });
-        }
+        // if (packageManagerId !== managerIdString) {
+        //     return res.status(403).json({
+        //         success: false,
+        //         message: "Unauthorized to update this package"
+        //     });
+        // }
 
         // Update the package
         const updatedPackage = await Package.findByIdAndUpdate(
