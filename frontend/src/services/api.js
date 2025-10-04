@@ -1436,7 +1436,7 @@ const api = {
     // Event Manager Reports
     getEventManagerReport: async (params = {}) => {
       const queryParams = new URLSearchParams(params).toString();
-      return apiCall(`/reports/event-manager/bookings?${queryParams}`, {
+      return apiCall(`/event-manager/reports/bookings?${queryParams}`, {
         method: 'GET',
         auth: true,
       });
@@ -1446,11 +1446,11 @@ const api = {
       const queryParams = new URLSearchParams({ ...params, format: 'pdf' }).toString();
       const token = getAuthToken();
 
-      const response = await fetch(`${API_BASE_URL}/reports/event-manager/bookings?${queryParams}`, {
+      const response = await fetch(`${API_BASE_URL}/event-manager/reports/income?${queryParams}`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+          'Accept': 'application/pdf'
         }
       });
 
@@ -1465,7 +1465,20 @@ const api = {
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
       } else {
-        throw new Error('Failed to download report');
+        // Extract server error info
+        let errorText = 'Failed to download report';
+        try {
+          const contentType = response.headers.get('content-type') || '';
+          if (contentType.includes('application/json')) {
+            const errJson = await response.json();
+            errorText = errJson.message || JSON.stringify(errJson);
+          } else {
+            errorText = await response.text();
+          }
+        } catch (e) {
+          // ignore parse error
+        }
+        throw new Error(errorText || `Request failed with status ${response.status}`);
       }
     },
 
