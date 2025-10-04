@@ -7,6 +7,9 @@
 import User from '../../models/Auth/User.Model.js';
 import FoodMenu from '../../models/Food/FoodMenu.Model.js';
 import FoodItem from '../../models/FoodItem.Model.js';
+import Event from '../../models/Events/Event.Model.js';
+import Room from '../../models/Hotel_Manager/hotel_rooms.model.js';
+import TripPackage from '../../models/TourGuide/TripPackage.model.js';
 import { getFileUrl } from '../../middleware/upload.js';
 
 /**
@@ -323,79 +326,61 @@ export const getProviderProfile = async (req, res) => {
             }));
         } else if (provider.primary_role === 'event_manager') {
             // Fetch real events from database
-            try {
-                const Event = (await import('../../models/Events/Event.Model.js')).default;
-                const events = await Event.find({ 
-                    manager_id: providerId,
-                    is_active: true 
-                }).limit(20);
+            const events = await Event.find({ 
+                manager_id: providerId,
+                is_active: true 
+            }).limit(20);
 
-                services = events.map(event => ({
-                    id: event._id.toString(),
-                    service_type: 'event',
-                    name: event.title,
-                    description: event.description,
-                    price: event.price || event.ticket_price,
-                    image: event.image_url || event.cover_image,
-                    event_date: event.event_date || event.date_time,
-                    location: event.location,
-                    category: event.category,
-                    availability: event.is_active !== false
-                }));
-            } catch (error) {
-                console.error('Error fetching events:', error);
-                services = []; // Return empty if no events found
-            }
+            services = events.map(event => ({
+                id: event._id.toString(),
+                service_type: 'event',
+                name: event.title,
+                description: event.description,
+                price: event.price ?? event.ticket_price ?? 0,
+                image: event.image_url ?? event.cover_image,
+                event_date: event.event_date ?? event.date_time,
+                location: event.location,
+                category: event.category,
+                availability: event.is_active !== false
+            }));
         } else if (provider.primary_role === 'hotel_manager') {
             // Fetch real rooms from database
-            try {
-                const Room = (await import('../../models/Hotel_Manager/hotel_rooms.model.js')).default;
-                const rooms = await Room.find({ 
-                    manager_id: providerId,
-                    is_available: true 
-                }).limit(20);
+            const rooms = await Room.find({ 
+                manager_id: providerId,
+                is_available: true 
+            }).limit(20);
 
-                services = rooms.map(room => ({
-                    id: room._id.toString(),
-                    service_type: 'hotel',
-                    name: room.room_type,
-                    description: room.description,
-                    price: room.price_per_night,
-                    image: room.images?.[0],
-                    room_type: room.room_type,
-                    max_occupancy: room.capacity,
-                    amenities: room.amenities,
-                    availability: room.is_available !== false
-                }));
-            } catch (error) {
-                console.error('Error fetching rooms:', error);
-                services = []; // Return empty if no rooms found
-            }
+            services = rooms.map(room => ({
+                id: room._id.toString(),
+                service_type: 'hotel',
+                name: room.room_type,
+                description: room.description,
+                price: room.price_per_night,
+                image: room.images?.[0],
+                room_type: room.room_type,
+                max_occupancy: room.capacity,
+                amenities: room.amenities,
+                availability: room.is_available !== false
+            }));
         } else if (provider.primary_role === 'tour_guide') {
             // Fetch real tour packages from database
-            try {
-                const TripPackage = (await import('../../models/TourGuide/TripPackage.model.js')).default;
-                const packages = await TripPackage.find({ 
-                    guide_id: providerId,
-                    is_active: true 
-                }).limit(20);
+            const packages = await TripPackage.find({ 
+                guide_id: providerId,
+                is_active: true 
+            }).limit(20);
 
-                services = packages.map(pkg => ({
-                    id: pkg._id.toString(),
-                    service_type: 'tour',
-                    name: pkg.package_name,
-                    description: pkg.description,
-                    price: pkg.price_per_person,
-                    image: pkg.images?.[0],
-                    duration: pkg.duration,
-                    max_group_size: pkg.max_group_size,
-                    destinations: pkg.destinations,
-                    availability: pkg.is_active !== false
-                }));
-            } catch (error) {
-                console.error('Error fetching tour packages:', error);
-                services = []; // Return empty if no packages found
-            }
+            services = packages.map(pkg => ({
+                id: pkg._id.toString(),
+                service_type: 'tour',
+                name: pkg.package_name,
+                description: pkg.description,
+                price: pkg.price_per_person,
+                image: pkg.images?.[0],
+                duration: pkg.duration,
+                max_group_size: pkg.max_group_size,
+                destinations: pkg.destinations,
+                availability: pkg.is_active !== false
+            }));
         }
 
         return res.status(200).json({

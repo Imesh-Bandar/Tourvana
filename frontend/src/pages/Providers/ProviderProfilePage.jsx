@@ -24,6 +24,15 @@ const ProviderProfilePage = () => {
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingForm, setBookingForm] = useState({
+    date: '',
+    time: '',
+    endDate: '',
+    address: '',
+    phone: '',
+    specialRequests: '',
+    numberOfPeople: 1
+  });
+  const [bookingForm, setBookingForm] = useState({
     quantity: 1,
     service_date: '',
     service_time: '',
