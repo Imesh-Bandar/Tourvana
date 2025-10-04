@@ -63,31 +63,88 @@ const ProviderProfilePage = () => {
       setBookingLoading(true);
       let response;
 
-      switch (provider.primary_role) {
+      // Get the provider role (handle both primary_role and role fields)
+      const providerRole = provider.primary_role || provider.role;
+
+      console.log('Provider role:', providerRole);
+      console.log('Booking data:', bookingData);
+
+      switch (providerRole) {
         case 'tour_guide':
-          response = await tourGuideBookingAPI.createBooking(bookingData);
+          // Use the correct API method
+          response = await tourGuideBookingAPI.createBooking({
+            tour_guide_id: providerId,
+            destination: selectedService.name,
+            tour_date: new Date().toISOString().split('T')[0],
+            start_date: new Date().toISOString().split('T')[0],
+            end_date: new Date(Date.now() + 86400000).toISOString().split('T')[0],
+            number_of_people: 1,
+            contact_name: user.name,
+            contact_email: user.email,
+            contact_phone: user.contact_number || user.phone || '',
+            special_requests: '',
+            total_amount: selectedService.price
+          });
           break;
         case 'food_provider':
-          response = await foodBookingAPI.createBooking(bookingData);
+          // Use createFoodBooking (not createBooking)
+          response = await foodBookingAPI.createFoodBooking({
+            food_provider_id: providerId,
+            items: [{
+              menu_item_id: selectedService.id,
+              quantity: 1
+            }],
+            delivery_address: 'Delivery address required',
+            delivery_date: new Date(Date.now() + 86400000).toISOString().split('T')[0],
+            delivery_time: '12:00',
+            contact_name: user.name,
+            contact_email: user.email,
+            contact_phone: user.contact_number || user.phone || '',
+            special_requests: ''
+          });
           break;
         case 'event_manager':
-          response = await eventBookingAPI.createBooking(bookingData);
+          // Use createBooking for events
+          response = await eventBookingAPI.createBooking({
+            event_id: selectedService.id,
+            number_of_tickets: 1,
+            contact_name: user.name,
+            contact_email: user.email,
+            contact_phone: user.contact_number || user.phone || '',
+            special_requests: ''
+          });
           break;
         case 'hotel_manager':
-          response = await hotelBookingAPI.createBooking(bookingData);
+          // Use createBooking for hotels
+          response = await hotelBookingAPI.createBooking({
+            hotel_manager_id: providerId,
+            rooms: [{
+              room_id: selectedService.id,
+              number_of_rooms: 1
+            }],
+            check_in_date: new Date(Date.now() + 86400000).toISOString().split('T')[0],
+            check_out_date: new Date(Date.now() + 2 * 86400000).toISOString().split('T')[0],
+            number_of_guests: 1,
+            contact_name: user.name,
+            contact_email: user.email,
+            contact_phone: user.contact_number || user.phone || '',
+            special_requests: ''
+          });
           break;
         default:
-          throw new Error('Unsupported provider type');
+          throw new Error(`Unsupported provider type: ${providerRole}. Please contact support.`);
       }
 
       if (response.success) {
-        alert('Booking successful! Check your dashboard for details.');
+        alert('Booking request submitted successfully! Check your dashboard for details.');
         setShowBookingModal(false);
         navigate('/tourist/dashboard');
+      } else {
+        throw new Error(response.message || 'Booking failed');
       }
     } catch (error) {
       console.error('Booking error:', error);
-      alert(error.message || 'Failed to create booking');
+      alert(error.message || 'Failed to create booking. Please try again.');
     } finally {
       setBookingLoading(false);
     }
@@ -349,17 +406,20 @@ const ProviderProfilePage = () => {
       {showBookingModal && selectedService && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl max-w-md w-full p-6">
-            <h2 className="text-2xl font-bold mb-4">Confirm Booking</h2>
+            <h2 className="text-2xl font-bold mb-4">Confirm Booking Request</h2>
 
             <div className="mb-6">
               <p className="text-gray-700 mb-2">
                 <strong>Service:</strong> {selectedService.name}
               </p>
               <p className="text-gray-700 mb-2">
-                <strong>Provider:</strong> {provider.name}
+                <strong>Provider:</strong> {provider.business_name || provider.hotel_name || provider.organization_name || provider.name}
               </p>
               <p className="text-gray-700 mb-2">
                 <strong>Price:</strong> <span className="text-orange-600 font-bold">${selectedService.price?.toFixed(2)}</span>
+              </p>
+              <p className="text-xs text-gray-500 mt-4">
+                Note: This is a booking request. The provider will confirm your booking shortly.
               </p>
             </div>
 
@@ -369,26 +429,17 @@ const ProviderProfilePage = () => {
                   setShowBookingModal(false);
                   setSelectedService(null);
                 }}
-                className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+                disabled={bookingLoading}
+                className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Cancel
               </button>
               <button
-                onClick={() => handleSubmitBooking({
-                  provider_id: providerId,
-                  items: [{
-                    item_id: selectedService.id,
-                    name: selectedService.name,
-                    quantity: 1,
-                    price: selectedService.price
-                  }],
-                  service_type: 'delivery',
-                  delivery_address: 'Your address',
-                  special_requests: ''
-                })}
-                className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                onClick={() => handleSubmitBooking({})}
+                disabled={bookingLoading}
+                className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {bookingLoading ? 'Processing...' : 'Confirm'}
+                {bookingLoading ? 'Processing...' : 'Submit Request'}
               </button>
             </div>
           </div>
