@@ -10,7 +10,7 @@ import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
 import profileRoutes from "./src/routes/profile/profileRoutes.js";
 import adminRoutes from "./src/routes/admin/adminRoutes.js";
 import searchRoutes from "./src/routes/search/searchRoutes.js";
-import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
+//import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
 import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute.js";
 import eventRoutes from "./src/routes/EventManager/EventRoutes.js";
 import eventBookingRoutes from './src/routes/EventManager/eventBookingRoutes.js';
@@ -93,7 +93,7 @@ app.use('/api/v1/trip-packages', tripPackageRoutes);
 //app.use('/api/v1/tour-guide', tripPackageRoutes); // Alias for consistency
 
 // Hotel Manager Routes
-app.use('/api/v1/hotel-manager/rooms', roomRoutes);
+//app.use('/api/v1/hotel-manager/rooms', roomRoutes);
 app.use('/api/v1/packages', packageRoutes);
 app.use('/api/v1/hotels', hotelBookingRoutes);
 
