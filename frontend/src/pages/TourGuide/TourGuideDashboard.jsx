@@ -37,6 +37,9 @@ const TourGuideDashboard = () => {
   const [showPackageModal, setShowPackageModal] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState(null);
   const [isEditingPackage, setIsEditingPackage] = useState(false);
+  const [showPackageViewModal, setShowPackageViewModal] = useState(false);
+  const [viewingPackage, setViewingPackage] = useState(null);
+  const [packageViewLoading, setPackageViewLoading] = useState(false);
 
   const [stats, setStats] = useState({
     totalBookings: 0,
@@ -296,6 +299,28 @@ const TourGuideDashboard = () => {
     setShowPackageModal(true);
   };
 
+  const handleViewPackage = async (packageId) => {
+    try {
+      setPackageViewLoading(true);
+      setShowPackageViewModal(true);
+
+      const response = await api.get(`/trip-packages/${packageId}`);
+      if (response.success) {
+        setViewingPackage(response.data);
+      } else {
+        console.error('Failed to fetch package details:', response.message);
+        alert('Failed to load package details');
+        setShowPackageViewModal(false);
+      }
+    } catch (error) {
+      console.error('Error fetching package details:', error);
+      alert('Failed to load package details');
+      setShowPackageViewModal(false);
+    } finally {
+      setPackageViewLoading(false);
+    }
+  };
+
   const handleDeletePackage = async (packageId) => {
     if (!confirm('Are you sure you want to delete this package?')) return;
 
@@ -359,12 +384,12 @@ const TourGuideDashboard = () => {
         } else if (typeof api.reports.downloadTourGuideBookingsReportPDF === 'function') {
           await api.reports.downloadTourGuideBookingsReportPDF(params);
         } else {
-          const endpoint = `/reports/tour-guide/${reportType}`;
-          await api.get(endpoint, { params, responseType: 'blob' });
+          const endpoint = `/tour-guide/reports/${reportType}`;
+          await api.get(endpoint);
         }
       } else {
-        const endpoint = `/reports/tour-guide/${reportType}`;
-        await api.get(endpoint, { params, responseType: 'blob' });
+        const endpoint = `/tour-guide/reports/${reportType}`;
+        await api.get(endpoint);
       }
     } catch (error) {
       console.error('Error downloading report:', error);
@@ -763,12 +788,22 @@ const TourGuideDashboard = () => {
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                           <div className="flex items-center justify-end gap-2">
                             <button
+                              onClick={() => handleViewPackage(pkg._id)}
+                              className="text-green-600 hover:text-green-800 p-2 hover:bg-green-50 rounded-lg"
+                              title="View Package"
+                            >
+                              <EyeIcon className="w-5 h-5" />
+                            </button>
+
+                            {/* edit */}
+                            <button
                               onClick={() => handleEditPackage(pkg)}
                               className="text-blue-600 hover:text-blue-800 p-2 hover:bg-blue-50 rounded-lg"
                               title="Edit Package"
                             >
                               <PencilIcon className="w-5 h-5" />
                             </button>
+                            {/* delete */}
                             <button
                               onClick={() => handleDeletePackage(pkg._id)}
                               className="text-red-600 hover:text-red-800 p-2 hover:bg-red-50 rounded-lg"
@@ -954,6 +989,180 @@ const TourGuideDashboard = () => {
           </div>
         </div>
       )}
+
+      {/* Package View Modal */}
+      {showPackageViewModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-start mb-6">
+                <h2 className="text-2xl font-bold text-gray-900">Package Details</h2>
+                <button
+                  onClick={() => setShowPackageViewModal(false)}
+                  className="text-gray-400 hover:text-gray-600 text-2xl"
+                >
+                  ×
+                </button>
+              </div>
+
+              {packageViewLoading ? (
+                <div className="flex items-center justify-center p-12">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+                </div>
+              ) : viewingPackage ? (
+                <div className="space-y-6">
+                  {/* Basic Information */}
+                  <div className="bg-gray-50 rounded-lg p-6">
+                    <h3 className="text-xl font-semibold mb-4 text-gray-900">{viewingPackage.package_name}</h3>
+                    <p className="text-gray-700 leading-relaxed">{viewingPackage.description}</p>
+                  </div>
+
+                  {/* Trip Details Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <div className="flex items-center mb-2">
+                        <MapIcon className="w-5 h-5 text-orange-500 mr-2" />
+                        <h4 className="font-semibold text-gray-900">Destination</h4>
+                      </div>
+                      <p className="text-gray-700">{viewingPackage.destination}</p>
+                    </div>
+
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <div className="flex items-center mb-2">
+                        <ClockIcon className="w-5 h-5 text-orange-500 mr-2" />
+                        <h4 className="font-semibold text-gray-900">Duration</h4>
+                      </div>
+                      <p className="text-gray-700">{viewingPackage.duration.days} days / {viewingPackage.duration.nights} nights</p>
+                    </div>
+
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <div className="flex items-center mb-2">
+                        <CurrencyDollarIcon className="w-5 h-5 text-orange-500 mr-2" />
+                        <h4 className="font-semibold text-gray-900">Price</h4>
+                      </div>
+                      <p className="text-gray-700 text-lg font-bold">${viewingPackage.price_per_person} per person</p>
+                    </div>
+
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <div className="flex items-center mb-2">
+                        <UserIcon className="w-5 h-5 text-orange-500 mr-2" />
+                        <h4 className="font-semibold text-gray-900">Group Size</h4>
+                      </div>
+                      <p className="text-gray-700">{viewingPackage.min_group_size} - {viewingPackage.max_group_size} people</p>
+                    </div>
+
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <h4 className="font-semibold text-gray-900 mb-2">Tour Type</h4>
+                      <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium capitalize">
+                        {viewingPackage.tour_type}
+                      </span>
+                    </div>
+
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <h4 className="font-semibold text-gray-900 mb-2">Difficulty</h4>
+                      <span className={`px-3 py-1 rounded-full text-sm font-medium capitalize ${viewingPackage.difficulty_level === 'easy' ? 'bg-green-100 text-green-800' :
+                        viewingPackage.difficulty_level === 'moderate' ? 'bg-yellow-100 text-yellow-800' :
+                          viewingPackage.difficulty_level === 'challenging' ? 'bg-orange-100 text-orange-800' :
+                            'bg-red-100 text-red-800'
+                        }`}>
+                        {viewingPackage.difficulty_level}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Languages */}
+                  <div className="bg-white border border-gray-200 rounded-lg p-4">
+                    <h4 className="font-semibold text-gray-900 mb-3">Languages Offered</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {viewingPackage.languages_offered.map((language, index) => (
+                        <span key={index} className="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm">
+                          {language}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Inclusions */}
+                  <div className="bg-white border border-gray-200 rounded-lg p-4">
+                    <h4 className="font-semibold text-gray-900 mb-3">What's Included</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="flex items-center">
+                        <div className={`w-4 h-4 rounded-full mr-3 ${viewingPackage.transportation_included ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                        <span className="text-gray-700">Transportation</span>
+                      </div>
+                      <div className="flex items-center">
+                        <div className={`w-4 h-4 rounded-full mr-3 ${viewingPackage.accommodation_included ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                        <span className="text-gray-700">Accommodation</span>
+                      </div>
+                      <div className="flex items-center">
+                        <div className={`w-4 h-4 rounded-full mr-3 ${viewingPackage.meals_included ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                        <span className="text-gray-700">Meals</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Policies and Requirements */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <h4 className="font-semibold text-gray-900 mb-3">Cancellation Policy</h4>
+                      <p className="text-gray-700 text-sm">{viewingPackage.cancellation_policy}</p>
+                    </div>
+
+                    {viewingPackage.special_requirements && (
+                      <div className="bg-white border border-gray-200 rounded-lg p-4">
+                        <h4 className="font-semibold text-gray-900 mb-3">Special Requirements</h4>
+                        <p className="text-gray-700 text-sm">{viewingPackage.special_requirements}</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Status and Timestamps */}
+                  <div className="bg-gray-50 rounded-lg p-4">
+                    <div className="flex justify-between items-center mb-2">
+                      <div className="flex items-center">
+                        <span className="text-gray-600 mr-2">Status:</span>
+                        <span className={`px-3 py-1 rounded-full text-sm font-medium ${viewingPackage.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                          }`}>
+                          {viewingPackage.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-sm text-gray-500">
+                      <p>Created: {new Date(viewingPackage.createdAt).toLocaleDateString()}</p>
+                      <p>Last Updated: {new Date(viewingPackage.updatedAt).toLocaleDateString()}</p>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex gap-3 pt-4 border-t">
+                    <button
+                      onClick={() => setShowPackageViewModal(false)}
+                      className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors"
+                    >
+                      Close
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowPackageViewModal(false);
+                        handleEditPackage(viewingPackage);
+                      }}
+                      className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors flex items-center justify-center gap-2"
+                    >
+                      <PencilIcon className="w-4 h-4" />
+                      Edit Package
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-8 text-center text-gray-500">
+                  <p>Package details not available</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
 
       {/* Package Modal */}
       <PackageModal

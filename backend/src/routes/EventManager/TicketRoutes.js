@@ -7,7 +7,8 @@ import {
     updateTicket,
     deleteTicket,
     toggleTicketAvailability,
-    getTicketStatistics
+    getTicketStatistics,
+    viewTicket,
 } from '../../controller/EventManager/ticketController.js';
 import { verifyToken, authorizeRoles } from '../../middleware/auth.js';
 
@@ -25,6 +26,8 @@ router.get('/event/:eventId', getTicketsByEvent);
 
 // Create a new ticket
 router.post('/', createTicket);
+// View ticket details (comprehensive view)
+router.get('/:id/view', viewTicket); // Add this route
 
 // Get single ticket by ID
 router.get('/:id', getTicketById);

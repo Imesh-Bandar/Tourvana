@@ -40,14 +40,15 @@ export const createPackage = async (req, res) => {
 // Get all packages for the authenticated manager
 export const getMyPackages = async (req, res) => {
     try {
-        const manager_id = req.user.id || req.user._id || req.user.userId;
+        //const manager_id = req.user.id || req.user._id || req.user.userId ;
+        req.hotel_id = manager_id;
 
         const packages = await Package.find({ manager_id });
 
         res.status(200).json({
             success: true,
             count: packages.length,
-            data: { packages }
+            data: { packages:packages }
         });
     } catch (error) {
         console.error("Error fetching packages:", error);
@@ -82,7 +83,7 @@ export const getAllPackages = async (req, res) => {
         res.status(200).json({
             success: true,
             count: packages.length,
-            data: { packages }
+            data: { packages:packages }
         });
     } catch (error) {
         console.error("Error fetching packages:", error);

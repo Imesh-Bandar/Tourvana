@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { foodBookingAPI, foodProviderAPI } from '../../services/api';
 import { toast } from 'react-hot-toast';
+import api from '../../services/api';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
 import GalleryManager from '../../components/Provider/GalleryManager';
 import {
@@ -23,6 +24,7 @@ import ViewMenuItemModal from '../../components/Food/ViewMenuItemModal';
 import ViewPackageModal from '../../components/Food/ViewPackageModal';
 
 const FoodProviderDashboard = () => {
+
   const { user } = useContext(AuthContext);
   const [activeTab, setActiveTab] = useState('orders');
   const [orders, setOrders] = useState([]);
@@ -41,6 +43,7 @@ const FoodProviderDashboard = () => {
   const [imageUploading, setImageUploading] = useState(false);
   const [viewingItem, setViewingItem] = useState(null);
   const [viewingPackage, setViewingPackage] = useState(null);
+  
 
   const [stats, setStats] = useState({
     totalOrders: 0,
@@ -619,7 +622,7 @@ const FoodProviderDashboard = () => {
         start_date: '2024-01-01',
         end_date: new Date().toISOString().split('T')[0]
       };
-      
+
       await api.reports.downloadFoodProviderReportPDF(params);
     } catch (error) {
       console.error('Error downloading report:', error);
@@ -814,7 +817,7 @@ const FoodProviderDashboard = () => {
               </div>
 
               {/* Report Button */}
-              <button 
+              <button
                 onClick={downloadReport}
                 className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2 whitespace-nowrap"
               >

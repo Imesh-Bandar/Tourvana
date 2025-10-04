@@ -73,6 +73,89 @@ const apiCall = async (endpoint, options = {}) => {
   }
 };
 
+
+
+//event manger api
+export const eventManagerAPI = {
+  ticketManagement: {
+    // Get all tickets for the manager
+    getMyTickets: async (params = {}) => {
+      const queryParams = new URLSearchParams(params).toString();
+      return apiCall(`/event-manager/tickets?${queryParams}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+
+    // Get tickets by event ID
+    getTicketsByEvent: async (eventId) => {
+      return apiCall(`/event-manager/tickets/event/${eventId}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+
+    // Get single ticket by ID
+    getTicketById: async (ticketId) => {
+      return apiCall(`/event-manager/tickets/${ticketId}`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+
+    // View ticket with comprehensive details and statistics
+    viewTicket: async (ticketId) => {
+      return apiCall(`/event-manager/tickets/${ticketId}/view`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+
+    // Create new ticket
+    createTicket: async (ticketData) => {
+      return apiCall('/event-manager/tickets', {
+        method: 'POST',
+        auth: true,
+        body: JSON.stringify(ticketData),
+      });
+    },
+
+    // Update ticket
+    updateTicket: async (ticketId, ticketData) => {
+      return apiCall(`/event-manager/tickets/${ticketId}`, {
+        method: 'PUT',
+        auth: true,
+        body: JSON.stringify(ticketData),
+      });
+    },
+
+    // Delete ticket
+    deleteTicket: async (ticketId) => {
+      return apiCall(`/event-manager/tickets/${ticketId}`, {
+        method: 'DELETE',
+        auth: true,
+      });
+    },
+
+    // Toggle ticket availability
+    toggleTicketAvailability: async (ticketId) => {
+      return apiCall(`/event-manager/tickets/${ticketId}/toggle-availability`, {
+        method: 'PATCH',
+        auth: true,
+      });
+    },
+
+    // Get ticket statistics
+    getTicketStatistics: async (ticketId) => {
+      return apiCall(`/event-manager/tickets/${ticketId}/statistics`, {
+        method: 'GET',
+        auth: true,
+      });
+    },
+  },
+}
+
+
 // Authentication APIs
 export const authAPI = {
   // Register new user
@@ -1424,7 +1507,7 @@ const api = {
       const queryParams = new URLSearchParams({ ...params, format: 'pdf' }).toString();
       const token = getAuthToken();
 
-      const response = await fetch(`${API_BASE_URL}/reports/food-provider/income?${queryParams}`, {
+      const response = await fetch(`${API_BASE_URL}/food-provider/reports/income?${queryParams}`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
