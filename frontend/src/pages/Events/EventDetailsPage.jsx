@@ -45,13 +45,15 @@ const EventDetailsPage = () => {
         setEvent(eventData);
         
         // Calculate available tickets
-        const maxTickets = eventData.capacity;
-        const soldTickets = eventData.sold_tickets || 0;
+        const maxTickets = eventData.capacity ?? eventData.max_attendees ?? 0;
+        const soldTickets = eventData.sold_tickets ?? eventData.tickets_sold ?? 0;
         setAvailableTickets(maxTickets - soldTickets);
         
         // Fetch manager details
-        if (eventData.manager_id) {
-          const managerResponse = await api.search.getProviderDetails(eventData.manager_id);
+        const rawManager = eventData.manager_id || eventData.event_manager_id;
+        const managerId = typeof rawManager === 'string' ? rawManager : (rawManager?._id || rawManager?.id);
+        if (managerId) {
+          const managerResponse = await api.search.getProviderDetails(managerId);
           if (managerResponse.success) {
             setManager(managerResponse.data);
           }
@@ -87,10 +89,13 @@ const EventDetailsPage = () => {
     }
     
     try {
+      const rawManager = event?.manager_id || event?.event_manager_id;
+      const managerId = typeof rawManager === 'string' ? rawManager : (rawManager?._id || rawManager?.id);
+
       const cartItem = {
         itemId: event._id,
         itemType: 'event_ticket',
-        providerId: event.manager_id,
+        providerId: managerId,
         providerName: manager?.name || 'Event Manager',
         name: event.title,
         price: event.ticket_price || 0,
@@ -461,7 +466,7 @@ const EventDetailsPage = () => {
                   </div>
                 </div>
                 <Link
-                  to={`/providers/${manager._id}`}
+                  to={`/providers/${manager.id || manager._id}`}
                   className="text-orange-500 hover:text-orange-600 font-medium text-sm"
                 >
                   View organizer profile

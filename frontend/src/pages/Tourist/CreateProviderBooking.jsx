@@ -87,6 +87,17 @@ const CreateProviderBooking = () => {
     }
   };
 
+  // Helper: derive provider id and type from various shapes
+  const getProviderId = (providerObj) => {
+    if (!providerObj) return null;
+    return providerObj.id || providerObj._id || null;
+  };
+
+  const getProviderType = (providerObj) => {
+    if (!providerObj) return null;
+    return providerObj.primary_role || providerObj.role || providerObj.provider_type || null;
+  };
+
   // Fetch provider details on mount
   useEffect(() => {
     if (providerId) {
@@ -100,10 +111,21 @@ const CreateProviderBooking = () => {
       setFormData(prev => ({
         ...prev,
         provider_id: providerData._id || providerData.id,
-        provider_type: providerData.primary_role || providerData.provider_type
+        provider_type: providerData.primary_role || providerData.role || providerData.provider_type
       }));
     }
   }, [providerId, location.state]);
+
+  // Update form data when provider is loaded
+  useEffect(() => {
+    if (provider && (!formData.provider_id || !formData.provider_type)) {
+      setFormData(prev => ({
+        ...prev,
+        provider_id: prev.provider_id || provider._id || provider.id,
+        provider_type: prev.provider_type || provider.primary_role || provider.role || provider.provider_type
+      }));
+    }
+  }, [provider, formData.provider_id, formData.provider_type]);
 
   // Fetch provider details
   const fetchProviderDetails = async () => {
@@ -114,8 +136,8 @@ const CreateProviderBooking = () => {
         setProvider(response.data);
         setFormData(prev => ({
           ...prev,
-          provider_id: response.data._id,
-          provider_type: response.data.primary_role
+          provider_id: response.data._id || response.data.id,
+          provider_type: response.data.primary_role || response.data.role || response.data.provider_type
         }));
       }
     } catch (error) {
@@ -134,9 +156,13 @@ const CreateProviderBooking = () => {
       [name]: value
     }));
     
-    // Clear error for this field
+    // Clear error for this field when user starts typing
     if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: '' }));
+      setErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[name];
+        return newErrors;
+      });
     }
   };
 
@@ -162,9 +188,9 @@ const CreateProviderBooking = () => {
     if (!formData.number_of_people || formData.number_of_people < 1) {
       newErrors.number_of_people = 'Number of people must be at least 1';
     }
-    if (!formData.contact_name) newErrors.contact_name = 'Contact name is required';
-    if (!formData.contact_email) newErrors.contact_email = 'Contact email is required';
-    if (!formData.contact_phone) newErrors.contact_phone = 'Contact phone is required';
+    if (!formData.contact_name?.trim()) newErrors.contact_name = 'Contact name is required';
+    if (!formData.contact_email?.trim()) newErrors.contact_email = 'Contact email is required';
+    if (!formData.contact_phone?.trim()) newErrors.contact_phone = 'Contact phone is required';
 
     // Validate date is in the future
     if (formData.booking_date) {
@@ -183,6 +209,14 @@ const CreateProviderBooking = () => {
     }
 
     setErrors(newErrors);
+    
+    // Log validation results for debugging
+    if (Object.keys(newErrors).length > 0) {
+      console.error('Form validation failed:', newErrors);
+      console.log('Current form data:', formData);
+      console.log('Current provider:', provider);
+    }
+    
     return Object.keys(newErrors).length === 0;
   };
 
@@ -190,8 +224,69 @@ const CreateProviderBooking = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!validateForm()) {
-      toast.error('Please fix the errors in the form');
+    // Ensure provider data is set in form data before validation
+    const updatedFormData = {
+      ...formData,
+      provider_id: formData.provider_id || provider?._id || provider?.id || providerId,
+      provider_type: formData.provider_type || provider?.primary_role || provider?.role || provider?.provider_type
+    };
+
+    // Update form data state
+    setFormData(updatedFormData);
+
+    // Validate form with updated data
+    const validationErrors = {};
+
+    // Check if provider is available (either from state or form data)
+    const currentProviderId = updatedFormData.provider_id;
+    const currentProviderType = updatedFormData.provider_type;
+
+    if (!currentProviderId) {
+      validationErrors.provider_id = 'Provider is required';
+      console.error('Validation failed: Missing provider_id', { updatedFormData, provider, providerId });
+    }
+    if (!currentProviderType || currentProviderType === '') {
+      validationErrors.provider_type = 'Provider type is required';
+      console.error('Validation failed: Missing provider_type', { updatedFormData, provider });
+    }
+    if (!updatedFormData.booking_date) validationErrors.booking_date = 'Booking date is required';
+    if (!updatedFormData.number_of_people || updatedFormData.number_of_people < 1) {
+      validationErrors.number_of_people = 'Number of people must be at least 1';
+    }
+    if (!updatedFormData.contact_name?.trim()) validationErrors.contact_name = 'Contact name is required';
+    if (!updatedFormData.contact_email?.trim()) validationErrors.contact_email = 'Contact email is required';
+    if (!updatedFormData.contact_phone?.trim()) validationErrors.contact_phone = 'Contact phone is required';
+
+    // Validate date is in the future
+    if (updatedFormData.booking_date) {
+      const selectedDate = new Date(updatedFormData.booking_date);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (selectedDate < today) {
+        validationErrors.booking_date = 'Booking date must be in the future';
+      }
+    }
+
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (updatedFormData.contact_email && !emailRegex.test(updatedFormData.contact_email)) {
+      validationErrors.contact_email = 'Invalid email format';
+    }
+
+    // Update errors state
+    setErrors(validationErrors);
+
+    if (Object.keys(validationErrors).length > 0) {
+      // Show specific error messages instead of generic message
+      const errorMessages = Object.values(validationErrors).filter(Boolean);
+      if (errorMessages.length > 0) {
+        toast.error(errorMessages[0]); // Show the first specific error
+      } else {
+        toast.error('Please check all required fields and try again');
+      }
+      console.error('Form validation failed:', validationErrors);
+      console.log('Current form data:', updatedFormData);
+      console.log('Current provider:', provider);
       return;
     }
 
@@ -201,7 +296,7 @@ const CreateProviderBooking = () => {
     try {
       setSubmitting(true);
 
-      const response = await providerBookingAPI.createBooking(formData);
+      const response = await providerBookingAPI.createBooking(updatedFormData);
 
       if (response.success) {
         toast.success('Booking request submitted successfully!');
@@ -237,7 +332,7 @@ const CreateProviderBooking = () => {
     );
   }
 
-  const config = provider ? providerTypeConfig[provider.primary_role] : null;
+  const config = provider ? providerTypeConfig[provider.primary_role || provider.role || provider.provider_type] : null;
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
@@ -246,9 +341,9 @@ const CreateProviderBooking = () => {
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              {config && (
-                <div className={`w-16 h-16 bg-${config.color}-100 rounded-full flex items-center justify-center text-3xl`}>
-                  {config.icon}
+              {effectiveConfig && (
+                <div className={`w-16 h-16 bg-${effectiveConfig.color}-100 rounded-full flex items-center justify-center text-3xl`}>
+                  {effectiveConfig.icon}
                 </div>
               )}
               <div>

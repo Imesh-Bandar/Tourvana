@@ -46,7 +46,7 @@ const FoodBrowsePage = () => {
     try {
       setLoading(true);
       const [packagesResponse, menuResponse] = await Promise.all([
-        // Use public endpoints instead
+        // Use correct public endpoints
         api.get('/public/food/packages'),
         api.get('/public/food/menu-items')
       ]);
