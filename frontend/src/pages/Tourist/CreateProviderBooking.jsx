@@ -105,6 +105,17 @@ const CreateProviderBooking = () => {
     }
   }, [providerId, location.state]);
 
+  // Update form data when provider is loaded
+  useEffect(() => {
+    if (provider && (!formData.provider_id || !formData.provider_type)) {
+      setFormData(prev => ({
+        ...prev,
+        provider_id: prev.provider_id || provider._id,
+        provider_type: prev.provider_type || provider.primary_role
+      }));
+    }
+  }, [provider, formData.provider_id, formData.provider_type]);
+
   // Fetch provider details
   const fetchProviderDetails = async () => {
     try {
@@ -134,9 +145,13 @@ const CreateProviderBooking = () => {
       [name]: value
     }));
     
-    // Clear error for this field
+    // Clear error for this field when user starts typing
     if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: '' }));
+      setErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[name];
+        return newErrors;
+      });
     }
   };
 
@@ -155,15 +170,25 @@ const CreateProviderBooking = () => {
   const validateForm = () => {
     const newErrors = {};
 
-    if (!formData.provider_id) newErrors.provider_id = 'Provider is required';
-    if (!formData.provider_type) newErrors.provider_type = 'Provider type is required';
+    // Check if provider is available (either from state or form data)
+    const currentProviderId = formData.provider_id || provider?._id || providerId;
+    const currentProviderType = formData.provider_type || provider?.primary_role;
+
+    if (!currentProviderId) {
+      newErrors.provider_id = 'Provider is required';
+      console.error('Validation failed: Missing provider_id', { formData, provider, providerId });
+    }
+    if (!currentProviderType) {
+      newErrors.provider_type = 'Provider type is required';
+      console.error('Validation failed: Missing provider_type', { formData, provider });
+    }
     if (!formData.booking_date) newErrors.booking_date = 'Booking date is required';
     if (!formData.number_of_people || formData.number_of_people < 1) {
       newErrors.number_of_people = 'Number of people must be at least 1';
     }
-    if (!formData.contact_name) newErrors.contact_name = 'Contact name is required';
-    if (!formData.contact_email) newErrors.contact_email = 'Contact email is required';
-    if (!formData.contact_phone) newErrors.contact_phone = 'Contact phone is required';
+    if (!formData.contact_name?.trim()) newErrors.contact_name = 'Contact name is required';
+    if (!formData.contact_email?.trim()) newErrors.contact_email = 'Contact email is required';
+    if (!formData.contact_phone?.trim()) newErrors.contact_phone = 'Contact phone is required';
 
     // Validate date is in the future
     if (formData.booking_date) {
@@ -182,6 +207,14 @@ const CreateProviderBooking = () => {
     }
 
     setErrors(newErrors);
+    
+    // Log validation results for debugging
+    if (Object.keys(newErrors).length > 0) {
+      console.error('Form validation failed:', newErrors);
+      console.log('Current form data:', formData);
+      console.log('Current provider:', provider);
+    }
+    
     return Object.keys(newErrors).length === 0;
   };
 
@@ -189,15 +222,76 @@ const CreateProviderBooking = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!validateForm()) {
-      toast.error('Please fix the errors in the form');
+    // Ensure provider data is set in form data before validation
+    const updatedFormData = {
+      ...formData,
+      provider_id: formData.provider_id || provider?._id || providerId,
+      provider_type: formData.provider_type || provider?.primary_role
+    };
+
+    // Update form data state
+    setFormData(updatedFormData);
+
+    // Validate form with updated data
+    const validationErrors = {};
+
+    // Check if provider is available (either from state or form data)
+    const currentProviderId = updatedFormData.provider_id;
+    const currentProviderType = updatedFormData.provider_type;
+
+    if (!currentProviderId) {
+      validationErrors.provider_id = 'Provider is required';
+      console.error('Validation failed: Missing provider_id', { updatedFormData, provider, providerId });
+    }
+    if (!currentProviderType) {
+      validationErrors.provider_type = 'Provider type is required';
+      console.error('Validation failed: Missing provider_type', { updatedFormData, provider });
+    }
+    if (!updatedFormData.booking_date) validationErrors.booking_date = 'Booking date is required';
+    if (!updatedFormData.number_of_people || updatedFormData.number_of_people < 1) {
+      validationErrors.number_of_people = 'Number of people must be at least 1';
+    }
+    if (!updatedFormData.contact_name?.trim()) validationErrors.contact_name = 'Contact name is required';
+    if (!updatedFormData.contact_email?.trim()) validationErrors.contact_email = 'Contact email is required';
+    if (!updatedFormData.contact_phone?.trim()) validationErrors.contact_phone = 'Contact phone is required';
+
+    // Validate date is in the future
+    if (updatedFormData.booking_date) {
+      const selectedDate = new Date(updatedFormData.booking_date);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (selectedDate < today) {
+        validationErrors.booking_date = 'Booking date must be in the future';
+      }
+    }
+
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (updatedFormData.contact_email && !emailRegex.test(updatedFormData.contact_email)) {
+      validationErrors.contact_email = 'Invalid email format';
+    }
+
+    // Update errors state
+    setErrors(validationErrors);
+
+    if (Object.keys(validationErrors).length > 0) {
+      // Show specific error messages instead of generic message
+      const errorMessages = Object.values(validationErrors).filter(Boolean);
+      if (errorMessages.length > 0) {
+        toast.error(errorMessages[0]); // Show the first specific error
+      } else {
+        toast.error('Please check all required fields and try again');
+      }
+      console.error('Form validation failed:', validationErrors);
+      console.log('Current form data:', updatedFormData);
+      console.log('Current provider:', provider);
       return;
     }
 
     try {
       setSubmitting(true);
 
-      const response = await providerBookingAPI.createBooking(formData);
+      const response = await providerBookingAPI.createBooking(updatedFormData);
 
       if (response.success) {
         toast.success('Booking request submitted successfully!');
@@ -261,6 +355,25 @@ const CreateProviderBooking = () => {
 
         {/* Booking Form */}
         <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm p-6 space-y-6">
+          {/* Error Display for Provider Issues */}
+          {(errors.provider_id || errors.provider_type) && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+              <div className="flex">
+                <div className="flex-shrink-0">
+                  <InformationCircleIcon className="h-5 w-5 text-red-400" />
+                </div>
+                <div className="ml-3">
+                  <h3 className="text-sm font-medium text-red-800">Provider Information Missing</h3>
+                  <div className="mt-2 text-sm text-red-700">
+                    {errors.provider_id && <p>• {errors.provider_id}</p>}
+                    {errors.provider_type && <p>• {errors.provider_type}</p>}
+                    <p className="mt-2">Please try refreshing the page or go back and select the provider again.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Service Information */}
           <div className="border-b border-gray-200 pb-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
