@@ -110,7 +110,7 @@ const CreateProviderBooking = () => {
     if (provider && (!formData.provider_id || !formData.provider_type)) {
       setFormData(prev => ({
         ...prev,
-        provider_id: prev.provider_id || provider._id,
+        provider_id: prev.provider_id || provider._id || provider.id,
         provider_type: prev.provider_type || provider.primary_role
       }));
     }
@@ -171,7 +171,7 @@ const CreateProviderBooking = () => {
     const newErrors = {};
 
     // Check if provider is available (either from state or form data)
-    const currentProviderId = formData.provider_id || provider?._id || providerId;
+    const currentProviderId = formData.provider_id || provider?._id || provider?.id || providerId;
     const currentProviderType = formData.provider_type || provider?.primary_role;
 
     if (!currentProviderId) {
@@ -225,7 +225,7 @@ const CreateProviderBooking = () => {
     // Ensure provider data is set in form data before validation
     const updatedFormData = {
       ...formData,
-      provider_id: formData.provider_id || provider?._id || providerId,
+      provider_id: formData.provider_id || provider?._id || provider?.id || providerId,
       provider_type: formData.provider_type || provider?.primary_role
     };
 
