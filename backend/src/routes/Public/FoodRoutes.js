@@ -7,7 +7,7 @@ import {
     getAllPublicFoodPackages,
     getFoodPackageById,
     getFoodPackagesByProvider
-} from '../../controller/Food/publicFoodController.js';
+} from '../../controller/Public/publicFoodController.js';
 
 const router = express.Router();
 
@@ -19,8 +19,8 @@ router.get('/menu-items/search', searchFoodItems);
 
 // Food Packages - Public endpoints
 router.get('/packages', getAllPublicFoodPackages);
-router.get('/packages/:id', getFoodPackageById);
 router.get('/packages/provider/:providerId', getFoodPackagesByProvider);
+router.get('/packages/:id', getFoodPackageById);
 
 export default router;
 
