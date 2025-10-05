@@ -3,6 +3,7 @@ import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { providerBookingAPI, searchAPI } from '../../services/api';
 import toast from 'react-hot-toast';
+import { showValidationErrors } from '../../utils/notifications';
 import {
   CalendarIcon,
   ClockIcon,
@@ -155,8 +156,13 @@ const CreateProviderBooking = () => {
   const validateForm = () => {
     const newErrors = {};
 
-    if (!formData.provider_id) newErrors.provider_id = 'Provider is required';
-    if (!formData.provider_type) newErrors.provider_type = 'Provider type is required';
+    // Provider comes either from state or loaded provider object
+    const effectiveProviderId = formData.provider_id || provider?._id;
+    const effectiveProviderType = formData.provider_type || provider?.primary_role;
+
+    if (!effectiveProviderId) newErrors.provider_id = 'Provider is required';
+    if (!effectiveProviderType) newErrors.provider_type = 'Provider type is required';
+
     if (!formData.booking_date) newErrors.booking_date = 'Booking date is required';
     if (!formData.number_of_people || formData.number_of_people < 1) {
       newErrors.number_of_people = 'Number of people must be at least 1';
@@ -182,22 +188,30 @@ const CreateProviderBooking = () => {
     }
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return { isValid: Object.keys(newErrors).length === 0, newErrors };
   };
 
   // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!validateForm()) {
-      toast.error('Please fix the errors in the form');
+    const { isValid, newErrors } = validateForm();
+    if (!isValid) {
+      showValidationErrors(newErrors);
       return;
     }
 
     try {
       setSubmitting(true);
 
-      const response = await providerBookingAPI.createBooking(formData);
+      // Ensure provider identifiers are included even if not in form state
+      const payload = {
+        ...formData,
+        provider_id: formData.provider_id || provider?._id,
+        provider_type: formData.provider_type || provider?.primary_role
+      };
+
+      const response = await providerBookingAPI.createBooking(payload);
 
       if (response.success) {
         toast.success('Booking request submitted successfully!');
