@@ -310,6 +310,42 @@ export const profileAPI = {
     }
     return data;
   },
+
+  // Upload multiple images (for gallery, service images, etc.)
+  uploadImages: async (files, type = 'gallery') => {
+    const formData = new FormData();
+    
+    // Append files based on type
+    if (Array.isArray(files)) {
+      files.forEach(file => {
+        formData.append(`${type}_images`, file);
+      });
+    } else {
+      formData.append(`${type}_image`, files);
+    }
+
+    const token = getAuthToken();
+    const headers = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const endpoint = Array.isArray(files) 
+      ? `/provider/${type}/upload-multiple` 
+      : `/provider/${type}/upload`;
+
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || 'Image upload failed');
+    }
+    return data;
+  },
 };
 
 // Admin APIs
@@ -746,6 +782,15 @@ export const bookingAPI = {
 // Food Booking APIs
 export const foodBookingAPI = {
   // Create food booking
+  createBooking: async (bookingData) => {
+    return apiCall('/food-bookings', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(bookingData),
+    });
+  },
+
+  // Create food booking (alias for backward compatibility)
   createFoodBooking: async (bookingData) => {
     return apiCall('/food-bookings', {
       method: 'POST',
@@ -867,7 +912,7 @@ export const foodPackageAPI = {
 export const eventBookingAPI = {
   // Create event booking
   createBooking: async (bookingData) => {
-    return apiCall('/event-bookings', {
+    return apiCall('/event-bookings/create', {
       method: 'POST',
       auth: true,
       body: JSON.stringify(bookingData),
@@ -920,7 +965,7 @@ export const eventBookingAPI = {
 
   // Cancel event booking (alias for consistency)
   cancelEventBooking: async (bookingId, data = {}) => {
-    return apiCall(`/events/bookings/${bookingId}/cancel`, {
+    return apiCall(`/event-bookings/${bookingId}/cancel`, {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(data),
@@ -1311,7 +1356,12 @@ export const galleryAPI = {
 const api = {
   // Generic HTTP methods
   get: async (endpoint, params = {}) => {
-    const queryString = Object.keys(params).length > 0 ? `?${new URLSearchParams(params).toString()}` : '';
+    const paramsObject = params && typeof params === 'object' && 'params' in params
+      ? (params.params || {})
+      : (params || {});
+    const queryString = paramsObject && Object.keys(paramsObject).length > 0
+      ? `?${new URLSearchParams(paramsObject).toString()}`
+      : '';
     return apiCall(`${endpoint}${queryString}`, {
       method: 'GET',
       auth: true,
@@ -1329,6 +1379,14 @@ const api = {
   put: async (endpoint, data = {}) => {
     return apiCall(endpoint, {
       method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  patch: async (endpoint, data = {}) => {
+    return apiCall(endpoint, {
+      method: 'PATCH',
       auth: true,
       body: JSON.stringify(data),
     });
@@ -1812,6 +1870,29 @@ const api = {
     getPackageById: (id) => api.get(`/public/food/packages/${id}`),
     getPackagesByCategory: (category, params) => api.get(`/public/food/packages/category/${category}`, { params }),
     getPackagesByProvider: (providerId, params) => api.get(`/public/food/packages/provider/${providerId}`, { params })
+  },
+
+  // Public Hotels API (no auth required)
+  publicHotels: {
+    // Get list of hotels with basic info and sample rooms
+    getHotels: async (params = {}) => {
+      const queryString = new URLSearchParams(params).toString();
+      const qs = queryString ? `?${queryString}` : '';
+      // Use enhanced route that includes sample rooms
+      return apiCall(`/public/hotels/hotels${qs}`, { method: 'GET' });
+    },
+
+    // Get single hotel details with its rooms summary
+    getHotelById: async (hotelId) => {
+      return apiCall(`/public/hotels/${hotelId}`, { method: 'GET' });
+    },
+
+    // Get rooms for a specific hotel
+    getRoomsByHotel: async (hotelId, params = {}) => {
+      const queryString = new URLSearchParams(params).toString();
+      const qs = queryString ? `?${queryString}` : '';
+      return apiCall(`/public/hotels/${hotelId}/rooms${qs}`, { method: 'GET' });
+    }
   },
 };
 

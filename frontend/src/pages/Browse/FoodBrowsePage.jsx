@@ -46,20 +46,24 @@ const FoodBrowsePage = () => {
     try {
       setLoading(true);
       const [packagesResponse, menuResponse] = await Promise.all([
-        // Use public endpoints instead
+        // Use correct public endpoints
         api.get('/public/food/packages'),
         api.get('/public/food/menu-items')
       ]);
 
-      if (packagesResponse.success && Array.isArray(packagesResponse.data)) {
-        setPackages(packagesResponse.data || []);
+      // Handle packages response - API returns data.packages
+      if (packagesResponse.success && packagesResponse.data) {
+        const packagesData = packagesResponse.data.packages || packagesResponse.data;
+        setPackages(Array.isArray(packagesData) ? packagesData : []);
       } else {
         setPackages([]);
         console.error('Invalid package data format:', packagesResponse);
       }
 
-      if (menuResponse.success && Array.isArray(menuResponse.data)) {
-        setMenuItems(menuResponse.data || []);
+      // Handle menu items response - API returns data.food_items
+      if (menuResponse.success && menuResponse.data) {
+        const menuData = menuResponse.data.food_items || menuResponse.data;
+        setMenuItems(Array.isArray(menuData) ? menuData : []);
       } else {
         setMenuItems([]);
         console.error('Invalid menu data format:', menuResponse);
@@ -127,26 +131,20 @@ const FoodBrowsePage = () => {
     navigate('/cart');
   };
 
-  const getTotalCartItems = () => {
-    return cart.reduce((total, item) => total + item.quantity, 0);
-  };
-
-  const getTotalCartAmount = () => {
-    return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
-  };
-
   const getItemPrice = (item) => {
-    if (item.discounted_price?.$numberDecimal) {
-      return parseFloat(item.discounted_price.$numberDecimal);
+    const price = item?.price ?? item?.total_price;
+    if (price && typeof price === 'object' && price.$numberDecimal) {
+      return parseFloat(price.$numberDecimal);
     }
-    if (item.total_price?.$numberDecimal) {
-      return parseFloat(item.total_price.$numberDecimal);
-    }
-    return parseFloat(item.price || 0);
+    if (typeof price === 'number') return price;
+    return parseFloat(price || 0);
   };
 
   const formatPrice = (price) => {
-    return typeof price === 'number' ? price.toFixed(2) : parseFloat(price || 0).toFixed(2);
+    if (price && typeof price === 'object' && price.$numberDecimal) {
+      return parseFloat(price.$numberDecimal).toFixed(2);
+    }
+    return (typeof price === 'number' ? price : parseFloat(price || 0)).toFixed(2);
   };
 
   const clearFilters = () => {
@@ -341,28 +339,27 @@ const FoodBrowsePage = () => {
                     </div>
 
                     <div className="p-4">
-                      <h3 className="text-lg font-bold text-gray-900 mb-2">{pkg.display_name}</h3>
-                      <p className="text-sm text-gray-600 mb-3 capitalize">{pkg.package_type.replace('_', ' ')}</p>
+                      <h3 className="text-lg font-bold text-gray-900 mb-2">{pkg.name}</h3>
+                      <p className="text-sm text-gray-600 mb-3 capitalize">{(pkg.category || '').replace('_', ' ')}</p>
 
                       <div className="mb-3">
-                        <p className="text-xs text-gray-500">Includes {pkg.food_items?.length || 0} items</p>
+                        <p className="text-xs text-gray-500">Includes {pkg.items?.length || 0} items</p>
                       </div>
 
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center space-x-2">
-                          {pkg.discounted_price?.$numberDecimal && (
-                            <span className="text-lg line-through text-gray-400">
-                              ${formatPrice(pkg.total_price?.$numberDecimal)}
-                            </span>
-                          )}
                           <span className="text-xl font-bold text-orange-600">
                             ${formatPrice(getItemPrice(pkg))}
                           </span>
                         </div>
-                        <div className="flex items-center">
-                          <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                          <span className="text-sm font-medium text-gray-700 ml-1">4.5</span>
-                        </div>
+                        {pkg.provider_id?.average_rating && (
+                          <div className="flex items-center">
+                            <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+                            <span className="text-sm font-medium text-gray-700 ml-1">
+                              {pkg.provider_id.average_rating.toFixed(1)}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex gap-2">
@@ -439,10 +436,14 @@ const FoodBrowsePage = () => {
                         <span className="text-xl font-bold text-green-600">
                           ${formatPrice(item.price)}
                         </span>
-                        <div className="flex items-center">
-                          <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                          <span className="text-sm font-medium text-gray-700 ml-1">4.2</span>
-                        </div>
+                        {item.provider_id?.average_rating && (
+                          <div className="flex items-center">
+                            <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+                            <span className="text-sm font-medium text-gray-700 ml-1">
+                              {item.provider_id.average_rating.toFixed(1)}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       <button

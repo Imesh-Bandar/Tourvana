@@ -20,4 +20,5 @@ const eventSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.model("Event", eventSchema);
+// Check if the model already exists before creating a new one
+export default mongoose.models.Event || mongoose.model("Event", eventSchema);

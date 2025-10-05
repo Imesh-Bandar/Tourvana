@@ -7,7 +7,10 @@
   "scripts": {
     "dev": "nodemon backend/server.js",
     "start": "node backend/server.js",
-    "start:all": "concurrently \"npm run start\" \"cd frontend && npm start\""
+    "start:all": "concurrently \"npm run start\" \"cd frontend && npm start\"",
+    "test:bookings": "node test-booking-system.js",
+    "test:bookings:frontend": "node test-booking-system.js --frontend-only",
+    "test:bookings:help": "node test-booking-system.js --help"
   },
   "repository": {
     "type": "git",
@@ -40,6 +43,7 @@
     "mongoose": "^8.18.0",
     "morgan": "^1.10.1",
     "multer": "^2.0.2",
+    "node-fetch": "^3.3.2",
     "nodemailer": "^6.10.1",
     "pdfkit": "^0.17.2"
   },
