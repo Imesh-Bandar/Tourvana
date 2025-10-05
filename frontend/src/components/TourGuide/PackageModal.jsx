@@ -30,6 +30,7 @@ const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing
   };
 
   const [formData, setFormData] = useState(defaultPackage);
+  const [imageFile, setImageFile] = useState(null);
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
@@ -87,12 +88,32 @@ const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    if (validateForm()) {
-      onSave(formData);
-    }
+    if (!validateForm()) return;
+
+    let payload = { ...formData };
+    try {
+      if (imageFile) {
+        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
+        const token = localStorage.getItem('token');
+        const fd = new FormData();
+        fd.append('service_image', imageFile);
+        const res = await fetch(`${API_URL}/api/v1/upload/image`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: fd,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.data?.imageUrl) {
+            payload.images = [data.data.imageUrl];
+          }
+        }
+      }
+    } catch (_) {}
+
+    onSave(payload);
   };
 
   if (!isOpen) return null;
@@ -419,16 +440,15 @@ const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing
             </div>
           </div>
 
-          {/* Images - Placeholder for future implementation */}
+          {/* Images */}
           <div className="space-y-4">
             <h3 className="font-semibold text-lg">Package Images</h3>
-            
-            <div className="border-2 border-dashed border-gray-300 rounded-md p-6 flex flex-col items-center justify-center">
-              <PhotoIcon className="w-12 h-12 text-gray-400" />
-              <p className="mt-2 text-sm text-gray-500">
-                Upload images feature will be available soon
-              </p>
-            </div>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+              className="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none"
+            />
           </div>
 
           {/* Submit buttons */}

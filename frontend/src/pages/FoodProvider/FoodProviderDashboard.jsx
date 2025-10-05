@@ -72,7 +72,7 @@ const FoodProviderDashboard = () => {
     price: '',
     category: '',
     items: '',
-    serves: '',
+    serves: 1,
     preparation_time: '',
     is_available: true,
     image_url: ''
@@ -1710,16 +1710,24 @@ const FoodProviderDashboard = () => {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium mb-2">Image URL</label>
+            <div>
+              <label className="block text-sm font-medium mb-2">Package Image</label>
+              <div className="flex items-center gap-3">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setImageUpload(e.target.files?.[0] || null)}
+                  className="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none"
+                />
                 <input
                   type="url"
                   value={packageFormData.image_url}
+                  placeholder="or paste an image URL"
                   onChange={(e) => setPackageFormData({ ...packageFormData, image_url: e.target.value })}
                   className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
-                  placeholder="https://example.com/image.jpg"
                 />
               </div>
+            </div>
 
               <div className="flex items-center gap-2">
                 <input

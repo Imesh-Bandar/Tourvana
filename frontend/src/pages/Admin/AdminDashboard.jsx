@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
-import { adminAPI, authAPI } from '../../services/api';
+import { adminAPI, authAPI, API_BASE_URL } from '../../services/api';
 import UserDetailsModal from '../../components/Admin/UserDetailsModal';
 import ReportDashboard from '../../components/Admin/ReportDashboard';
 
@@ -112,15 +112,14 @@ const AdminDashboard = () => {
 
   const fetchContacts = async () => {
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
       const token = localStorage.getItem('token');
       
       const [contactsRes, statsRes] = await Promise.all([
-        axios.get(`${API_URL}/api/v1/contacts/all`, {
+        axios.get(`${API_BASE_URL}/contact/all`, {
           headers: { Authorization: `Bearer ${token}` },
           params: { status: contactStatusFilter === 'all' ? undefined : contactStatusFilter, limit: 100 }
         }),
-        axios.get(`${API_URL}/api/v1/contacts/stats`, {
+        axios.get(`${API_BASE_URL}/contact/stats`, {
           headers: { Authorization: `Bearer ${token}` }
         })
       ]);
@@ -139,11 +138,10 @@ const AdminDashboard = () => {
 
   const handleUpdateContactStatus = async (contactId, status, notes = '') => {
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
       const token = localStorage.getItem('token');
       
       const response = await axios.put(
-        `${API_URL}/api/v1/contacts/${contactId}/status`,
+        `${API_BASE_URL}/contact/${contactId}/status`,
         { status, admin_notes: notes },
         { headers: { Authorization: `Bearer ${token}` } }
       );

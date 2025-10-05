@@ -1808,9 +1808,32 @@ const EventForm = ({ event, onSave, onCancel }) => {
     age_restrictions: event?.age_restrictions || ''
   });
 
-  const handleSubmit = (e) => {
+  const [imageFile, setImageFile] = useState(null);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSave(formData);
+    // If a file was selected, upload it first to get a URL
+    let finalData = { ...formData };
+    try {
+      if (imageFile) {
+        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
+        const token = localStorage.getItem('token');
+        const fd = new FormData();
+        fd.append('service_image', imageFile);
+        const res = await fetch(`${API_URL}/api/v1/upload/image`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: fd,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.data?.imageUrl) {
+            finalData.image_url = data.data.imageUrl;
+          }
+        }
+      }
+    } catch (_) {}
+    onSave(finalData);
   };
 
   const handleChange = (e) => {
@@ -1964,15 +1987,24 @@ const EventForm = ({ event, onSave, onCancel }) => {
 
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Event Image URL
+                  Event Image
                 </label>
-                <input
-                  type="url"
-                  name="image_url"
-                  value={formData.image_url}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                <div className="flex items-center gap-3">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+                    className="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none"
+                  />
+                  <input
+                    type="url"
+                    name="image_url"
+                    placeholder="or paste an image URL"
+                    value={formData.image_url}
+                    onChange={handleChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                  />
+                </div>
               </div>
 
               <div className="md:col-span-2">

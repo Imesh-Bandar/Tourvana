@@ -4147,9 +4147,9 @@ const HotelManagerDashboard = () => {
             ) : (
               filteredPackages.map((pkg) => (
                 <div key={pkg._id} className="bg-white rounded-xl shadow-sm overflow-hidden">
-                  {pkg.image_url && (
+                  {(pkg.image_url || (Array.isArray(pkg.images) && pkg.images.length > 0)) && (
                     <img
-                      src={pkg.image_url}
+                      src={pkg.image_url || pkg.images[0]}
                       alt={pkg.name || pkg.package_name}
                       className="w-full h-48 object-cover"
                     />
@@ -4853,7 +4853,8 @@ const RoomForm = ({ room, onSave, onCancel }) => {
 };
 
 // PackageForm Component
-const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) => {
+  const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) => {
+  const [imageFile, setImageFile] = useState(null);
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData(prev => ({
@@ -4862,15 +4863,35 @@ const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) 
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const packageData = {
+    let packageData = {
       ...formData,
       inclusions: typeof formData.inclusions === 'string'
         ? formData.inclusions.split(',').map(item => item.trim()).filter(item => item)
         : formData.inclusions
     };
+
+    try {
+      if (imageFile) {
+        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
+        const token = localStorage.getItem('token');
+        const fd = new FormData();
+        fd.append('service_image', imageFile);
+        const res = await fetch(`${API_URL}/api/v1/upload/image`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: fd,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.data?.imageUrl) {
+            packageData.image_url = data.data.imageUrl;
+          }
+        }
+      }
+    } catch (_) {}
 
     onSave(packageData);
   };
@@ -4997,15 +5018,24 @@ const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) 
 
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Image URL
+                  Package Image
                 </label>
-                <input
-                  type="url"
-                  name="image_url"
-                  value={formData.image_url}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                <div className="flex items-center gap-3">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+                    className="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none"
+                  />
+                  <input
+                    type="url"
+                    name="image_url"
+                    placeholder="or paste an image URL"
+                    value={formData.image_url}
+                    onChange={handleChange}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                  />
+                </div>
               </div>
 
               <div>

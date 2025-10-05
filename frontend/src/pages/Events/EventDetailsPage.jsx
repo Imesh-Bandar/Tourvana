@@ -26,6 +26,8 @@ const EventDetailsPage = () => {
   const [manager, setManager] = useState(null);
   const [loading, setLoading] = useState(true);
   const [ticketCount, setTicketCount] = useState(1);
+  const [ticketTypes, setTicketTypes] = useState([]);
+  const [selectedTicketType, setSelectedTicketType] = useState('general');
   const [isFavorite, setIsFavorite] = useState(false);
   const [availableTickets, setAvailableTickets] = useState(0);
   
@@ -48,6 +50,18 @@ const EventDetailsPage = () => {
         const maxTickets = eventData.capacity ?? eventData.max_attendees ?? 0;
         const soldTickets = eventData.sold_tickets ?? eventData.tickets_sold ?? 0;
         setAvailableTickets(maxTickets - soldTickets);
+
+        // Load ticket types if tickets feature exists
+        try {
+          const ticketsRes = await api.get(`/event-manager/tickets/event/${eventData._id}`);
+          if (ticketsRes.success) {
+            const t = ticketsRes.data?.tickets || [];
+            setTicketTypes(t);
+            if (t.length > 0) {
+              setSelectedTicketType(t[0].ticket_type || 'general');
+            }
+          }
+        } catch (_) {}
         
         // Fetch manager details
         const rawManager = eventData.manager_id || eventData.event_manager_id;
@@ -98,11 +112,11 @@ const EventDetailsPage = () => {
         providerId: managerId,
         providerName: manager?.name || 'Event Manager',
         name: event.title,
-        price: event.ticket_price || 0,
+        price: (ticketTypes.find(t => t.ticket_type === selectedTicketType)?.price) || event.ticket_price || 0,
         quantity: ticketCount,
         image_url: event.cover_image,
         description: event.description,
-        ticket_type: 'general',
+        ticket_type: selectedTicketType,
         event_date: event.event_date
       };
       
@@ -130,7 +144,7 @@ const EventDetailsPage = () => {
       const bookingData = {
         event_id: event._id,
         number_of_tickets: ticketCount,
-        ticket_type: 'general',
+        ticket_type: selectedTicketType,
         contact_name: user?.name || '',
         contact_email: user?.email || '',
         contact_phone: user?.phone || '',
@@ -395,11 +409,31 @@ const EventDetailsPage = () => {
                   Maximum 10 tickets per booking
                 </p>
               </div>
+
+              {/* Ticket Type Selection */}
+              <div className="mb-6">
+                <label className="block font-medium text-gray-700 mb-2">Ticket Type</label>
+                {ticketTypes.length === 0 ? (
+                  <div className="text-sm text-gray-500">No tickets available yet</div>
+                ) : (
+                  <select
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    value={selectedTicketType}
+                    onChange={(e) => setSelectedTicketType(e.target.value)}
+                  >
+                    {ticketTypes.map((t) => (
+                      <option key={t._id} value={t.ticket_type}>
+                        {t.ticket_name || t.ticket_type} - ${Number(t.price || 0).toFixed(2)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
               
               <div className="mb-6 pb-6 border-b border-gray-200">
                 <div className="flex justify-between mb-2">
                   <span>Ticket Price</span>
-                  <span>${(event.ticket_price || 0).toFixed(2)}</span>
+                  <span>${(((ticketTypes.find(t => t.ticket_type === selectedTicketType)?.price) || event.ticket_price || 0)).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between mb-2">
                   <span>Tickets</span>

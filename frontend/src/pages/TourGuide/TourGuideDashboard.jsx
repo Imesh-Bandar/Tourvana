@@ -22,6 +22,7 @@ import { toast } from 'react-hot-toast';
 
 import GalleryManager from '../../components/Provider/GalleryManager';
 import PackageModal from '../../components/TourGuide/PackageModal';
+import { API_BASE_URL } from '../../services/api';
 import ProviderOrdersTab from '../../components/Dashboard/ProviderOrdersTab';
 
 const TourGuideDashboard = () => {
@@ -69,8 +70,10 @@ const TourGuideDashboard = () => {
       console.log('Tour guide bookings response:', response);
 
       if (response && response.success) {
-        // Check if data is directly in response or nested in response.data
-        const bookingsData = response.data?.bookings || response.data || [];
+        // Normalize different backend shapes
+        const bookingsData = Array.isArray(response.data)
+          ? response.data
+          : (response.data?.bookings || response.bookings || []);
         setBookings(bookingsData);
         calculateStats(bookingsData);
       } else {
