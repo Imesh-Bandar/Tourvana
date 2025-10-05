@@ -16,7 +16,9 @@ router.get("/:id", getPublicHotelById);
 router.get("/:hotelId/rooms", getPublicRoomsByHotelId);
 router.get("/:hotelId/packages", getPublicHotelPackages);
 
+// REMOVED DUPLICATE ROUTE - using getPublicHotels above
 // Get all hotels with their basic info
+/*
 router.get('/hotels', async (req, res) => {
     try {
         const { page = 1, limit = 12, location, rating_min, price_max } = req.query;
@@ -83,8 +85,11 @@ router.get('/hotels', async (req, res) => {
         });
     }
 });
+*/
 
+// REMOVED DUPLICATE ROUTE - using getPublicHotelById and getPublicRoomsByHotelId above
 // Get hotel details by ID
+/*
 router.get('/hotels/:hotelId', async (req, res) => {
     try {
         const { hotelId } = req.params;
@@ -129,8 +134,11 @@ router.get('/hotels/:hotelId', async (req, res) => {
         });
     }
 });
+*/
 
+// REMOVED DUPLICATE ROUTE - using getPublicRoomsByHotelId above
 // Get rooms for a specific hotel
+/*
 router.get('/hotels/:hotelId/rooms', async (req, res) => {
     try {
         const { hotelId } = req.params;
@@ -170,5 +178,6 @@ router.get('/hotels/:hotelId/rooms', async (req, res) => {
         });
     }
 });
+*/
 
 export default router;
