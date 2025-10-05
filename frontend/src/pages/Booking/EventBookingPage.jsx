@@ -28,6 +28,8 @@ const EventBookingPage = () => {
   const [events, setEvents] = useState([]);
   const [eventsLoading, setEventsLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [tickets, setTickets] = useState([]);
+  const [selectedTicket, setSelectedTicket] = useState(null);
 
   const [bookingDetails, setBookingDetails] = useState({
     number_of_tickets: 1,
@@ -73,19 +75,42 @@ const EventBookingPage = () => {
   const fetchEvents = async () => {
     try {
       setEventsLoading(true);
-      // Fetch events for this event manager
-      const response = await api.get('/Event-Manager/events', {
+      // Fetch manager's events (private, requires auth)
+      const response = await api.get('/events/my/events', {
         params: { manager_id: provider._id }
       });
 
       if (response.success) {
-        setEvents(response.data.events || []);
+        const list = response.data.events || [];
+        setEvents(list);
+
+        // If an event is selected, load tickets for it
+        if (selectedEvent?._id) {
+          await fetchTicketsForEvent(selectedEvent._id);
+        }
       }
     } catch (err) {
       console.error('Error fetching events:', err);
       setError('Failed to load events');
     } finally {
       setEventsLoading(false);
+    }
+  };
+
+  const fetchTicketsForEvent = async (eventId) => {
+    try {
+      const res = await api.get(`/event-manager/tickets/event/${eventId}`);
+      if (res.success) {
+        const t = res.data?.tickets || [];
+        setTickets(t);
+        setSelectedTicket(t[0] || null);
+      } else {
+        setTickets([]);
+        setSelectedTicket(null);
+      }
+    } catch (e) {
+      setTickets([]);
+      setSelectedTicket(null);
     }
   };
 
@@ -162,6 +187,7 @@ const EventBookingPage = () => {
 
       const bookingData = {
         event_id: selectedEvent._id,
+        ticket_id: selectedTicket?._id || null,
         number_of_tickets: bookingDetails.number_of_tickets,
         attendees: bookingDetails.attendees.filter(attendee => attendee.name.trim()),
         contact_name: bookingDetails.contact_name,
@@ -285,7 +311,10 @@ const EventBookingPage = () => {
                       key={event._id}
                       className={`bg-white rounded-lg shadow-md overflow-hidden cursor-pointer transition-all ${isSelected ? 'ring-2 ring-orange-500' : 'hover:shadow-lg'
                         }`}
-                      onClick={() => setSelectedEvent(event)}
+                      onClick={() => {
+                        setSelectedEvent(event);
+                        fetchTicketsForEvent(event._id);
+                      }}
                     >
                       {event.image_url && (
                         <img
@@ -344,8 +373,29 @@ const EventBookingPage = () => {
                         )}
 
                         {isSelected && (
-                          <div className="mt-4 p-3 bg-orange-50 rounded-lg">
+                          <div className="mt-4 p-3 bg-orange-50 rounded-lg space-y-3">
                             <p className="text-orange-700 font-medium">✓ Selected for booking</p>
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1">Ticket Type</label>
+                              {tickets.length === 0 ? (
+                                <div className="text-sm text-gray-600">No tickets available for this event</div>
+                              ) : (
+                                <select
+                                  value={selectedTicket?._id || ''}
+                                  onChange={(e) => {
+                                    const t = tickets.find(x => x._id === e.target.value);
+                                    setSelectedTicket(t || null);
+                                  }}
+                                  className="w-full px-3 py-2 border rounded-lg"
+                                >
+                                  {tickets.map(t => (
+                                    <option key={t._id} value={t._id}>
+                                      {t.ticket_name || t.ticket_type} — ${parseFloat(t.price || 0).toFixed(2)}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+                            </div>
                           </div>
                         )}
                       </div>

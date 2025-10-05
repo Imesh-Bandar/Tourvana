@@ -26,11 +26,14 @@ const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing
     meals_included: false,
     cancellation_policy: 'Standard cancellation policy applies',
     special_requirements: '',
-    is_active: true
+    is_active: true,
+    images: [],
+    image_file: null
   };
 
   const [formData, setFormData] = useState(defaultPackage);
   const [errors, setErrors] = useState({});
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (isEditing && packageData) {
@@ -87,10 +90,39 @@ const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (validateForm()) {
+    if (!validateForm()) return;
+
+    // If an image file is present, upload first to get a URL
+    if (formData.image_file) {
+      try {
+        setUploading(true);
+        const token = localStorage.getItem('token');
+        const form = new FormData();
+        form.append('service_image', formData.image_file);
+
+        const apiBase = (import.meta.env.VITE_API_URL || 'http://localhost:8085/api/v1');
+        const res = await fetch(`${apiBase}/upload/image`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          body: form
+        });
+        const data = await res.json();
+        if (res.ok && data.success && data.data?.imageUrl) {
+          onSave({ ...formData, images: [data.data.imageUrl], image_file: null });
+        } else {
+          onSave({ ...formData, image_file: null });
+        }
+      } catch (err) {
+        onSave({ ...formData, image_file: null });
+      } finally {
+        setUploading(false);
+      }
+    } else {
       onSave(formData);
     }
   };
@@ -419,15 +451,35 @@ const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing
             </div>
           </div>
 
-          {/* Images - Placeholder for future implementation */}
+          {/* Images */}
           <div className="space-y-4">
             <h3 className="font-semibold text-lg">Package Images</h3>
-            
-            <div className="border-2 border-dashed border-gray-300 rounded-md p-6 flex flex-col items-center justify-center">
-              <PhotoIcon className="w-12 h-12 text-gray-400" />
-              <p className="mt-2 text-sm text-gray-500">
-                Upload images feature will be available soon
-              </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Upload Image</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    setFormData(prev => ({ ...prev, image_file: file }));
+                  }}
+                  className="w-full px-3 py-2 border rounded-md"
+                />
+                {formData.image_file && (
+                  <p className="text-xs text-gray-500 mt-1">Selected: {formData.image_file.name}</p>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Image URL (optional)</label>
+                <input
+                  type="url"
+                  value={formData.images?.[0] || ''}
+                  onChange={(e) => setFormData(prev => ({ ...prev, images: e.target.value ? [e.target.value] : [] }))}
+                  placeholder="https://..."
+                  className="w-full px-3 py-2 border rounded-md"
+                />
+              </div>
             </div>
           </div>
 
@@ -442,9 +494,10 @@ const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-orange-500 text-white rounded-md hover:bg-orange-600"
+              disabled={uploading}
+              className="px-4 py-2 bg-orange-500 text-white rounded-md hover:bg-orange-600 disabled:opacity-50"
             >
-              {isEditing ? 'Update Package' : 'Create Package'}
+              {uploading ? 'Uploading...' : (isEditing ? 'Update Package' : 'Create Package')}
             </button>
           </div>
         </form>

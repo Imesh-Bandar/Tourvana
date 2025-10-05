@@ -454,6 +454,12 @@ const FoodProviderDashboard = () => {
     e.preventDefault();
     try {
       setLoading(true);
+      // Upload selected image file if provided
+      let imageUrl = packageFormData.image_url;
+      if (imageUpload) {
+        imageUrl = await handleImageUpload(imageUpload);
+      }
+
       const packageData = {
         name: packageFormData.name.trim(),
         description: packageFormData.description.trim(),
@@ -463,7 +469,7 @@ const FoodProviderDashboard = () => {
         serves: parseInt(packageFormData.serves),
         preparation_time: parseInt(packageFormData.preparation_time),
         is_available: packageFormData.is_available,
-        image_url: packageFormData.image_url || ''
+        image_url: imageUrl || ''
       };
 
       const response = await foodProviderAPI.createPackage(packageData);
@@ -472,6 +478,7 @@ const FoodProviderDashboard = () => {
         toast.success('Package added successfully!');
         setShowPackageForm(false);
         resetPackageForm();
+        setImageUpload(null);
         fetchPackages();
       } else {
         toast.error(response.message || 'Failed to add package');
@@ -488,6 +495,12 @@ const FoodProviderDashboard = () => {
     e.preventDefault();
     try {
       setLoading(true);
+      // Upload selected image file if provided
+      let imageUrl = packageFormData.image_url;
+      if (imageUpload) {
+        imageUrl = await handleImageUpload(imageUpload);
+      }
+
       const packageData = {
         name: packageFormData.name.trim(),
         description: packageFormData.description.trim(),
@@ -497,7 +510,7 @@ const FoodProviderDashboard = () => {
         serves: parseInt(packageFormData.serves),
         preparation_time: parseInt(packageFormData.preparation_time),
         is_available: packageFormData.is_available,
-        image_url: packageFormData.image_url || ''
+        image_url: imageUrl || ''
       };
 
       const response = await foodProviderAPI.updatePackage(editingPackage._id, packageData);
@@ -507,6 +520,7 @@ const FoodProviderDashboard = () => {
         setShowPackageForm(false);
         setEditingPackage(null);
         resetPackageForm();
+        setImageUpload(null);
         fetchPackages();
       } else {
         toast.error(response.message || 'Failed to update package');
