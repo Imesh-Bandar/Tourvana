@@ -189,7 +189,7 @@ const CreateProviderBooking = () => {
       newErrors.provider_id = 'Provider is required';
       console.error('Validation failed: Missing provider_id', { formData, provider, providerId });
     }
-    if (!currentProviderType) {
+    if (!currentProviderType || currentProviderType === '') {
       newErrors.provider_type = 'Provider type is required';
       console.error('Validation failed: Missing provider_type', { formData, provider });
     }
@@ -254,7 +254,7 @@ const CreateProviderBooking = () => {
       validationErrors.provider_id = 'Provider is required';
       console.error('Validation failed: Missing provider_id', { updatedFormData, provider, providerId });
     }
-    if (!currentProviderType) {
+    if (!currentProviderType || currentProviderType === '') {
       validationErrors.provider_type = 'Provider type is required';
       console.error('Validation failed: Missing provider_type', { updatedFormData, provider });
     }
