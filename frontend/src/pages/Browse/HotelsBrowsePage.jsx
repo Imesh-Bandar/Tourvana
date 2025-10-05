@@ -184,8 +184,30 @@ const HotelsBrowsePage = () => {
   };
 
   const filteredRooms = rooms.filter(room => {
+    // Search query filter
+    if (filters.search_query) {
+      const query = filters.search_query.toLowerCase();
+      const roomName = (room.room_type || '').toLowerCase();
+      const hotelName = (room.hotel_manager_id?.name || room.hotel_manager_id?.roles?.hotel_manager?.hotel_name || '').toLowerCase();
+      const location = (room.hotel_manager_id?.location || '').toLowerCase();
+      
+      if (!roomName.includes(query) && !hotelName.includes(query) && !location.includes(query)) {
+        return false;
+      }
+    }
+    
+    // Room type filter
     if (filters.room_type && room.room_type?.toLowerCase() !== filters.room_type.toLowerCase()) return false;
+    
+    // Guest capacity filter
     if (filters.guests && (room.capacity || 0) < parseInt(filters.guests)) return false;
+    
+    // Location filter
+    if (filters.location) {
+      const location = (room.hotel_manager_id?.location || '').toLowerCase();
+      if (!location.includes(filters.location.toLowerCase())) return false;
+    }
+    
     return true;
   });
 
