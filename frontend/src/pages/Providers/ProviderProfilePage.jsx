@@ -259,6 +259,7 @@ const ProviderProfilePage = () => {
           // Book HOTEL ROOMS (not the hotel manager)
           response = await hotelBookingAPI.createBooking({
             hotel_manager_id: providerId,
+            booking_type: 'room', // Required field: specify this is a room booking
             rooms: [{
               room_id: selectedService.id, // Booking the room
               number_of_rooms: bookingForm.quantity || 1
@@ -266,9 +267,11 @@ const ProviderProfilePage = () => {
             check_in_date: bookingForm.check_in_date,
             check_out_date: bookingForm.check_out_date,
             number_of_guests: bookingForm.guest_count || 1,
-            contact_name: user.name,
-            contact_email: user.email,
-            contact_phone: bookingForm.contact_phone,
+            primary_guest: {
+              name: user.name,
+              email: user.email,
+              phone: bookingForm.contact_phone
+            },
             special_requests: bookingForm.special_requests || ''
           });
           break;
