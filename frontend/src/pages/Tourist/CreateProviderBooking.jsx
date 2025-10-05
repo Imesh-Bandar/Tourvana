@@ -333,6 +333,11 @@ const CreateProviderBooking = () => {
   }
 
   const config = provider ? providerTypeConfig[provider.primary_role || provider.role || provider.provider_type] : null;
+  
+  // Determine effective configuration using formData first, then fallback to provider-derived config
+  const effectiveConfig = (formData?.provider_type && providerTypeConfig[formData.provider_type])
+    ? providerTypeConfig[formData.provider_type]
+    : config;
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
