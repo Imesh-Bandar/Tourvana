@@ -5,6 +5,7 @@ import {
   MinusIcon,
   PhotoIcon
 } from '@heroicons/react/24/outline';
+import MultipleImageUpload from '../common/MultipleImageUpload';
 
 const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing }) => {
   const defaultPackage = {
@@ -26,7 +27,8 @@ const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing
     meals_included: false,
     cancellation_policy: 'Standard cancellation policy applies',
     special_requirements: '',
-    is_active: true
+    is_active: true,
+    images: []
   };
 
   const [formData, setFormData] = useState(defaultPackage);
@@ -419,16 +421,17 @@ const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing
             </div>
           </div>
 
-          {/* Images - Placeholder for future implementation */}
+          {/* Package Images */}
           <div className="space-y-4">
-            <h3 className="font-semibold text-lg">Package Images</h3>
-            
-            <div className="border-2 border-dashed border-gray-300 rounded-md p-6 flex flex-col items-center justify-center">
-              <PhotoIcon className="w-12 h-12 text-gray-400" />
-              <p className="mt-2 text-sm text-gray-500">
-                Upload images feature will be available soon
-              </p>
-            </div>
+            <MultipleImageUpload
+              label="Package Images"
+              name="images"
+              value={formData.images}
+              onChange={handleChange}
+              maxImages={10}
+              helperText="Upload multiple images to showcase your tour package. First image will be the main photo."
+              required={false}
+            />
           </div>
 
           {/* Submit buttons */}

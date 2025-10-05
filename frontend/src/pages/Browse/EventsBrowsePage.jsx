@@ -393,11 +393,14 @@ const EventsBrowsePage = () => {
                   className="bg-white rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow"
                 >
                   {/* Event Image */}
-                  <div className="relative h-48">
+                  <div className="relative h-48 bg-gray-200">
                     <img
-                      src={event.cover_image || event.image_url || 'https://via.placeholder.com/400x200?text=Event+Image'}
+                      src={event.cover_image || event.image_url || event.images?.[0] || 'https://via.placeholder.com/400x200?text=Event+Image'}
                       alt={event.title}
                       className="w-full h-full object-cover"
+                      onError={(e) => {
+                        e.target.src = 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=400&h=200&fit=crop&crop=center';
+                      }}
                     />
                     <div className="absolute top-0 right-0 bg-orange-500 text-white px-3 py-1 m-2 rounded-full text-sm font-medium">
                       ${event.ticket_price?.toFixed(2) || 'Free'}

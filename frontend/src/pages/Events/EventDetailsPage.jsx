@@ -215,11 +215,15 @@ const EventDetailsPage = () => {
       
       {/* Event Cover Image */}
       <div className="relative h-64 sm:h-80 md:h-96 bg-gray-300">
-        {event.cover_image ? (
+        {event.cover_image || event.image_url || event.images?.[0] ? (
           <img
-            src={event.cover_image}
+            src={event.cover_image || event.image_url || event.images?.[0]}
             alt={event.title}
             className="w-full h-full object-cover"
+            onError={(e) => {
+              e.target.onerror = null;
+              e.target.src = 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&h=400&fit=crop&crop=center';
+            }}
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-r from-orange-400 to-red-500 flex items-center justify-center">
@@ -459,6 +463,10 @@ const EventDetailsPage = () => {
                     src={manager.profile_picture || 'https://via.placeholder.com/60?text=EM'}
                     alt={manager.name}
                     className="w-12 h-12 rounded-full object-cover"
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = 'https://via.placeholder.com/60?text=EM';
+                    }}
                   />
                   <div>
                     <h4 className="font-medium text-gray-900">{manager.name}</h4>

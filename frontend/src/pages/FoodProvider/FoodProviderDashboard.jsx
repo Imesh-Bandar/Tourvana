@@ -5,6 +5,7 @@ import { toast } from 'react-hot-toast';
 import api from '../../services/api';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
 import GalleryManager from '../../components/Provider/GalleryManager';
+import ImageUploadField from '../../components/common/ImageUploadField';
  
 
 import {
@@ -41,8 +42,6 @@ const FoodProviderDashboard = () => {
   const [showPackageForm, setShowPackageForm] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [editingPackage, setEditingPackage] = useState(null);
-  const [imageUpload, setImageUpload] = useState(null);
-  const [imageUploading, setImageUploading] = useState(false);
   const [viewingItem, setViewingItem] = useState(null);
   const [viewingPackage, setViewingPackage] = useState(null);
   
@@ -1502,46 +1501,14 @@ const FoodProviderDashboard = () => {
 
                 {/* Image Upload Section */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Item Image
-                  </label>
-                  <div className="space-y-4">
-                    {(menuFormData.image_url || imageUpload) && (
-                      <div className="flex items-center space-x-4">
-                        <img
-                          src={imageUpload ? URL.createObjectURL(imageUpload) : menuFormData.image_url}
-                          alt="Preview"
-                          className="w-20 h-20 object-cover rounded-lg border"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMenuFormData({ ...menuFormData, image_url: '' });
-                            setImageUpload(null);
-                          }}
-                          className="text-red-600 hover:text-red-800 text-sm"
-                        >
-                          Remove Image
-                        </button>
-                      </div>
-                    )}
-                    <div className="flex space-x-4">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => setImageUpload(e.target.files[0])}
-                        className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
-                      />
-                      <span className="text-gray-400">or</span>
-                      <input
-                        type="url"
-                        value={menuFormData.image_url}
-                        onChange={(e) => setMenuFormData({ ...menuFormData, image_url: e.target.value })}
-                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                        placeholder="Enter image URL"
-                      />
-                    </div>
-                  </div>
+                  <ImageUploadField
+                    label="Menu Item Image"
+                    name="image_url"
+                    value={menuFormData.image_url}
+                    onChange={(e) => setMenuFormData({ ...menuFormData, image_url: e.target.value })}
+                    helperText="Upload an appetizing image of your menu item. Recommended: 800x600px or larger"
+                    required={false}
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1711,13 +1678,13 @@ const FoodProviderDashboard = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2">Image URL</label>
-                <input
-                  type="url"
+                <ImageUploadField
+                  label="Package Image"
+                  name="image_url"
                   value={packageFormData.image_url}
                   onChange={(e) => setPackageFormData({ ...packageFormData, image_url: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
-                  placeholder="https://example.com/image.jpg"
+                  helperText="Upload an image showcasing your food package. Recommended: 800x600px or larger"
+                  required={false}
                 />
               </div>
 

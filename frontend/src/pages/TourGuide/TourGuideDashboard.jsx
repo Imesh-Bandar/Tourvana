@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import api from '../../services/api';
+import api, { tourGuideBookingAPI } from '../../services/api';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -23,6 +23,8 @@ import { toast } from 'react-hot-toast';
 import GalleryManager from '../../components/Provider/GalleryManager';
 import PackageModal from '../../components/TourGuide/PackageModal';
 import ProviderOrdersTab from '../../components/Dashboard/ProviderOrdersTab';
+import ImageUploadField from '../../components/common/ImageUploadField';
+import MultipleImageUpload from '../../components/common/MultipleImageUpload';
 
 const TourGuideDashboard = () => {
   const { user } = useContext(AuthContext);
@@ -64,7 +66,7 @@ const TourGuideDashboard = () => {
     try {
       setLoading(true);
       // Use the correct API endpoint for tour guide bookings
-      const response = await api.tourGuideBooking.getGuideBookings();
+      const response = await tourGuideBookingAPI.getGuideBookings();
 
       console.log('Tour guide bookings response:', response);
 
@@ -155,7 +157,7 @@ const TourGuideDashboard = () => {
       if (!quote) return;
 
       try {
-        response = await api.put(`/tours/bookings/${bookingId}/status`, {
+        response = await tourGuideBookingAPI.updateStatus(bookingId, {
           status: 'confirmed',
           custom_quote: parseFloat(quote),
           custom_quote_details: details || '',
@@ -170,7 +172,7 @@ const TourGuideDashboard = () => {
       if (!confirm('Accept this booking?')) return;
 
       try {
-        response = await api.put(`/tours/bookings/${bookingId}/status`, {
+        response = await tourGuideBookingAPI.updateStatus(bookingId, {
           status: 'confirmed',
           guide_response: 'Booking confirmed! Looking forward to guiding you.'
         });
@@ -192,7 +194,7 @@ const TourGuideDashboard = () => {
     if (!reason) return;
 
     try {
-      const response = await api.put(`/tours/bookings/${bookingId}/status`, {
+      const response = await tourGuideBookingAPI.updateStatus(bookingId, {
         status: 'rejected',
         guide_response: reason
       });
@@ -211,7 +213,7 @@ const TourGuideDashboard = () => {
     if (!confirm('Start this trip?')) return;
 
     try {
-      const response = await api.put(`/tours/bookings/${bookingId}/start-trip`);
+      const response = await tourGuideBookingAPI.startTrip(bookingId);
 
       if (response.success) {
         toast.success('Trip started successfully!');
@@ -227,7 +229,7 @@ const TourGuideDashboard = () => {
     if (!confirm('Mark this trip as completed?')) return;
 
     try {
-      const response = await api.put(`/tours/bookings/${bookingId}/complete-trip`);
+      const response = await tourGuideBookingAPI.completeTrip(bookingId);
 
       if (response.success) {
         toast.success('Trip completed successfully!');
@@ -241,7 +243,7 @@ const TourGuideDashboard = () => {
 
   const viewBookingDetails = async (bookingId) => {
     try {
-      const response = await api.get(`/tours/bookings/${bookingId}`);
+      const response = await tourGuideBookingAPI.getBookingDetails(bookingId);
       if (response.success) {
         setSelectedBooking(response.data.booking);
         setShowBookingDetails(true);

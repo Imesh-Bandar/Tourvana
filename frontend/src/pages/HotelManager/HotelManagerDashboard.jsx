@@ -3257,6 +3257,8 @@ import { AuthContext } from '../../context/AuthContext';
 import { hotelBookingAPI } from '../../services/api';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
+import ImageUploadField from '../../components/common/ImageUploadField';
+import MultipleImageUpload from '../../components/common/MultipleImageUpload';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -4026,13 +4028,23 @@ const HotelManagerDashboard = () => {
 
                       <p className="text-gray-600 text-sm mb-3 line-clamp-2">{room.description}</p>
 
-                      <div className="flex justify-between items-center mb-3">
-                        <span className="text-sm text-gray-500">
-                          Capacity: {room.capacity} guests
-                        </span>
-                        <span className="text-lg font-bold text-orange-600">
-                          ${room.price_per_night}/night
-                        </span>
+                      <div className="mb-3 space-y-1">
+                        {room.location && (
+                          <div className="flex justify-between text-sm">
+                            <span className="text-gray-500">Location:</span>
+                            <span className="font-medium">{room.location}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between text-sm">
+                          <span className="text-gray-500">Capacity:</span>
+                          <span className="font-medium">{room.capacity} guests</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-gray-500">Price:</span>
+                          <span className="text-lg font-bold text-orange-600">
+                            ${room.price_per_night}/night
+                          </span>
+                        </div>
                       </div>
 
                       {room.amenities && room.amenities.length > 0 && (
@@ -4167,7 +4179,9 @@ const HotelManagerDashboard = () => {
                     <div className="mb-3 space-y-2">
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-600">Room Type:</span>
-                        <span className="font-medium capitalize">{pkg.room_type}</span>
+                        <span className="font-medium capitalize">
+                          {pkg.room_types ? pkg.room_types.join(', ') : pkg.room_type || 'N/A'}
+                        </span>
                       </div>
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-600">Duration:</span>
@@ -4177,6 +4191,15 @@ const HotelManagerDashboard = () => {
                         <span className="text-gray-600">Max Guests:</span>
                         <span className="font-medium">{pkg.max_guests} people</span>
                       </div>
+                      {pkg.inclusions && pkg.inclusions.length > 0 && (
+                        <div className="flex justify-between text-sm">
+                          <span className="text-gray-600">Inclusions:</span>
+                          <span className="font-medium text-right">
+                            {pkg.inclusions.slice(0, 2).join(', ')}
+                            {pkg.inclusions.length > 2 && ` +${pkg.inclusions.length - 2} more`}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <p className="text-2xl font-bold text-orange-600 mb-4">
@@ -4594,7 +4617,6 @@ const RoomForm = ({ room, onSave, onCancel }) => {
   });
 
   const [newAmenity, setNewAmenity] = useState('');
-  const [newImage, setNewImage] = useState('');
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -4626,22 +4648,6 @@ const RoomForm = ({ room, onSave, onCancel }) => {
     }));
   };
 
-  const addImage = () => {
-    if (newImage.trim() && !formData.images.includes(newImage.trim())) {
-      setFormData(prev => ({
-        ...prev,
-        images: [...prev.images, newImage.trim()]
-      }));
-      setNewImage('');
-    }
-  };
-
-  const removeImage = (image) => {
-    setFormData(prev => ({
-      ...prev,
-      images: prev.images.filter(img => img !== image)
-    }));
-  };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
@@ -4794,40 +4800,15 @@ const RoomForm = ({ room, onSave, onCancel }) => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Room Images
-              </label>
-              <div className="flex gap-2 mb-2">
-                <input
-                  type="url"
-                  value={newImage}
-                  onChange={(e) => setNewImage(e.target.value)}
-                  placeholder="Add image URL"
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
-                <button
-                  type="button"
-                  onClick={addImage}
-                  className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600"
-                >
-                  Add
-                </button>
-              </div>
-              <div className="space-y-2">
-                {formData.images.map((image, index) => (
-                  <div key={index} className="flex items-center gap-2 p-2 bg-gray-50 rounded">
-                    <img src={image} alt="Room" className="w-16 h-16 object-cover rounded" />
-                    <span className="flex-1 text-sm text-gray-600 truncate">{image}</span>
-                    <button
-                      type="button"
-                      onClick={() => removeImage(image)}
-                      className="text-red-600 hover:text-red-800"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ))}
-              </div>
+              <MultipleImageUpload
+                label="Room Images"
+                name="images"
+                value={formData.images}
+                onChange={handleChange}
+                maxImages={8}
+                helperText="Upload multiple images to showcase your room. First image will be the main photo."
+                required={false}
+              />
             </div>
 
             <div className="flex gap-4 pt-6 border-t">
@@ -4996,15 +4977,13 @@ const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) 
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Image URL
-                </label>
-                <input
-                  type="url"
+                <ImageUploadField
+                  label="Package Image"
                   name="image_url"
                   value={formData.image_url}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                  helperText="Upload an image to showcase your package. Recommended: 800x600px or larger"
+                  required={false}
                 />
               </div>
 

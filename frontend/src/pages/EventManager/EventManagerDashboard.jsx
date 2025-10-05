@@ -3,6 +3,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { eventBookingAPI } from '../../services/api';
 import api from '../../services/api';
 import GalleryManager from '../../components/Provider/GalleryManager';
+import ImageUploadField from '../../components/common/ImageUploadField';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -1963,15 +1964,13 @@ const EventForm = ({ event, onSave, onCancel }) => {
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Event Image URL
-                </label>
-                <input
-                  type="url"
+                <ImageUploadField
+                  label="Event Image"
                   name="image_url"
                   value={formData.image_url}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                  helperText="Upload an engaging image for your event. Recommended: 1200x800px or larger"
+                  required={false}
                 />
               </div>
 
