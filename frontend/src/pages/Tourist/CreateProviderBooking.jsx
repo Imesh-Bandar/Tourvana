@@ -100,7 +100,7 @@ const CreateProviderBooking = () => {
       setFormData(prev => ({
         ...prev,
         provider_id: providerData._id || providerData.id,
-        provider_type: providerData.primary_role || providerData.provider_type
+        provider_type: providerData.primary_role || providerData.role || providerData.provider_type
       }));
     }
   }, [providerId, location.state]);
@@ -111,7 +111,7 @@ const CreateProviderBooking = () => {
       setFormData(prev => ({
         ...prev,
         provider_id: prev.provider_id || provider._id || provider.id,
-        provider_type: prev.provider_type || provider.primary_role
+        provider_type: prev.provider_type || provider.primary_role || provider.role || provider.provider_type
       }));
     }
   }, [provider, formData.provider_id, formData.provider_type]);
@@ -125,8 +125,8 @@ const CreateProviderBooking = () => {
         setProvider(response.data);
         setFormData(prev => ({
           ...prev,
-          provider_id: response.data._id,
-          provider_type: response.data.primary_role
+          provider_id: response.data._id || response.data.id,
+          provider_type: response.data.primary_role || response.data.role || response.data.provider_type
         }));
       }
     } catch (error) {
@@ -172,7 +172,7 @@ const CreateProviderBooking = () => {
 
     // Check if provider is available (either from state or form data)
     const currentProviderId = formData.provider_id || provider?._id || provider?.id || providerId;
-    const currentProviderType = formData.provider_type || provider?.primary_role;
+    const currentProviderType = formData.provider_type || provider?.primary_role || provider?.role || provider?.provider_type;
 
     if (!currentProviderId) {
       newErrors.provider_id = 'Provider is required';
@@ -226,7 +226,7 @@ const CreateProviderBooking = () => {
     const updatedFormData = {
       ...formData,
       provider_id: formData.provider_id || provider?._id || provider?.id || providerId,
-      provider_type: formData.provider_type || provider?.primary_role
+      provider_type: formData.provider_type || provider?.primary_role || provider?.role || provider?.provider_type
     };
 
     // Update form data state
@@ -327,7 +327,7 @@ const CreateProviderBooking = () => {
     );
   }
 
-  const config = provider ? providerTypeConfig[provider.primary_role] : null;
+  const config = provider ? providerTypeConfig[provider.primary_role || provider.role || provider.provider_type] : null;
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
