@@ -92,7 +92,7 @@ const HotelsBrowsePage = () => {
   };
 
   const handleBookRoom = (room) => {
-    navigate('/hotel-booking', {
+    navigate('/booking/hotel-booking', {
       state: {
         room,
         bookingData: {
@@ -182,7 +182,7 @@ const HotelsBrowsePage = () => {
 
   const filteredRooms = rooms.filter(room => {
     if (filters.room_type && room.room_type?.toLowerCase() !== filters.room_type.toLowerCase()) return false;
-    if (filters.guests && room.max_occupancy < parseInt(filters.guests)) return false;
+    if (filters.guests && (room.capacity || 0) < parseInt(filters.guests)) return false;
     return true;
   });
 
@@ -398,7 +398,7 @@ const HotelsBrowsePage = () => {
 
                     <div className="flex items-center gap-2 text-sm text-slate-600">
                       <UserGroupIcon className="w-4 h-4" />
-                      <span>Max {room.max_occupancy || 2} guests</span>
+                      <span>Max {room.capacity || 2} guests</span>
                     </div>
 
                     {room.amenities && room.amenities.length > 0 && (
@@ -539,7 +539,7 @@ const HotelsBrowsePage = () => {
                   <input
                     type="number"
                     min="1"
-                    max={selectedRoom.max_occupancy || 10}
+                    max={selectedRoom.capacity || 10}
                     value={bookingForm.number_of_guests}
                     onChange={(e) => setBookingForm({ ...bookingForm, number_of_guests: e.target.value })}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"

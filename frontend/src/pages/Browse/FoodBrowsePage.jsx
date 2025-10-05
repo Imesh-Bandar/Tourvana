@@ -136,17 +136,19 @@ const FoodBrowsePage = () => {
   };
 
   const getItemPrice = (item) => {
-    if (item.discounted_price?.$numberDecimal) {
-      return parseFloat(item.discounted_price.$numberDecimal);
+    const price = item?.price ?? item?.total_price;
+    if (price && typeof price === 'object' && price.$numberDecimal) {
+      return parseFloat(price.$numberDecimal);
     }
-    if (item.total_price?.$numberDecimal) {
-      return parseFloat(item.total_price.$numberDecimal);
-    }
-    return parseFloat(item.price || 0);
+    if (typeof price === 'number') return price;
+    return parseFloat(price || 0);
   };
 
   const formatPrice = (price) => {
-    return typeof price === 'number' ? price.toFixed(2) : parseFloat(price || 0).toFixed(2);
+    if (price && typeof price === 'object' && price.$numberDecimal) {
+      return parseFloat(price.$numberDecimal).toFixed(2);
+    }
+    return (typeof price === 'number' ? price : parseFloat(price || 0)).toFixed(2);
   };
 
   const clearFilters = () => {
@@ -341,20 +343,15 @@ const FoodBrowsePage = () => {
                     </div>
 
                     <div className="p-4">
-                      <h3 className="text-lg font-bold text-gray-900 mb-2">{pkg.display_name}</h3>
-                      <p className="text-sm text-gray-600 mb-3 capitalize">{pkg.package_type.replace('_', ' ')}</p>
+                      <h3 className="text-lg font-bold text-gray-900 mb-2">{pkg.name}</h3>
+                      <p className="text-sm text-gray-600 mb-3 capitalize">{(pkg.category || '').replace('_', ' ')}</p>
 
                       <div className="mb-3">
-                        <p className="text-xs text-gray-500">Includes {pkg.food_items?.length || 0} items</p>
+                        <p className="text-xs text-gray-500">Includes {pkg.items?.length || 0} items</p>
                       </div>
 
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center space-x-2">
-                          {pkg.discounted_price?.$numberDecimal && (
-                            <span className="text-lg line-through text-gray-400">
-                              ${formatPrice(pkg.total_price?.$numberDecimal)}
-                            </span>
-                          )}
                           <span className="text-xl font-bold text-orange-600">
                             ${formatPrice(getItemPrice(pkg))}
                           </span>
