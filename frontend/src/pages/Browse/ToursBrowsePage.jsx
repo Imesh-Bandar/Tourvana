@@ -55,7 +55,7 @@ const ToursBrowsePage = () => {
     try {
       setLoading(true);
       // Try real API first (public endpoint)
-      const response = await API.default.getPublic('/trip-packages');
+      const response = await API.default.get('/trip-packages/public');
       const rawPackages = Array.isArray(response?.data?.packages)
         ? response.data.packages
         : Array.isArray(response?.data)
