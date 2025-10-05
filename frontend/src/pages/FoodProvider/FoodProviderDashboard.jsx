@@ -454,6 +454,12 @@ const FoodProviderDashboard = () => {
     e.preventDefault();
     try {
       setLoading(true);
+
+      let imageUrl = packageFormData.image_url;
+      if (imageUpload) {
+        imageUrl = await handleImageUpload(imageUpload);
+      }
+
       const packageData = {
         name: packageFormData.name.trim(),
         description: packageFormData.description.trim(),
@@ -463,7 +469,7 @@ const FoodProviderDashboard = () => {
         serves: parseInt(packageFormData.serves),
         preparation_time: parseInt(packageFormData.preparation_time),
         is_available: packageFormData.is_available,
-        image_url: packageFormData.image_url || ''
+        image_url: imageUrl || ''
       };
 
       const response = await foodProviderAPI.createPackage(packageData);
@@ -488,6 +494,12 @@ const FoodProviderDashboard = () => {
     e.preventDefault();
     try {
       setLoading(true);
+
+      let imageUrl = packageFormData.image_url;
+      if (imageUpload) {
+        imageUrl = await handleImageUpload(imageUpload);
+      }
+
       const packageData = {
         name: packageFormData.name.trim(),
         description: packageFormData.description.trim(),
@@ -497,7 +509,7 @@ const FoodProviderDashboard = () => {
         serves: parseInt(packageFormData.serves),
         preparation_time: parseInt(packageFormData.preparation_time),
         is_available: packageFormData.is_available,
-        image_url: packageFormData.image_url || ''
+        image_url: imageUrl || ''
       };
 
       const response = await foodProviderAPI.updatePackage(editingPackage._id, packageData);
@@ -633,6 +645,7 @@ const FoodProviderDashboard = () => {
       image_url: ''
     });
     setEditingPackage(null);
+    setImageUpload(null);
   };
 
   const getStatusBadgeClass = (status) => {
@@ -1711,14 +1724,44 @@ const FoodProviderDashboard = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2">Image URL</label>
-                <input
-                  type="url"
-                  value={packageFormData.image_url}
-                  onChange={(e) => setPackageFormData({ ...packageFormData, image_url: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
-                  placeholder="https://example.com/image.jpg"
-                />
+                <label className="block text-sm font-medium mb-2">Package Image</label>
+                <div className="space-y-4">
+                  {(packageFormData.image_url || imageUpload) && (
+                    <div className="flex items-center space-x-4">
+                      <img
+                        src={imageUpload ? URL.createObjectURL(imageUpload) : packageFormData.image_url}
+                        alt="Preview"
+                        className="w-20 h-20 object-cover rounded-lg border"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPackageFormData({ ...packageFormData, image_url: '' });
+                          setImageUpload(null);
+                        }}
+                        className="text-red-600 hover:text-red-800 text-sm"
+                      >
+                        Remove Image
+                      </button>
+                    </div>
+                  )}
+                  <div className="flex space-x-4">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setImageUpload(e.target.files[0])}
+                      className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
+                    />
+                    <span className="text-gray-400">or</span>
+                    <input
+                      type="url"
+                      value={packageFormData.image_url}
+                      onChange={(e) => setPackageFormData({ ...packageFormData, image_url: e.target.value })}
+                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                      placeholder="Enter image URL"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="flex items-center gap-2">
