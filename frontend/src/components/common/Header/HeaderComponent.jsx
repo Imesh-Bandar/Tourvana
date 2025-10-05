@@ -83,6 +83,8 @@ const HeaderComponent = () => {
     { name: 'Browse Hotels', href: '/browse/hotels', icon: null },
     { name: 'Browse Tours', href: '/browse/tours', icon: null },
     { name: 'All Providers', href: '/providers', icon: MagnifyingGlassIcon },
+    { name: 'About Us', href: '/about', icon: null },
+    { name: 'Contact Us', href: '/contact', icon: null },
   ];
 
   // Add user-specific navigation items
