@@ -42,6 +42,10 @@ const TourGuideDashboard = () => {
   const [viewingPackage, setViewingPackage] = useState(null);
   const [packageViewLoading, setPackageViewLoading] = useState(false);
 
+  // Image upload state
+  const [imageUpload, setImageUpload] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
+
   const [stats, setStats] = useState({
     totalBookings: 0,
     pendingBookings: 0,
@@ -60,6 +64,45 @@ const TourGuideDashboard = () => {
     }
   }, [activeTab, selectedStatus]);
 
+  const handleImageUpload = async (file) => {
+    if (!file) return '';
+
+    const formData = new FormData();
+    formData.append('service_image', file);
+
+    try {
+      setImageUploading(true);
+
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
+      const token = localStorage.getItem('token');
+      
+      const response = await fetch(`${API_URL}/api/v1/upload/image`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          toast.success('Image uploaded successfully!');
+          return data.data.imageUrl;
+        }
+      }
+      
+      toast.error('Failed to upload image');
+      return '';
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast.error('Failed to upload image');
+      return '';
+    } finally {
+      setImageUploading(false);
+    }
+  };
+
   const fetchBookings = async () => {
     try {
       setLoading(true);
@@ -69,8 +112,8 @@ const TourGuideDashboard = () => {
       console.log('Tour guide bookings response:', response);
 
       if (response && response.success) {
-        // Check if data is directly in response or nested in response.data
-        const bookingsData = response.data?.bookings || response.data || [];
+        // The backend returns data as an array directly
+        const bookingsData = response.data || [];
         setBookings(bookingsData);
         calculateStats(bookingsData);
       } else {
@@ -1207,6 +1250,10 @@ const TourGuideDashboard = () => {
         onSave={handleSavePackage}
         package={selectedPackage}
         isEditing={isEditingPackage}
+        imageUpload={imageUpload}
+        setImageUpload={setImageUpload}
+        imageUploading={imageUploading}
+        handleImageUpload={handleImageUpload}
       />
     </div>
   );
