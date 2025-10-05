@@ -100,19 +100,31 @@ const CreateProviderBooking = () => {
       setFormData(prev => ({
         ...prev,
         provider_id: providerData._id || providerData.id,
-        provider_type: providerData.primary_role || providerData.provider_type
+        provider_type: providerData.primary_role || providerData.provider_type || ''
       }));
     }
   }, [providerId, location.state]);
 
   // Update form data when provider is loaded
   useEffect(() => {
-    if (provider && (!formData.provider_id || !formData.provider_type)) {
-      setFormData(prev => ({
-        ...prev,
-        provider_id: prev.provider_id || provider._id,
-        provider_type: prev.provider_type || provider.primary_role
-      }));
+    if (provider) {
+      const needsProviderId = !formData.provider_id;
+      const needsProviderType = !formData.provider_type || formData.provider_type === '';
+      
+      if (needsProviderId || needsProviderType) {
+        console.log('Updating form data with provider info:', { 
+          provider, 
+          needsProviderId, 
+          needsProviderType,
+          currentFormData: formData 
+        });
+        
+        setFormData(prev => ({
+          ...prev,
+          provider_id: prev.provider_id || provider._id || provider.id,
+          provider_type: (prev.provider_type && prev.provider_type !== '') ? prev.provider_type : provider.primary_role
+        }));
+      }
     }
   }, [provider, formData.provider_id, formData.provider_type]);
 
@@ -125,7 +137,7 @@ const CreateProviderBooking = () => {
         setProvider(response.data);
         setFormData(prev => ({
           ...prev,
-          provider_id: response.data._id,
+          provider_id: response.data._id || response.data.id,
           provider_type: response.data.primary_role
         }));
       }
@@ -171,14 +183,14 @@ const CreateProviderBooking = () => {
     const newErrors = {};
 
     // Check if provider is available (either from state or form data)
-    const currentProviderId = formData.provider_id || provider?._id || providerId;
+    const currentProviderId = formData.provider_id || provider?._id || provider?.id || providerId;
     const currentProviderType = formData.provider_type || provider?.primary_role;
 
     if (!currentProviderId) {
       newErrors.provider_id = 'Provider is required';
       console.error('Validation failed: Missing provider_id', { formData, provider, providerId });
     }
-    if (!currentProviderType) {
+    if (!currentProviderType || currentProviderType === '') {
       newErrors.provider_type = 'Provider type is required';
       console.error('Validation failed: Missing provider_type', { formData, provider });
     }
@@ -225,7 +237,7 @@ const CreateProviderBooking = () => {
     // Ensure provider data is set in form data before validation
     const updatedFormData = {
       ...formData,
-      provider_id: formData.provider_id || provider?._id || providerId,
+      provider_id: formData.provider_id || provider?._id || provider?.id || providerId,
       provider_type: formData.provider_type || provider?.primary_role
     };
 
@@ -243,7 +255,7 @@ const CreateProviderBooking = () => {
       validationErrors.provider_id = 'Provider is required';
       console.error('Validation failed: Missing provider_id', { updatedFormData, provider, providerId });
     }
-    if (!currentProviderType) {
+    if (!currentProviderType || currentProviderType === '') {
       validationErrors.provider_type = 'Provider type is required';
       console.error('Validation failed: Missing provider_type', { updatedFormData, provider });
     }
