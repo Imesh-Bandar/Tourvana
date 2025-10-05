@@ -912,7 +912,7 @@ export const foodPackageAPI = {
 export const eventBookingAPI = {
   // Create event booking
   createBooking: async (bookingData) => {
-    return apiCall('/event-bookings', {
+    return apiCall('/event-bookings/create', {
       method: 'POST',
       auth: true,
       body: JSON.stringify(bookingData),
@@ -965,7 +965,7 @@ export const eventBookingAPI = {
 
   // Cancel event booking (alias for consistency)
   cancelEventBooking: async (bookingId, data = {}) => {
-    return apiCall(`/events/bookings/${bookingId}/cancel`, {
+    return apiCall(`/event-bookings/${bookingId}/cancel`, {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(data),

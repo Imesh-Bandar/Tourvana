@@ -138,7 +138,7 @@ const EventDetailsPage = () => {
       };
       
       // Use the correct event bookings endpoint
-      const response = await api.post('/events/bookings', bookingData);
+      const response = await api.post('/event-bookings/create', bookingData);
       
       if (response.data && response.data.success) {
         toast.success('Booking successful!');

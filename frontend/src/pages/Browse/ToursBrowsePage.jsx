@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { searchAPI, tourGuideBookingAPI } from '../../services/api';
+import api from '../../services/api';
 import { toast } from 'react-hot-toast';
 import TourBookingModal from '../../components/Booking/TourBookingModal';
 import {
@@ -225,35 +226,30 @@ const ToursBrowsePage = () => {
           languages: ['English', 'German'],
           images: ['/api/placeholder/400/300', '/api/placeholder/400/300'],
           guide: {
-            name: pkg.guide_id?.name || 'Tour Guide',
-            rating: pkg.average_rating || 4.5,
-            email: pkg.guide_id?.email,
-            phone: pkg.guide_id?.contact_number,
-            id: pkg.guide_id?._id,
-            languages: pkg.languages_offered || ['English'],
-            specialties: []
+            name: 'Sarah Mitchell',
+            rating: 4.9,
+            experience_years: 7,
+            languages: ['English', 'German'],
+            specialties: ['Photography', 'Landscape', 'Golden Hour', 'Composition']
           },
-          highlights: pkg.highlights || [],
-          includes: pkg.inclusions || [],
-          excludes: pkg.exclusions || [],
-          available_dates: pkg.available_dates || [],
-          is_active: pkg.is_active !== false,
-          package_id: pkg._id,
-          duration_days: pkg.duration?.days || 1,
-          duration_nights: pkg.duration?.nights || 0,
-          transportation_included: pkg.transportation_included,
-          accommodation_included: pkg.accommodation_included,
-          meals_included: pkg.meals_included,
-          difficulty_level: pkg.difficulty_level
-        }));
-        
-        // Filter only active tours
-        const activeTours = mappedTours.filter(tour => tour.is_active);
-        setTours(activeTours);
-      } else {
-        setTours([]);
-        console.error('Invalid response format:', response);
-      }
+          highlights: [
+            'Capture stunning sunset photos',
+            'Professional photography tips',
+            'Visit 4 scenic locations',
+            'Small intimate group',
+            'Photo editing basics'
+          ],
+          includes: ['Professional photographer guide', 'Photography tips handout', 'Transportation between spots'],
+          excludes: ['Camera equipment', 'Photo prints', 'Editing software'],
+          available_dates: ['2024-07-11', '2024-07-12', '2024-07-13'],
+          schedule: {
+            start_times: ['17:00'], // Sunset tour
+            days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+          }
+        }
+      ];
+      
+      setTours(sampleTours);
     } catch (error) {
       console.error('Error fetching tours:', error);
       setTours([]);
