@@ -11,12 +11,9 @@ import {
 const router = express.Router();
 
 // Public routes for hotels that don't require authentication
-router.get("/", getPublicHotels);
-router.get("/:id", getPublicHotelById);
-router.get("/:hotelId/rooms", getPublicRoomsByHotelId);
-router.get("/:hotelId/packages", getPublicHotelPackages);
+// NOTE: Define explicit '/hotels' routes BEFORE dynamic '/:id' to avoid conflicts
 
-// Get all hotels with their basic info
+// Enhanced list with sample rooms summary
 router.get('/hotels', async (req, res) => {
     try {
         const { page = 1, limit = 12, location, rating_min, price_max } = req.query;
@@ -48,7 +45,7 @@ router.get('/hotels', async (req, res) => {
         const hotelsWithRooms = await Promise.all(
             hotels.map(async (hotel) => {
                 const rooms = await Room.find({
-                    hotel_manager_id: hotel._id,
+                    manager_id: hotel._id,
                     is_available: true
                 }).select('room_type price_per_night capacity amenities');
 
@@ -84,7 +81,7 @@ router.get('/hotels', async (req, res) => {
     }
 });
 
-// Get hotel details by ID
+// Enhanced hotel details by ID
 router.get('/hotels/:hotelId', async (req, res) => {
     try {
         const { hotelId } = req.params;
@@ -104,7 +101,7 @@ router.get('/hotels/:hotelId', async (req, res) => {
 
         // Get all rooms for this hotel
         const rooms = await Room.find({
-            hotel_manager_id: hotelId,
+            manager_id: hotelId,
             is_available: true
         });
 
@@ -130,7 +127,7 @@ router.get('/hotels/:hotelId', async (req, res) => {
     }
 });
 
-// Get rooms for a specific hotel
+// Enhanced rooms for a specific hotel
 router.get('/hotels/:hotelId/rooms', async (req, res) => {
     try {
         const { hotelId } = req.params;
@@ -170,5 +167,11 @@ router.get('/hotels/:hotelId/rooms', async (req, res) => {
         });
     }
 });
+
+// Basic public endpoints
+router.get("/", getPublicHotels);
+router.get("/:id", getPublicHotelById);
+router.get("/:hotelId/rooms", getPublicRoomsByHotelId);
+router.get("/:hotelId/packages", getPublicHotelPackages);
 
 export default router;
