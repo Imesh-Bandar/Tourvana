@@ -1858,6 +1858,28 @@ const api = {
     getPackagesByCategory: (category, params) => api.get(`/public/food/packages/category/${category}`, { params }),
     getPackagesByProvider: (providerId, params) => api.get(`/public/food/packages/provider/${providerId}`, { params })
   },
+
+  // Public Hotels API (no auth required)
+  publicHotels: {
+    // Get list of hotels with basic info and sample rooms
+    getHotels: async (params = {}) => {
+      const queryString = new URLSearchParams(params).toString();
+      const qs = queryString ? `?${queryString}` : '';
+      return apiCall(`/public/hotels${qs}`, { method: 'GET' });
+    },
+
+    // Get single hotel details with its rooms summary
+    getHotelById: async (hotelId) => {
+      return apiCall(`/public/hotels/${hotelId}`, { method: 'GET' });
+    },
+
+    // Get rooms for a specific hotel
+    getRoomsByHotel: async (hotelId, params = {}) => {
+      const queryString = new URLSearchParams(params).toString();
+      const qs = queryString ? `?${queryString}` : '';
+      return apiCall(`/public/hotels/${hotelId}/rooms${qs}`, { method: 'GET' });
+    }
+  },
 };
 
 export default api;

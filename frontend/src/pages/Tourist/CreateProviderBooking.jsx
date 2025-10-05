@@ -87,6 +87,17 @@ const CreateProviderBooking = () => {
     }
   };
 
+  // Helper: derive provider id and type from various shapes
+  const getProviderId = (providerObj) => {
+    if (!providerObj) return null;
+    return providerObj.id || providerObj._id || null;
+  };
+
+  const getProviderType = (providerObj) => {
+    if (!providerObj) return null;
+    return providerObj.primary_role || providerObj.role || providerObj.provider_type || null;
+  };
+
   // Fetch provider details on mount
   useEffect(() => {
     if (providerId) {
@@ -178,7 +189,7 @@ const CreateProviderBooking = () => {
       newErrors.provider_id = 'Provider is required';
       console.error('Validation failed: Missing provider_id', { formData, provider, providerId });
     }
-    if (!currentProviderType) {
+    if (!currentProviderType || currentProviderType === '') {
       newErrors.provider_type = 'Provider type is required';
       console.error('Validation failed: Missing provider_type', { formData, provider });
     }
@@ -243,7 +254,7 @@ const CreateProviderBooking = () => {
       validationErrors.provider_id = 'Provider is required';
       console.error('Validation failed: Missing provider_id', { updatedFormData, provider, providerId });
     }
-    if (!currentProviderType) {
+    if (!currentProviderType || currentProviderType === '') {
       validationErrors.provider_type = 'Provider type is required';
       console.error('Validation failed: Missing provider_type', { updatedFormData, provider });
     }
@@ -336,9 +347,9 @@ const CreateProviderBooking = () => {
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              {config && (
-                <div className={`w-16 h-16 bg-${config.color}-100 rounded-full flex items-center justify-center text-3xl`}>
-                  {config.icon}
+              {effectiveConfig && (
+                <div className={`w-16 h-16 bg-${effectiveConfig.color}-100 rounded-full flex items-center justify-center text-3xl`}>
+                  {effectiveConfig.icon}
                 </div>
               )}
               <div>
