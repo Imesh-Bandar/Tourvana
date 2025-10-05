@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { searchAPI, tourGuideBookingAPI } from '../../services/api';
-import api from '../../services/api';
+import api, { searchAPI, tourGuideBookingAPI } from '../../services/api';
 import { toast } from 'react-hot-toast';
 import TourBookingModal from '../../components/Booking/TourBookingModal';
 import {
@@ -89,13 +88,15 @@ const ToursBrowsePage = () => {
           excludes: ['Camera equipment', 'Photo prints', 'Editing software'],
           available_dates: ['2024-07-11', '2024-07-12', '2024-07-13'],
           schedule: {
-            start_times: ['17:00'], // Sunset tour
+            start_times: ['17:00'],
             days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
           }
-        }
-      ];
-      
-      setTours(sampleTours);
+        }));
+
+        setTours(formatted);
+      } else {
+        setTours([]);
+      }
     } catch (error) {
       console.error('Error fetching tours:', error);
       setTours([]);
