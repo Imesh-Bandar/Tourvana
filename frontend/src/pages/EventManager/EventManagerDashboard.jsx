@@ -2,7 +2,14 @@ import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { eventBookingAPI } from '../../services/api';
 import api from '../../services/api';
+import { toast } from 'react-hot-toast';
 import GalleryManager from '../../components/Provider/GalleryManager';
+import {
+  uploadImage,
+  validateImageFile,
+  createImagePreview,
+  revokeImagePreview
+} from '../../utils/imageUpload';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -12,7 +19,8 @@ import {
   CheckCircleIcon,
   XCircleIcon,
   QrCodeIcon,
-  PhotoIcon
+  PhotoIcon,
+  CloudArrowUpIcon
 } from '@heroicons/react/24/outline';
 
 const EventManagerDashboard = () => {
@@ -1808,9 +1816,67 @@ const EventForm = ({ event, onSave, onCancel }) => {
     age_restrictions: event?.age_restrictions || ''
   });
 
-  const handleSubmit = (e) => {
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState('');
+  const [uploading, setUploading] = useState(false);
+
+  React.useEffect(() => {
+    return () => {
+      // Clean up preview URL on unmount
+      if (imagePreview && imagePreview.startsWith('blob:')) {
+        revokeImagePreview(imagePreview);
+      }
+    };
+  }, [imagePreview]);
+
+  const handleImageUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const validation = validateImageFile(file);
+      if (validation.valid) {
+        setImageFile(file);
+        setImagePreview(createImagePreview(file));
+      } else {
+        toast.error(validation.error);
+      }
+    }
+  };
+
+  const removeImage = () => {
+    if (imagePreview && imagePreview.startsWith('blob:')) {
+      revokeImagePreview(imagePreview);
+    }
+    setImageFile(null);
+    setImagePreview('');
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSave(formData);
+    
+    let imageUrl = formData.image_url;
+    
+    // Upload image if there is one
+    if (imageFile) {
+      setUploading(true);
+      try {
+        const result = await uploadImage(imageFile);
+        if (result.success && result.data.url) {
+          imageUrl = result.data.url;
+        }
+      } catch (error) {
+        console.error('Error uploading image:', error);
+        toast.error('Failed to upload image');
+        setUploading(false);
+        return;
+      } finally {
+        setUploading(false);
+      }
+    }
+    
+    onSave({
+      ...formData,
+      image_url: imageUrl
+    });
   };
 
   const handleChange = (e) => {
@@ -1964,15 +2030,75 @@ const EventForm = ({ event, onSave, onCancel }) => {
 
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Event Image URL
+                  Event Image
                 </label>
+                
+                {/* File Upload Section */}
+                <div className="mb-4 p-4 border-2 border-dashed border-gray-300 rounded-lg">
+                  <div className="text-center">
+                    <CloudArrowUpIcon className="mx-auto h-12 w-12 text-gray-400" />
+                    <div className="mt-4">
+                      <label htmlFor="event-image-upload" className="cursor-pointer">
+                        <span className="mt-2 block text-sm font-medium text-gray-900">
+                          Click to upload image or drag and drop
+                        </span>
+                        <input
+                          id="event-image-upload"
+                          name="event-image-upload"
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-2">PNG, JPG, GIF, WebP up to 5MB</p>
+                  </div>
+                </div>
+
+                {/* Image preview */}
+                {imagePreview && (
+                  <div className="mb-4">
+                    <div className="relative inline-block">
+                      <img
+                        src={imagePreview}
+                        alt="Event preview"
+                        className="w-32 h-32 object-cover rounded"
+                      />
+                      <button
+                        type="button"
+                        onClick={removeImage}
+                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1"
+                      >
+                        <XCircleIcon className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">New image (will be uploaded on save)</p>
+                  </div>
+                )}
+
+                {/* URL input as alternative */}
                 <input
                   type="url"
                   name="image_url"
                   value={formData.image_url}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                  placeholder="Or enter image URL"
+                  disabled={imageFile !== null}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 disabled:opacity-50"
                 />
+                
+                {/* Show existing image if available */}
+                {formData.image_url && !imagePreview && (
+                  <div className="mt-2">
+                    <img
+                      src={formData.image_url}
+                      alt="Current event"
+                      className="w-32 h-32 object-cover rounded"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Current image</p>
+                  </div>
+                )}
               </div>
 
               <div className="md:col-span-2">
@@ -2019,15 +2145,24 @@ const EventForm = ({ event, onSave, onCancel }) => {
               <button
                 type="button"
                 onClick={onCancel}
-                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                disabled={uploading}
+                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                disabled={uploading}
+                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                {event ? 'Update Event' : 'Create Event'}
+                {uploading ? (
+                  <>
+                    <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span>
+                    Uploading...
+                  </>
+                ) : (
+                  <>{event ? 'Update Event' : 'Create Event'}</>
+                )}
               </button>
             </div>
           </form>

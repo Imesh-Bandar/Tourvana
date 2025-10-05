@@ -3258,6 +3258,13 @@ import { hotelBookingAPI } from '../../services/api';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
 import {
+  uploadImage,
+  uploadMultipleImages,
+  validateImageFile,
+  createImagePreview,
+  revokeImagePreview
+} from '../../utils/imageUpload';
+import {
   PlusIcon,
   MagnifyingGlassIcon,
   PencilIcon,
@@ -3272,6 +3279,7 @@ import {
   CurrencyDollarIcon,
   PhotoIcon,
   ArrowRightOnRectangleIcon,
+  CloudArrowUpIcon,
 } from '@heroicons/react/24/outline';
 
 const GalleryManager = () => <div>Gallery Manager Component</div>;
@@ -4024,6 +4032,12 @@ const HotelManagerDashboard = () => {
                         </span>
                       </div>
 
+                      {room.location && (
+                        <p className="text-sm text-gray-500 mb-2">
+                          📍 {room.location}
+                        </p>
+                      )}
+                      
                       <p className="text-gray-600 text-sm mb-3 line-clamp-2">{room.description}</p>
 
                       <div className="flex justify-between items-center mb-3">
@@ -4167,7 +4181,9 @@ const HotelManagerDashboard = () => {
                     <div className="mb-3 space-y-2">
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-600">Room Type:</span>
-                        <span className="font-medium capitalize">{pkg.room_type}</span>
+                        <span className="font-medium capitalize">
+                          {pkg.room_type || (pkg.room_types && pkg.room_types.length > 0 ? pkg.room_types.join(', ') : 'N/A')}
+                        </span>
                       </div>
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-600">Duration:</span>
@@ -4181,6 +4197,12 @@ const HotelManagerDashboard = () => {
 
                     <p className="text-2xl font-bold text-orange-600 mb-4">
                       ${parseFloat(pkg.price || 0).toFixed(2)}
+                      {pkg.inclusions && pkg.inclusions.length > 0 && (
+                        <span className="text-xs text-gray-500 block mt-1">
+                          Includes: {pkg.inclusions.slice(0, 2).join(', ')}
+                          {pkg.inclusions.length > 2 && ` +${pkg.inclusions.length - 2} more`}
+                        </span>
+                      )}
                     </p>
 
                     <div className="flex gap-2">
@@ -4595,10 +4617,53 @@ const RoomForm = ({ room, onSave, onCancel }) => {
 
   const [newAmenity, setNewAmenity] = useState('');
   const [newImage, setNewImage] = useState('');
+  const [imageFiles, setImageFiles] = useState([]);
+  const [imagePreviews, setImagePreviews] = useState([]);
+  const [uploading, setUploading] = useState(false);
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    return () => {
+      // Clean up preview URLs on unmount
+      imagePreviews.forEach(preview => {
+        if (preview.startsWith('blob:')) {
+          revokeImagePreview(preview);
+        }
+      });
+    };
+  }, [imagePreviews]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSave(formData);
+    
+    // Upload images if there are any new ones
+    if (imageFiles.length > 0) {
+      setUploading(true);
+      try {
+        const uploadedImages = [];
+        
+        for (const file of imageFiles) {
+          const result = await uploadImage(file);
+          if (result.success && result.data.url) {
+            uploadedImages.push(result.data.url);
+          }
+        }
+        
+        // Add uploaded images to formData
+        const updatedFormData = {
+          ...formData,
+          images: [...formData.images, ...uploadedImages]
+        };
+        
+        onSave(updatedFormData);
+      } catch (error) {
+        console.error('Error uploading images:', error);
+        toast.error('Failed to upload images');
+      } finally {
+        setUploading(false);
+      }
+    } else {
+      onSave(formData);
+    }
   };
 
   const handleChange = (e) => {
@@ -4607,6 +4672,41 @@ const RoomForm = ({ room, onSave, onCancel }) => {
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }));
+  };
+
+  const handleImageUpload = (e) => {
+    const files = Array.from(e.target.files);
+    const validFiles = [];
+    const previews = [];
+    
+    files.forEach(file => {
+      const validation = validateImageFile(file);
+      if (validation.valid) {
+        validFiles.push(file);
+        previews.push(createImagePreview(file));
+      } else {
+        toast.error(validation.error);
+      }
+    });
+    
+    setImageFiles(prev => [...prev, ...validFiles]);
+    setImagePreviews(prev => [...prev, ...previews]);
+  };
+
+  const removeNewImage = (index) => {
+    const newFiles = [...imageFiles];
+    const newPreviews = [...imagePreviews];
+    
+    // Revoke the preview URL
+    if (newPreviews[index].startsWith('blob:')) {
+      revokeImagePreview(newPreviews[index]);
+    }
+    
+    newFiles.splice(index, 1);
+    newPreviews.splice(index, 1);
+    
+    setImageFiles(newFiles);
+    setImagePreviews(newPreviews);
   };
 
   const addAmenity = () => {
@@ -4797,12 +4897,63 @@ const RoomForm = ({ room, onSave, onCancel }) => {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Room Images
               </label>
+              
+              {/* File Upload Section */}
+              <div className="mb-4 p-4 border-2 border-dashed border-gray-300 rounded-lg">
+                <div className="text-center">
+                  <CloudArrowUpIcon className="mx-auto h-12 w-12 text-gray-400" />
+                  <div className="mt-4">
+                    <label htmlFor="image-upload" className="cursor-pointer">
+                      <span className="mt-2 block text-sm font-medium text-gray-900">
+                        Click to upload images or drag and drop
+                      </span>
+                      <input
+                        id="image-upload"
+                        name="image-upload"
+                        type="file"
+                        multiple
+                        accept="image/*"
+                        onChange={handleImageUpload}
+                        className="sr-only"
+                      />
+                    </label>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-2">PNG, JPG, GIF, WebP up to 5MB</p>
+                </div>
+              </div>
+
+              {/* New uploaded images preview */}
+              {imagePreviews.length > 0 && (
+                <div className="mb-4">
+                  <h4 className="text-sm font-medium text-gray-700 mb-2">New Images (not saved yet)</h4>
+                  <div className="grid grid-cols-4 gap-2">
+                    {imagePreviews.map((preview, index) => (
+                      <div key={index} className="relative group">
+                        <img
+                          src={preview}
+                          alt={`Preview ${index + 1}`}
+                          className="w-full h-24 object-cover rounded"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeNewImage(index)}
+                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <XCircleIcon className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* URL input for external images */}
               <div className="flex gap-2 mb-2">
                 <input
                   type="url"
                   value={newImage}
                   onChange={(e) => setNewImage(e.target.value)}
-                  placeholder="Add image URL"
+                  placeholder="Or add image URL"
                   className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
                 />
                 <button
@@ -4810,9 +4961,11 @@ const RoomForm = ({ room, onSave, onCancel }) => {
                   onClick={addImage}
                   className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600"
                 >
-                  Add
+                  Add URL
                 </button>
               </div>
+
+              {/* Existing images */}
               <div className="space-y-2">
                 {formData.images.map((image, index) => (
                   <div key={index} className="flex items-center gap-2 p-2 bg-gray-50 rounded">
@@ -4834,15 +4987,24 @@ const RoomForm = ({ room, onSave, onCancel }) => {
               <button
                 type="button"
                 onClick={onCancel}
-                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                disabled={uploading}
+                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                disabled={uploading}
+                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                {room ? 'Update Room' : 'Create Room'}
+                {uploading ? (
+                  <>
+                    <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span>
+                    Uploading...
+                  </>
+                ) : (
+                  <>{room ? 'Update Room' : 'Create Room'}</>
+                )}
               </button>
             </div>
           </form>
@@ -4854,6 +5016,21 @@ const RoomForm = ({ room, onSave, onCancel }) => {
 
 // PackageForm Component
 const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) => {
+  const [imageFiles, setImageFiles] = useState([]);
+  const [imagePreviews, setImagePreviews] = useState([]);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      // Clean up preview URLs on unmount
+      imagePreviews.forEach(preview => {
+        if (preview.startsWith('blob:')) {
+          revokeImagePreview(preview);
+        }
+      });
+    };
+  }, [imagePreviews]);
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData(prev => ({
@@ -4862,11 +5039,63 @@ const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) 
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleImageUpload = (e) => {
+    const files = Array.from(e.target.files);
+    const validFiles = [];
+    const previews = [];
+    
+    files.forEach(file => {
+      const validation = validateImageFile(file);
+      if (validation.valid) {
+        validFiles.push(file);
+        previews.push(createImagePreview(file));
+      } else {
+        toast.error(validation.error);
+      }
+    });
+    
+    setImageFiles(validFiles);
+    setImagePreviews(previews);
+  };
+
+  const removeUploadedImage = () => {
+    // Revoke preview URLs
+    imagePreviews.forEach(preview => {
+      if (preview.startsWith('blob:')) {
+        revokeImagePreview(preview);
+      }
+    });
+    
+    setImageFiles([]);
+    setImagePreviews([]);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
+    let imageUrl = formData.image_url;
+
+    // Upload image if there is one
+    if (imageFiles.length > 0) {
+      setUploading(true);
+      try {
+        const result = await uploadImage(imageFiles[0]);
+        if (result.success && result.data.url) {
+          imageUrl = result.data.url;
+        }
+      } catch (error) {
+        console.error('Error uploading image:', error);
+        toast.error('Failed to upload image');
+        setUploading(false);
+        return;
+      } finally {
+        setUploading(false);
+      }
+    }
 
     const packageData = {
       ...formData,
+      image_url: imageUrl,
       inclusions: typeof formData.inclusions === 'string'
         ? formData.inclusions.split(',').map(item => item.trim()).filter(item => item)
         : formData.inclusions
@@ -4997,15 +5226,75 @@ const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) 
 
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Image URL
+                  Package Image
                 </label>
+                
+                {/* File Upload Section */}
+                <div className="mb-4 p-4 border-2 border-dashed border-gray-300 rounded-lg">
+                  <div className="text-center">
+                    <CloudArrowUpIcon className="mx-auto h-12 w-12 text-gray-400" />
+                    <div className="mt-4">
+                      <label htmlFor="package-image-upload" className="cursor-pointer">
+                        <span className="mt-2 block text-sm font-medium text-gray-900">
+                          Click to upload image or drag and drop
+                        </span>
+                        <input
+                          id="package-image-upload"
+                          name="package-image-upload"
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-2">PNG, JPG, GIF, WebP up to 5MB</p>
+                  </div>
+                </div>
+
+                {/* Image preview */}
+                {imagePreviews.length > 0 && (
+                  <div className="mb-4">
+                    <div className="relative inline-block">
+                      <img
+                        src={imagePreviews[0]}
+                        alt="Package preview"
+                        className="w-32 h-32 object-cover rounded"
+                      />
+                      <button
+                        type="button"
+                        onClick={removeUploadedImage}
+                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1"
+                      >
+                        <XCircleIcon className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">New image (will be uploaded on save)</p>
+                  </div>
+                )}
+
+                {/* URL input as alternative */}
                 <input
                   type="url"
                   name="image_url"
                   value={formData.image_url}
                   onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                  placeholder="Or enter image URL"
+                  disabled={imageFiles.length > 0}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 disabled:opacity-50"
                 />
+                
+                {/* Show existing image if available */}
+                {formData.image_url && !imagePreviews.length && (
+                  <div className="mt-2">
+                    <img
+                      src={formData.image_url}
+                      alt="Current package"
+                      className="w-32 h-32 object-cover rounded"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Current image</p>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -5026,15 +5315,24 @@ const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) 
               <button
                 type="button"
                 onClick={onCancel}
-                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                disabled={uploading}
+                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                disabled={uploading}
+                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                {pkg ? 'Update Package' : 'Create Package'}
+                {uploading ? (
+                  <>
+                    <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span>
+                    Uploading...
+                  </>
+                ) : (
+                  <>{pkg ? 'Update Package' : 'Create Package'}</>
+                )}
               </button>
             </div>
           </form>

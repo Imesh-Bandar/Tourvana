@@ -69,8 +69,9 @@ const TourGuideDashboard = () => {
       console.log('Tour guide bookings response:', response);
 
       if (response && response.success) {
-        // Check if data is directly in response or nested in response.data
-        const bookingsData = response.data?.bookings || response.data || [];
+        // The backend returns data directly, not data.bookings
+        const bookingsData = response.data || [];
+        console.log('Bookings data:', bookingsData);
         setBookings(bookingsData);
         calculateStats(bookingsData);
       } else {

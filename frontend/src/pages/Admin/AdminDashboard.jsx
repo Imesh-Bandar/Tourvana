@@ -116,11 +116,11 @@ const AdminDashboard = () => {
       const token = localStorage.getItem('token');
       
       const [contactsRes, statsRes] = await Promise.all([
-        axios.get(`${API_URL}/api/v1/contacts/all`, {
+        axios.get(`${API_URL}/api/v1/contact/all`, {
           headers: { Authorization: `Bearer ${token}` },
           params: { status: contactStatusFilter === 'all' ? undefined : contactStatusFilter, limit: 100 }
         }),
-        axios.get(`${API_URL}/api/v1/contacts/stats`, {
+        axios.get(`${API_URL}/api/v1/contact/stats`, {
           headers: { Authorization: `Bearer ${token}` }
         })
       ]);
@@ -143,7 +143,7 @@ const AdminDashboard = () => {
       const token = localStorage.getItem('token');
       
       const response = await axios.put(
-        `${API_URL}/api/v1/contacts/${contactId}/status`,
+        `${API_URL}/api/v1/contact/${contactId}/status`,
         { status, admin_notes: notes },
         { headers: { Authorization: `Bearer ${token}` } }
       );

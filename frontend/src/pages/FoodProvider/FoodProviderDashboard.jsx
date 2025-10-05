@@ -5,6 +5,12 @@ import { toast } from 'react-hot-toast';
 import api from '../../services/api';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
 import GalleryManager from '../../components/Provider/GalleryManager';
+import {
+  uploadImage,
+  validateImageFile,
+  createImagePreview,
+  revokeImagePreview
+} from '../../utils/imageUpload';
  
 
 import {
@@ -20,7 +26,8 @@ import {
   CurrencyDollarIcon,
   SparklesIcon,
   BuildingStorefrontIcon,
-  PhotoIcon
+  PhotoIcon,
+  CloudArrowUpIcon
 } from '@heroicons/react/24/outline';
 import ViewMenuItemModal from '../../components/Food/ViewMenuItemModal';
 import ViewPackageModal from '../../components/Food/ViewPackageModal';
@@ -77,6 +84,11 @@ const FoodProviderDashboard = () => {
     is_available: true,
     image_url: ''
   });
+
+  // Image upload states for package form
+  const [packageImageFile, setPackageImageFile] = useState(null);
+  const [packageImagePreview, setPackageImagePreview] = useState('');
+  const [packageUploading, setPackageUploading] = useState(false);
 
   // Dummy packages data
   const dummyPackages = [
@@ -454,6 +466,28 @@ const FoodProviderDashboard = () => {
     e.preventDefault();
     try {
       setLoading(true);
+      
+      let imageUrl = packageFormData.image_url || '';
+      
+      // Upload image if there is one
+      if (packageImageFile) {
+        setPackageUploading(true);
+        try {
+          const result = await uploadImage(packageImageFile);
+          if (result.success && result.data.url) {
+            imageUrl = result.data.url;
+          }
+        } catch (error) {
+          console.error('Error uploading image:', error);
+          toast.error('Failed to upload image');
+          setPackageUploading(false);
+          setLoading(false);
+          return;
+        } finally {
+          setPackageUploading(false);
+        }
+      }
+      
       const packageData = {
         name: packageFormData.name.trim(),
         description: packageFormData.description.trim(),
@@ -463,7 +497,7 @@ const FoodProviderDashboard = () => {
         serves: parseInt(packageFormData.serves),
         preparation_time: parseInt(packageFormData.preparation_time),
         is_available: packageFormData.is_available,
-        image_url: packageFormData.image_url || ''
+        image_url: imageUrl
       };
 
       const response = await foodProviderAPI.createPackage(packageData);
@@ -488,6 +522,28 @@ const FoodProviderDashboard = () => {
     e.preventDefault();
     try {
       setLoading(true);
+      
+      let imageUrl = packageFormData.image_url || '';
+      
+      // Upload image if there is a new one
+      if (packageImageFile) {
+        setPackageUploading(true);
+        try {
+          const result = await uploadImage(packageImageFile);
+          if (result.success && result.data.url) {
+            imageUrl = result.data.url;
+          }
+        } catch (error) {
+          console.error('Error uploading image:', error);
+          toast.error('Failed to upload image');
+          setPackageUploading(false);
+          setLoading(false);
+          return;
+        } finally {
+          setPackageUploading(false);
+        }
+      }
+      
       const packageData = {
         name: packageFormData.name.trim(),
         description: packageFormData.description.trim(),
@@ -497,7 +553,7 @@ const FoodProviderDashboard = () => {
         serves: parseInt(packageFormData.serves),
         preparation_time: parseInt(packageFormData.preparation_time),
         is_available: packageFormData.is_available,
-        image_url: packageFormData.image_url || ''
+        image_url: imageUrl
       };
 
       const response = await foodProviderAPI.updatePackage(editingPackage._id, packageData);
@@ -633,6 +689,13 @@ const FoodProviderDashboard = () => {
       image_url: ''
     });
     setEditingPackage(null);
+    
+    // Reset image upload states
+    if (packageImagePreview && packageImagePreview.startsWith('blob:')) {
+      revokeImagePreview(packageImagePreview);
+    }
+    setPackageImageFile(null);
+    setPackageImagePreview('');
   };
 
   const getStatusBadgeClass = (status) => {
@@ -1711,14 +1774,90 @@ const FoodProviderDashboard = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2">Image URL</label>
+                <label className="block text-sm font-medium mb-2">Package Image</label>
+                
+                {/* File Upload Section */}
+                <div className="mb-4 p-4 border-2 border-dashed border-gray-300 rounded-lg">
+                  <div className="text-center">
+                    <CloudArrowUpIcon className="mx-auto h-12 w-12 text-gray-400" />
+                    <div className="mt-4">
+                      <label htmlFor="food-package-image-upload" className="cursor-pointer">
+                        <span className="mt-2 block text-sm font-medium text-gray-900">
+                          Click to upload image or drag and drop
+                        </span>
+                        <input
+                          id="food-package-image-upload"
+                          name="food-package-image-upload"
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            const file = e.target.files[0];
+                            if (file) {
+                              const validation = validateImageFile(file);
+                              if (validation.valid) {
+                                setPackageImageFile(file);
+                                setPackageImagePreview(createImagePreview(file));
+                              } else {
+                                toast.error(validation.error);
+                              }
+                            }
+                          }}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-2">PNG, JPG, GIF, WebP up to 5MB</p>
+                  </div>
+                </div>
+
+                {/* Image preview */}
+                {packageImagePreview && (
+                  <div className="mb-4">
+                    <div className="relative inline-block">
+                      <img
+                        src={packageImagePreview}
+                        alt="Package preview"
+                        className="w-32 h-32 object-cover rounded"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (packageImagePreview.startsWith('blob:')) {
+                            revokeImagePreview(packageImagePreview);
+                          }
+                          setPackageImageFile(null);
+                          setPackageImagePreview('');
+                        }}
+                        className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1"
+                      >
+                        <XCircleIcon className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">New image (will be uploaded on save)</p>
+                  </div>
+                )}
+
+                {/* URL input as alternative */}
                 <input
                   type="url"
                   value={packageFormData.image_url}
                   onChange={(e) => setPackageFormData({ ...packageFormData, image_url: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
-                  placeholder="https://example.com/image.jpg"
+                  placeholder="Or enter image URL"
+                  disabled={packageImageFile !== null}
+                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500 disabled:opacity-50"
                 />
+                
+                {/* Show existing image if available */}
+                {packageFormData.image_url && !packageImagePreview && (
+                  <div className="mt-2">
+                    <img
+                      src={packageFormData.image_url}
+                      alt="Current package"
+                      className="w-32 h-32 object-cover rounded"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Current image</p>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-2">
@@ -1741,15 +1880,24 @@ const FoodProviderDashboard = () => {
                     setShowPackageForm(false);
                     resetPackageForm();
                   }}
-                  className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
+                  disabled={packageUploading}
+                  className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                  disabled={packageUploading}
+                  className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
-                  {editingPackage ? 'Update' : 'Add'} Package
+                  {packageUploading ? (
+                    <>
+                      <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span>
+                      Uploading...
+                    </>
+                  ) : (
+                    <>{editingPackage ? 'Update' : 'Add'} Package</>
+                  )}
                 </button>
               </div>
             </form>
