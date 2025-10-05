@@ -225,32 +225,39 @@ const ToursBrowsePage = () => {
           languages: ['English', 'German'],
           images: ['/api/placeholder/400/300', '/api/placeholder/400/300'],
           guide: {
-            name: 'Sarah Mitchell',
-            rating: 4.9,
-            experience_years: 10,
-            languages: ['English', 'German'],
-            specialties: ['Landscape Photography', 'Portrait Photography', 'Photo Editing', 'Camera Techniques']
+            name: pkg.guide_id?.name || 'Tour Guide',
+            rating: pkg.average_rating || 4.5,
+            email: pkg.guide_id?.email,
+            phone: pkg.guide_id?.contact_number,
+            id: pkg.guide_id?._id,
+            languages: pkg.languages_offered || ['English'],
+            specialties: []
           },
-          highlights: [
-            'Visit 3 prime photo locations',
-            'Learn professional techniques',
-            'Hands-on camera instruction',
-            'Golden hour photography',
-            'Photo editing tips'
-          ],
-          includes: ['Professional photographer guide', 'Photography tips sheet', 'Location scouting'],
-          excludes: ['Camera equipment', 'Transportation', 'Photo printing'],
-          available_dates: ['2024-07-11', '2024-07-12', '2024-07-13'],
-          schedule: {
-            start_times: ['17:30'],
-            days: ['Friday', 'Saturday', 'Sunday']
-          }
-        }
-      ];
-
-      setTours(sampleTours);
+          highlights: pkg.highlights || [],
+          includes: pkg.inclusions || [],
+          excludes: pkg.exclusions || [],
+          available_dates: pkg.available_dates || [],
+          is_active: pkg.is_active !== false,
+          package_id: pkg._id,
+          duration_days: pkg.duration?.days || 1,
+          duration_nights: pkg.duration?.nights || 0,
+          transportation_included: pkg.transportation_included,
+          accommodation_included: pkg.accommodation_included,
+          meals_included: pkg.meals_included,
+          difficulty_level: pkg.difficulty_level
+        }));
+        
+        // Filter only active tours
+        const activeTours = mappedTours.filter(tour => tour.is_active);
+        setTours(activeTours);
+      } else {
+        setTours([]);
+        console.error('Invalid response format:', response);
+      }
     } catch (error) {
       console.error('Error fetching tours:', error);
+      setTours([]);
+      toast.error('Failed to load tours. Please try again later.');
     } finally {
       setLoading(false);
     }
@@ -315,41 +322,41 @@ const ToursBrowsePage = () => {
     if (!selectedTour) return;
 
     if (!bookingData.tour_date) {
-      alert('Please select a tour date');
+      toast.error('Please select a tour date');
       return;
     }
 
     try {
       const booking = {
-        tour_guide_id: selectedTour.guide.id || 'guide_' + selectedTour._id,
-        booking_type: 'custom',
+        tour_guide_id: selectedTour.guide.id || selectedTour.guide_id?._id,
+        booking_type: 'package',
+        package_id: selectedTour.package_id || selectedTour._id,
         tour_type: selectedTour.tour_type,
         destination: selectedTour.location,
-        tour_date: bookingData.tour_date, // This will be used as both start_date and end_date
+        start_date: bookingData.tour_date,
+        end_date: bookingData.tour_date, // For single day tours
+        duration_days: selectedTour.duration_days || 1,
+        number_of_people: bookingData.number_of_travelers,
         number_of_travelers: bookingData.number_of_travelers,
+        base_price: selectedTour.price_per_person,
         total_amount: calculateTotalPrice(),
-        traveler_names: bookingData.traveler_names.filter(name => name.trim()),
+        travelers: bookingData.traveler_names.filter(name => name.trim()).map(name => ({ name })),
         special_requests: bookingData.special_requests,
-        preferred_language: bookingData.preferred_language,
+        language_preference: bookingData.preferred_language,
         pickup_location: bookingData.pickup_location || selectedTour.meeting_point,
-        tour_details: {
-          title: selectedTour.title,
-          duration: selectedTour.duration,
-          meeting_point: selectedTour.meeting_point
-        }
       };
 
-      console.log('Submitting booking:', booking);
+      console.log('Submitting tour booking:', booking);
       const response = await tourGuideBookingAPI.createBooking(booking);
       
       if (response.success) {
-        alert('Tour booking successful!');
+        toast.success('Tour booked successfully!');
         setShowBookingModal(false);
-        navigate('/tourist/dashboard');
+        navigate('/tourist/bookings');
       }
     } catch (error) {
       console.error('Error booking tour:', error);
-      alert(error.message || 'Failed to book tour. Please try again.');
+      toast.error(error.message || 'Failed to book tour. Please try again.');
     }
   };
 
