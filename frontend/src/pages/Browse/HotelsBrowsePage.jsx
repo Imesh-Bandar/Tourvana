@@ -61,35 +61,31 @@ const HotelsBrowsePage = () => {
       if (filters.name) params.name = filters.name;
 
       // Use the public hotels endpoint that doesn't require authentication
-      const response = await api.getPublic('/public/hotels', { params });
+      const response = await api.get('/public/hotels/rooms', { params });
 
       if (response.success) {
-        const hotelsData = response.data.hotels || [];
-        setProviders(hotelsData);
+        const roomsData = response.data || [];
+        setRooms(roomsData);
         
-        // Fetch rooms for each hotel
-        const allRooms = [];
-        for (const hotel of hotelsData) {
-          try {
-            const roomsResponse = await api.getPublic(`/public/hotels/${hotel.id}/rooms`);
-            if (roomsResponse.success) {
-              const hotelRooms = roomsResponse.data.rooms || [];
-              // Add hotel info to each room
-              const roomsWithHotel = hotelRooms.map(room => ({
-                ...room,
-                hotel_manager_id: {
-                  _id: hotel.id,
-                  name: hotel.name,
-                  location: hotel.location
-                }
-              }));
-              allRooms.push(...roomsWithHotel);
-            }
-          } catch (error) {
-            console.error(`Error fetching rooms for hotel ${hotel.id}:`, error);
+        // Extract unique hotels from rooms data
+        const uniqueHotels = [];
+        const hotelMap = new Map();
+        
+        roomsData.forEach(room => {
+          const hotelId = room.hotel_manager_id?._id || room.hotel_manager_id;
+          if (hotelId && !hotelMap.has(hotelId)) {
+            const hotel = {
+              _id: hotelId,
+              name: room.hotel_manager_id?.name || room.hotel_manager_id?.roles?.hotel_manager?.hotel_name || 'Hotel',
+              location: room.hotel_manager_id?.location || 'Location TBA',
+              rooms: roomsData.filter(r => (r.hotel_manager_id?._id || r.hotel_manager_id) === hotelId)
+            };
+            hotelMap.set(hotelId, hotel);
+            uniqueHotels.push(hotel);
           }
-        }
-        setRooms(allRooms);
+        });
+        
+        setProviders(uniqueHotels);
       }
     } catch (error) {
       console.error('Error fetching hotels:', error);

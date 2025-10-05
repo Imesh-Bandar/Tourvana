@@ -83,7 +83,7 @@ const EventsBrowsePage = () => {
       if (filters.minRating) params.min_rating = filters.minRating;
 
       // Use the public events endpoint with proper query parameters
-      const response = await api.getPublic('/public/events', params);
+      const response = await api.get('/public/events', params);
 
       if (response.success) {
         const eventsData = response.data.events || [];
