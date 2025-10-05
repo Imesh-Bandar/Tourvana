@@ -54,7 +54,53 @@ const ToursBrowsePage = () => {
     try {
       setLoading(true);
       
-      // Sample tours data since API might not have tours CRUD
+      // Try to fetch actual tour packages from the API
+      try {
+        const response = await api.get('/trip-packages');
+        if (response.success && response.data && response.data.length > 0) {
+          // Transform the data to match the expected format
+          const transformedTours = response.data.map(pkg => ({
+            _id: pkg._id,
+            title: pkg.package_name || pkg.name,
+            description: pkg.description,
+            tour_type: pkg.tour_type,
+            category: pkg.category || 'Adventure',
+            duration: pkg.duration?.days || 1,
+            location: pkg.destination,
+            meeting_point: pkg.meeting_point || 'To be confirmed',
+            max_group_size: pkg.max_group_size || 10,
+            min_group_size: pkg.min_group_size || 1,
+            price_per_person: pkg.price_per_person || 0,
+            languages: pkg.languages_offered || ['English'],
+            images: [pkg.image_url || '/api/placeholder/400/300'],
+            guide: {
+              name: pkg.tour_guide_id?.name || 'Professional Guide',
+              rating: 4.8,
+              experience_years: 5,
+              languages: pkg.languages_offered || ['English'],
+              specialties: [pkg.tour_type, 'Local Culture']
+            },
+            highlights: pkg.highlights || [
+              'Professional guide',
+              'Small group experience',
+              'Photo opportunities'
+            ],
+            includes: pkg.includes || ['Professional guide'],
+            excludes: pkg.excludes || ['Transportation'],
+            available_dates: pkg.available_dates || [],
+            schedule: pkg.schedule || {
+              start_times: ['09:00', '14:00'],
+              days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+            }
+          }));
+          setTours(transformedTours);
+          return;
+        }
+      } catch (error) {
+        console.log('No tour packages found, using sample data');
+      }
+      
+      // Fallback to sample tours data if API doesn't have data
       const sampleTours = [
         {
           _id: '1',
