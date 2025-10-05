@@ -103,7 +103,7 @@ const CreateProviderBooking = () => {
     if (providerId) {
       fetchProviderDetails();
     }
-    
+
     // Pre-fill from location state if available
     if (location.state?.provider) {
       const providerData = location.state.provider;
@@ -114,7 +114,7 @@ const CreateProviderBooking = () => {
         provider_type: providerData.primary_role || providerData.role || providerData.provider_type
       }));
     }
-    
+
     // Guard: if no provider context, redirect user to select a provider
     if (!providerId && !location.state?.provider) {
       toast.error('Please select a provider first');
@@ -163,7 +163,7 @@ const CreateProviderBooking = () => {
       ...prev,
       [name]: value
     }));
-    
+
     // Clear error for this field when user starts typing
     if (errors[name]) {
       setErrors(prev => {
@@ -217,14 +217,14 @@ const CreateProviderBooking = () => {
     }
 
     setErrors(newErrors);
-    
+
     // Log validation results for debugging
     if (Object.keys(newErrors).length > 0) {
       console.error('Form validation failed:', newErrors);
       console.log('Current form data:', formData);
       console.log('Current provider:', provider);
     }
-    
+
     return Object.keys(newErrors).length === 0;
   };
 
@@ -249,11 +249,11 @@ const CreateProviderBooking = () => {
     try {
       setSubmitting(true);
 
-      const response = await providerBookingAPI.createBooking(updatedFormData);
+      const response = await providerBookingAPI.createBooking(formData);
 
       if (response.success) {
         toast.success('Booking request submitted successfully!');
-        
+
         // Navigate to bookings page
         setTimeout(() => {
           navigate('/tourist/bookings');
@@ -286,6 +286,8 @@ const CreateProviderBooking = () => {
   }
 
   const config = provider ? providerTypeConfig[provider.primary_role || provider.role || provider.provider_type] : null;
+  // Define effectiveConfig variable to use provider configuration
+  const effectiveConfig = config || { icon: '🗓️', color: 'gray' };
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
@@ -349,9 +351,8 @@ const CreateProviderBooking = () => {
                   value={formData.booking_date}
                   onChange={handleChange}
                   min={getMinDate()}
-                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent ${
-                    errors.booking_date ? 'border-red-500' : 'border-gray-300'
-                  }`}
+                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent ${errors.booking_date ? 'border-red-500' : 'border-gray-300'
+                    }`}
                   required
                 />
                 {errors.booking_date && (
@@ -371,9 +372,8 @@ const CreateProviderBooking = () => {
                   value={formData.number_of_people}
                   onChange={handleChange}
                   min="1"
-                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent ${
-                    errors.number_of_people ? 'border-red-500' : 'border-gray-300'
-                  }`}
+                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent ${errors.number_of_people ? 'border-red-500' : 'border-gray-300'
+                    }`}
                   required
                 />
                 {errors.number_of_people && (
@@ -447,9 +447,8 @@ const CreateProviderBooking = () => {
                   value={formData.contact_name}
                   onChange={handleChange}
                   placeholder="Your full name"
-                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent ${
-                    errors.contact_name ? 'border-red-500' : 'border-gray-300'
-                  }`}
+                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent ${errors.contact_name ? 'border-red-500' : 'border-gray-300'
+                    }`}
                   required
                 />
                 {errors.contact_name && (
@@ -469,9 +468,8 @@ const CreateProviderBooking = () => {
                   value={formData.contact_email}
                   onChange={handleChange}
                   placeholder="your.email@example.com"
-                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent ${
-                    errors.contact_email ? 'border-red-500' : 'border-gray-300'
-                  }`}
+                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent ${errors.contact_email ? 'border-red-500' : 'border-gray-300'
+                    }`}
                   required
                 />
                 {errors.contact_email && (
@@ -491,9 +489,8 @@ const CreateProviderBooking = () => {
                   value={formData.contact_phone}
                   onChange={handleChange}
                   placeholder="+1 (555) 123-4567"
-                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent ${
-                    errors.contact_phone ? 'border-red-500' : 'border-gray-300'
-                  }`}
+                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent ${errors.contact_phone ? 'border-red-500' : 'border-gray-300'
+                    }`}
                   required
                 />
                 {errors.contact_phone && (

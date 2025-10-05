@@ -314,7 +314,7 @@ export const profileAPI = {
   // Upload multiple images (for gallery, service images, etc.)
   uploadImages: async (files, type = 'gallery') => {
     const formData = new FormData();
-    
+
     // Append files based on type
     if (Array.isArray(files)) {
       files.forEach(file => {
@@ -330,8 +330,8 @@ export const profileAPI = {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const endpoint = Array.isArray(files) 
-      ? `/provider/${type}/upload-multiple` 
+    const endpoint = Array.isArray(files)
+      ? `/provider/${type}/upload-multiple`
       : `/provider/${type}/upload`;
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -1084,9 +1084,10 @@ export const hotelBookingAPI = {
 // Tour Guide Booking APIs
 export const tourGuideBookingAPI = {
   createBooking: async (bookingData) => {
+    // Changed to use the correct endpoint as defined in TourGuideBookingRoutes.js
     return await apiCall('/tours/bookings', {
       method: 'POST',
-      headers: buildHeaders(true),
+      auth: true,
       body: JSON.stringify(bookingData)
     });
   },
@@ -1099,7 +1100,10 @@ export const tourGuideBookingAPI = {
   },
   getGuideBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
-    return await apiCall(`/tours/bookings/guide?${queryString}`, {
+    const endpoint = `/tours/bookings/guide${queryString ? '?' + queryString : ''}`;
+    console.log('Calling API endpoint:', endpoint);
+
+    return apiCall(endpoint, {
       method: 'GET',
       auth: true
     });

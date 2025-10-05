@@ -11,6 +11,8 @@ import {
   ShoppingCartIcon,
   XMarkIcon
 } from '@heroicons/react/24/outline';
+import { toast } from 'react-hot-toast';
+import api from '../../services/api';
 import { searchAPI, foodBookingAPI, eventBookingAPI, hotelBookingAPI, tourGuideBookingAPI } from '../../services/api';
 
 const ProviderProfilePage = () => {
@@ -43,7 +45,7 @@ const ProviderProfilePage = () => {
     try {
       setLoading(true);
       console.log('Fetching provider profile for ID:', providerId);
-      
+
       const response = await searchAPI.getProviderProfile(providerId);
       console.log('Provider profile response:', response);
 
@@ -72,7 +74,7 @@ const ProviderProfilePage = () => {
     // Check user role (handle both role and primary_role)
     const userRole = user.primary_role || user.role;
     console.log('User role:', userRole, 'User object:', user);
-    
+
     if (userRole !== 'tourist') {
       alert('Only tourists can book services. Your role is: ' + userRole);
       return;
@@ -80,13 +82,17 @@ const ProviderProfilePage = () => {
 
     console.log('Opening booking modal for service:', service);
     setSelectedService(service);
-    
+
     // Initialize form with default values
+    // Set dates to be in the future - tomorrow and day after tomorrow
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     const tomorrowStr = tomorrow.toISOString().split('T')[0];
-    const dayAfterStr = new Date(tomorrow.getTime() + 86400000).toISOString().split('T')[0];
-    
+
+    const dayAfter = new Date();
+    dayAfter.setDate(dayAfter.getDate() + 2); // Set to day after tomorrow
+    const dayAfterStr = dayAfter.toISOString().split('T')[0];
+
     setBookingForm({
       quantity: 1,
       service_date: tomorrowStr,
@@ -109,190 +115,489 @@ const ProviderProfilePage = () => {
     }));
   };
 
+  // const handleSubmitBooking = async (e) => {
+  //   e.preventDefault();
+
+  //   try {
+  //     setBookingLoading(true);
+
+  //     if (!user) {
+  //       alert('Please sign in to continue');
+  //       navigate('/signin');
+  //       return;
+  //     }
+
+  //     if (!provider) {
+  //       alert('Provider information not loaded. Please refresh the page.');
+  //       return;
+  //     }
+
+  //     if (!selectedService) {
+  //       alert('No service selected. Please try again.');
+  //       return;
+  //     }
+
+  //     let response;
+
+  //     // Get the provider role (handle both primary_role and role fields)
+  //     const providerRole = provider.primary_role || provider.role;
+
+  //     console.log('Provider role:', providerRole);
+  //     console.log('Provider:', provider);
+  //     console.log('Selected service:', selectedService);
+  //     console.log('User:', user);
+
+  //     switch (providerRole) {
+  //       case 'tour_guide':
+  //         // // Validate required fields
+  //         // if (!bookingForm.service_date) {
+  //         //   alert('Please select a tour date');
+  //         //   return;
+  //         // }
+  //         // if (!bookingForm.contact_phone) {
+  //         //   alert('Please provide a contact phone number');
+  //         //   return;
+  //         // }
+
+  //         // Book a TRIP PACKAGE (not the tour guide)
+  //         response = await tourGuideBookingAPI.createBooking({
+  //           tour_guide_id: providerId,
+  //           trip_package_id: selectedService.id, // Booking the package, not the guide
+  //           destination: selectedService.destinations || selectedService.name,
+  //           tour_date: bookingForm.service_date,
+  //           start_date: bookingForm.service_date,
+  //           end_date: bookingForm.check_out_date || new Date(new Date(bookingForm.service_date).getTime() + 86400000).toISOString().split('T')[0],
+  //           number_of_people: bookingForm.guest_count || 1,
+  //           contact_name: user.name,
+  //           contact_email: user.email,
+  //           contact_phone: bookingForm.contact_phone,
+  //           special_requests: bookingForm.special_requests || '',
+  //           total_amount: selectedService.price * (bookingForm.guest_count || 1)
+  //         });
+  //         console.log('Tour guide booking response:', response);
+  //         break;
+  //       case 'food_provider':
+  //         // Validate required fields
+  //         if (!bookingForm.delivery_address || bookingForm.delivery_address.trim() === '') {
+  //           alert('Please enter a delivery address');
+  //           return;
+  //         }
+  //         if (!bookingForm.service_date) {
+  //           alert('Please select a delivery date');
+  //           return;
+  //         }
+  //         if (!bookingForm.contact_phone) {
+  //           alert('Please provide a contact phone number');
+  //           return;
+  //         }
+
+  //         // Check if booking a package or menu item
+  //         const isPackage = selectedService.service_type === 'food_package' || selectedService.item_type === 'package';
+
+  //         if (isPackage) {
+  //           // Book FOOD PACKAGE
+  //           response = await foodBookingAPI.createPackageBooking({
+  //             package_id: selectedService.id,
+  //             booking_date: bookingForm.service_date,
+  //             delivery_time: bookingForm.service_time || '12:00',
+  //             service_type: 'delivery',
+  //             delivery_address: bookingForm.delivery_address,
+  //             contact_name: user.name,
+  //             contact_email: user.email,
+  //             contact_phone: bookingForm.contact_phone,
+  //             special_requests: bookingForm.special_requests || '',
+  //             dietary_restrictions: [],
+  //             allergies: []
+  //           });
+  //         } else {
+  //           // Book MENU ITEM
+  //           response = await foodBookingAPI.createFoodBooking({
+  //             food_provider_id: providerId,
+  //             items: [{
+  //               menu_item_id: selectedService.id,
+  //               quantity: bookingForm.quantity || 1
+  //             }],
+  //             delivery_address: bookingForm.delivery_address,
+  //             delivery_date: bookingForm.service_date,
+  //             delivery_time: bookingForm.service_time || '12:00',
+  //             contact_name: user.name,
+  //             contact_email: user.email,
+  //             contact_phone: bookingForm.contact_phone,
+  //             special_requests: bookingForm.special_requests || ''
+  //           });
+  //         }
+  //         break;
+  //       case 'event_manager':
+  //         // Validate required fields
+  //         if (!bookingForm.contact_phone) {
+  //           alert('Please provide a contact phone number');
+  //           return;
+  //         }
+
+  //         // Book EVENT TICKETS (not the event manager)
+  //         response = await eventBookingAPI.createBooking({
+  //           event_id: selectedService.id, // Booking the event ticket
+  //           number_of_tickets: bookingForm.quantity || 1,
+  //           contact_name: user.name,
+  //           contact_email: user.email,
+  //           contact_phone: bookingForm.contact_phone,
+  //           special_requests: bookingForm.special_requests || ''
+  //         });
+  //         break;
+  //       case 'hotel_manager':
+  //         // Validate required fields
+  //         if (!bookingForm.check_in_date) {
+  //           alert('Please select a check-in date');
+  //           return;
+  //         }
+  //         if (!bookingForm.check_out_date) {
+  //           alert('Please select a check-out date');
+  //           return;
+  //         }
+  //         if (new Date(bookingForm.check_out_date) <= new Date(bookingForm.check_in_date)) {
+  //           alert('Check-out date must be after check-in date');
+  //           return;
+  //         }
+  //         if (!bookingForm.contact_phone) {
+  //           alert('Please provide a contact phone number');
+  //           return;
+  //         }
+
+  //         // Book HOTEL ROOMS (not the hotel manager)
+  //         response = await hotelBookingAPI.createBooking({
+  //           hotel_manager_id: providerId,
+  //           booking_type: 'room', // Required field: specify this is a room booking
+  //           rooms: [{
+  //             room_id: selectedService.id, // Booking the room
+  //             number_of_rooms: bookingForm.quantity || 1
+  //           }],
+  //           check_in_date: bookingForm.check_in_date,
+  //           check_out_date: bookingForm.check_out_date,
+  //           number_of_guests: bookingForm.guest_count || 1,
+  //           primary_guest: {
+  //             name: user.name,
+  //             email: user.email,
+  //             phone: bookingForm.contact_phone
+  //           },
+  //           special_requests: bookingForm.special_requests || ''
+  //         });
+  //         break;
+  //       default:
+  //         throw new Error(`Unsupported provider type: ${providerRole}. Please contact support.`);
+  //     }
+
+  //     if (response.success) {
+  //       alert('Booking request submitted successfully! Check your dashboard for details.');
+  //       setShowBookingModal(false);
+  //       navigate('/tourist/dashboard');
+  //     } else {
+  //       throw new Error(response.message || 'Booking failed');
+  //     }
+  //   } catch (error) {
+  //     console.error('Booking error:', error);
+  //     alert(error.message || 'Failed to create booking. Please try again.');
+  //   } finally {
+  //     setBookingLoading(false);
+  //   }
+  // };
+
+
+  //   const handleSubmitBooking = async (e) => {
+  //   e.preventDefault();
+  //   setBookingLoading(true);
+
+  //   try {
+  //     // Check for required fields based on provider type
+  //     if (provider.primary_role === 'hotel_manager' && (!bookingForm.check_in_date || !bookingForm.check_out_date)) {
+  //       toast.error('Please select check-in and check-out dates');
+  //       setBookingLoading(false);
+  //       return;
+  //     } else if (provider.primary_role === 'food_provider' && (!bookingForm.service_date || !bookingForm.service_time)) {
+  //       toast.error('Please select delivery date and time');
+  //       setBookingLoading(false);
+  //       return;
+  //     } else if (provider.primary_role === 'tour_guide' && !bookingForm.service_date) {
+  //       toast.error('Please select tour date');
+  //       setBookingLoading(false);
+  //       return;
+  //     }
+
+  //     // Common booking data
+  //     const bookingData = {
+  //       provider_id: provider._id,
+  //       service_id: selectedService._id || selectedService.id,
+  //       service_type: selectedService.service_type,
+  //       special_requests: bookingForm.special_requests,
+  //       contact_phone: bookingForm.contact_phone,
+  //       quantity: parseInt(bookingForm.quantity) || 1
+  //     };
+
+  //     // Add additional fields based on provider type
+  //     if (provider.primary_role === 'hotel_manager') {
+  //       bookingData.check_in_date = bookingForm.check_in_date;
+  //       bookingData.check_out_date = bookingForm.check_out_date;
+  //       bookingData.guest_count = parseInt(bookingForm.guest_count);
+  //     } else if (provider.primary_role === 'food_provider') {
+  //       bookingData.service_date = bookingForm.service_date;
+  //       bookingData.service_time = bookingForm.service_time;
+  //       bookingData.delivery_address = bookingForm.delivery_address;
+  //     } else if (provider.primary_role === 'tour_guide') {
+  //       // For tour guide, use correct field mapping
+  //       bookingData.tour_date = bookingForm.service_date;
+  //       bookingData.end_date = bookingForm.check_out_date;
+  //       bookingData.number_of_travelers = parseInt(bookingForm.guest_count);
+  //       bookingData.tour_package_id = selectedService._id; // Make sure you're sending the right ID
+  //     } else if (provider.primary_role === 'event_manager') {
+  //       bookingData.number_of_tickets = parseInt(bookingForm.quantity);
+  //       // Include event date if available
+  //       if (selectedService.event_date) {
+  //         bookingData.event_date = selectedService.event_date;
+  //       }
+  //     }
+
+  //     // Use the appropriate booking API based on provider type
+  //     let response;
+  //     if (provider.primary_role === 'hotel_manager') {
+  //       response = await api.hotelBooking.createBooking(bookingData);
+  //     } else if (provider.primary_role === 'food_provider') {
+  //       response = await api.foodBooking.createBooking(bookingData);
+  //     } else if (provider.primary_role === 'tour_guide') {
+  //       response = await api.tourGuideBooking.createBooking(bookingData);
+  //     } else if (provider.primary_role === 'event_manager') {
+  //       response = await api.eventBooking.createBooking(bookingData);
+  //     } else {
+  //       // Fallback to generic provider booking
+  //       response = await api.providerBooking.createBooking(bookingData);
+  //     }
+
+  //     if (response.success) {
+  //       toast.success('Booking submitted successfully!');
+  //       setShowBookingModal(false);
+  //       navigate('/tourist/bookings'); // Redirect to bookings page
+  //     } else {
+  //       toast.error(response.message || 'Failed to create booking');
+  //     }
+  //   } catch (error) {
+  //     console.error('Booking error:', error);
+  //     toast.error(error.message || 'Error creating booking');
+  //   } finally {
+  //     setBookingLoading(false);
+  //   }
+  // };
+
+
+
+
   const handleSubmitBooking = async (e) => {
     e.preventDefault();
-    
+    setBookingLoading(true);
+
     try {
-      setBookingLoading(true);
-      
-      if (!user) {
-        alert('Please sign in to continue');
-        navigate('/signin');
+      // Basic validation
+      if (!provider || !selectedService) {
+        toast.error('Missing provider or service information');
         return;
       }
-
-      if (!provider) {
-        alert('Provider information not loaded. Please refresh the page.');
-        return;
-      }
-
-      if (!selectedService) {
-        alert('No service selected. Please try again.');
-        return;
-      }
-
-      let response;
 
       // Get the provider role (handle both primary_role and role fields)
       const providerRole = provider.primary_role || provider.role;
 
-      console.log('Provider role:', providerRole);
-      console.log('Provider:', provider);
+      console.log('Provider role detected:', providerRole);
       console.log('Selected service:', selectedService);
-      console.log('User:', user);
 
-      switch (providerRole) {
-        case 'tour_guide':
-          // Validate required fields
-          if (!bookingForm.service_date) {
-            alert('Please select a tour date');
-            return;
-          }
-          if (!bookingForm.contact_phone) {
-            alert('Please provide a contact phone number');
-            return;
-          }
-          
-          // Book a TRIP PACKAGE (not the tour guide)
-          response = await tourGuideBookingAPI.createBooking({
-            tour_guide_id: providerId,
-            trip_package_id: selectedService.id, // Booking the package, not the guide
-            destination: selectedService.destinations || selectedService.name,
-            tour_date: bookingForm.service_date,
-            start_date: bookingForm.service_date,
-            end_date: bookingForm.check_out_date || new Date(new Date(bookingForm.service_date).getTime() + 86400000).toISOString().split('T')[0],
-            number_of_people: bookingForm.guest_count || 1,
-            contact_name: user.name,
-            contact_email: user.email,
+      // Check for required fields based on provider type
+      if (providerRole === 'hotel_manager' && (!bookingForm.check_in_date || !bookingForm.check_out_date)) {
+        toast.error('Please select check-in and check-out dates');
+        setBookingLoading(false);
+        return;
+      } else if (providerRole === 'food_provider' && (!bookingForm.service_date || !bookingForm.service_time)) {
+        toast.error('Please select delivery date and time');
+        setBookingLoading(false);
+        return;
+      } else if (providerRole === 'tour_guide' && !bookingForm.service_date) {
+        toast.error('Please select tour date');
+        setBookingLoading(false);
+        return;
+      }
+
+      // Use specific data structures for each provider type
+      let response;
+
+      if (providerRole === 'tour_guide') {
+        // Ensure destination field is properly set
+        const destination = selectedService.destination ||
+          selectedService.destinations ||
+          selectedService.location ||
+          selectedService.name ||
+          "Tour destination";
+
+        // Generate a booking number
+        const bookingNumber = `TG-${Date.now().toString().slice(-6)}`;
+
+        // Ensure dates are properly formatted and in the future
+        const currentDate = new Date();
+        const tourDate = new Date(bookingForm.service_date);
+
+        // Validate the date is in the future
+        if (tourDate <= currentDate) {
+          toast.error('Tour date must be in the future');
+          setBookingLoading(false);
+          return;
+        }
+
+        // Format dates properly for the API
+        const formattedTourDate = tourDate.toISOString().split('T')[0];
+        const endDate = new Date(bookingForm.check_out_date);
+        const formattedEndDate = endDate.toISOString().split('T')[0];
+
+        // Tour guide specific booking format
+        const tourBookingData = {
+          // Add booking_number field to satisfy validation
+          booking_number: bookingNumber,
+
+          // Essential booking fields
+          tour_guide_id: provider._id || provider.id,
+          tourist_id: user?._id,
+          destination: destination,
+
+          // Use formatted dates that are guaranteed to be in the future
+          tour_date: formattedTourDate,
+          start_date: formattedTourDate,
+          booking_date: new Date().toISOString().split('T')[0], // Today's date for booking_date
+          end_date: formattedEndDate,
+
+          number_of_people: parseInt(bookingForm.guest_count) || 1,
+          contact_name: user?.name || '',
+          contact_email: user?.email || '',
+          contact_phone: bookingForm.contact_phone,
+          special_requests: bookingForm.special_requests || '',
+
+          // Including package details directly without nesting
+          package_id: selectedService._id || selectedService.id,
+          package_name: selectedService.name,
+          description: selectedService.description || 'Tour package booking',
+          price_per_person: selectedService.price || 0,
+          total_amount: selectedService.price * (parseInt(bookingForm.guest_count) || 1),
+
+          // Duration as direct fields
+          duration_days: selectedService.duration?.days || 1,
+          duration_nights: selectedService.duration?.nights || 0,
+
+          // Required fields
+          min_group_size: 1,
+          max_group_size: 20,
+          status: 'pending'
+        };
+
+        console.log('Submitting tour guide booking data with booking number:', tourBookingData);
+
+        try {
+          console.log('Calling API endpoint: /api/v1/tours/bookings');
+
+          // Use the direct API function for tour bookings
+          response = await tourGuideBookingAPI.createBooking(tourBookingData);
+          console.log('Tour booking response:', response);
+        } catch (tourError) {
+          console.error('Tour booking specific error:', tourError);
+
+          // Enhanced error message with debugging info
+          const errorMessage = tourError.message || 'Failed to book tour package';
+          console.error('API Error Details:', {
+            message: errorMessage,
+            bookingData: tourBookingData,
+            endpoint: '/api/v1/tours/bookings'
+          });
+
+          throw new Error(errorMessage);
+        }
+      } else if (providerRole === 'hotel_manager') {
+        // Hotel booking specific format
+        const hotelBookingData = {
+          hotel_manager_id: providerId,
+          booking_type: 'room',
+          rooms: [{
+            room_id: selectedService._id || selectedService.id,
+            number_of_rooms: parseInt(bookingForm.quantity) || 1
+          }],
+          check_in_date: bookingForm.check_in_date,
+          check_out_date: bookingForm.check_out_date,
+          number_of_guests: parseInt(bookingForm.guest_count) || 1,
+          primary_guest: {
+            name: user?.name || '',
+            email: user?.email || '',
+            phone: bookingForm.contact_phone
+          },
+          special_requests: bookingForm.special_requests || ''
+        };
+
+        response = await hotelBookingAPI.createBooking(hotelBookingData);
+      } else if (providerRole === 'food_provider') {
+        // Food booking specific format
+        const isPackage = selectedService.service_type === 'food_package' || selectedService.item_type === 'package';
+
+        if (isPackage) {
+          response = await foodBookingAPI.createPackageBooking({
+            package_id: selectedService._id || selectedService.id,
+            booking_date: bookingForm.service_date,
+            delivery_time: bookingForm.service_time || '12:00',
+            service_type: 'delivery',
+            delivery_address: bookingForm.delivery_address,
+            contact_name: user?.name || '',
+            contact_email: user?.email || '',
             contact_phone: bookingForm.contact_phone,
             special_requests: bookingForm.special_requests || '',
-            total_amount: selectedService.price * (bookingForm.guest_count || 1)
+            dietary_restrictions: [],
+            allergies: []
           });
-          break;
-        case 'food_provider':
-          // Validate required fields
-          if (!bookingForm.delivery_address || bookingForm.delivery_address.trim() === '') {
-            alert('Please enter a delivery address');
-            return;
-          }
-          if (!bookingForm.service_date) {
-            alert('Please select a delivery date');
-            return;
-          }
-          if (!bookingForm.contact_phone) {
-            alert('Please provide a contact phone number');
-            return;
-          }
-          
-          // Check if booking a package or menu item
-          const isPackage = selectedService.service_type === 'food_package' || selectedService.item_type === 'package';
-          
-          if (isPackage) {
-            // Book FOOD PACKAGE
-            response = await foodBookingAPI.createPackageBooking({
-              package_id: selectedService.id,
-              booking_date: bookingForm.service_date,
-              delivery_time: bookingForm.service_time || '12:00',
-              service_type: 'delivery',
-              delivery_address: bookingForm.delivery_address,
-              contact_name: user.name,
-              contact_email: user.email,
-              contact_phone: bookingForm.contact_phone,
-              special_requests: bookingForm.special_requests || '',
-              dietary_restrictions: [],
-              allergies: []
-            });
-          } else {
-            // Book MENU ITEM
-            response = await foodBookingAPI.createFoodBooking({
-              food_provider_id: providerId,
-              items: [{
-                menu_item_id: selectedService.id,
-                quantity: bookingForm.quantity || 1
-              }],
-              delivery_address: bookingForm.delivery_address,
-              delivery_date: bookingForm.service_date,
-              delivery_time: bookingForm.service_time || '12:00',
-              contact_name: user.name,
-              contact_email: user.email,
-              contact_phone: bookingForm.contact_phone,
-              special_requests: bookingForm.special_requests || ''
-            });
-          }
-          break;
-        case 'event_manager':
-          // Validate required fields
-          if (!bookingForm.contact_phone) {
-            alert('Please provide a contact phone number');
-            return;
-          }
-          
-          // Book EVENT TICKETS (not the event manager)
-          response = await eventBookingAPI.createBooking({
-            event_id: selectedService.id, // Booking the event ticket
-            number_of_tickets: bookingForm.quantity || 1,
-            contact_name: user.name,
-            contact_email: user.email,
+        } else {
+          response = await foodBookingAPI.createFoodBooking({
+            food_provider_id: providerId,
+            items: [{
+              menu_item_id: selectedService._id || selectedService.id,
+              quantity: parseInt(bookingForm.quantity) || 1
+            }],
+            delivery_address: bookingForm.delivery_address,
+            delivery_date: bookingForm.service_date,
+            delivery_time: bookingForm.service_time || '12:00',
+            contact_name: user?.name || '',
+            contact_email: user?.email || '',
             contact_phone: bookingForm.contact_phone,
             special_requests: bookingForm.special_requests || ''
           });
-          break;
-        case 'hotel_manager':
-          // Validate required fields
-          if (!bookingForm.check_in_date) {
-            alert('Please select a check-in date');
-            return;
-          }
-          if (!bookingForm.check_out_date) {
-            alert('Please select a check-out date');
-            return;
-          }
-          if (new Date(bookingForm.check_out_date) <= new Date(bookingForm.check_in_date)) {
-            alert('Check-out date must be after check-in date');
-            return;
-          }
-          if (!bookingForm.contact_phone) {
-            alert('Please provide a contact phone number');
-            return;
-          }
-          
-          // Book HOTEL ROOMS (not the hotel manager)
-          response = await hotelBookingAPI.createBooking({
-            hotel_manager_id: providerId,
-            booking_type: 'room', // Required field: specify this is a room booking
-            rooms: [{
-              room_id: selectedService.id, // Booking the room
-              number_of_rooms: bookingForm.quantity || 1
-            }],
-            check_in_date: bookingForm.check_in_date,
-            check_out_date: bookingForm.check_out_date,
-            number_of_guests: bookingForm.guest_count || 1,
-            primary_guest: {
-              name: user.name,
-              email: user.email,
-              phone: bookingForm.contact_phone
-            },
-            special_requests: bookingForm.special_requests || ''
-          });
-          break;
-        default:
-          throw new Error(`Unsupported provider type: ${providerRole}. Please contact support.`);
+        }
+      } else if (providerRole === 'event_manager') {
+        // Event booking specific format
+        response = await eventBookingAPI.createBooking({
+          event_id: selectedService._id || selectedService.id,
+          number_of_tickets: parseInt(bookingForm.quantity) || 1,
+          contact_name: user?.name || '',
+          contact_email: user?.email || '',
+          contact_phone: bookingForm.contact_phone,
+          special_requests: bookingForm.special_requests || ''
+        });
+      } else {
+        // Log the unhandled provider type for debugging
+        console.error('Unhandled provider type:', providerRole);
+        toast.error(`Unsupported provider type: ${providerRole}`);
+        setBookingLoading(false);
+        return;
       }
 
       if (response.success) {
-        alert('Booking request submitted successfully! Check your dashboard for details.');
+        toast.success('Booking submitted successfully!');
         setShowBookingModal(false);
-        navigate('/tourist/dashboard');
+        navigate('/tourist/bookings'); // Redirect to bookings page
       } else {
-        throw new Error(response.message || 'Booking failed');
+        toast.error(response.message || 'Failed to create booking');
       }
     } catch (error) {
       console.error('Booking error:', error);
-      alert(error.message || 'Failed to create booking. Please try again.');
+      toast.error(error.message || 'Error creating booking');
     } finally {
       setBookingLoading(false);
     }
   };
+
 
   const getServiceIcon = (type) => {
     const icons = {
@@ -511,9 +816,9 @@ const ProviderProfilePage = () => {
                   <div className="p-4">
                     <div className="flex items-center gap-2 mb-2">
                       <span className={`inline-block px-2 py-1 rounded-full text-xs font-semibold ${getServiceBadgeColor(service.service_type)}`}>
-                        {service.service_type === 'food_menu' ? 'Menu Item' : 
-                         service.service_type === 'food_package' ? 'Package' :
-                         service.service_type.charAt(0).toUpperCase() + service.service_type.slice(1)}
+                        {service.service_type === 'food_menu' ? 'Menu Item' :
+                          service.service_type === 'food_package' ? 'Package' :
+                            service.service_type.charAt(0).toUpperCase() + service.service_type.slice(1)}
                       </span>
                       {service.items_count > 0 && (
                         <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
@@ -578,11 +883,11 @@ const ProviderProfilePage = () => {
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <p className="text-sm text-gray-600 mb-1">
-                      {selectedService.service_type === 'food_package' ? '📦 Food Package' : 
-                       selectedService.service_type === 'food_menu' ? '🍽️ Menu Item' :
-                       selectedService.service_type === 'tour' ? '🗺️ Tour Package' :
-                       selectedService.service_type === 'hotel' ? '🏨 Hotel Room' :
-                       selectedService.service_type === 'event' ? '🎟️ Event Ticket' : 'Service'}
+                      {selectedService.service_type === 'food_package' ? '📦 Food Package' :
+                        selectedService.service_type === 'food_menu' ? '🍽️ Menu Item' :
+                          selectedService.service_type === 'tour' ? '🗺️ Tour Package' :
+                            selectedService.service_type === 'hotel' ? '🏨 Hotel Room' :
+                              selectedService.service_type === 'event' ? '🎟️ Event Ticket' : 'Service'}
                     </p>
                     <p className="font-semibold">{provider.business_name || provider.hotel_name || provider.organization_name || provider.name}</p>
                     {selectedService.items_count > 0 && (
@@ -741,3 +1046,5 @@ const ProviderProfilePage = () => {
 };
 
 export default ProviderProfilePage;
+
+

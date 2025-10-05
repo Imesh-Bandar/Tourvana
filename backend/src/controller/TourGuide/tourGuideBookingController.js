@@ -45,6 +45,31 @@ export const createTourGuideBooking = async (req, res) => {
       tour_details
     } = req.body;
 
+    // Validation - explicit check for required fields with helpful error messages
+    if (!tour_guide_id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Tour guide ID is required'
+      });
+    }
+
+    if (!destination) {
+      return res.status(400).json({
+        success: false,
+        message: 'Destination is required'
+      });
+    }
+
+    if (!tour_date && !start_date) {
+      return res.status(400).json({
+        success: false,
+        message: 'Tour date / start date is required'
+      });
+    }
+
+    // Use either tour_date or start_date (flexibility)
+    const effectiveDate = tour_date || start_date;
+
     // Handle alternative field names and set defaults
     const finalStartDate = start_date || tour_date;
     const finalEndDate = end_date || tour_date;

@@ -63,17 +63,25 @@ const TourGuideDashboard = () => {
   const fetchBookings = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/tours/bookings/guide');
-      if (response.success) {
-        setBookings(response.data || []);
-        calculateStats(response.data || []);
+      // Use the correct API endpoint for tour guide bookings
+      const response = await api.tourGuideBooking.getGuideBookings();
+
+      console.log('Tour guide bookings response:', response);
+
+      if (response && response.success) {
+        // Check if data is directly in response or nested in response.data
+        const bookingsData = response.data?.bookings || response.data || [];
+        setBookings(bookingsData);
+        calculateStats(bookingsData);
       } else {
+        console.error('Failed to fetch bookings:', response?.message || 'Unknown error');
         setBookings([]);
-        console.error('Failed to fetch bookings:', response.message);
+        toast.error('Failed to load bookings. Please try again.');
       }
     } catch (error) {
       console.error('Error fetching bookings:', error);
       setBookings([]);
+      toast.error(error.message || 'Error loading bookings');
     } finally {
       setLoading(false);
     }
