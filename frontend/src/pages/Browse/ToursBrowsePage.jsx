@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { searchAPI, tourGuideBookingAPI } from '../../services/api';
-import api from '../../services/api';
+import { tourGuideBookingAPI } from '../../services/api';
+import * as API from '../../services/api';
 import { toast } from 'react-hot-toast';
 import TourBookingModal from '../../components/Booking/TourBookingModal';
 import {
@@ -54,10 +54,16 @@ const ToursBrowsePage = () => {
   const fetchTours = async () => {
     try {
       setLoading(true);
-      // Try real API first
-      const response = await api.get('/trip-packages');
-      if (response && response.success && Array.isArray(response.data)) {
-        const formatted = response.data.map(pkg => ({
+      // Try real API first (public endpoint)
+      const response = await API.default.get('/trip-packages/public');
+      const rawPackages = Array.isArray(response?.data?.packages)
+        ? response.data.packages
+        : Array.isArray(response?.data)
+          ? response.data
+          : [];
+
+      if (Array.isArray(rawPackages)) {
+        const formatted = rawPackages.map(pkg => ({
           _id: pkg._id,
           title: pkg.package_name,
           description: pkg.description,
@@ -92,8 +98,8 @@ const ToursBrowsePage = () => {
             start_times: ['17:00'], // Sunset tour
             days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
           }
-        }));
-      
+        }
+      ];
         setTours(formatted);
       } else {
         setTours([]);
