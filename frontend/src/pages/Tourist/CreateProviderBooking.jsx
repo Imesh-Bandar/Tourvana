@@ -103,6 +103,12 @@ const CreateProviderBooking = () => {
         provider_type: providerData.primary_role || providerData.provider_type
       }));
     }
+    
+    // Guard: if no provider context, redirect user to select a provider
+    if (!providerId && !location.state?.provider) {
+      toast.error('Please select a provider first');
+      navigate('/providers');
+    }
   }, [providerId, location.state]);
 
   // Fetch provider details
@@ -121,6 +127,8 @@ const CreateProviderBooking = () => {
     } catch (error) {
       console.error('Error fetching provider:', error);
       toast.error('Failed to load provider details');
+      // If provider cannot be loaded, send user back to providers list
+      navigate('/providers');
     } finally {
       setLoading(false);
     }
@@ -188,6 +196,12 @@ const CreateProviderBooking = () => {
   // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // Ensure provider is selected before any other validation
+    if (!formData.provider_id || !formData.provider_type) {
+      toast.error('Please select a provider before submitting');
+      return;
+    }
 
     if (!validateForm()) {
       toast.error('Please fix the errors in the form');
