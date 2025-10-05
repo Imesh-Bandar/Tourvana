@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
+import { toast } from 'react-hot-toast';
 import {
   foodBookingAPI,
   eventBookingAPI,
@@ -111,12 +112,12 @@ const TouristDashboard = () => {
 
       if (response.success) {
         const refund = response.data.refund_amount || 0;
-        alert(`Booking cancelled successfully!\nRefund amount: $${refund.toFixed(2)}`);
+        toast.success(`Booking cancelled successfully! Refund amount: $${refund.toFixed(2)}`);
         fetchAllBookings();
       }
     } catch (error) {
       console.error('Cancel error:', error);
-      alert(error.response?.data?.message || 'Failed to cancel booking');
+      toast.error(error.response?.data?.message || 'Failed to cancel booking');
     }
   };
 
@@ -149,7 +150,7 @@ const TouristDashboard = () => {
       }
     } catch (error) {
       console.error('Error fetching details:', error);
-      alert('Failed to load booking details');
+      toast.error('Failed to load booking details');
     }
   };
 
