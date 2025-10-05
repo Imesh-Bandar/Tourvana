@@ -61,13 +61,11 @@ const HeaderComponent = () => {
   const getDashboardRoute = () => {
     if (!user) return '/';
 
-    // Handle admin role
-    if (user.role === 'admin') return '/admin/dashboard';
+    const role = user.primary_role || user.role;
 
-    // Handle tourist role
-    if (user.role === 'tourist') return '/tourist/dashboard';
+    if (role === 'admin') return '/admin/dashboard';
+    if (role === 'tourist') return '/tourist/dashboard';
 
-    // Handle provider roles - map to correct route format
     const roleRouteMap = {
       'food_provider': '/food-provider/dashboard',
       'tour_guide': '/tour-guide/dashboard',
@@ -75,8 +73,7 @@ const HeaderComponent = () => {
       'hotel_manager': '/hotel-manager/dashboard'
     };
 
-    // Return mapped route or fallback to constructed route
-    return roleRouteMap[user.role] || `/${user.role.replace('_', '-')}/dashboard`;
+    return roleRouteMap[role] || `/${(role || '').replace('_', '-')}/dashboard`;
   };
 
   const navigationItems = [

@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { searchAPI, tourGuideBookingAPI } from '../../services/api';
+import { tourGuideBookingAPI } from '../../services/api';
+import * as API from '../../services/api';
 import { toast } from 'react-hot-toast';
 import TourBookingModal from '../../components/Booking/TourBookingModal';
 import {
@@ -53,158 +54,58 @@ const ToursBrowsePage = () => {
   const fetchTours = async () => {
     try {
       setLoading(true);
-      
-      // Sample tours data since API might not have tours CRUD
-      const sampleTours = [
-        {
-          _id: '1',
-          title: 'Historic City Walking Tour',
-          description: 'Explore the rich history and culture of our beautiful city with an expert local guide. Visit iconic landmarks, hidden gems, and learn fascinating stories.',
-          tour_type: 'Walking Tour',
-          category: 'Cultural',
-          duration: 3, // hours
-          location: 'Downtown Historic District',
-          meeting_point: 'City Hall Steps',
-          max_group_size: 15,
-          min_group_size: 2,
-          price_per_person: 45.00,
-          languages: ['English', 'Spanish', 'French'],
-          images: ['/api/placeholder/400/300', '/api/placeholder/400/300'],
-          guide: {
-            name: 'Maria Rodriguez',
-            rating: 4.9,
-            experience_years: 8,
-            languages: ['English', 'Spanish', 'French'],
-            specialties: ['History', 'Architecture', 'Local Culture']
-          },
-          highlights: [
-            'Visit 5 historic landmarks',
-            'Learn about local legends',
-            'Photo opportunities',
-            'Small group experience',
-            'Professional guide'
-          ],
-          includes: ['Professional guide', 'Historical maps', 'Photo stops'],
-          excludes: ['Food and drinks', 'Transportation', 'Entrance fees'],
-          available_dates: ['2024-07-01', '2024-07-02', '2024-07-03'],
-          schedule: {
-            start_times: ['09:00', '14:00', '16:00'],
-            days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-          }
-        },
-        {
-          _id: '2',
-          title: 'Mountain Adventure Hiking Tour',
-          description: 'Experience breathtaking mountain views and pristine nature on this guided hiking adventure. Perfect for outdoor enthusiasts of all skill levels.',
-          tour_type: 'Adventure Tour',
-          category: 'Outdoor',
-          duration: 6, // hours
-          location: 'Rocky Mountain National Park',
-          meeting_point: 'Visitor Center Parking Lot',
-          max_group_size: 8,
-          min_group_size: 3,
-          price_per_person: 125.00,
-          languages: ['English'],
-          images: ['/api/placeholder/400/300', '/api/placeholder/400/300'],
-          guide: {
-            name: 'Jake Thompson',
-            rating: 4.8,
-            experience_years: 12,
-            languages: ['English'],
-            specialties: ['Mountain Hiking', 'Wildlife', 'Photography', 'Safety']
-          },
-          highlights: [
-            'Scenic mountain trails',
-            'Wildlife spotting opportunities',
-            'Professional photography tips',
-            'Lunch with a view',
-            'All skill levels welcome'
-          ],
-          includes: ['Professional guide', 'Safety equipment', 'Trail lunch', 'Water bottles'],
-          excludes: ['Transportation to meeting point', 'Personal hiking gear', 'Tips'],
-          available_dates: ['2024-07-05', '2024-07-06', '2024-07-07'],
-          schedule: {
-            start_times: ['08:00'],
-            days: ['Friday', 'Saturday', 'Sunday']
-          }
-        },
-        {
-          _id: '3',
-          title: 'Culinary Food Tour Experience',
-          description: 'Taste your way through the city\'s best local cuisine. Visit authentic restaurants, street food vendors, and hidden culinary gems.',
-          tour_type: 'Food Tour',
-          category: 'Culinary',
-          duration: 4, // hours
-          location: 'Food District & Local Markets',
-          meeting_point: 'Central Market Entrance',
-          max_group_size: 12,
-          min_group_size: 4,
-          price_per_person: 89.00,
-          languages: ['English', 'Italian'],
-          images: ['/api/placeholder/400/300', '/api/placeholder/400/300'],
-          guide: {
-            name: 'Chef Antonio Rossi',
-            rating: 4.7,
-            experience_years: 15,
-            languages: ['English', 'Italian'],
-            specialties: ['Local Cuisine', 'Food History', 'Cooking Techniques', 'Wine Pairing']
-          },
-          highlights: [
-            'Visit 6 authentic eateries',
-            'Taste 12+ local specialties',
-            'Meet local chefs and vendors',
-            'Learn cooking secrets',
-            'Wine and food pairings'
-          ],
-          includes: ['Professional guide', 'All food tastings', 'Local beverages', 'Recipe cards'],
-          excludes: ['Additional drinks', 'Transportation', 'Gratuities'],
-          available_dates: ['2024-07-08', '2024-07-09', '2024-07-10'],
-          schedule: {
-            start_times: ['11:00', '15:00'],
-            days: ['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-          }
-        },
-        {
-          _id: '4',
-          title: 'Sunset Photography Workshop Tour',
-          description: 'Capture stunning sunset photos at the most picturesque locations in the city. Learn professional photography techniques from an expert photographer.',
-          tour_type: 'Photography Tour',
-          category: 'Educational',
-          duration: 3.5, // hours
-          location: 'Scenic Viewpoints & Waterfront',
-          meeting_point: 'Photography Studio',
-          max_group_size: 6,
-          min_group_size: 2,
-          price_per_person: 95.00,
-          languages: ['English', 'German'],
-          images: ['/api/placeholder/400/300', '/api/placeholder/400/300'],
+      // Try real API first (public endpoint)
+      const response = await API.default.get('/trip-packages/public');
+      const rawPackages = Array.isArray(response?.data?.packages)
+        ? response.data.packages
+        : Array.isArray(response?.data)
+          ? response.data
+          : [];
+
+      if (Array.isArray(rawPackages)) {
+        const formatted = rawPackages.map(pkg => ({
+          _id: pkg._id,
+          title: pkg.package_name,
+          description: pkg.description,
+          tour_type: pkg.tour_type,
+          category: (pkg.tour_type || '').charAt(0).toUpperCase() + (pkg.tour_type || '').slice(1),
+          duration: pkg.duration?.days || 1,
+          location: pkg.destination,
+          meeting_point: 'Pickup details after booking',
+          max_group_size: pkg.max_group_size,
+          min_group_size: pkg.min_group_size,
+          price_per_person: pkg.price_per_person,
+          languages: pkg.languages_offered || ['English'],
+          images: pkg.images && pkg.images.length > 0 ? pkg.images : ['/api/placeholder/400/300'],
           guide: {
             name: 'Sarah Mitchell',
             rating: 4.9,
-            experience_years: 10,
+            experience_years: 7,
             languages: ['English', 'German'],
-            specialties: ['Landscape Photography', 'Portrait Photography', 'Photo Editing', 'Camera Techniques']
+            specialties: ['Photography', 'Landscape', 'Golden Hour', 'Composition']
           },
           highlights: [
-            'Visit 3 prime photo locations',
-            'Learn professional techniques',
-            'Hands-on camera instruction',
-            'Golden hour photography',
-            'Photo editing tips'
+            'Capture stunning sunset photos',
+            'Professional photography tips',
+            'Visit 4 scenic locations',
+            'Small intimate group',
+            'Photo editing basics'
           ],
-          includes: ['Professional photographer guide', 'Photography tips sheet', 'Location scouting'],
-          excludes: ['Camera equipment', 'Transportation', 'Photo printing'],
+          includes: ['Professional photographer guide', 'Photography tips handout', 'Transportation between spots'],
+          excludes: ['Camera equipment', 'Photo prints', 'Editing software'],
           available_dates: ['2024-07-11', '2024-07-12', '2024-07-13'],
           schedule: {
-            start_times: ['17:30'],
-            days: ['Friday', 'Saturday', 'Sunday']
+            start_times: ['17:00'], // Sunset tour
+            days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
           }
-        }
-      ];
-
-      setTours(sampleTours);
+        })); // <-- FIX: close map callback here
+        setTours(formatted);
+      } else {
+        setTours([]);
+      }
     } catch (error) {
       console.error('Error fetching tours:', error);
+      setTours([]);
     } finally {
       setLoading(false);
     }
@@ -237,7 +138,7 @@ const ToursBrowsePage = () => {
       number_of_travelers: 1,
       traveler_names: [''],
       special_requests: '',
-      preferred_language: tour.languages[0] || 'English',
+      preferred_language: (tour.languages && tour.languages[0]) || 'English',
       pickup_location: ''
     });
   };
@@ -269,41 +170,40 @@ const ToursBrowsePage = () => {
     if (!selectedTour) return;
 
     if (!bookingData.tour_date) {
-      alert('Please select a tour date');
+      toast.error('Please select a tour date');
       return;
     }
 
     try {
       const booking = {
-        tour_guide_id: selectedTour.guide.id || 'guide_' + selectedTour._id,
+        tour_guide_id: selectedTour.guide_id?._id || selectedTour.guide_id || selectedTour.guide?.id || ('guide_' + selectedTour._id),
         booking_type: 'custom',
         tour_type: selectedTour.tour_type,
         destination: selectedTour.location,
-        tour_date: bookingData.tour_date, // This will be used as both start_date and end_date
+        start_date: bookingData.tour_date,
+        end_date: bookingData.tour_date, // For single day tours
+        duration_days: selectedTour.duration_days || 1,
+        number_of_people: bookingData.number_of_travelers,
         number_of_travelers: bookingData.number_of_travelers,
+        base_price: selectedTour.price_per_person,
         total_amount: calculateTotalPrice(),
-        traveler_names: bookingData.traveler_names.filter(name => name.trim()),
+        travelers: bookingData.traveler_names.filter(name => name.trim()).map(name => ({ name })),
         special_requests: bookingData.special_requests,
-        preferred_language: bookingData.preferred_language,
+        language_preference: bookingData.preferred_language,
         pickup_location: bookingData.pickup_location || selectedTour.meeting_point,
-        tour_details: {
-          title: selectedTour.title,
-          duration: selectedTour.duration,
-          meeting_point: selectedTour.meeting_point
-        }
       };
 
-      console.log('Submitting booking:', booking);
+      console.log('Submitting tour booking:', booking);
       const response = await tourGuideBookingAPI.createBooking(booking);
       
       if (response.success) {
-        alert('Tour booking successful!');
+        toast.success('Tour booked successfully!');
         setShowBookingModal(false);
-        navigate('/tourist/dashboard');
+        navigate('/tourist/bookings');
       }
     } catch (error) {
       console.error('Error booking tour:', error);
-      alert(error.message || 'Failed to book tour. Please try again.');
+      toast.error(error.message || 'Failed to book tour. Please try again.');
     }
   };
 
