@@ -61,28 +61,31 @@ const HotelsBrowsePage = () => {
       if (filters.name) params.name = filters.name;
 
       // Use the public hotels endpoint that doesn't require authentication
-      const response = await api.publicHotels.getHotels(params);
+      const response = await api.get('/public/hotels/rooms', { params });
 
       if (response.success) {
-        const hotelsData = response.data.hotels || [];
-        // Apply client-side filtering if needed
-        setProviders(hotelsData);
-
-        // Extract rooms from hotels
-        const allRooms = [];
-        hotelsData.forEach(hotel => {
-          if (hotel.rooms && hotel.rooms.length > 0) {
-            const hotelRooms = hotel.rooms.map(room => ({
-              ...room,
-              id: room._id,
-              provider_id: hotel._id,
-              hotel_name: hotel.name || hotel.roles?.hotel_manager?.hotel_name,
-              hotel_location: hotel.location || 'Location TBA'
-            }));
-            allRooms.push(...hotelRooms);
+        const roomsData = response.data || [];
+        setRooms(roomsData);
+        
+        // Extract unique hotels from rooms data
+        const uniqueHotels = [];
+        const hotelMap = new Map();
+        
+        roomsData.forEach(room => {
+          const hotelId = room.hotel_manager_id?._id || room.hotel_manager_id;
+          if (hotelId && !hotelMap.has(hotelId)) {
+            const hotel = {
+              _id: hotelId,
+              name: room.hotel_manager_id?.name || room.hotel_manager_id?.roles?.hotel_manager?.hotel_name || 'Hotel',
+              location: room.hotel_manager_id?.location || 'Location TBA',
+              rooms: roomsData.filter(r => (r.hotel_manager_id?._id || r.hotel_manager_id) === hotelId)
+            };
+            hotelMap.set(hotelId, hotel);
+            uniqueHotels.push(hotel);
           }
         });
-        setRooms(allRooms);
+        
+        setProviders(uniqueHotels);
       }
     } catch (error) {
       console.error('Error fetching hotels:', error);
@@ -385,7 +388,9 @@ const HotelsBrowsePage = () => {
                   <span className="text-6xl font-bold text-white">{getRoomTypeIcon(room.room_type)}</span>
                 </div>
                 <div className="p-6">
-                  <h3 className="text-xl font-bold text-slate-900 mb-1">{room.hotel_name}</h3>
+                  <h3 className="text-xl font-bold text-slate-900 mb-1">
+                    {room.hotel_manager_id?.name || room.hotel_manager_id?.roles?.hotel_manager?.hotel_name || 'Hotel'}
+                  </h3>
                   <p className="text-sm text-slate-600 mb-3">
                     {room.room_type || 'Standard'} Room #{room.room_number || 'N/A'}
                   </p>
@@ -393,7 +398,7 @@ const HotelsBrowsePage = () => {
                   <div className="space-y-2 mb-4">
                     <div className="flex items-center gap-2 text-sm text-slate-600">
                       <MapPinIcon className="w-4 h-4" />
-                      <span className="truncate">{room.hotel_location}</span>
+                      <span className="truncate">{room.hotel_manager_id?.location || 'Location TBA'}</span>
                     </div>
 
                     <div className="flex items-center gap-2 text-sm text-slate-600">
