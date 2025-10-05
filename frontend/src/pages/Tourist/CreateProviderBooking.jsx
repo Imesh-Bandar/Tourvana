@@ -100,7 +100,7 @@ const CreateProviderBooking = () => {
       setFormData(prev => ({
         ...prev,
         provider_id: providerData._id || providerData.id,
-        provider_type: providerData.primary_role || providerData.provider_type
+        provider_type: providerData.primary_role || providerData.role || providerData.provider_type
       }));
     }
   }, [providerId, location.state]);
@@ -110,8 +110,8 @@ const CreateProviderBooking = () => {
     if (provider && (!formData.provider_id || !formData.provider_type)) {
       setFormData(prev => ({
         ...prev,
-        provider_id: prev.provider_id || provider._id,
-        provider_type: prev.provider_type || provider.primary_role
+        provider_id: prev.provider_id || provider._id || provider.id,
+        provider_type: prev.provider_type || provider.primary_role || provider.role
       }));
     }
   }, [provider, formData.provider_id, formData.provider_type]);
@@ -125,8 +125,8 @@ const CreateProviderBooking = () => {
         setProvider(response.data);
         setFormData(prev => ({
           ...prev,
-          provider_id: response.data._id,
-          provider_type: response.data.primary_role
+          provider_id: response.data._id || response.data.id,
+          provider_type: response.data.primary_role || response.data.role
         }));
       }
     } catch (error) {
@@ -171,8 +171,8 @@ const CreateProviderBooking = () => {
     const newErrors = {};
 
     // Check if provider is available (either from state or form data)
-    const currentProviderId = formData.provider_id || provider?._id || providerId;
-    const currentProviderType = formData.provider_type || provider?.primary_role;
+    const currentProviderId = formData.provider_id || provider?._id || provider?.id || providerId;
+    const currentProviderType = formData.provider_type || provider?.primary_role || provider?.role;
 
     if (!currentProviderId) {
       newErrors.provider_id = 'Provider is required';
@@ -225,8 +225,8 @@ const CreateProviderBooking = () => {
     // Ensure provider data is set in form data before validation
     const updatedFormData = {
       ...formData,
-      provider_id: formData.provider_id || provider?._id || providerId,
-      provider_type: formData.provider_type || provider?.primary_role
+      provider_id: formData.provider_id || provider?._id || provider?.id || providerId,
+      provider_type: formData.provider_type || provider?.primary_role || provider?.role
     };
 
     // Update form data state
@@ -327,7 +327,8 @@ const CreateProviderBooking = () => {
     );
   }
 
-  const config = provider ? providerTypeConfig[provider.primary_role] : null;
+  const effectiveRole = provider?.primary_role || provider?.role;
+  const effectiveConfig = provider ? providerTypeConfig[effectiveRole] : null;
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
@@ -336,9 +337,9 @@ const CreateProviderBooking = () => {
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              {config && (
-                <div className={`w-16 h-16 bg-${config.color}-100 rounded-full flex items-center justify-center text-3xl`}>
-                  {config.icon}
+              {effectiveConfig && (
+                <div className={`w-16 h-16 bg-${effectiveConfig.color}-100 rounded-full flex items-center justify-center text-3xl`}>
+                  {effectiveConfig.icon}
                 </div>
               )}
               <div>
