@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { eventBookingAPI } from '../../services/api';
 import api from '../../services/api';
+import { toast } from 'react-hot-toast';
 import GalleryManager from '../../components/Provider/GalleryManager';
 import {
   PlusIcon,
@@ -80,9 +81,9 @@ const EventManagerDashboard = () => {
       setImageUploading(true);
 
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
-      const token = localStorage.getItem('token');
-      
-      const response = await fetch(`${API_URL}/api/v1/upload/image`, {
+      const token = localStorage.getItem('auth_token');
+
+      const response = await fetch(`${API_URL}/upload/image`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -97,7 +98,7 @@ const EventManagerDashboard = () => {
           return data.data.imageUrl;
         }
       }
-      
+
       toast.error('Failed to upload image');
       return '';
     } catch (error) {
@@ -1301,13 +1302,13 @@ const EventManagerDashboard = () => {
         />
       )}
 
-{/* Ticket Details Modal */}
-{showTicketDetails && selectedTicketDetails && (
-  <TicketDetailsModal
-    ticketDetails={selectedTicketDetails}
-    onClose={() => setShowTicketDetails(false)}
-  />
-)}
+      {/* Ticket Details Modal */}
+      {showTicketDetails && selectedTicketDetails && (
+        <TicketDetailsModal
+          ticketDetails={selectedTicketDetails}
+          onClose={() => setShowTicketDetails(false)}
+        />
+      )}
 
 
     </div>
@@ -1379,11 +1380,10 @@ const TicketDetailsModal = ({ ticketDetails, onClose }) => {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Status:</span>
-                    <span className={`px-2 py-1 text-xs font-semibold rounded-full ${
-                      ticket.is_active 
-                        ? 'bg-green-100 text-green-800' 
+                    <span className={`px-2 py-1 text-xs font-semibold rounded-full ${ticket.is_active
+                        ? 'bg-green-100 text-green-800'
                         : 'bg-red-100 text-red-800'
-                    }`}>
+                      }`}>
                       {ticket.is_active ? 'Active' : 'Inactive'}
                     </span>
                   </div>
@@ -1472,7 +1472,7 @@ const TicketDetailsModal = ({ ticketDetails, onClose }) => {
                     <span>{statistics.sales_percentage}%</span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div 
+                    <div
                       className="bg-orange-500 h-2 rounded-full transition-all duration-300"
                       style={{ width: `${Math.min(statistics.sales_percentage, 100)}%` }}
                     ></div>
@@ -1486,21 +1486,19 @@ const TicketDetailsModal = ({ ticketDetails, onClose }) => {
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Sold Out:</span>
-                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                      statistics.is_sold_out 
-                        ? 'bg-red-100 text-red-800' 
+                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${statistics.is_sold_out
+                        ? 'bg-red-100 text-red-800'
                         : 'bg-green-100 text-green-800'
-                    }`}>
+                      }`}>
                       {statistics.is_sold_out ? 'Yes' : 'No'}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Currently Available:</span>
-                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                      statistics.is_available 
-                        ? 'bg-green-100 text-green-800' 
+                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${statistics.is_available
+                        ? 'bg-green-100 text-green-800'
                         : 'bg-red-100 text-red-800'
-                    }`}>
+                      }`}>
                       {statistics.is_available ? 'Yes' : 'No'}
                     </span>
                   </div>
@@ -1857,9 +1855,9 @@ const EventForm = ({ event, onSave, onCancel, imageUpload, setImageUpload, image
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     let imageUrl = formData.image_url;
-    
+
     // Handle image upload if a file is selected
     if (imageUpload) {
       imageUrl = await handleImageUpload(imageUpload);

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+ import api from '../../services/api';
 import { toast } from 'react-hot-toast';
 import {
   PhoneIcon,
@@ -39,7 +40,7 @@ const ContactPage = () => {
     
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
-      const response = await axios.post(`${API_URL}/api/v1/contact/submit`, formData);
+      const response = await api.post(`/contacts/submit`, formData);
       
       if (response.data.success) {
         setSubmitted(true);

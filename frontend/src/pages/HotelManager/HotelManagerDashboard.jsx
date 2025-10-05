@@ -3450,7 +3450,7 @@ const HotelManagerDashboard = () => {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
       const token = localStorage.getItem('token');
       
-      const response = await fetch(`${API_URL}/api/v1/upload/image`, {
+      const response = await fetch(`${API_URL}/upload/image`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -3487,9 +3487,9 @@ const HotelManagerDashboard = () => {
       setRoomImageUploading(true);
 
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('auth_token');
       
-      const response = await fetch(`${API_URL}/api/v1/upload/image`, {
+      const response = await fetch(`${API_URL}/upload/image`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`

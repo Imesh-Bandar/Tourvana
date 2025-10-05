@@ -9,10 +9,9 @@ import {
     getAllContacts,
     getContactById,
     updateContactStatus,
-    deleteContact,
     getContactStats
 } from '../../controller/contact/contactController.js';
-import { verifyToken } from '../../middleware/auth.js';
+import { verifyToken, isAdmin } from '../../middleware/auth.js';
 
 const router = express.Router();
 
@@ -20,10 +19,9 @@ const router = express.Router();
 router.post('/submit', submitContactForm);
 
 // Admin routes - require authentication and admin role
-router.get('/all', verifyToken, getAllContacts);
-router.get('/stats', verifyToken, getContactStats);
-router.get('/:id', verifyToken, getContactById);
-router.put('/:id/status', verifyToken, updateContactStatus);
-router.delete('/:id', verifyToken, deleteContact);
+router.get('/all', verifyToken, isAdmin, getAllContacts);
+router.get('/stats', verifyToken, isAdmin, getContactStats);
+router.get('/:id', verifyToken, isAdmin, getContactById);
+router.put('/:id/status', verifyToken, isAdmin, updateContactStatus);
 
 export default router;
