@@ -38,6 +38,7 @@ import hotelManagerReportRoutes from './src/routes/Hotel_Manager/HotelManagerRep
 import publicEventRoutes from "./src/routes/Public/EventRoutes.js";
 import publicFoodRoutes from "./src/routes/Public/FoodRoutes.js";
 import publicHotelRoutes from "./src/routes/Public/HotelRoutes.js";
+import publicHotelRoomsRoutes from "./src/routes/Hotel_Manager/PublicHotelRoutes.js";
 import cartRoutes from "./src/routes/Cart/cartRoutes.js";
 
 // Error handling middleware
@@ -138,6 +139,8 @@ app.use('/api/v1/event-bookings', eventBookingRoutes);
 app.use('/api/v1/public/events', publicEventRoutes);
 app.use('/api/v1/public/food', publicFoodRoutes);
 app.use('/api/v1/public/hotels', publicHotelRoutes);
+// Additional public hotel routes for rooms/packages listings
+app.use('/api/v1/public/hotels', publicHotelRoomsRoutes);
 
 // Root route
 app.get("/", (req, res) => {

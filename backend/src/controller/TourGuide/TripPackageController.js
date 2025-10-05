@@ -1,4 +1,5 @@
 import TripPackage from '../../models/TourGuide/TripPackage.model.js';
+import mongoose from 'mongoose';
 
 /**
  * Trip Package Controller for Tour Guides
