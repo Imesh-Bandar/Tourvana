@@ -11,10 +11,7 @@ import {
 const router = express.Router();
 
 // Public routes for hotels that don't require authentication
-router.get("/", getPublicHotels);
-router.get("/:id", getPublicHotelById);
-router.get("/:hotelId/rooms", getPublicRoomsByHotelId);
-router.get("/:hotelId/packages", getPublicHotelPackages);
+// NOTE: Define explicit '/hotels' routes BEFORE dynamic '/:id' to avoid conflicts
 
 // REMOVED DUPLICATE ROUTE - using getPublicHotels above
 // Get all hotels with their basic info
@@ -50,7 +47,7 @@ router.get('/hotels', async (req, res) => {
         const hotelsWithRooms = await Promise.all(
             hotels.map(async (hotel) => {
                 const rooms = await Room.find({
-                    hotel_manager_id: hotel._id,
+                    manager_id: hotel._id,
                     is_available: true
                 }).select('room_type price_per_night capacity amenities');
 
@@ -109,7 +106,7 @@ router.get('/hotels/:hotelId', async (req, res) => {
 
         // Get all rooms for this hotel
         const rooms = await Room.find({
-            hotel_manager_id: hotelId,
+            manager_id: hotelId,
             is_available: true
         });
 
@@ -179,5 +176,11 @@ router.get('/hotels/:hotelId/rooms', async (req, res) => {
     }
 });
 */
+
+// Basic public endpoints
+router.get("/", getPublicHotels);
+router.get("/:id", getPublicHotelById);
+router.get("/:hotelId/rooms", getPublicRoomsByHotelId);
+router.get("/:hotelId/packages", getPublicHotelPackages);
 
 export default router;

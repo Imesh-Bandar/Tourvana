@@ -1356,7 +1356,12 @@ export const galleryAPI = {
 const api = {
   // Generic HTTP methods
   get: async (endpoint, params = {}) => {
-    const queryString = Object.keys(params).length > 0 ? `?${new URLSearchParams(params).toString()}` : '';
+    const paramsObject = params && typeof params === 'object' && 'params' in params
+      ? (params.params || {})
+      : (params || {});
+    const queryString = paramsObject && Object.keys(paramsObject).length > 0
+      ? `?${new URLSearchParams(paramsObject).toString()}`
+      : '';
     return apiCall(`${endpoint}${queryString}`, {
       method: 'GET',
       auth: true,
@@ -1374,6 +1379,14 @@ const api = {
   put: async (endpoint, data = {}) => {
     return apiCall(endpoint, {
       method: 'PUT',
+      auth: true,
+      body: JSON.stringify(data),
+    });
+  },
+
+  patch: async (endpoint, data = {}) => {
+    return apiCall(endpoint, {
+      method: 'PATCH',
       auth: true,
       body: JSON.stringify(data),
     });
@@ -1865,7 +1878,8 @@ const api = {
     getHotels: async (params = {}) => {
       const queryString = new URLSearchParams(params).toString();
       const qs = queryString ? `?${queryString}` : '';
-      return apiCall(`/public/hotels${qs}`, { method: 'GET' });
+      // Use enhanced route that includes sample rooms
+      return apiCall(`/public/hotels/hotels${qs}`, { method: 'GET' });
     },
 
     // Get single hotel details with its rooms summary
