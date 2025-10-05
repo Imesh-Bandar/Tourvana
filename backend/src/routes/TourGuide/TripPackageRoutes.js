@@ -6,12 +6,17 @@ import {
   getTripPackageById,
   updateTripPackage,
   deleteTripPackage,
-  getMyTripPackages
+  getMyTripPackages,
+  getPublicPackages,
+  getPackageById
 } from '../../controller/TourGuide/tripPackageController.js';
 
 const router = express.Router();
 
 // Public routes
+// IMPORTANT: define explicit '/public' routes BEFORE dynamic '/:packageId'
+router.get('/public', getPublicPackages);
+router.get('/public/:id', getPackageById);
 router.get('/', getTripPackages);
 router.get('/:packageId', getTripPackageById);
 

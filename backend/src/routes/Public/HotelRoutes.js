@@ -5,7 +5,8 @@ import {
     getPublicHotels,
     getPublicHotelById,
     getPublicRoomsByHotelId,
-    getPublicHotelPackages
+    getPublicHotelPackages,
+    getAllPublicRooms
 } from '../../controller/Public/hotelController.js';
 
 const router = express.Router();
@@ -179,6 +180,8 @@ router.get('/hotels/:hotelId/rooms', async (req, res) => {
 
 // Basic public endpoints
 router.get("/", getPublicHotels);
+// New aggregated rooms endpoint used by frontend browse page
+router.get("/rooms", getAllPublicRooms);
 router.get("/:id", getPublicHotelById);
 router.get("/:hotelId/rooms", getPublicRoomsByHotelId);
 router.get("/:hotelId/packages", getPublicHotelPackages);

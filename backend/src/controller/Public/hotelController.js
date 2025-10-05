@@ -88,6 +88,90 @@ export const getPublicHotels = async (req, res) => {
 };
 
 /**
+ * Get all public hotel rooms across all hotels
+ * Returns a flat array of rooms with populated hotel manager details
+ */
+export const getAllPublicRooms = async (req, res) => {
+    try {
+        const {
+            room_type,
+            min_price,
+            max_price,
+            capacity,
+            location,
+            available_only = 'true',
+            page = 1,
+            limit = 50
+        } = req.query;
+
+        const pageNum = parseInt(page);
+        const pageSize = Math.min(parseInt(limit), 100);
+        const skip = (pageNum - 1) * pageSize;
+
+        // Build query across all hotels
+        const query = {};
+
+        if (room_type) {
+            query.room_type = room_type;
+        }
+
+        if (min_price || max_price) {
+            query.price_per_night = {};
+            if (min_price) query.price_per_night.$gte = Number(min_price);
+            if (max_price) query.price_per_night.$lte = Number(max_price);
+        }
+
+        if (capacity) {
+            query.capacity = { $gte: Number(capacity) };
+        }
+
+        if (available_only === 'true') {
+            query.is_available = true;
+        }
+
+        if (location) {
+            // Location is stored on the manager (hotel) user
+            // We'll filter post-fetch for simplicity
+        }
+
+        const rooms = await HotelRoom.find(query)
+            .populate('manager_id', 'name email location roles')
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(pageSize)
+            .lean();
+
+        // Optional location filter (based on manager location)
+        const filteredRooms = location
+            ? rooms.filter(r => (r.manager_id?.location || '').toLowerCase().includes(String(location).toLowerCase()))
+            : rooms;
+
+        // Shape data to match frontend expectations: provide hotel_manager_id
+        const shapedRooms = filteredRooms.map(r => ({
+            ...r,
+            hotel_manager_id: r.manager_id
+        }));
+
+        return res.status(200).json({
+            success: true,
+            data: shapedRooms,
+            pagination: {
+                currentPage: pageNum,
+                pageSize,
+                totalReturned: shapedRooms.length
+            }
+        });
+    } catch (error) {
+        console.error("Error getting public rooms:", error);
+        res.status(500).json({
+            success: false,
+            message: "Error retrieving rooms",
+            error: error.message
+        });
+    }
+};
+
+/**
  * Get public hotel details by ID
  */
 export const getPublicHotelById = async (req, res) => {
