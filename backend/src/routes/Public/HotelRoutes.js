@@ -4,6 +4,7 @@ import User from '../../models/Auth/User.Model.js';
 import {
     getPublicHotels,
     getPublicHotelById,
+    getAllPublicRooms,
     getPublicRoomsByHotelId,
     getPublicHotelPackages
 } from '../../controller/Public/hotelController.js';
@@ -179,6 +180,7 @@ router.get('/hotels/:hotelId/rooms', async (req, res) => {
 
 // Basic public endpoints
 router.get("/", getPublicHotels);
+router.get("/rooms", getAllPublicRooms); // Get all rooms from all hotels
 router.get("/:id", getPublicHotelById);
 router.get("/:hotelId/rooms", getPublicRoomsByHotelId);
 router.get("/:hotelId/packages", getPublicHotelPackages);

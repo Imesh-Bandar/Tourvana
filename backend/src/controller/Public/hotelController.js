@@ -1,5 +1,5 @@
 import User from "../../models/Auth/User.Model.js";
-import HotelRoom from "../../models/Hotel_Manager/Hotel_Room.model.js";
+import Room from "../../models/Hotel_Manager/hotel_rooms.model.js";
 import Package from "../../models/Hotel_Manager/Package.model.js";
 
 /**
@@ -109,7 +109,7 @@ export const getPublicHotelById = async (req, res) => {
         }
 
         // Get room count for this hotel
-        const roomCount = await HotelRoom.countDocuments({ manager_id: hotel._id });
+        const roomCount = await Room.countDocuments({ manager_id: hotel._id });
 
         // Format response
         const hotelData = {
@@ -134,6 +134,86 @@ export const getPublicHotelById = async (req, res) => {
         res.status(500).json({
             success: false,
             message: "Error retrieving hotel details",
+            error: error.message
+        });
+    }
+};
+
+/**
+ * Get all public rooms from all hotels
+ */
+export const getAllPublicRooms = async (req, res) => {
+    try {
+        const {
+            page = 1,
+            limit = 50,
+            room_type,
+            min_price,
+            max_price,
+            capacity,
+            location,
+            available_only = 'true'
+        } = req.query;
+
+        const pageNum = parseInt(page);
+        const pageSize = parseInt(limit);
+        const skip = (pageNum - 1) * pageSize;
+
+        // Build query
+        const query = {};
+
+        if (room_type) {
+            query.room_type = room_type;
+        }
+
+        if (min_price || max_price) {
+            query.price_per_night = {};
+            if (min_price) query.price_per_night.$gte = Number(min_price);
+            if (max_price) query.price_per_night.$lte = Number(max_price);
+        }
+
+        if (capacity) {
+            query.capacity = { $gte: Number(capacity) };
+        }
+
+        if (available_only === 'true') {
+            query.is_available = true;
+        }
+
+        const [rooms, total] = await Promise.all([
+            Room.find(query)
+                .populate('manager_id', 'name email profile_picture location roles')
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(pageSize),
+            Room.countDocuments(query)
+        ]);
+
+        // Transform rooms to use hotel_manager_id for frontend compatibility
+        const transformedRooms = rooms.map(room => {
+            const roomObj = room.toObject ? room.toObject() : room;
+            return {
+                ...roomObj,
+                hotel_manager_id: roomObj.manager_id
+            };
+        });
+
+        res.status(200).json({
+            success: true,
+            message: "Rooms retrieved successfully",
+            data: transformedRooms,
+            pagination: {
+                total,
+                page: pageNum,
+                pageSize,
+                totalPages: Math.ceil(total / pageSize)
+            }
+        });
+    } catch (error) {
+        console.error("Error getting all rooms:", error);
+        res.status(500).json({
+            success: false,
+            message: "Error retrieving rooms",
             error: error.message
         });
     }
@@ -174,7 +254,7 @@ export const getPublicRoomsByHotelId = async (req, res) => {
             query.is_available = true;
         }
 
-        const rooms = await HotelRoom.find(query);
+        const rooms = await Room.find(query);
 
         res.status(200).json({
             success: true,
