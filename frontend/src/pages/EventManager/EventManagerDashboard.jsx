@@ -35,6 +35,10 @@ const EventManagerDashboard = () => {
   const [showTicketDetails, setShowTicketDetails] = useState(false);
   const [selectedTicketDetails, setSelectedTicketDetails] = useState(null);
 
+  // Image upload state
+  const [imageUpload, setImageUpload] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
+
 
   // Add ticket form data state
   const [ticketFormData, setTicketFormData] = useState({
@@ -63,6 +67,45 @@ const EventManagerDashboard = () => {
     } catch (error) {
       console.error('Error viewing ticket:', error);
       alert('Failed to load ticket details');
+    }
+  };
+
+  const handleImageUpload = async (file) => {
+    if (!file) return '';
+
+    const formData = new FormData();
+    formData.append('service_image', file);
+
+    try {
+      setImageUploading(true);
+
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
+      const token = localStorage.getItem('token');
+      
+      const response = await fetch(`${API_URL}/api/v1/upload/image`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          toast.success('Image uploaded successfully!');
+          return data.data.imageUrl;
+        }
+      }
+      
+      toast.error('Failed to upload image');
+      return '';
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast.error('Failed to upload image');
+      return '';
+    } finally {
+      setImageUploading(false);
     }
   };
 
@@ -1241,6 +1284,10 @@ const EventManagerDashboard = () => {
           event={selectedEvent}
           onSave={handleSaveEvent}
           onCancel={() => setShowEventForm(false)}
+          imageUpload={imageUpload}
+          setImageUpload={setImageUpload}
+          imageUploading={imageUploading}
+          handleImageUpload={handleImageUpload}
         />
       )}
 
@@ -1792,7 +1839,7 @@ const TicketForm = ({ ticket, onSave, onCancel }) => {
 
 
 // Event Form Component
-const EventForm = ({ event, onSave, onCancel }) => {
+const EventForm = ({ event, onSave, onCancel, imageUpload, setImageUpload, imageUploading, handleImageUpload }) => {
   const [formData, setFormData] = useState({
     title: event?.title || '',
     description: event?.description || '',
@@ -1808,9 +1855,25 @@ const EventForm = ({ event, onSave, onCancel }) => {
     age_restrictions: event?.age_restrictions || ''
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSave(formData);
+    
+    let imageUrl = formData.image_url;
+    
+    // Handle image upload if a file is selected
+    if (imageUpload) {
+      imageUrl = await handleImageUpload(imageUpload);
+      if (!imageUrl) {
+        return; // Stop if image upload failed
+      }
+    }
+
+    const eventData = {
+      ...formData,
+      image_url: imageUrl
+    };
+
+    onSave(eventData);
   };
 
   const handleChange = (e) => {
@@ -1964,15 +2027,46 @@ const EventForm = ({ event, onSave, onCancel }) => {
 
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Event Image URL
+                  Event Image
                 </label>
-                <input
-                  type="url"
-                  name="image_url"
-                  value={formData.image_url}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                <div className="space-y-4">
+                  {(formData.image_url || imageUpload) && (
+                    <div className="flex items-center space-x-4">
+                      <img
+                        src={imageUpload ? URL.createObjectURL(imageUpload) : formData.image_url}
+                        alt="Preview"
+                        className="w-20 h-20 object-cover rounded-lg border"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormData({ ...formData, image_url: '' });
+                          setImageUpload(null);
+                        }}
+                        className="text-red-600 hover:text-red-800 text-sm"
+                      >
+                        Remove Image
+                      </button>
+                    </div>
+                  )}
+                  <div className="flex space-x-4">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setImageUpload(e.target.files[0])}
+                      className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
+                    />
+                    <span className="text-gray-400">or</span>
+                    <input
+                      type="url"
+                      name="image_url"
+                      value={formData.image_url}
+                      onChange={handleChange}
+                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                      placeholder="Enter image URL"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="md:col-span-2">
@@ -2025,9 +2119,10 @@ const EventForm = ({ event, onSave, onCancel }) => {
               </button>
               <button
                 type="submit"
-                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                disabled={imageUploading}
+                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {event ? 'Update Event' : 'Create Event'}
+                {imageUploading ? 'Uploading...' : (event ? 'Update Event' : 'Create Event')}
               </button>
             </div>
           </form>

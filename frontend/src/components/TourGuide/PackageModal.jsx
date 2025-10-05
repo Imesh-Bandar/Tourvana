@@ -6,7 +6,7 @@ import {
   PhotoIcon
 } from '@heroicons/react/24/outline';
 
-const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing }) => {
+const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing, imageUpload, setImageUpload, imageUploading, handleImageUpload }) => {
   const defaultPackage = {
     package_name: '',
     description: '',
@@ -26,6 +26,7 @@ const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing
     meals_included: false,
     cancellation_policy: 'Standard cancellation policy applies',
     special_requirements: '',
+    image_url: '',
     is_active: true
   };
 
@@ -87,11 +88,26 @@ const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     
     if (validateForm()) {
-      onSave(formData);
+      let imageUrl = formData.image_url;
+      
+      // Handle image upload if a file is selected
+      if (imageUpload) {
+        imageUrl = await handleImageUpload(imageUpload);
+        if (!imageUrl) {
+          return; // Stop if image upload failed
+        }
+      }
+
+      const packageData = {
+        ...formData,
+        image_url: imageUrl
+      };
+      
+      onSave(packageData);
     }
   };
 
@@ -419,15 +435,47 @@ const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing
             </div>
           </div>
 
-          {/* Images - Placeholder for future implementation */}
+          {/* Package Image */}
           <div className="space-y-4">
-            <h3 className="font-semibold text-lg">Package Images</h3>
+            <h3 className="font-semibold text-lg">Package Image</h3>
             
-            <div className="border-2 border-dashed border-gray-300 rounded-md p-6 flex flex-col items-center justify-center">
-              <PhotoIcon className="w-12 h-12 text-gray-400" />
-              <p className="mt-2 text-sm text-gray-500">
-                Upload images feature will be available soon
-              </p>
+            <div className="space-y-4">
+              {(formData.image_url || imageUpload) && (
+                <div className="flex items-center space-x-4">
+                  <img
+                    src={imageUpload ? URL.createObjectURL(imageUpload) : formData.image_url}
+                    alt="Preview"
+                    className="w-20 h-20 object-cover rounded-lg border"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormData({ ...formData, image_url: '' });
+                      setImageUpload(null);
+                    }}
+                    className="text-red-600 hover:text-red-800 text-sm"
+                  >
+                    Remove Image
+                  </button>
+                </div>
+              )}
+              <div className="flex space-x-4">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setImageUpload(e.target.files[0])}
+                  className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
+                />
+                <span className="text-gray-400">or</span>
+                <input
+                  type="url"
+                  name="image_url"
+                  value={formData.image_url}
+                  onChange={handleChange}
+                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                  placeholder="Enter image URL"
+                />
+              </div>
             </div>
           </div>
 
@@ -442,9 +490,10 @@ const PackageModal = ({ isOpen, onClose, onSave, package: packageData, isEditing
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-orange-500 text-white rounded-md hover:bg-orange-600"
+              disabled={imageUploading}
+              className="px-4 py-2 bg-orange-500 text-white rounded-md hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isEditing ? 'Update Package' : 'Create Package'}
+              {imageUploading ? 'Uploading...' : (isEditing ? 'Update Package' : 'Create Package')}
             </button>
           </div>
         </form>
