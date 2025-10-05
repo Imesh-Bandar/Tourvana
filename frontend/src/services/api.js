@@ -1368,6 +1368,20 @@ const api = {
     });
   },
 
+  // Public GET method (no authentication required)
+  getPublic: async (endpoint, params = {}) => {
+    const paramsObject = params && typeof params === 'object' && 'params' in params
+      ? (params.params || {})
+      : (params || {});
+    const queryString = paramsObject && Object.keys(paramsObject).length > 0
+      ? `?${new URLSearchParams(paramsObject).toString()}`
+      : '';
+    return apiCall(`${endpoint}${queryString}`, {
+      method: 'GET',
+      auth: false,
+    });
+  },
+
   post: async (endpoint, data = {}) => {
     return apiCall(endpoint, {
       method: 'POST',
