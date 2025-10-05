@@ -155,6 +155,7 @@ const CreateProviderBooking = () => {
   const validateForm = () => {
     const newErrors = {};
 
+    // Only validate provider fields if they're expected but missing
     if (!formData.provider_id) newErrors.provider_id = 'Provider is required';
     if (!formData.provider_type) newErrors.provider_type = 'Provider type is required';
     if (!formData.booking_date) newErrors.booking_date = 'Booking date is required';
@@ -193,6 +194,9 @@ const CreateProviderBooking = () => {
       toast.error('Please fix the errors in the form');
       return;
     }
+
+    // Clear any previous errors on successful validation
+    setErrors({});
 
     try {
       setSubmitting(true);
@@ -261,6 +265,23 @@ const CreateProviderBooking = () => {
 
         {/* Booking Form */}
         <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm p-6 space-y-6">
+          {/* Show error if provider info is missing */}
+          {(errors.provider_id || errors.provider_type) && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+              <div className="flex">
+                <InformationCircleIcon className="w-5 h-5 text-red-600 mr-2 flex-shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="text-sm font-semibold text-red-900 mb-1">Provider Information Missing</h3>
+                  <p className="text-sm text-red-800">
+                    {errors.provider_id && <span>• {errors.provider_id}<br /></span>}
+                    {errors.provider_type && <span>• {errors.provider_type}<br /></span>}
+                    Please go back and select a provider before booking.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Service Information */}
           <div className="border-b border-gray-200 pb-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
