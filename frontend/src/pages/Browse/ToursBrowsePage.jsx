@@ -92,10 +92,12 @@ const ToursBrowsePage = () => {
             start_times: ['17:00'], // Sunset tour
             days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
           }
-        }
-      ];
+        }));
       
-      setTours(sampleTours);
+        setTours(formatted);
+      } else {
+        setTours([]);
+      }
     } catch (error) {
       console.error('Error fetching tours:', error);
       setTours([]);
