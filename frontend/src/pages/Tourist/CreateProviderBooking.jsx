@@ -181,18 +181,9 @@ const CreateProviderBooking = () => {
   const validateForm = () => {
     const newErrors = {};
 
-    // Check if provider is available (either from state or form data)
-    const currentProviderId = formData.provider_id || provider?._id || provider?.id || providerId;
-    const currentProviderType = formData.provider_type || provider?.primary_role || provider?.role || provider?.provider_type;
-
-    if (!currentProviderId) {
-      newErrors.provider_id = 'Provider is required';
-      console.error('Validation failed: Missing provider_id', { formData, provider, providerId });
-    }
-    if (!currentProviderType || currentProviderType === '') {
-      newErrors.provider_type = 'Provider type is required';
-      console.error('Validation failed: Missing provider_type', { formData, provider });
-    }
+    // Only validate provider fields if they're expected but missing
+    if (!formData.provider_id) newErrors.provider_id = 'Provider is required';
+    if (!formData.provider_type) newErrors.provider_type = 'Provider type is required';
     if (!formData.booking_date) newErrors.booking_date = 'Booking date is required';
     if (!formData.number_of_people || formData.number_of_people < 1) {
       newErrors.number_of_people = 'Number of people must be at least 1';
@@ -299,6 +290,9 @@ const CreateProviderBooking = () => {
       return;
     }
 
+    // Clear any previous errors on successful validation
+    setErrors({});
+
     try {
       setSubmitting(true);
 
@@ -366,20 +360,18 @@ const CreateProviderBooking = () => {
 
         {/* Booking Form */}
         <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm p-6 space-y-6">
-          {/* Error Display for Provider Issues */}
+          {/* Show error if provider info is missing */}
           {(errors.provider_id || errors.provider_type) && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4">
               <div className="flex">
-                <div className="flex-shrink-0">
-                  <InformationCircleIcon className="h-5 w-5 text-red-400" />
-                </div>
-                <div className="ml-3">
-                  <h3 className="text-sm font-medium text-red-800">Provider Information Missing</h3>
-                  <div className="mt-2 text-sm text-red-700">
-                    {errors.provider_id && <p>• {errors.provider_id}</p>}
-                    {errors.provider_type && <p>• {errors.provider_type}</p>}
-                    <p className="mt-2">Please try refreshing the page or go back and select the provider again.</p>
-                  </div>
+                <InformationCircleIcon className="w-5 h-5 text-red-600 mr-2 flex-shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="text-sm font-semibold text-red-900 mb-1">Provider Information Missing</h3>
+                  <p className="text-sm text-red-800">
+                    {errors.provider_id && <span>• {errors.provider_id}<br /></span>}
+                    {errors.provider_type && <span>• {errors.provider_type}<br /></span>}
+                    Please go back and select a provider before booking.
+                  </p>
                 </div>
               </div>
             </div>

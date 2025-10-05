@@ -51,15 +51,19 @@ const FoodBrowsePage = () => {
         api.get('/public/food/menu-items')
       ]);
 
-      if (packagesResponse.success) {
-        setPackages(packagesResponse.data || []);
+      // Handle packages response - API returns data.packages
+      if (packagesResponse.success && packagesResponse.data) {
+        const packagesData = packagesResponse.data.packages || packagesResponse.data;
+        setPackages(Array.isArray(packagesData) ? packagesData : []);
       } else {
         setPackages([]);
         console.error('Invalid package data format:', packagesResponse);
       }
 
-      if (menuResponse.success) {
-        setMenuItems(menuResponse.data || []);
+      // Handle menu items response - API returns data.food_items
+      if (menuResponse.success && menuResponse.data) {
+        const menuData = menuResponse.data.food_items || menuResponse.data;
+        setMenuItems(Array.isArray(menuData) ? menuData : []);
       } else {
         setMenuItems([]);
         console.error('Invalid menu data format:', menuResponse);
@@ -125,14 +129,6 @@ const FoodBrowsePage = () => {
 
   const proceedToCheckout = () => {
     navigate('/cart');
-  };
-
-  const getTotalCartItems = () => {
-    return cart.reduce((total, item) => total + item.quantity, 0);
-  };
-
-  const getTotalCartAmount = () => {
-    return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
   };
 
   const getItemPrice = (item) => {
@@ -356,10 +352,14 @@ const FoodBrowsePage = () => {
                             ${formatPrice(getItemPrice(pkg))}
                           </span>
                         </div>
-                        <div className="flex items-center">
-                          <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                          <span className="text-sm font-medium text-gray-700 ml-1">4.5</span>
-                        </div>
+                        {pkg.provider_id?.average_rating && (
+                          <div className="flex items-center">
+                            <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+                            <span className="text-sm font-medium text-gray-700 ml-1">
+                              {pkg.provider_id.average_rating.toFixed(1)}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex gap-2">
@@ -436,10 +436,14 @@ const FoodBrowsePage = () => {
                         <span className="text-xl font-bold text-green-600">
                           ${formatPrice(item.price)}
                         </span>
-                        <div className="flex items-center">
-                          <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                          <span className="text-sm font-medium text-gray-700 ml-1">4.2</span>
-                        </div>
+                        {item.provider_id?.average_rating && (
+                          <div className="flex items-center">
+                            <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+                            <span className="text-sm font-medium text-gray-700 ml-1">
+                              {item.provider_id.average_rating.toFixed(1)}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       <button

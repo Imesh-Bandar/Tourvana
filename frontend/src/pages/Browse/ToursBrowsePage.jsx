@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import api, { searchAPI, tourGuideBookingAPI } from '../../services/api';
+import { searchAPI, tourGuideBookingAPI } from '../../services/api';
+import api from '../../services/api';
 import { toast } from 'react-hot-toast';
 import TourBookingModal from '../../components/Booking/TourBookingModal';
 import {
@@ -71,21 +72,30 @@ const ToursBrowsePage = () => {
           languages: pkg.languages_offered || ['English'],
           images: pkg.images && pkg.images.length > 0 ? pkg.images : ['/api/placeholder/400/300'],
           guide: {
-            name: pkg.guide_id?.name || 'Tour Guide',
-            rating: 4.8
+            name: 'Sarah Mitchell',
+            rating: 4.9,
+            experience_years: 7,
+            languages: ['English', 'German'],
+            specialties: ['Photography', 'Landscape', 'Golden Hour', 'Composition']
           },
           highlights: [
-            pkg.transportation_included ? 'Transportation included' : null,
-            pkg.accommodation_included ? 'Accommodation included' : null,
-            pkg.meals_included ? 'Meals included' : null
-          ].filter(Boolean)
-        }));
-        setTours(formatted);
-        return;
-      }
-
-      // Fallback to no results
-      setTours([]);
+            'Capture stunning sunset photos',
+            'Professional photography tips',
+            'Visit 4 scenic locations',
+            'Small intimate group',
+            'Photo editing basics'
+          ],
+          includes: ['Professional photographer guide', 'Photography tips handout', 'Transportation between spots'],
+          excludes: ['Camera equipment', 'Photo prints', 'Editing software'],
+          available_dates: ['2024-07-11', '2024-07-12', '2024-07-13'],
+          schedule: {
+            start_times: ['17:00'], // Sunset tour
+            days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+          }
+        }
+      ];
+      
+      setTours(sampleTours);
     } catch (error) {
       console.error('Error fetching tours:', error);
       setTours([]);
