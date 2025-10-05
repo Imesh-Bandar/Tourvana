@@ -163,7 +163,7 @@ const TourGuideDashboard = () => {
         });
       } catch (error) {
         console.error('Error providing quote:', error);
-        alert('Failed to provide quote');
+        toast.error('Failed to provide quote');
         return;
       }
     } else {
@@ -176,13 +176,13 @@ const TourGuideDashboard = () => {
         });
       } catch (error) {
         console.error('Error accepting booking:', error);
-        alert('Failed to accept booking');
+        toast.error('Failed to accept booking');
         return;
       }
     }
 
     if (response.success) {
-      alert('Booking accepted successfully!');
+      toast.success('Booking accepted successfully!');
       fetchBookings();
     }
   };
@@ -198,12 +198,12 @@ const TourGuideDashboard = () => {
       });
 
       if (response.success) {
-        alert('Booking rejected');
+        toast.success('Booking rejected');
         fetchBookings();
       }
     } catch (error) {
       console.error('Error rejecting booking:', error);
-      alert('Failed to reject booking');
+      toast.error('Failed to reject booking');
     }
   };
 
@@ -214,12 +214,12 @@ const TourGuideDashboard = () => {
       const response = await api.put(`/tours/bookings/${bookingId}/start-trip`);
 
       if (response.success) {
-        alert('Trip started successfully!');
+        toast.success('Trip started successfully!');
         fetchBookings();
       }
     } catch (error) {
       console.error('Error starting trip:', error);
-      alert('Failed to start trip');
+      toast.error('Failed to start trip');
     }
   };
 
@@ -230,12 +230,12 @@ const TourGuideDashboard = () => {
       const response = await api.put(`/tours/bookings/${bookingId}/complete-trip`);
 
       if (response.success) {
-        alert('Trip completed successfully!');
+        toast.success('Trip completed successfully!');
         fetchBookings();
       }
     } catch (error) {
       console.error('Error completing trip:', error);
-      alert('Failed to complete trip');
+      toast.error('Failed to complete trip');
     }
   };
 
@@ -248,7 +248,7 @@ const TourGuideDashboard = () => {
       }
     } catch (error) {
       console.error('Error fetching booking details:', error);
-      alert('Failed to load booking details');
+      toast.error('Failed to load booking details');
     }
   };
 
@@ -318,12 +318,12 @@ const TourGuideDashboard = () => {
         setViewingPackage(response.data);
       } else {
         console.error('Failed to fetch package details:', response.message);
-        alert('Failed to load package details');
+        toast.error('Failed to load package details');
         setShowPackageViewModal(false);
       }
     } catch (error) {
       console.error('Error fetching package details:', error);
-      alert('Failed to load package details');
+      toast.error('Failed to load package details');
       setShowPackageViewModal(false);
     } finally {
       setPackageViewLoading(false);
@@ -342,12 +342,12 @@ const TourGuideDashboard = () => {
       }
 
       if (response.success) {
-        alert('Package deleted successfully!');
+        toast.success('Package deleted successfully!');
         fetchPackages();
       }
     } catch (error) {
       console.error('Error deleting package:', error);
-      alert('Failed to delete package');
+      toast.error('Failed to delete package');
     }
   };
 
@@ -370,13 +370,13 @@ const TourGuideDashboard = () => {
       }
 
       if (response.success) {
-        alert(`Package ${selectedPackage ? 'updated' : 'created'} successfully!`);
+        toast.success(`Package ${selectedPackage ? 'updated' : 'created'} successfully!`);
         setShowPackageModal(false);
         fetchPackages();
       }
     } catch (error) {
       console.error('Error saving package:', error);
-      alert('Failed to save package');
+      toast.error('Failed to save package');
     }
   };
 

@@ -226,12 +226,12 @@ const FoodProviderDashboard = () => {
       });
 
       if (response.success) {
-        alert('Order accepted successfully!');
+        toast.success('Order accepted successfully!');
         fetchOrders();
       }
     } catch (error) {
       console.error('Error accepting order:', error);
-      alert('Failed to accept order');
+      toast.error('Failed to accept order');
     }
   };
 
@@ -246,12 +246,12 @@ const FoodProviderDashboard = () => {
       });
 
       if (response.success) {
-        alert('Order rejected');
+        toast.success('Order rejected');
         fetchOrders();
       }
     } catch (error) {
       console.error('Error rejecting order:', error);
-      alert('Failed to reject order');
+      toast.error('Failed to reject order');
     }
   };
 
@@ -263,12 +263,12 @@ const FoodProviderDashboard = () => {
       });
 
       if (response.success) {
-        alert(`Order ${newStatus}!`);
+        toast.success(`Order ${newStatus}!`);
         fetchOrders();
       }
     } catch (error) {
       console.error('Error updating status:', error);
-      alert('Failed to update status');
+      toast.error('Failed to update status');
     }
   };
 
@@ -281,7 +281,7 @@ const FoodProviderDashboard = () => {
       }
     } catch (error) {
       console.error('Error fetching order details:', error);
-      alert('Failed to load order details');
+      toast.error('Failed to load order details');
     }
   };
 
@@ -289,30 +289,32 @@ const FoodProviderDashboard = () => {
     if (!file) return '';
 
     const formData = new FormData();
-    formData.append('image', file);
+    formData.append('service_image', file);
 
     try {
       setImageUploading(true);
 
-      // Upload to a mock image service (replace with your actual image upload endpoint)
-      const response = await fetch('/api/upload-image', {
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
+      const token = localStorage.getItem('token');
+      
+      const response = await fetch(`${API_URL}/api/v1/upload/image`, {
         method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
         body: formData
       });
 
       if (response.ok) {
         const data = await response.json();
-        return data.imageUrl;
-      } else {
-        // For demo purposes, create a mock URL
-        const reader = new FileReader();
-        return new Promise((resolve) => {
-          reader.onload = (e) => {
-            resolve(e.target.result);
-          };
-          reader.readAsDataURL(file);
-        });
+        if (data.success) {
+          toast.success('Image uploaded successfully!');
+          return data.data.imageUrl;
+        }
       }
+      
+      toast.error('Failed to upload image');
+      return '';
     } catch (error) {
       console.error('Error uploading image:', error);
       toast.error('Failed to upload image');
@@ -332,12 +334,12 @@ const FoodProviderDashboard = () => {
         setViewingItem(response.data.menuItem);
       }else{
         console.error('Failed to fetch menu item:', response.message);
-        alert('Failed to load menu item details');
+        toast.error('Failed to load menu item details');
         setLoading(false);
       }
     }catch(error){
       console.error('Error fetching menu item details:', error);
-      alert('Failed to load menu item details');
+      toast.error('Failed to load menu item details');
       setLoading(false);
     }finally{
       setLoading(false);
