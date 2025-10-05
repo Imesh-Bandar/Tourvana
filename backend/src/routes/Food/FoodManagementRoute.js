@@ -28,7 +28,7 @@ router.get("/category/search", verifyToken, searchByCategory);
 router.patch("/:id/toggle-availability", verifyToken, toggleAvailability);
 
 // Public routes
-router.get("/all", getAllFoodItemsForTourists);
+router.get("/all", getAllMenuItems);
 router.get("/:itemid", getFoodItemById);
 
 export default router;

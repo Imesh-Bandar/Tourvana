@@ -52,11 +52,19 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser()); // Add cookie parser middleware
 
-// Serve static files for uploads
-app.use('/uploads', express.static('uploads'));
+// Serve static files for uploads - fix CORS issues for static files
+app.use('/uploads', express.static('uploads', {
+  setHeaders: (res, path, stat) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+  }
+}));
 
 // Security middleware
-app.use(helmet());
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" }
+}));
+
 app.use(cors({
   origin: '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
@@ -87,7 +95,7 @@ app.use('/api/v1/food-provider/reviews', foodReviewRoutes);
 app.use('/api/v1/events', eventRoutes);  // Add event routes
 app.use('/api/v1/event-manager/tickets', ticketRoutes);  // Event Manager tickets
 app.use('/api/v1/bookings', bookingRoutes);
-app.use('/api/v1/food-provider/menu', foodManagementRoutes);
+//app.use('/api/v1/food-provider/menu', foodManagementRoutes);
 app.use('/api/v1/tours', tourGuideBookingRoutes);
 app.use('/api/v1/trip-packages', tripPackageRoutes);
 //app.use('/api/v1/tour-guide', tripPackageRoutes); // Alias for consistency

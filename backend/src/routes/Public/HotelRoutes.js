@@ -1,20 +1,23 @@
 import express from 'express';
-import Room from '../../models/Hotel_Manager/hotel_rooms.model.js';
-import User from '../../models/Auth/User.Model.js';
 import {
     getPublicHotels,
     getPublicHotelById,
-    getPublicRoomsByHotelId,
-    getPublicHotelPackages
+    getPublicRoomsByHotel,
+    getPublicHotelPackages,
+    getPublicHotelReviews
 } from '../../controller/Public/hotelController.js';
 
 const router = express.Router();
 
-// Public routes for hotels that don't require authentication
-// NOTE: Define explicit '/hotels' routes BEFORE dynamic '/:id' to avoid conflicts
+// Public Hotel endpoints - no authentication required
+// NOTE: Order matters! More specific routes should come before less specific ones
+router.get('/:hotelId/rooms', getPublicRoomsByHotel);
+router.get('/:hotelId/packages', getPublicHotelPackages);
+router.get('/:hotelId/reviews', getPublicHotelReviews);
+router.get('/:hotelId', getPublicHotelById);
+router.get('/', getPublicHotels);
 
-// REMOVED DUPLICATE ROUTE - using getPublicHotels above
-// Get all hotels with their basic info
+export default router;
 /*
 router.get('/hotels', async (req, res) => {
     try {
@@ -180,7 +183,6 @@ router.get('/hotels/:hotelId/rooms', async (req, res) => {
 // Basic public endpoints
 router.get("/", getPublicHotels);
 router.get("/:id", getPublicHotelById);
-router.get("/:hotelId/rooms", getPublicRoomsByHotelId);
+router.get("/:hotelId/rooms", getPublicRoomsByHotel);
 router.get("/:hotelId/packages", getPublicHotelPackages);
-
-export default router;
+router.get("/:hotelId/reviews", getPublicHotelReviews);

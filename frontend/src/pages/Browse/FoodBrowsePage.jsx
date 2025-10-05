@@ -46,12 +46,13 @@ const FoodBrowsePage = () => {
     try {
       setLoading(true);
       const [packagesResponse, menuResponse] = await Promise.all([
-        // Use correct public endpoints
+        // Fix the incorrect endpoint - use the correct public food packages endpoint
         api.get('/public/food/packages'),
+        // Use the correct public menu items endpoint 
         api.get('/public/food/menu-items')
       ]);
 
-      // Handle packages response - API returns data.packages
+      // Handle packages response
       if (packagesResponse.success && packagesResponse.data) {
         const packagesData = packagesResponse.data.packages || packagesResponse.data;
         setPackages(Array.isArray(packagesData) ? packagesData : []);
@@ -60,7 +61,7 @@ const FoodBrowsePage = () => {
         console.error('Invalid package data format:', packagesResponse);
       }
 
-      // Handle menu items response - API returns data.food_items
+      // Handle menu items response
       if (menuResponse.success && menuResponse.data) {
         const menuData = menuResponse.data.food_items || menuResponse.data;
         setMenuItems(Array.isArray(menuData) ? menuData : []);
