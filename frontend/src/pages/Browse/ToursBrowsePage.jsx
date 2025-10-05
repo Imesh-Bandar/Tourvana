@@ -53,10 +53,16 @@ const ToursBrowsePage = () => {
   const fetchTours = async () => {
     try {
       setLoading(true);
-      // Try real API first
-      const response = await api.get('/trip-packages');
-      if (response && response.success && Array.isArray(response.data)) {
-        const formatted = response.data.map(pkg => ({
+      // Try real API first (public endpoint)
+      const response = await API.default.get('/trip-packages/public');
+      const rawPackages = Array.isArray(response?.data?.packages)
+        ? response.data.packages
+        : Array.isArray(response?.data)
+          ? response.data
+          : [];
+
+      if (Array.isArray(rawPackages)) {
+        const formatted = rawPackages.map(pkg => ({
           _id: pkg._id,
           title: pkg.package_name,
           description: pkg.description,

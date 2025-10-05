@@ -114,6 +114,12 @@ const CreateProviderBooking = () => {
         provider_type: providerData.primary_role || providerData.role || providerData.provider_type
       }));
     }
+    
+    // Guard: if no provider context, redirect user to select a provider
+    if (!providerId && !location.state?.provider) {
+      toast.error('Please select a provider first');
+      navigate('/providers');
+    }
   }, [providerId, location.state]);
 
   // Update form data when provider is loaded
@@ -143,6 +149,8 @@ const CreateProviderBooking = () => {
     } catch (error) {
       console.error('Error fetching provider:', error);
       toast.error('Failed to load provider details');
+      // If provider cannot be loaded, send user back to providers list
+      navigate('/providers');
     } finally {
       setLoading(false);
     }
@@ -224,69 +232,14 @@ const CreateProviderBooking = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Ensure provider data is set in form data before validation
-    const updatedFormData = {
-      ...formData,
-      provider_id: formData.provider_id || provider?._id || provider?.id || providerId,
-      provider_type: formData.provider_type || provider?.primary_role || provider?.role || provider?.provider_type
-    };
-
-    // Update form data state
-    setFormData(updatedFormData);
-
-    // Validate form with updated data
-    const validationErrors = {};
-
-    // Check if provider is available (either from state or form data)
-    const currentProviderId = updatedFormData.provider_id;
-    const currentProviderType = updatedFormData.provider_type;
-
-    if (!currentProviderId) {
-      validationErrors.provider_id = 'Provider is required';
-      console.error('Validation failed: Missing provider_id', { updatedFormData, provider, providerId });
-    }
-    if (!currentProviderType || currentProviderType === '') {
-      validationErrors.provider_type = 'Provider type is required';
-      console.error('Validation failed: Missing provider_type', { updatedFormData, provider });
-    }
-    if (!updatedFormData.booking_date) validationErrors.booking_date = 'Booking date is required';
-    if (!updatedFormData.number_of_people || updatedFormData.number_of_people < 1) {
-      validationErrors.number_of_people = 'Number of people must be at least 1';
-    }
-    if (!updatedFormData.contact_name?.trim()) validationErrors.contact_name = 'Contact name is required';
-    if (!updatedFormData.contact_email?.trim()) validationErrors.contact_email = 'Contact email is required';
-    if (!updatedFormData.contact_phone?.trim()) validationErrors.contact_phone = 'Contact phone is required';
-
-    // Validate date is in the future
-    if (updatedFormData.booking_date) {
-      const selectedDate = new Date(updatedFormData.booking_date);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      if (selectedDate < today) {
-        validationErrors.booking_date = 'Booking date must be in the future';
-      }
+    // Ensure provider is selected before any other validation
+    if (!formData.provider_id || !formData.provider_type) {
+      toast.error('Please select a provider before submitting');
+      return;
     }
 
-    // Email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (updatedFormData.contact_email && !emailRegex.test(updatedFormData.contact_email)) {
-      validationErrors.contact_email = 'Invalid email format';
-    }
-
-    // Update errors state
-    setErrors(validationErrors);
-
-    if (Object.keys(validationErrors).length > 0) {
-      // Show specific error messages instead of generic message
-      const errorMessages = Object.values(validationErrors).filter(Boolean);
-      if (errorMessages.length > 0) {
-        toast.error(errorMessages[0]); // Show the first specific error
-      } else {
-        toast.error('Please check all required fields and try again');
-      }
-      console.error('Form validation failed:', validationErrors);
-      console.log('Current form data:', updatedFormData);
-      console.log('Current provider:', provider);
+    if (!validateForm()) {
+      toast.error('Please fix the errors in the form');
       return;
     }
 
