@@ -18,6 +18,10 @@ import {
 
 const router = express.Router();
 
+// Public routes
+router.get("/all", getPublicPackages);
+router.get("/provider/:providerId", getPackagesByProvider);
+
 // Protected routes (require authentication)
 router.get("/", verifyToken, getAllPackages);
 router.get("/:id", verifyToken, getPackageById);
@@ -26,9 +30,7 @@ router.put("/:id", verifyToken, updatePackage);
 router.delete("/:id", verifyToken, deletePackage);
 router.patch("/:id/toggle-availability", verifyToken, togglePackageAvailability);
 
-// Public routes
-router.get("/all", getPublicPackages);
-router.get("/provider/:providerId", getPackagesByProvider);
+
 
 export default router;
 

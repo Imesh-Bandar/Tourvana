@@ -1,225 +1,283 @@
-import User from "../../models/Auth/User.Model.js";
-import HotelRoom from "../../models/Hotel_Manager/Hotel_Room.model.js";
-import Package from "../../models/Hotel_Manager/Package.model.js";
+import User from '../../models/Auth/User.Model.js';
+import Room from '../../models/Hotel/Room.model.js';
+import mongoose from 'mongoose';
 
 /**
- * Get all public hotel listings
+ * Get public hotels list
  */
 export const getPublicHotels = async (req, res) => {
     try {
         const {
+            search = '',
+            location = '',
+            price_min,
+            price_max,
+            amenities = '',
+            sort_by = 'rating',
+            sort_order = 'desc',
             page = 1,
-            limit = 20,
-            location,
-            name,
-            facilities
+            limit = 10
         } = req.query;
 
         const pageNum = parseInt(page);
         const pageSize = parseInt(limit);
         const skip = (pageNum - 1) * pageSize;
 
-        // Build query to find hotel managers
-        const query = {
-            primary_role: 'hotel_manager',
-            'roles.hotel_manager.approval_status': 'approved',
-            is_active: true
-        };
+        // Build filters
+        const filter = { primary_role: 'hotel_manager' };
 
-        if (name) {
-            query.$or = [
-                { name: { $regex: name, $options: 'i' } },
-                { 'roles.hotel_manager.hotel_name': { $regex: name, $options: 'i' } }
+        if (search) {
+            filter.$or = [
+                { name: { $regex: search, $options: 'i' } },
+                { hotel_name: { $regex: search, $options: 'i' } },
+                { description: { $regex: search, $options: 'i' } }
             ];
         }
 
         if (location) {
-            query.location = { $regex: location, $options: 'i' };
+            filter.location = { $regex: location, $options: 'i' };
         }
 
-        if (facilities) {
-            query['roles.hotel_manager.facilities'] = {
-                $in: facilities.split(',').map(f => new RegExp(f.trim(), 'i'))
-            };
-        }
+        // Sort
+        const sortOptions = {};
+        sortOptions[sort_by === 'price' ? 'average_price' : sort_by] = sort_order === 'desc' ? -1 : 1;
 
-        const [hotels, total] = await Promise.all([
-            User.find(query)
-                .select('name email profile_picture location roles.hotel_manager created_at')
-                .sort({ 'roles.hotel_manager.hotel_name': 1 })
-                .skip(skip)
-                .limit(pageSize),
-            User.countDocuments(query)
-        ]);
+        // Get hotels
+        const hotels = await User.find(filter)
+            .select('_id name hotel_name profile_picture location average_rating description total_rooms amenities')
+            .sort(sortOptions)
+            .skip(skip)
+            .limit(pageSize);
 
-        // Format response
-        const formattedHotels = hotels.map(hotel => ({
-            id: hotel._id,
-            name: hotel.roles.hotel_manager.hotel_name || hotel.name,
-            email: hotel.email,
-            profile_picture: hotel.profile_picture,
-            location: hotel.location,
-            description: hotel.roles.hotel_manager.description,
-            facilities: hotel.roles.hotel_manager.facilities || [],
-            created_at: hotel.created_at
+        const totalCount = await User.countDocuments(filter);
+
+        // Get room price ranges for each hotel
+        const hotelsWithPrices = await Promise.all(hotels.map(async (hotel) => {
+            const hotelObj = hotel.toObject();
+
+            try {
+                const rooms = await Room.find({ hotel_manager_id: hotel._id });
+
+                if (rooms && rooms.length > 0) {
+                    const prices = rooms.map(room => room.price_per_night);
+                    hotelObj.price_min = Math.min(...prices);
+                    hotelObj.price_max = Math.max(...prices);
+                    hotelObj.rooms_count = rooms.length;
+                } else {
+                    hotelObj.price_min = 0;
+                    hotelObj.price_max = 0;
+                    hotelObj.rooms_count = 0;
+                }
+            } catch (roomError) {
+                console.error('Error fetching room prices:', roomError);
+                hotelObj.price_min = 0;
+                hotelObj.price_max = 0;
+                hotelObj.rooms_count = 0;
+            }
+
+            return hotelObj;
         }));
 
         res.status(200).json({
             success: true,
-            message: "Hotels retrieved successfully",
-            data: {
-                hotels: formattedHotels,
-                pagination: {
-                    total,
-                    page: pageNum,
-                    pageSize,
-                    totalPages: Math.ceil(total / pageSize)
-                }
+            data: hotelsWithPrices,
+            pagination: {
+                current_page: pageNum,
+                total_pages: Math.ceil(totalCount / pageSize),
+                total_count: totalCount,
+                page_size: pageSize
             }
         });
     } catch (error) {
-        console.error("Error getting public hotels:", error);
+        console.error('Error fetching hotels:', error);
         res.status(500).json({
             success: false,
-            message: "Error retrieving hotels",
-            error: error.message
+            message: 'Failed to fetch hotels',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
         });
     }
 };
 
 /**
- * Get public hotel details by ID
+ * Get public hotel by ID
  */
 export const getPublicHotelById = async (req, res) => {
     try {
-        const { id } = req.params;
+        const { hotelId } = req.params;
 
+        // Check if hotelId is a valid ObjectId
+        if (!mongoose.Types.ObjectId.isValid(hotelId) || hotelId === 'rooms') {
+            return res.status(400).json({
+                success: false,
+                message: `Invalid hotel ID format: "${hotelId}"`
+            });
+        }
+
+        // Find the hotel
         const hotel = await User.findOne({
-            _id: id,
-            primary_role: 'hotel_manager',
-            'roles.hotel_manager.approval_status': 'approved',
-            is_active: true
-        }).select('name email profile_picture location roles.hotel_manager created_at');
+            _id: hotelId,
+            primary_role: 'hotel_manager'
+        }).select('-password -refresh_tokens -role -primary_role');
 
         if (!hotel) {
             return res.status(404).json({
                 success: false,
-                message: "Hotel not found"
+                message: 'Hotel not found'
             });
         }
 
-        // Get room count for this hotel
-        const roomCount = await HotelRoom.countDocuments({ manager_id: hotel._id });
-
-        // Format response
-        const hotelData = {
-            id: hotel._id,
-            name: hotel.roles.hotel_manager.hotel_name || hotel.name,
-            email: hotel.email,
-            profile_picture: hotel.profile_picture,
-            location: hotel.location,
-            description: hotel.roles.hotel_manager.description,
-            facilities: hotel.roles.hotel_manager.facilities || [],
-            created_at: hotel.created_at,
-            room_count: roomCount
-        };
+        // Get rooms for this hotel
+        const rooms = await Room.find({ hotel_manager_id: hotelId, is_available: true });
 
         res.status(200).json({
             success: true,
-            message: "Hotel retrieved successfully",
-            data: hotelData
-        });
-    } catch (error) {
-        console.error("Error getting hotel:", error);
-        res.status(500).json({
-            success: false,
-            message: "Error retrieving hotel details",
-            error: error.message
-        });
-    }
-};
-
-/**
- * Get public rooms by hotel ID
- */
-export const getPublicRoomsByHotelId = async (req, res) => {
-    try {
-        const { hotelId } = req.params;
-        const {
-            room_type,
-            min_price,
-            max_price,
-            capacity,
-            available_only = 'true'
-        } = req.query;
-
-        // Build query
-        const query = { manager_id: hotelId };
-
-        if (room_type) {
-            query.room_type = room_type;
-        }
-
-        if (min_price || max_price) {
-            query.price_per_night = {};
-            if (min_price) query.price_per_night.$gte = Number(min_price);
-            if (max_price) query.price_per_night.$lte = Number(max_price);
-        }
-
-        if (capacity) {
-            query.capacity = { $gte: Number(capacity) };
-        }
-
-        if (available_only === 'true') {
-            query.is_available = true;
-        }
-
-        const rooms = await HotelRoom.find(query);
-
-        res.status(200).json({
-            success: true,
-            message: "Rooms retrieved successfully",
             data: {
-                rooms,
-                count: rooms.length
+                hotel,
+                rooms
             }
         });
     } catch (error) {
-        console.error("Error getting rooms:", error);
+        console.error('Error getting hotel:', error);
         res.status(500).json({
             success: false,
-            message: "Error retrieving rooms",
-            error: error.message
+            message: 'Failed to get hotel details',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
         });
     }
 };
 
 /**
- * Get public packages by hotel ID
+ * Get rooms for a specific hotel
+ */
+export const getPublicRoomsByHotel = async (req, res) => {
+    try {
+        const { hotelId } = req.params;
+        const { is_available = true } = req.query;
+
+        // Validate hotelId
+        if (!mongoose.Types.ObjectId.isValid(hotelId)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid hotel ID format'
+            });
+        }
+
+        // Check if hotel exists
+        const hotel = await User.findOne({
+            _id: hotelId,
+            primary_role: 'hotel_manager'
+        });
+
+        if (!hotel) {
+            return res.status(404).json({
+                success: false,
+                message: 'Hotel not found'
+            });
+        }
+
+        // Find rooms
+        const filter = {
+            hotel_manager_id: hotelId
+        };
+
+        // Only filter by availability if explicitly requested
+        if (is_available === 'true' || is_available === true) {
+            filter.is_available = true;
+        } else if (is_available === 'false' || is_available === false) {
+            filter.is_available = false;
+        }
+
+        const rooms = await Room.find(filter).sort({ price_per_night: 1 });
+
+        res.status(200).json({
+            success: true,
+            data: {
+                hotel_name: hotel.hotel_name || hotel.name,
+                rooms_count: rooms.length,
+                rooms
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching hotel rooms:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to fetch hotel rooms',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+};
+
+/**
+ * Get hotel packages
  */
 export const getPublicHotelPackages = async (req, res) => {
     try {
         const { hotelId } = req.params;
 
-        const packages = await Package.find({
-            hotel_id: hotelId,
-            is_active: true
-        });
+        // Validate hotelId
+        if (!mongoose.Types.ObjectId.isValid(hotelId)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid hotel ID format'
+            });
+        }
 
+        // Here you would typically fetch packages from your packages collection
+        // For now, we'll return a sample response
         res.status(200).json({
             success: true,
-            message: "Packages retrieved successfully",
             data: {
-                packages,
-                count: packages.length
+                packages: []
             }
         });
     } catch (error) {
-        console.error("Error getting packages:", error);
+        console.error('Error fetching hotel packages:', error);
         res.status(500).json({
             success: false,
-            message: "Error retrieving packages",
-            error: error.message
+            message: 'Failed to fetch hotel packages',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
         });
     }
 };
+
+/**
+ * Get hotel reviews
+ */
+export const getPublicHotelReviews = async (req, res) => {
+    try {
+        const { hotelId } = req.params;
+
+        // Validate hotelId
+        if (!mongoose.Types.ObjectId.isValid(hotelId)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid hotel ID format'
+            });
+        }
+
+        // Here you would typically fetch reviews from your reviews collection
+        // For now, we'll return a sample response
+        res.status(200).json({
+            success: true,
+            data: {
+                reviews: []
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching hotel reviews:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to fetch hotel reviews',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+};
+
+export default {
+    getPublicHotels,
+    getPublicHotelById,
+    getPublicRoomsByHotel,
+    getPublicHotelPackages,
+    getPublicHotelReviews
+};
+
