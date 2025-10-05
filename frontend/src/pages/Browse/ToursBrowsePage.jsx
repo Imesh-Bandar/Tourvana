@@ -98,8 +98,7 @@ const ToursBrowsePage = () => {
             start_times: ['17:00'], // Sunset tour
             days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
           }
-        }
-      ];
+        })); // <-- FIX: close map callback here
         setTours(formatted);
       } else {
         setTours([]);
