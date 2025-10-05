@@ -54,7 +54,12 @@ const FoodBrowsePage = () => {
       // Handle packages response - API returns data.packages
       if (packagesResponse.success && packagesResponse.data) {
         const packagesData = packagesResponse.data.packages || packagesResponse.data;
-        setPackages(Array.isArray(packagesData) ? packagesData : []);
+        const packagesArray = Array.isArray(packagesData) ? packagesData : [];
+        
+        // Filter packages based on filters
+        const filteredPackages = applyFilters(packagesArray, 'package');
+        setPackages(filteredPackages);
+        console.log('Packages loaded:', filteredPackages.length);
       } else {
         setPackages([]);
         console.error('Invalid package data format:', packagesResponse);
@@ -63,7 +68,12 @@ const FoodBrowsePage = () => {
       // Handle menu items response - API returns data.food_items
       if (menuResponse.success && menuResponse.data) {
         const menuData = menuResponse.data.food_items || menuResponse.data;
-        setMenuItems(Array.isArray(menuData) ? menuData : []);
+        const menuArray = Array.isArray(menuData) ? menuData : [];
+        
+        // Filter menu items based on filters
+        const filteredMenu = applyFilters(menuArray, 'menu_item');
+        setMenuItems(filteredMenu);
+        console.log('Menu items loaded:', filteredMenu.length);
       } else {
         setMenuItems([]);
         console.error('Invalid menu data format:', menuResponse);
@@ -75,6 +85,55 @@ const FoodBrowsePage = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  // Apply filters to packages or menu items
+  const applyFilters = (items, type) => {
+    return items.filter(item => {
+      // Search query filter
+      if (filters.search_query) {
+        const query = filters.search_query.toLowerCase();
+        const itemName = (item.name || item.display_name || '').toLowerCase();
+        const itemDesc = (item.description || '').toLowerCase();
+        const category = (item.category || '').toLowerCase();
+        
+        if (!itemName.includes(query) && !itemDesc.includes(query) && !category.includes(query)) {
+          return false;
+        }
+      }
+
+      // Category filter
+      if (filters.category && item.category) {
+        if (!item.category.toLowerCase().includes(filters.category.toLowerCase())) {
+          return false;
+        }
+      }
+
+      // Price filter
+      const price = getItemPrice(item);
+      if (filters.min_price && price < parseFloat(filters.min_price)) {
+        return false;
+      }
+      if (filters.max_price && price > parseFloat(filters.max_price)) {
+        return false;
+      }
+
+      // Dietary info filter
+      if (filters.dietary_info && item.dietary_info) {
+        if (!item.dietary_info.some(info => 
+          info.toLowerCase().includes(filters.dietary_info.toLowerCase())
+        )) {
+          return false;
+        }
+      }
+
+      // Availability filter
+      if (filters.is_available && !item.is_available) {
+        return false;
+      }
+
+      return true;
+    });
   };
 
   const fetchCartCount = async () => {
@@ -319,7 +378,11 @@ const FoodBrowsePage = () => {
             {activeTab === 'packages' ? (
               packages.length === 0 ? (
                 <div className="col-span-full text-center py-12">
-                  <p className="text-gray-500">No food packages found</p>
+                  <div className="inline-flex items-center justify-center w-20 h-20 bg-orange-100 rounded-full mb-4">
+                    <span className="text-4xl">🍽️</span>
+                  </div>
+                  <p className="text-gray-500 text-lg font-medium mb-2">No food packages found</p>
+                  <p className="text-gray-400 text-sm">Try adjusting your filters or search query</p>
                 </div>
               ) : (
                 packages.map((pkg) => (
@@ -388,7 +451,11 @@ const FoodBrowsePage = () => {
             ) : (
               menuItems.length === 0 ? (
                 <div className="col-span-full text-center py-12">
-                  <p className="text-gray-500">No menu items found</p>
+                  <div className="inline-flex items-center justify-center w-20 h-20 bg-green-100 rounded-full mb-4">
+                    <span className="text-4xl">🍲</span>
+                  </div>
+                  <p className="text-gray-500 text-lg font-medium mb-2">No menu items found</p>
+                  <p className="text-gray-400 text-sm">Try adjusting your filters or search query</p>
                 </div>
               ) : (
                 menuItems.map((item) => (
