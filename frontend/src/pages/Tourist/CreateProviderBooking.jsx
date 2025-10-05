@@ -341,9 +341,9 @@ const CreateProviderBooking = () => {
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              {effectiveConfig && (
-                <div className={`w-16 h-16 bg-${effectiveConfig.color}-100 rounded-full flex items-center justify-center text-3xl`}>
-                  {effectiveConfig.icon}
+              {config && (
+                <div className={`w-16 h-16 bg-${config.color}-100 rounded-full flex items-center justify-center text-3xl`}>
+                  {config.icon}
                 </div>
               )}
               <div>
