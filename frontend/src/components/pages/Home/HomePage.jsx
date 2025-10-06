@@ -16,6 +16,7 @@ import {
   FaEye,
   FaBookmark
 } from 'react-icons/fa';
+import api from '../../services/api';
 
 const HomePage = () => {
   const [providers, setProviders] = useState([]);
@@ -26,67 +27,53 @@ const HomePage = () => {
   const [selectedLocation, setSelectedLocation] = useState('all');
 
   useEffect(() => {
-    fetchProviders();
-    fetchServices();
+    fetchFoodProviders();
+    fetchFoodPackages();
   }, []);
 
-  const fetchProviders = async () => {
+  const fetchFoodProviders = async () => {
     try {
-      const response = await fetch('http://localhost:8085/api/providers');
-      const data = await response.json();
-      setProviders(data);
+      const data = await api.getFoodProviders();
+      setProviders(data.data || data);
     } catch (error) {
-      console.error('Error fetching providers:', error);
+      console.error('Error fetching food providers:', error);
     }
   };
 
-  const fetchServices = async () => {
+  const fetchFoodPackages = async () => {
     try {
-      const response = await fetch('http://localhost:8085/api/services');
-      const data = await response.json();
-      setServices(data);
+      const data = await api.getFoodPackages();
+      setServices(data.data || data);
       setLoading(false);
     } catch (error) {
-      console.error('Error fetching services:', error);
+      console.error('Error fetching food packages:', error);
       setLoading(false);
     }
   };
 
   const getProviderIcon = (type) => {
-    switch (type) {
-      case 'Food-Provider':
-        return <FaUtensils className="text-orange-500" />;
-      case 'Event-Manager':
-        return <FaCalendarAlt className="text-purple-500" />;
-      case 'Hotel-Manager':
-        return <FaHotel className="text-blue-500" />;
-      case 'Tour-Guide':
-        return <FaHiking className="text-green-500" />;
-      default:
-        return <FaUtensils className="text-gray-500" />;
-    }
+    return <FaUtensils className="text-orange-500" />;
   };
 
   const getProviderServices = (providerId) => {
-    return services.filter(service => service.providerId?._id === providerId);
+    return services.filter(service => service.provider_id === providerId || service.food_provider_id === providerId);
   };
 
   const filteredProviders = providers.filter(provider => {
-    const matchesSearch = provider.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         provider.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesType = selectedType === 'all' || provider.providerType === selectedType;
+    const matchesSearch = provider.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         provider.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         provider.restaurant_name?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesType = selectedType === 'all' || selectedType === 'food';
     const matchesLocation = selectedLocation === 'all' || 
-                           provider.location?.city?.toLowerCase().includes(selectedLocation.toLowerCase());
+                           provider.city?.toLowerCase().includes(selectedLocation.toLowerCase()) ||
+                           provider.location?.toLowerCase().includes(selectedLocation.toLowerCase());
     
     return matchesSearch && matchesType && matchesLocation;
   });
 
   const providerTypes = [
     { type: 'all', label: 'All Providers', icon: FaSearch },
-    { type: 'Food-Provider', label: 'Food & Dining', icon: FaUtensils },
-    { type: 'Event-Manager', label: 'Events & Parties', icon: FaCalendarAlt },
-    { type: 'Hotel-Manager', label: 'Hotels & Stays', icon: FaHotel },
-    { type: 'Tour-Guide', label: 'Tours & Adventures', icon: FaHiking }
+    { type: 'food', label: 'Food & Dining', icon: FaUtensils }
   ];
 
   if (loading) {
@@ -263,15 +250,15 @@ const ProviderCard = ({ provider, services }) => {
       {/* Image */}
       <div className="relative h-64 overflow-hidden">
         <img
-          src={provider.images?.[0]?.url || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800'}
-          alt={provider.images?.[0]?.alt || provider.name}
+          src={provider.image_url || provider.cover_image || provider.images?.[0] || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800'}
+          alt={provider.name || provider.restaurant_name}
           className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
         />
         <div className="absolute top-4 left-4">
           <div className="bg-white bg-opacity-90 px-3 py-1 rounded-full flex items-center gap-2">
-            {getProviderIcon(provider.providerType)}
+            <FaUtensils className="text-orange-500" />
             <span className="text-sm font-semibold text-gray-700">
-              {provider.providerType.replace('-', ' ')}
+              Food Provider
             </span>
           </div>
         </div>
@@ -283,38 +270,38 @@ const ProviderCard = ({ provider, services }) => {
         <div className="absolute bottom-4 right-4">
           <div className="bg-black bg-opacity-70 text-white px-3 py-1 rounded-full flex items-center gap-1">
             <FaStar className="text-yellow-400" />
-            <span className="text-sm font-semibold">{provider.rating}</span>
+            <span className="text-sm font-semibold">{provider.rating || '4.5'}</span>
           </div>
         </div>
       </div>
 
       {/* Content */}
       <div className="p-6">
-        <h3 className="text-xl font-bold text-gray-900 mb-2">{provider.name}</h3>
-        <p className="text-gray-600 text-sm mb-4 line-clamp-2">{provider.description}</p>
+        <h3 className="text-xl font-bold text-gray-900 mb-2">{provider.name || provider.restaurant_name}</h3>
+        <p className="text-gray-600 text-sm mb-4 line-clamp-2">{provider.description || provider.about}</p>
         
         <div className="flex items-center gap-4 text-sm text-gray-500 mb-4">
           <div className="flex items-center gap-1">
             <FaMapMarkerAlt />
-            <span>{provider.location?.city}, {provider.location?.state}</span>
+            <span>{provider.city || provider.location}</span>
           </div>
           <div className="flex items-center gap-1">
             <FaStar className="text-yellow-400" />
-            <span>{provider.reviewCount} reviews</span>
+            <span>{provider.review_count || 0} reviews</span>
           </div>
         </div>
 
         {/* Services Preview */}
         {services.length > 0 && (
           <div className="mb-4">
-            <p className="text-sm font-semibold text-gray-700 mb-2">Available Services:</p>
+            <p className="text-sm font-semibold text-gray-700 mb-2">Available Packages:</p>
             <div className="flex flex-wrap gap-2">
               {services.slice(0, 3).map((service, index) => (
                 <span
                   key={index}
-                  className="bg-blue-100 text-blue-700 px-2 py-1 rounded-full text-xs font-medium"
+                  className="bg-orange-100 text-orange-700 px-2 py-1 rounded-full text-xs font-medium"
                 >
-                  {service.name}
+                  {service.package_name || service.name}
                 </span>
               ))}
               {services.length > 3 && (
@@ -329,8 +316,8 @@ const ProviderCard = ({ provider, services }) => {
         {/* Action Buttons */}
         <div className="flex gap-3">
           <Link
-            to={`/provider/${provider._id}`}
-            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-lg font-semibold transition-colors duration-200 flex items-center justify-center gap-2"
+            to={`/provider/${provider._id || provider.id}`}
+            className="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-3 px-4 rounded-lg font-semibold transition-colors duration-200 flex items-center justify-center gap-2"
           >
             <FaEye />
             View Details

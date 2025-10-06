@@ -22,6 +22,7 @@ function HeaderComponent() {
     { name: 'Home', href: '/', icon: FaHome },
     { name: 'About', href: '/about', icon: FaInfoCircle },
     { name: 'Dashboard', href: '/dashboard', icon: FaTachometerAlt },
+    { name: 'Test API', href: '/test-api', icon: FaSearch },
   ];
 
   const authLinks = [

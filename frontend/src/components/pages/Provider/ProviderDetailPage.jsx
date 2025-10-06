@@ -17,41 +17,53 @@ import {
   FaBookmark,
   FaShare,
   FaChevronDown,
-  FaChevronUp
+  FaChevronUp,
+  FaShoppingCart
 } from 'react-icons/fa';
+import api from '../../services/api';
 
 const ProviderDetailPage = () => {
   const { id } = useParams();
   const [provider, setProvider] = useState(null);
-  const [services, setServices] = useState([]);
+  const [packages, setPackages] = useState([]);
+  const [menuItems, setMenuItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedService, setSelectedService] = useState(null);
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [expandedService, setExpandedService] = useState(null);
+  const [activeTab, setActiveTab] = useState('packages');
 
   useEffect(() => {
     fetchProviderDetails();
-    fetchProviderServices();
+    fetchProviderPackages();
+    fetchProviderMenu();
   }, [id]);
 
   const fetchProviderDetails = async () => {
     try {
-      const response = await fetch(`http://localhost:8085/api/providers/${id}`);
-      const data = await response.json();
-      setProvider(data);
+      const data = await api.getFoodProviderDetails(id);
+      setProvider(data.data || data);
     } catch (error) {
       console.error('Error fetching provider details:', error);
     }
   };
 
-  const fetchProviderServices = async () => {
+  const fetchProviderPackages = async () => {
     try {
-      const response = await fetch(`http://localhost:8085/api/services?providerId=${id}`);
-      const data = await response.json();
-      setServices(data);
+      const data = await api.getFoodProviderPackages(id);
+      setPackages(data.data || data);
+    } catch (error) {
+      console.error('Error fetching packages:', error);
+    }
+  };
+
+  const fetchProviderMenu = async () => {
+    try {
+      const data = await api.getFoodProviderMenu(id);
+      setMenuItems(data.data || data);
       setLoading(false);
     } catch (error) {
-      console.error('Error fetching services:', error);
+      console.error('Error fetching menu items:', error);
       setLoading(false);
     }
   };
@@ -140,22 +152,22 @@ const ProviderDetailPage = () => {
             {/* Main Info */}
             <div className="lg:col-span-2">
               <div className="flex items-start gap-4 mb-6">
-                <div className="p-4 bg-gray-100 rounded-2xl">
-                  {getProviderIcon(provider.providerType)}
+                <div className="p-4 bg-orange-100 rounded-2xl">
+                  <FaUtensils className="text-orange-500 text-2xl" />
                 </div>
                 <div className="flex-1">
-                  <h1 className="text-3xl font-bold text-gray-900 mb-2">{provider.name}</h1>
-                  <p className="text-gray-600 mb-4">{provider.description}</p>
+                  <h1 className="text-3xl font-bold text-gray-900 mb-2">{provider.name || provider.restaurant_name}</h1>
+                  <p className="text-gray-600 mb-4">{provider.description || provider.about}</p>
                   <div className="flex items-center gap-6 text-sm text-gray-500">
                     <div className="flex items-center gap-2">
                       <FaMapMarkerAlt />
-                      <span>{provider.location?.address}, {provider.location?.city}</span>
+                      <span>{provider.city || provider.location}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <FaStar className="text-yellow-400" />
-                      <span>{provider.rating} ({provider.reviewCount} reviews)</span>
+                      <span>{provider.rating || '4.5'} ({provider.review_count || 0} reviews)</span>
                     </div>
-                    {provider.isVerified && (
+                    {provider.is_verified && (
                       <div className="flex items-center gap-1 text-green-600">
                         <FaCheck />
                         <span>Verified</span>
@@ -167,9 +179,9 @@ const ProviderDetailPage = () => {
 
               {/* Action Buttons */}
               <div className="flex gap-4">
-                <button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200 flex items-center gap-2">
-                  <FaBookmark />
-                  Book Now
+                <button className="bg-orange-600 hover:bg-orange-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200 flex items-center gap-2">
+                  <FaShoppingCart />
+                  Order Now
                 </button>
                 <button className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-3 rounded-lg font-semibold transition-colors duration-200 flex items-center gap-2">
                   <FaShare />
@@ -184,27 +196,27 @@ const ProviderDetailPage = () => {
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
                   <FaPhone className="text-gray-500" />
-                  <span className="text-gray-700">{provider.phone}</span>
+                  <span className="text-gray-700">{provider.phone || provider.contact_number}</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <FaEnvelope className="text-gray-500" />
-                  <span className="text-gray-700">{provider.email}</span>
+                  <span className="text-gray-700">{provider.email || provider.contact_email}</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <FaMapMarkerAlt className="text-gray-500" />
                   <span className="text-gray-700">
-                    {provider.location?.city}, {provider.location?.state}
+                    {provider.city || provider.location}
                   </span>
                 </div>
               </div>
 
-              {provider.socialMedia?.website && (
+              {provider.website && (
                 <div className="mt-6 pt-6 border-t border-gray-200">
                   <a
-                    href={provider.socialMedia.website}
+                    href={provider.website}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-blue-600 hover:text-blue-700 font-medium"
+                    className="text-orange-600 hover:text-orange-700 font-medium"
                   >
                     Visit Website →
                   </a>
@@ -217,29 +229,82 @@ const ProviderDetailPage = () => {
 
       {/* Services Section */}
       <div className="max-w-7xl mx-auto px-4 py-12">
-        <h2 className="text-3xl font-bold text-gray-900 mb-8">Services & Offers</h2>
+        <h2 className="text-3xl font-bold text-gray-900 mb-8">Menu & Packages</h2>
         
-        {services.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-gray-500 text-xl">No services available at the moment.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {services.map((service) => (
-              <ServiceCard 
-                key={service._id} 
-                service={service} 
-                onBook={() => {
-                  setSelectedService(service);
-                  setShowBookingModal(true);
-                }}
-                isExpanded={expandedService === service._id}
-                onToggleExpand={() => setExpandedService(
-                  expandedService === service._id ? null : service._id
-                )}
-              />
-            ))}
-          </div>
+        {/* Tabs */}
+        <div className="flex space-x-1 bg-gray-100 p-1 rounded-lg mb-8 max-w-md">
+          <button
+            onClick={() => setActiveTab('packages')}
+            className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors duration-200 ${
+              activeTab === 'packages'
+                ? 'bg-white text-orange-600 shadow-sm'
+                : 'text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            Food Packages
+          </button>
+          <button
+            onClick={() => setActiveTab('menu')}
+            className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors duration-200 ${
+              activeTab === 'menu'
+                ? 'bg-white text-orange-600 shadow-sm'
+                : 'text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            Menu Items
+          </button>
+        </div>
+
+        {/* Packages Tab */}
+        {activeTab === 'packages' && (
+          <>
+            {packages.length === 0 ? (
+              <div className="text-center py-12">
+                <p className="text-gray-500 text-xl">No packages available at the moment.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {packages.map((pkg) => (
+                  <PackageCard 
+                    key={pkg._id || pkg.id} 
+                    pkg={pkg} 
+                    onBook={() => {
+                      setSelectedService(pkg);
+                      setShowBookingModal(true);
+                    }}
+                    isExpanded={expandedService === (pkg._id || pkg.id)}
+                    onToggleExpand={() => setExpandedService(
+                      expandedService === (pkg._id || pkg.id) ? null : (pkg._id || pkg.id)
+                    )}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Menu Tab */}
+        {activeTab === 'menu' && (
+          <>
+            {menuItems.length === 0 ? (
+              <div className="text-center py-12">
+                <p className="text-gray-500 text-xl">No menu items available at the moment.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {menuItems.map((item) => (
+                  <MenuItemCard 
+                    key={item._id || item.id} 
+                    item={item} 
+                    onAddToCart={() => {
+                      setSelectedService(item);
+                      setShowBookingModal(true);
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -266,6 +331,178 @@ const ProviderDetailPage = () => {
           }}
         />
       )}
+    </div>
+  );
+};
+
+// Package Card Component
+const PackageCard = ({ pkg, onBook, isExpanded, onToggleExpand }) => {
+  const formatPrice = (price, currency = 'USD') => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: currency
+    }).format(price);
+  };
+
+  return (
+    <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300">
+      {/* Package Image */}
+      <div className="relative h-48 overflow-hidden">
+        <img
+          src={pkg.image_url || pkg.cover_image || 'https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=800'}
+          alt={pkg.package_name || pkg.name}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute top-4 right-4">
+          <div className="bg-black bg-opacity-70 text-white px-3 py-1 rounded-full">
+            <span className="text-sm font-semibold">{formatPrice(pkg.price || pkg.total_price)}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Package Content */}
+      <div className="p-6">
+        <h3 className="text-xl font-bold text-gray-900 mb-2">{pkg.package_name || pkg.name}</h3>
+        <p className="text-gray-600 text-sm mb-4 line-clamp-2">{pkg.description}</p>
+        
+        <div className="flex items-center gap-4 text-sm text-gray-500 mb-4">
+          <div className="flex items-center gap-1">
+            <FaUsers />
+            <span>Up to {pkg.max_people || pkg.capacity || 4} people</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <FaClock />
+            <span>{pkg.duration || '2 hours'}</span>
+          </div>
+        </div>
+
+        {/* Features */}
+        {pkg.features && pkg.features.length > 0 && (
+          <div className="mb-4">
+            <div className="flex flex-wrap gap-2">
+              {pkg.features.slice(0, 3).map((feature, index) => (
+                <span
+                  key={index}
+                  className="bg-orange-100 text-orange-700 px-2 py-1 rounded-full text-xs font-medium"
+                >
+                  {feature}
+                </span>
+              ))}
+              {pkg.features.length > 3 && (
+                <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-medium">
+                  +{pkg.features.length - 3} more
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Expandable Details */}
+        <div className="mb-4">
+          <button
+            onClick={onToggleExpand}
+            className="flex items-center gap-2 text-orange-600 hover:text-orange-700 font-medium text-sm"
+          >
+            {isExpanded ? <FaChevronUp /> : <FaChevronDown />}
+            {isExpanded ? 'Show Less' : 'Show Details'}
+          </button>
+          
+          {isExpanded && (
+            <div className="mt-4 space-y-4">
+              {pkg.inclusions && pkg.inclusions.length > 0 && (
+                <div>
+                  <h4 className="font-semibold text-gray-900 mb-2">What's Included:</h4>
+                  <ul className="space-y-1">
+                    {pkg.inclusions.map((item, index) => (
+                      <li key={index} className="flex items-center gap-2 text-sm text-gray-600">
+                        <FaCheck className="text-green-500 text-xs" />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex gap-3">
+          <button
+            onClick={onBook}
+            className="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-3 px-4 rounded-lg font-semibold transition-colors duration-200 flex items-center justify-center gap-2"
+          >
+            <FaShoppingCart />
+            Book Package - {formatPrice(pkg.price || pkg.total_price)}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Menu Item Card Component
+const MenuItemCard = ({ item, onAddToCart }) => {
+  const formatPrice = (price, currency = 'USD') => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: currency
+    }).format(price);
+  };
+
+  return (
+    <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300">
+      {/* Menu Item Image */}
+      <div className="relative h-48 overflow-hidden">
+        <img
+          src={item.image_url || item.cover_image || 'https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=800'}
+          alt={item.name || item.item_name}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute top-4 right-4">
+          <div className="bg-black bg-opacity-70 text-white px-3 py-1 rounded-full">
+            <span className="text-sm font-semibold">{formatPrice(item.price || item.price_per_person)}</span>
+          </div>
+        </div>
+        {item.is_vegetarian && (
+          <div className="absolute top-4 left-4">
+            <div className="bg-green-500 text-white px-2 py-1 rounded-full text-xs font-medium">
+              Veg
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Menu Item Content */}
+      <div className="p-6">
+        <h3 className="text-xl font-bold text-gray-900 mb-2">{item.name || item.item_name}</h3>
+        <p className="text-gray-600 text-sm mb-4 line-clamp-2">{item.description}</p>
+        
+        <div className="flex items-center gap-4 text-sm text-gray-500 mb-4">
+          <div className="flex items-center gap-1">
+            <FaClock />
+            <span>{item.preparation_time || '15-20 mins'}</span>
+          </div>
+          {item.category && (
+            <div className="flex items-center gap-1">
+              <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs">
+                {item.category}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex gap-3">
+          <button
+            onClick={onAddToCart}
+            className="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-3 px-4 rounded-lg font-semibold transition-colors duration-200 flex items-center justify-center gap-2"
+          >
+            <FaShoppingCart />
+            Add to Cart - {formatPrice(item.price || item.price_per_person)}
+          </button>
+        </div>
+      </div>
     </div>
   );
 };
