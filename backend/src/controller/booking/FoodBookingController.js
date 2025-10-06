@@ -3,9 +3,18 @@ import FoodMenu from '../../models/Food/FoodMenu.Model.js';
 import MealPackage from '../../models/Food/FoodPackages.Model.js';
 import User from '../../models/Auth/User.Model.js';
 import { sendEmail as sendNotificationEmail } from '../../mail/email.js';
+import { createBookingNotification } from '../../utils/notificationHelper.js';
 
 /**
  * Create a new food order
+ * 
+ * This function:
+ * 1. Validates the tourist and food provider
+ * 2. Validates the delivery date
+ * 3. Processes the order items and calculates totals
+ * 4. Creates the food booking
+ * 5. Sends a notification to the food provider
+ * 6. Sends an email confirmation to the tourist
  */
 export const createFoodOrder = async (req, res) => {
   try {
@@ -104,7 +113,22 @@ export const createFoodOrder = async (req, res) => {
     foodBooking.calculateTotal();
     await foodBooking.save();
 
-    // Send notification to food provider
+    // Send in-app notification to food provider
+    try {
+      await createBookingNotification({
+        provider_id: food_provider_id,
+        tourist_id: req.user.userId,
+        tourist_name: tourist.name,
+        booking_id: foodBooking._id,
+        booking_type: 'food',
+        total_amount: foodBooking.total_amount,
+        service_name: `${processedItems.length} items`
+      });
+    } catch (notificationError) {
+      console.error('Failed to create in-app notification:', notificationError);
+    }
+
+    // Send email notification to food provider
     try {
       await sendNotificationEmail({
         to: foodProvider.email,
@@ -121,7 +145,7 @@ export const createFoodOrder = async (req, res) => {
         }
       });
     } catch (emailError) {
-      console.error('Failed to send order notification:', emailError);
+      console.error('Failed to send order notification email:', emailError);
     }
 
     // Populate the response
