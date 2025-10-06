@@ -84,7 +84,13 @@ const EventDetailsPage = () => {
   const handleAddToCart = async () => {
     if (!isAuthenticated) {
       toast.error('Please sign in to book tickets');
-      navigate('/login', { state: { from: `/events/${eventId}` } });
+      navigate('/signin', { state: { from: `/events/${eventId}` } });
+      return;
+    }
+    
+    // Check if user is a tourist
+    if (user?.role !== 'tourist') {
+      toast.error('Only tourists can book event tickets');
       return;
     }
     
@@ -122,7 +128,13 @@ const EventDetailsPage = () => {
   const handleBookNow = async () => {
     if (!isAuthenticated) {
       toast.error('Please sign in to book tickets');
-      navigate('/login', { state: { from: `/events/${eventId}` } });
+      navigate('/signin', { state: { from: `/events/${eventId}` } });
+      return;
+    }
+    
+    // Check if user is a tourist
+    if (user?.role !== 'tourist') {
+      toast.error('Only tourists can book event tickets');
       return;
     }
     
@@ -416,23 +428,68 @@ const EventDetailsPage = () => {
               </div>
               
               <div className="space-y-4">
-                <button
-                  onClick={handleAddToCart}
-                  className="w-full py-3 flex items-center justify-center gap-2 bg-white border-2 border-orange-500 text-orange-500 font-bold rounded-lg hover:bg-orange-50 transition-colors"
-                  disabled={availableTickets < 1}
-                >
-                  <ShoppingCartIcon className="h-5 w-5" />
-                  Add to Cart
-                </button>
-                
-                <button
-                  onClick={handleBookNow}
-                  className="w-full py-3 flex items-center justify-center gap-2 bg-orange-500 text-white font-bold rounded-lg hover:bg-orange-600 transition-colors"
-                  disabled={availableTickets < 1}
-                >
-                  <TicketIcon className="h-5 w-5" />
-                  Book Now
-                </button>
+                {/* Check user role and show appropriate buttons */}
+                {!isAuthenticated ? (
+                  <div className="space-y-3">
+                    <button
+                      onClick={() => navigate('/signin', { state: { from: `/events/${eventId}` } })}
+                      className="w-full py-3 flex items-center justify-center gap-2 bg-orange-500 text-white font-bold rounded-lg hover:bg-orange-600 transition-colors"
+                    >
+                      <TicketIcon className="h-5 w-5" />
+                      Sign In to Book Tickets
+                    </button>
+                  </div>
+                ) : user?.role !== 'tourist' ? (
+                  <div className="space-y-3">
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-center">
+                      <p className="text-red-700 font-medium mb-2">Booking Not Available</p>
+                      <p className="text-red-600 text-sm">
+                        Only tourists can book event tickets. Current role: {user?.role?.replace('_', ' ')}
+                      </p>
+                    </div>
+                    <button
+                      disabled
+                      className="w-full py-3 flex items-center justify-center gap-2 bg-gray-300 text-gray-500 font-bold rounded-lg cursor-not-allowed"
+                    >
+                      <TicketIcon className="h-5 w-5" />
+                      Tickets Not Available
+                    </button>
+                  </div>
+                ) : availableTickets < 1 ? (
+                  <div className="space-y-3">
+                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center">
+                      <p className="text-yellow-700 font-medium mb-2">Event Sold Out</p>
+                      <p className="text-yellow-600 text-sm">
+                        All tickets for this event have been sold.
+                      </p>
+                    </div>
+                    <button
+                      disabled
+                      className="w-full py-3 flex items-center justify-center gap-2 bg-gray-300 text-gray-500 font-bold rounded-lg cursor-not-allowed"
+                    >
+                      <TicketIcon className="h-5 w-5" />
+                      Sold Out
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <button
+                      onClick={handleAddToCart}
+                      className="w-full py-3 flex items-center justify-center gap-2 bg-white border-2 border-orange-500 text-orange-500 font-bold rounded-lg hover:bg-orange-50 transition-colors"
+                    >
+                      <ShoppingCartIcon className="h-5 w-5" />
+                      Add to Cart
+                    </button>
+                    
+                    <button
+                      onClick={handleBookNow}
+                      className="w-full py-3 flex items-center justify-center gap-2 bg-orange-500 text-white font-bold rounded-lg hover:bg-orange-600 transition-colors"
+                    >
+                      <TicketIcon className="h-5 w-5" />
+                      Book Now
+                    </button>
+                  </div>
+                )}
               </div>
               
               <div className="flex justify-center mt-6">

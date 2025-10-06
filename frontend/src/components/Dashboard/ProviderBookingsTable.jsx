@@ -14,7 +14,7 @@ import {
   ChatBubbleLeftRightIcon,
   FunnelIcon
 } from '@heroicons/react/24/outline';
-import { authAPI } from '../../services/api';
+import { providerBookingAPI } from '../../services/api';
 
 const ProviderBookingsTable = () => {
   const { user } = useContext(AuthContext);
@@ -44,27 +44,38 @@ const ProviderBookingsTable = () => {
     completed: 'Completed'
   };
 
-  // Fetch bookings
+  // Fetch provider bookings only (providers cannot see tourist bookings from other providers)
   const fetchBookings = async () => {
     try {
       setLoading(true);
       setError(null);
+      
+      // Ensure only providers can access this data
+      if (!user || user.role === 'tourist') {
+        setError('Access denied: Only service providers can view booking data');
+        setLoading(false);
+        return;
+      }
 
-      const response = await authAPI.get('/api/v1/bookings/provider', {
-        params: {
-          status: filter === 'all' ? undefined : filter,
-          limit: 50
-        }
-      });
+      // Fetch bookings for the current provider only using the correct API
+      const params = {
+        status: filter === 'all' ? undefined : filter,
+        limit: 50
+      };
+      
+      const response = await providerBookingAPI.getProviderBookings(params);
 
-      if (response.data.success) {
-        setBookings(response.data.data.bookings);
+      if (response.success) {
+        // Ensure we only show bookings for this provider (backend should handle this)
+        const providerBookings = response.data || [];
+        setBookings(providerBookings);
       } else {
-        throw new Error(response.data.message || 'Failed to fetch bookings');
+        throw new Error(response.message || 'Failed to fetch bookings');
       }
     } catch (error) {
       console.error('Error fetching bookings:', error);
-      setError(error.response?.data?.message || error.message || 'Failed to load bookings');
+      setError(error.message || 'Failed to load bookings');
+      setBookings([]);
     } finally {
       setLoading(false);
     }
@@ -80,9 +91,9 @@ const ProviderBookingsTable = () => {
         final_cost: finalCost ? parseFloat(finalCost) : undefined
       };
 
-      const response = await authAPI.put(`/api/v1/bookings/${bookingId}/confirm`, payload);
+      const response = await providerBookingAPI.approveBooking(bookingId, payload);
 
-      if (response.data.success) {
+      if (response.success) {
         // Update booking in state
         setBookings(prev => prev.map(booking => 
           booking._id === bookingId 
@@ -97,7 +108,7 @@ const ProviderBookingsTable = () => {
         
         alert('Booking confirmed successfully!');
       } else {
-        throw new Error(response.data.message || 'Failed to confirm booking');
+        throw new Error(response.message || 'Failed to confirm booking');
       }
     } catch (error) {
       console.error('Error confirming booking:', error);
@@ -116,9 +127,9 @@ const ProviderBookingsTable = () => {
         provider_response: responseText || 'Unfortunately, this booking is not available.'
       };
 
-      const response = await authAPI.put(`/api/v1/bookings/${bookingId}/reject`, payload);
+      const response = await providerBookingAPI.rejectBooking(bookingId, payload);
 
-      if (response.data.success) {
+      if (response.success) {
         // Update booking in state
         setBookings(prev => prev.map(booking => 
           booking._id === bookingId 
@@ -132,7 +143,7 @@ const ProviderBookingsTable = () => {
         
         alert('Booking rejected.');
       } else {
-        throw new Error(response.data.message || 'Failed to reject booking');
+        throw new Error(response.message || 'Failed to reject booking');
       }
     } catch (error) {
       console.error('Error rejecting booking:', error);
