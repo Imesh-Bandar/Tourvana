@@ -5,6 +5,7 @@ import { adminAPI, authAPI } from '../../services/api';
 import UserDetailsModal from '../../components/Admin/UserDetailsModal';
 import ReportDashboard from '../../components/Admin/ReportDashboard';
 import api from '../../services/api';
+import ContactDetailsModal from '../../components/Admin/ContactDetailsModal';
 
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
@@ -24,6 +25,8 @@ const AdminDashboard = () => {
   const [contacts, setContacts] = useState([]);
   const [contactStats, setContactStats] = useState(null);
   const [contactStatusFilter, setContactStatusFilter] = useState('all');
+  const [selectedContact, setSelectedContact] = useState(null);
+  const [showContactModal, setShowContactModal] = useState(false);
 
   useEffect(() => {
     fetchDashboardData();
@@ -120,8 +123,18 @@ const AdminDashboard = () => {
         api.get('/contacts/stats',)
       ]);
 
+      console.log('Contacts response:', contactsRes.data); // Debug log
+
       if (contactsRes.data.success) {
-        setContacts(contactsRes.data.data.contacts||[]);
+        // Fix: Access contacts from the correct structure
+        const contactsData = contactsRes.data.contacts || [];
+        console.log('Extracted contacts:', contactsData); // Debug log
+        setContacts(contactsData);
+      } else {
+        // If no success field, try direct access to contacts
+        const contactsData = contactsRes.data.contacts || [];
+        console.log('Direct extracted contacts:', contactsData);
+        setContacts(contactsData);
       }
       if (statsRes.data.success) {
         setContactStats(statsRes.data.data);
@@ -132,23 +145,72 @@ const AdminDashboard = () => {
     }
   };
 
+  const handleViewContactDetails = (contact) => {
+    setSelectedContact(contact);
+    setShowContactModal(true);
+  };
+
+  const handleCloseContactModal = () => {
+    setShowContactModal(false);
+    setSelectedContact(null);
+  };
+
   const handleUpdateContactStatus = async (contactId, status, notes = '') => {
     try {
-      const token = localStorage.getItem('auth_token');
-
       const response = await api.put(
         `/contacts/${contactId}/status`,
-        { status, admin_notes: notes },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { status, admin_notes: notes }
       );
 
       if (response.data.success) {
-        toast.success('Contact status updated');
-        fetchContacts();
+        toast.success('Contact status updated successfully');
+        fetchContacts(); // Refresh the contacts list
+        return response.data;
       }
     } catch (error) {
       console.error('Error updating contact:', error);
       toast.error('Failed to update contact status');
+      throw error;
+    }
+  };
+
+  const handleDeleteContact = async (contactId) => {
+    if (!window.confirm('Are you sure you want to delete this contact submission?')) {
+      return;
+    }
+
+    try {
+      console.log('Attempting to delete contact with ID:', contactId); // Debug log
+
+      const response = await api.delete(`/contacts/${contactId}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      console.log('Delete response:', response.data); // Debug log
+
+      if (response.success) {
+        toast.success('Contact deleted successfully');
+        fetchContacts(); // Refresh the contacts list
+      } else {
+        console.error('Delete failed:', response.data);
+        toast.error(response.data.message || 'Failed to delete contact');
+      }
+    } catch (error) {
+      console.error('Error deleting contact:', error);
+      console.error('Error response:', error.response?.data); // Debug log
+
+      if (error.response?.status === 404) {
+        toast.error('Contact not found');
+      } else if (error.response?.status === 403) {
+        toast.error('You do not have permission to delete this contact');
+      } else if (error.response?.status === 401) {
+        toast.error('Please log in again');
+      } else {
+        toast.error(error.response?.data?.message || 'Failed to delete contact');
+      }
     }
   };
 
@@ -238,8 +300,8 @@ const AdminDashboard = () => {
             <button
               onClick={() => setMainTab('dashboard')}
               className={`py-2 px-1 border-b-2 font-medium text-sm transition-colors ${mainTab === 'dashboard'
-                  ? 'border-blue-600 text-blue-700'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+                ? 'border-blue-600 text-blue-700'
+                : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
                 }`}
             >
               Dashboard & Users
@@ -247,8 +309,8 @@ const AdminDashboard = () => {
             <button
               onClick={() => setMainTab('reports')}
               className={`py-2 px-1 border-b-2 font-medium text-sm transition-colors ${mainTab === 'reports'
-                  ? 'border-blue-600 text-blue-700'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+                ? 'border-blue-600 text-blue-700'
+                : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
                 }`}
             >
               Reports & Analytics
@@ -256,8 +318,8 @@ const AdminDashboard = () => {
             <button
               onClick={() => setMainTab('contacts')}
               className={`py-2 px-1 border-b-2 font-medium text-sm transition-colors ${mainTab === 'contacts'
-                  ? 'border-blue-600 text-blue-700'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+                ? 'border-blue-600 text-blue-700'
+                : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
                 }`}
             >
               Contact Submissions
@@ -446,10 +508,10 @@ const AdminDashboard = () => {
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap">
                                 <span className={`px-2 py-1 text-xs font-medium rounded-full ${user.role === 'tour_guide' ? 'bg-emerald-100 text-emerald-800' :
-                                    user.role === 'food_provider' ? 'bg-amber-100 text-amber-800' :
-                                      user.role === 'hotel_manager' ? 'bg-indigo-100 text-indigo-800' :
-                                        user.role === 'event_manager' ? 'bg-pink-100 text-pink-800' :
-                                          'bg-slate-100 text-slate-800'
+                                  user.role === 'food_provider' ? 'bg-amber-100 text-amber-800' :
+                                    user.role === 'hotel_manager' ? 'bg-indigo-100 text-indigo-800' :
+                                      user.role === 'event_manager' ? 'bg-pink-100 text-pink-800' :
+                                        'bg-slate-100 text-slate-800'
                                   }`}>
                                   {user.role?.replace('_', ' ')}
                                 </span>
@@ -514,12 +576,12 @@ const AdminDashboard = () => {
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{user.email}</td>
                             <td className="px-6 py-4 whitespace-nowrap">
                               <span className={`px-2 py-1 text-xs font-medium rounded-full ${user.role === 'admin' ? 'bg-violet-100 text-violet-800' :
-                                  user.role === 'tourist' ? 'bg-blue-100 text-blue-800' :
-                                    user.role === 'tour_guide' ? 'bg-emerald-100 text-emerald-800' :
-                                      user.role === 'food_provider' ? 'bg-amber-100 text-amber-800' :
-                                        user.role === 'event_manager' ? 'bg-pink-100 text-pink-800' :
-                                          user.role === 'hotel_manager' ? 'bg-indigo-100 text-indigo-800' :
-                                            'bg-slate-100 text-slate-800'
+                                user.role === 'tourist' ? 'bg-blue-100 text-blue-800' :
+                                  user.role === 'tour_guide' ? 'bg-emerald-100 text-emerald-800' :
+                                    user.role === 'food_provider' ? 'bg-amber-100 text-amber-800' :
+                                      user.role === 'event_manager' ? 'bg-pink-100 text-pink-800' :
+                                        user.role === 'hotel_manager' ? 'bg-indigo-100 text-indigo-800' :
+                                          'bg-slate-100 text-slate-800'
                                 }`}>
                                 {user.role?.replace('_', ' ')}
                               </span>
@@ -527,9 +589,9 @@ const AdminDashboard = () => {
                             <td className="px-6 py-4 whitespace-nowrap">
                               <div className="flex flex-col space-y-1">
                                 <span className={`px-2 py-1 text-xs font-medium rounded-full ${user.verification_status === 'verified' ? 'bg-emerald-100 text-emerald-800' :
-                                    user.verification_status === 'pending' ? 'bg-amber-100 text-amber-800' :
-                                      user.verification_status === 'rejected' ? 'bg-red-100 text-red-800' :
-                                        'bg-slate-100 text-slate-800'
+                                  user.verification_status === 'pending' ? 'bg-amber-100 text-amber-800' :
+                                    user.verification_status === 'rejected' ? 'bg-red-100 text-red-800' :
+                                      'bg-slate-100 text-slate-800'
                                   }`}>
                                   {user.verification_status || 'pending'}
                                 </span>
@@ -610,11 +672,11 @@ const AdminDashboard = () => {
                   key={status}
                   onClick={() => {
                     setContactStatusFilter(status);
-                    fetchContacts();
+                    // Remove fetchContacts() call here since we'll filter on frontend
                   }}
                   className={`px-4 py-2 rounded-lg font-medium transition-colors ${contactStatusFilter === status
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
                     }`}
                 >
                   {status === 'all' ? 'All' : status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ')}
@@ -638,50 +700,82 @@ const AdminDashboard = () => {
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-slate-200">
-                    {contacts.length > 0 ? (
-                      contacts.map((contact) => (
-                        <tr key={contact._id} className="hover:bg-slate-50">
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{contact.name}</td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{contact.email}</td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <span className="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800 capitalize">
-                              {contact.contactType}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 text-sm text-slate-900 max-w-xs truncate">{contact.subject}</td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${contact.status === 'new' ? 'bg-yellow-100 text-yellow-800' :
-                                contact.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
-                                  contact.status === 'resolved' ? 'bg-green-100 text-green-800' :
+                    {(() => {
+                      // Debug: Log current filter and contacts
+                      console.log('Current contactStatusFilter:', contactStatusFilter);
+                      console.log('All contacts:', contacts);
+
+                      // Filter contacts based on selected status
+                      const filteredContacts = contactStatusFilter === 'all'
+                        ? contacts
+                        : contacts.filter(contact => {
+                          const contactStatus = contact.status || 'new'; // Default to 'new' if no status
+                          console.log('Contact status:', contactStatus, 'Filter:', contactStatusFilter);
+                          return contactStatus === contactStatusFilter;
+                        });
+
+                      console.log('Filtered contacts:', filteredContacts); // Debug log
+
+                      return filteredContacts.length > 0 ? (
+                        filteredContacts.map((contact) => (
+                          <tr key={contact._id} className="hover:bg-slate-50">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{contact.name}</td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{contact.email}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span className="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800 capitalize">
+                                {contact.contactType}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 text-sm text-slate-900 max-w-xs truncate">{contact.subject}</td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span className={`px-2 py-1 text-xs font-medium rounded-full ${(contact.status || 'new') === 'new' ? 'bg-yellow-100 text-yellow-800' :
+                                (contact.status || 'new') === 'in_progress' ? 'bg-blue-100 text-blue-800' :
+                                  (contact.status || 'new') === 'resolved' ? 'bg-green-100 text-green-800' :
                                     'bg-gray-100 text-gray-800'
-                              }`}>
-                              {contact.status === 'in_progress' ? 'In Progress' : contact.status.charAt(0).toUpperCase() + contact.status.slice(1)}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
-                            {new Date(contact.createdAt).toLocaleDateString()}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm">
-                            <select
-                              value={contact.status}
-                              onChange={(e) => handleUpdateContactStatus(contact._id, e.target.value)}
-                              className="text-sm border border-slate-300 rounded-md px-2 py-1"
-                            >
-                              <option value="new">New</option>
-                              <option value="in_progress">In Progress</option>
-                              <option value="resolved">Resolved</option>
-                              <option value="closed">Closed</option>
-                            </select>
+                                }`}>
+                                {(() => {
+                                  const status = contact.status || 'new';
+                                  return status === 'in_progress' ? 'In Progress' : status.charAt(0).toUpperCase() + status.slice(1);
+                                })()}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                              {new Date(contact.createdAt).toLocaleDateString()}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm space-x-2">
+                              <button
+                                onClick={() => handleViewContactDetails(contact)}
+                                className="px-3 py-1 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded-md font-medium transition-colors"
+                              >
+                                View Details
+                              </button>
+                              <select
+                                value={contact.status || 'new'}
+                                onChange={(e) => handleUpdateContactStatus(contact._id, e.target.value)}
+                                className="text-xs border border-slate-300 rounded-md px-2 py-1 ml-2"
+                              >
+                                <option value="new">New</option>
+                                <option value="in_progress">In Progress</option>
+                                <option value="resolved">Resolved</option>
+                                <option value="closed">Closed</option>
+                              </select>
+                              <button
+                                onClick={() => handleDeleteContact(contact._id)}
+                                className="px-3 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded-md font-medium transition-colors ml-2"
+                              >
+                                Delete
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan="7" className="px-6 py-8 text-center text-sm text-gray-500">
+                            No contact submissions found
                           </td>
                         </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan="7" className="px-6 py-8 text-center text-sm text-gray-500">
-                          No contact submissions found
-                        </td>
-                      </tr>
-                    )}
+                      );
+                    })()}
                   </tbody>
                 </table>
               </div>
@@ -693,6 +787,15 @@ const AdminDashboard = () => {
       {/* User Details Modal */}
       {showUserModal && selectedUser && (
         <UserDetailsModal user={selectedUser} onClose={handleCloseModal} />
+      )}
+
+      {/* Contact Details Modal */}
+      {showContactModal && selectedContact && (
+        <ContactDetailsModal
+          contact={selectedContact}
+          onClose={handleCloseContactModal}
+          onUpdateStatus={handleUpdateContactStatus}
+        />
       )}
     </div>
   );

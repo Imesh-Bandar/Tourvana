@@ -9,7 +9,8 @@ import {
     getAllContacts,
     getContactById,
     updateContactStatus,
-    getContactStats
+    getContactStats,
+    deleteContact
 } from '../../controller/contact/contactController.js';
 import { verifyToken, isAdmin } from '../../middleware/auth.js';
 
@@ -23,5 +24,6 @@ router.get('/all', verifyToken, isAdmin, getAllContacts);
 router.get('/stats', verifyToken, isAdmin, getContactStats);
 router.get('/:id', verifyToken, isAdmin, getContactById);
 router.put('/:id/status', verifyToken, isAdmin, updateContactStatus);
+router.delete('/:id', verifyToken, isAdmin, deleteContact);
 
 export default router;

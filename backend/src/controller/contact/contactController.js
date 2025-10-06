@@ -274,16 +274,45 @@ export const updateContactStatus = async (req, res) => {
         });
     }
 };
-count: { $sum: 1 }
-         
 
- 
- 
+/**
+ * Delete a contact submission (Admin only)
+ * @route DELETE /api/v1/contacts/:id
+ * @access Admin
+ */
+export const deleteContact = async (req, res) => {
+    try {
+        const contact = await Contact.findById(req.params.id);
+
+        if (!contact) {
+            return res.status(404).json({
+                success: false,
+                message: 'Contact submission not found'
+            });
+        }
+
+        await Contact.findByIdAndDelete(req.params.id);
+
+        res.status(200).json({
+            success: true,
+            message: 'Contact submission deleted successfully'
+        });
+
+    } catch (error) {
+        console.error('Error deleting contact:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Server error while deleting contact',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+};
 
 export default {
     submitContactForm,
     getAllContacts,
     getContactById,
     updateContactStatus,
-    getContactStats
+    getContactStats,
+    deleteContact
 };

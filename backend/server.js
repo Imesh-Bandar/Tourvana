@@ -127,7 +127,7 @@ app.use('/api/v1/cart', cartRoutes);
 app.use('/api/v1/upload', uploadRoutes);
 
 // Contact Routes
-app.use('/api/v1/contact', contactRoutes);
+app.use('/api/v1/contacts', contactRoutes);
 
 // Error handling
 app.use((err, req, res, next) => {
