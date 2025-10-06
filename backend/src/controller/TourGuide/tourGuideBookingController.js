@@ -3,9 +3,18 @@ import TourBooking from '../../models/TourGuide/TourBooking.model.js';
 import TripPackage from '../../models/TourGuide/TripPackage.model.js';
 import User from '../../models/Auth/User.Model.js';
 import { sendEmail } from '../../mail/email.js';
+import { createBookingNotification } from '../../utils/notificationHelper.js';
 
 /**
  * Create a new tour guide booking
+ * 
+ * This function:
+ * 1. Validates the tourist and tour guide
+ * 2. Handles both package and custom tour bookings
+ * 3. Validates tour dates and traveler information
+ * 4. Creates the tour booking
+ * 5. Sends notifications to the tour guide
+ * 6. Returns booking confirmation
  */
 export const createTourGuideBooking = async (req, res) => {
   try {
@@ -261,6 +270,21 @@ export const createTourGuideBooking = async (req, res) => {
 
     console.log('Booking created successfully:', booking._id);
 
+    // Send in-app notification to tour guide
+    try {
+      await createBookingNotification({
+        provider_id: finalTourGuideId,
+        tourist_id: touristId,
+        tourist_name: tourist.name,
+        booking_id: booking._id,
+        booking_type: 'tour',
+        total_amount: finalTotalAmount,
+        service_name: `${destination} Tour (${finalNumberOfPeople} traveler${finalNumberOfPeople > 1 ? 's' : ''})`
+      });
+    } catch (notificationError) {
+      console.error('Failed to create in-app notification:', notificationError);
+    }
+
     // Send notification emails (async, don't wait)
     setImmediate(async () => {
       try {
@@ -275,7 +299,7 @@ export const createTourGuideBooking = async (req, res) => {
             destination,
             start_date: startDate.toLocaleDateString(),
             end_date: endDate.toLocaleDateString(),
-            number_of_people: number_of_people || 1
+            number_of_people: finalNumberOfPeople
           }
         });
       } catch (emailError) {

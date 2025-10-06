@@ -2,9 +2,19 @@ import HotelRoomBooking from '../../models/Booking/HotelRoomBooking.model.js';
 import Room from '../../models/Hotel_Manager/hotel_rooms.model.js';
 import User from '../../models/Auth/User.Model.js';
 import { sendEmail as sendNotificationEmail } from '../../mail/email.js';
+import { createBookingNotification } from '../../utils/notificationHelper.js';
 
 /**
  * Create a new hotel room booking
+ * 
+ * This function:
+ * 1. Validates the tourist and hotel manager
+ * 2. Validates check-in and check-out dates
+ * 3. Checks room availability
+ * 4. Validates guest capacity
+ * 5. Creates the hotel booking
+ * 6. Blocks rooms for the booking dates
+ * 7. Sends notifications to the hotel manager
  */
 export const createHotelBooking = async (req, res) => {
   try {
@@ -149,7 +159,22 @@ export const createHotelBooking = async (req, res) => {
     // Block the rooms for these dates
     await blockRoomsForBooking(processedRooms, checkInDate, checkOutDate);
 
-    // Send notification to hotel manager
+    // Send in-app notification to hotel manager
+    try {
+      await createBookingNotification({
+        provider_id: hotel_manager_id,
+        tourist_id: req.user.userId,
+        tourist_name: tourist.name,
+        booking_id: hotelBooking._id,
+        booking_type: 'hotel',
+        total_amount: hotelBooking.total_amount,
+        service_name: `${totalRooms} room(s) for ${hotelBooking.number_of_nights} night(s)`
+      });
+    } catch (notificationError) {
+      console.error('Failed to create in-app notification:', notificationError);
+    }
+
+    // Send email notification to hotel manager
     try {
       await sendNotificationEmail({
         to: hotelManager.email,
@@ -168,7 +193,7 @@ export const createHotelBooking = async (req, res) => {
         }
       });
     } catch (emailError) {
-      console.error('Failed to send booking notification:', emailError);
+      console.error('Failed to send booking notification email:', emailError);
     }
 
     // Populate the response

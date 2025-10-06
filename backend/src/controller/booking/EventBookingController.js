@@ -2,9 +2,18 @@ import EventBooking from '../../models/Booking/EventBooking.model.js';
 import Event from '../../models/Events/Event.Model.js';
 import User from '../../models/Auth/User.Model.js';
 import { sendEmail as sendNotificationEmail } from '../../mail/email.js';
+import { createBookingNotification } from '../../utils/notificationHelper.js';
 
 /**
  * Create a new event booking
+ * 
+ * This function:
+ * 1. Validates the tourist and event
+ * 2. Checks event capacity and availability
+ * 3. Validates attendees information
+ * 4. Creates the event booking
+ * 5. Updates event registered count
+ * 6. Sends notifications to the event manager
  */
 export const createEventBooking = async (req, res) => {
   try {
@@ -103,7 +112,22 @@ export const createEventBooking = async (req, res) => {
     event.registered_count += number_of_tickets;
     await event.save();
 
-    // Send notification to event manager
+    // Send in-app notification to event manager
+    try {
+      await createBookingNotification({
+        provider_id: event.manager_id._id,
+        tourist_id: req.user.userId,
+        tourist_name: tourist.name,
+        booking_id: eventBooking._id,
+        booking_type: 'event',
+        total_amount: totalAmount,
+        service_name: `${event.title} (${number_of_tickets} tickets)`
+      });
+    } catch (notificationError) {
+      console.error('Failed to create in-app notification:', notificationError);
+    }
+
+    // Send email notification to event manager
     try {
       await sendNotificationEmail({
         to: event.manager_id.email,
@@ -120,7 +144,7 @@ export const createEventBooking = async (req, res) => {
         }
       });
     } catch (emailError) {
-      console.error('Failed to send booking notification:', emailError);
+      console.error('Failed to send booking notification email:', emailError);
     }
 
     // Populate the response

@@ -203,15 +203,22 @@ const HomePage = () => {
       {/* Hero Section - Only for tourists and non-authenticated users */}
       {showLandingPage && (
         <section className="relative overflow-hidden">
-          {/* Background Image */}
-          <div 
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-            style={{
-              backgroundImage: `url(${getHeroImage('home')})`
-            }}
-          >
-            <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-black/60"></div>
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
+          {/* Background Video from Pexels */}
+          <div className="absolute inset-0 overflow-hidden">
+            <video
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="absolute inset-0 w-full h-full object-cover"
+              poster={getHeroImage('home')}
+            >
+              <source src="https://player.vimeo.com/external/371433846.sd.mp4?s=236a3d9e2e7e7c8b8b84c1e0b6e3e8e3e7e7c8b8&profile_id=164&oauth2_token_id=57447761" type="video/mp4" />
+              {/* Fallback: Travel background video from Pexels/alternative sources */}
+              Your browser does not support the video tag.
+            </video>
+            <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/70"></div>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
           </div>
           
           <div className="relative container-custom py-24 md:py-32">
