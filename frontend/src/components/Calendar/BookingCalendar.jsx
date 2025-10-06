@@ -26,7 +26,8 @@ import {
   CurrencyDollarIcon,
   FunnelIcon,
   EyeIcon,
-  RefreshIcon
+  ArrowPathIcon,
+
 } from '@heroicons/react/24/outline';
 
 /**
@@ -38,12 +39,12 @@ import {
  * @param {Function} onRefresh - Optional callback to refresh booking data
  * @param {boolean} loading - Loading state for bookings
  */
-const BookingCalendar = ({ 
-  bookings = [], 
-  onDateClick, 
-  userRole = 'tourist', 
+const BookingCalendar = ({
+  bookings = [],
+  onDateClick,
+  userRole = 'tourist',
   onRefresh,
-  loading = false 
+  loading = false
 }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(null);
@@ -61,17 +62,17 @@ const BookingCalendar = ({
   const generateCalendar = () => {
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
-    
+
     const firstDay = new Date(year, month, 1);
     const lastDay = new Date(year, month + 1, 0);
     const prevLastDay = new Date(year, month, 0);
-    
+
     const firstDayOfWeek = firstDay.getDay();
     const lastDateOfMonth = lastDay.getDate();
     const prevLastDate = prevLastDay.getDate();
-    
+
     const days = [];
-    
+
     // Previous month days
     for (let i = firstDayOfWeek - 1; i >= 0; i--) {
       days.push({
@@ -80,12 +81,12 @@ const BookingCalendar = ({
         fullDate: new Date(year, month - 1, prevLastDate - i)
       });
     }
-    
+
     // Current month days
     for (let i = 1; i <= lastDateOfMonth; i++) {
       const fullDate = new Date(year, month, i);
       const dateStr = fullDate.toISOString().split('T')[0];
-      
+
       // Filter bookings by date and status
       let dayBookings = bookings.filter(booking => {
         const bookingDate = getBookingDate(booking);
@@ -93,7 +94,7 @@ const BookingCalendar = ({
         const matchesStatus = statusFilter === 'all' || booking.status === statusFilter;
         return matchesDate && matchesStatus;
       });
-      
+
       // Calculate booking statistics for the day
       const bookingStats = {
         total: dayBookings.length,
@@ -102,7 +103,7 @@ const BookingCalendar = ({
         completed: dayBookings.filter(b => b.status === 'completed').length,
         cancelled: dayBookings.filter(b => ['cancelled', 'rejected'].includes(b.status)).length
       };
-      
+
       days.push({
         date: i,
         month: 'current',
@@ -112,7 +113,7 @@ const BookingCalendar = ({
         bookingStats
       });
     }
-    
+
     // Next month days
     const remainingDays = 42 - days.length; // 6 rows * 7 days
     for (let i = 1; i <= remainingDays; i++) {
@@ -122,22 +123,22 @@ const BookingCalendar = ({
         fullDate: new Date(year, month + 1, i)
       });
     }
-    
+
     setCalendarDays(days);
   };
 
   const getBookingDate = (booking) => {
     // Extract date from different booking types
-    const dateField = booking.booking_date || 
-                     booking.start_date || 
-                     booking.check_in_date || 
-                     booking.tour_date ||
-                     booking.event_date ||
-                     booking.service_date ||
-                     booking.createdAt;
-    
+    const dateField = booking.booking_date ||
+      booking.start_date ||
+      booking.check_in_date ||
+      booking.tour_date ||
+      booking.event_date ||
+      booking.service_date ||
+      booking.createdAt;
+
     if (!dateField) return null;
-    
+
     const date = new Date(dateField);
     return date.toISOString().split('T')[0];
   };
@@ -242,13 +243,13 @@ const BookingCalendar = ({
             {userRole === 'tourist' ? 'My Booking Calendar' : 'Provider Booking Calendar'}
           </h2>
           <p className="text-gray-600 text-sm mt-1">
-            {userRole === 'tourist' 
+            {userRole === 'tourist'
               ? 'View all your bookings and travel plans'
               : 'Manage your service bookings and schedule'
             }
           </p>
         </div>
-        
+
         {/* Calendar Controls */}
         <div className="flex items-center gap-3">
           {/* Status Filter */}
@@ -267,7 +268,7 @@ const BookingCalendar = ({
               <option value="cancelled">Cancelled</option>
             </select>
           </div>
-          
+
           {/* Refresh Button */}
           {onRefresh && (
             <button
@@ -275,7 +276,7 @@ const BookingCalendar = ({
               disabled={loading}
               className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
             >
-              <RefreshIcon className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <ArrowPathIcon className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               Refresh
             </button>
           )}
@@ -353,16 +354,16 @@ const BookingCalendar = ({
             onClick={() => handleDateClick(day)}
             className={`
               min-h-[80px] p-2 border rounded-lg cursor-pointer transition-all relative
-              ${day.month !== 'current' 
-                ? 'bg-gray-50 text-gray-400' 
+              ${day.month !== 'current'
+                ? 'bg-gray-50 text-gray-400'
                 : 'bg-white hover:bg-gray-50'
               }
-              ${isToday(day.fullDate) 
-                ? 'ring-2 ring-orange-500' 
+              ${isToday(day.fullDate)
+                ? 'ring-2 ring-orange-500'
                 : 'border-gray-200'
               }
-              ${isSelected(day.fullDate) 
-                ? 'bg-orange-50 border-orange-300' 
+              ${isSelected(day.fullDate)
+                ? 'bg-orange-50 border-orange-300'
                 : ''
               }
               ${day.hasBookings && day.month === 'current'
@@ -373,11 +374,11 @@ const BookingCalendar = ({
           >
             <div className={`
               text-sm font-semibold mb-1
-              ${isToday(day.fullDate) 
-                ? 'text-orange-600' 
+              ${isToday(day.fullDate)
+                ? 'text-orange-600'
                 : day.month !== 'current'
-                ? 'text-gray-400'
-                : 'text-gray-900'
+                  ? 'text-gray-400'
+                  : 'text-gray-900'
               }
             `}>
               {day.date}
@@ -401,7 +402,7 @@ const BookingCalendar = ({
                     <div className="w-2 h-2 rounded-full bg-red-400" title={`${day.bookingStats.cancelled} cancelled`}></div>
                   )}
                 </div>
-                
+
                 {/* Booking Preview Cards */}
                 {day.bookings.slice(0, 2).map((booking, idx) => {
                   const statusConfig = getStatusColor(booking.status);
@@ -425,7 +426,7 @@ const BookingCalendar = ({
                     </div>
                   );
                 })}
-                
+
                 {day.bookings.length > 2 && (
                   <div className="text-xs text-center py-1 bg-gray-100 text-gray-600 rounded font-medium">
                     +{day.bookings.length - 2} more
@@ -444,16 +445,16 @@ const BookingCalendar = ({
         ))}
       </div>
 
-          {/* Enhanced Selected Date Details */}
+      {/* Enhanced Selected Date Details */}
       {selectedDate && (
         <div className="mt-8 pt-6 border-t border-gray-200">
           <div className="flex items-center justify-between mb-6">
             <h4 className="text-xl font-bold text-gray-900">
-              Bookings for {selectedDate.toLocaleDateString('en-US', { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric' 
+              Bookings for {selectedDate.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
               })}
             </h4>
             <button
@@ -463,7 +464,7 @@ const BookingCalendar = ({
               ✕
             </button>
           </div>
-          
+
           {calendarDays.find(d => d.fullDate?.toDateString() === selectedDate.toDateString())?.bookings?.length > 0 ? (
             <div className="grid gap-4">
               {calendarDays
@@ -505,7 +506,7 @@ const BookingCalendar = ({
                               )}
                             </div>
                           </div>
-                          
+
                           {/* Booking Details Grid */}
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                             {booking.start_time && (
@@ -517,7 +518,7 @@ const BookingCalendar = ({
                                 </div>
                               </div>
                             )}
-                            
+
                             {booking.number_of_people && (
                               <div className="flex items-center gap-2 text-gray-700">
                                 <UserGroupIcon className="w-5 h-5 text-green-500" />
@@ -527,7 +528,7 @@ const BookingCalendar = ({
                                 </div>
                               </div>
                             )}
-                            
+
                             {booking.location && (
                               <div className="flex items-center gap-2 text-gray-700">
                                 <MapPinIcon className="w-5 h-5 text-purple-500" />
@@ -537,7 +538,7 @@ const BookingCalendar = ({
                                 </div>
                               </div>
                             )}
-                            
+
                             {(booking.final_price || booking.estimated_price || booking.total_amount) && (
                               <div className="flex items-center gap-2 text-gray-700">
                                 <CurrencyDollarIcon className="w-5 h-5 text-orange-500" />
@@ -550,7 +551,7 @@ const BookingCalendar = ({
                               </div>
                             )}
                           </div>
-                          
+
                           {/* Special Requests */}
                           {booking.special_requests && (
                             <div className="bg-white rounded-lg p-3 mb-3">
@@ -559,7 +560,7 @@ const BookingCalendar = ({
                             </div>
                           )}
                         </div>
-                        
+
                         {/* Status and Actions */}
                         <div className="flex flex-col items-end gap-3">
                           <span className={`
@@ -568,7 +569,7 @@ const BookingCalendar = ({
                           `}>
                             {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
                           </span>
-                          
+
                           <button
                             onClick={() => onDateClick && onDateClick(selectedDate, [booking])}
                             className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-600 bg-white rounded-lg hover:bg-gray-50 border border-gray-200 transition-colors"
@@ -587,8 +588,8 @@ const BookingCalendar = ({
               <CalendarIcon className="w-16 h-16 mx-auto mb-4 text-gray-300" />
               <h3 className="text-lg font-semibold text-gray-900 mb-2">No Bookings Found</h3>
               <p className="text-gray-600">
-                {statusFilter === 'all' 
-                  ? 'No bookings scheduled for this date.' 
+                {statusFilter === 'all'
+                  ? 'No bookings scheduled for this date.'
                   : `No ${statusFilter} bookings found for this date.`}
               </p>
             </div>

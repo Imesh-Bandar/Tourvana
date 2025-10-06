@@ -193,10 +193,7 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     return getProviderImage(provider.role, specificType);
   };
 
-  const imageData = getImageWithFallback(
-    getProviderImageUrl(), 
-    provider.role?.replace('_provider', '') || 'business'
-  );
+ 
 
   // === IMAGE HANDLING ===
   // Get image data with error handling and fallbacks
