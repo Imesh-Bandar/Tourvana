@@ -6,7 +6,6 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 import authRoutes from "./src/routes/Auth/UserRoute.js";
-import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
 import profileRoutes from "./src/routes/profile/profileRoutes.js";
 import adminRoutes from "./src/routes/admin/adminRoutes.js";
 import searchRoutes from "./src/routes/search/searchRoutes.js";
@@ -24,10 +23,8 @@ import customerBookingRoutes from "./src/routes/customer/bookingRoutes.js";
 import providerBookingRoutes from "./src/routes/provider/providerBookingRoutes.js";
 import providerReportRoutes from "./src/routes/provider/reportRoutes.js";
 import galleryRoutes from "./src/routes/provider/galleryRoutes.js";
-import reportRoutes from "./src/routes/reports/reportRoutes.js";
 import providerBookingRoutesV2 from "./src/routes/Booking/ProviderBookingRoutes.js";
 import foodBookingRoutes from "./src/routes/Food/FoodBookingRoute.js";
-//import eventBookingRoutesV2 from "./src/routes/EventManager/EventBookingRoutes.js";
 import hotelBookingRoutes from "./src/routes/Hotel_Manager/HotelBookingRoutes.js";
 import tourGuideBookingRoutes from "./src/routes/TourGuide/TourGuideBookingRoutes.js";
 import tripPackageRoutes from "./src/routes/TourGuide/TripPackageRoutes.js";
@@ -97,10 +94,8 @@ app.use('/api/v1/food-provider/reviews', foodReviewRoutes);
 app.use('/api/v1/events', eventRoutes);  // Add event routes
 app.use('/api/v1/event-manager/tickets', ticketRoutes);  // Event Manager tickets
 app.use('/api/v1/bookings', bookingRoutes);
-//app.use('/api/v1/food-provider/menu', foodManagementRoutes);
 app.use('/api/v1/tours', tourGuideBookingRoutes);
 app.use('/api/v1/trip-packages', tripPackageRoutes);
-//app.use('/api/v1/tour-guide', tripPackageRoutes); // Alias for consistency
 
 // Hotel Manager Routes
 app.use('/api/v1/hotel-manager/rooms', roomRoutes);
@@ -159,15 +154,6 @@ app.use('/api/v1/public/events', publicEventRoutes);
 app.use('/api/v1/public/food', publicFoodRoutes);
 app.use('/api/v1/public/hotels', publicHotelRoutes);
 
-// Public routes
-import hotelRoutes from './src/routes/Public/HotelRoutes.js';
-import foodRoutes from './src/routes/Public/FoodRoutes.js';
-//import eventRoutes from './src/routes/Public/EventRoutes.js';
-
-// Register public routes
-app.use('/api/v1/public/hotels', hotelRoutes);
-app.use('/api/v1/public/food', foodRoutes);
-app.use('/api/v1/public/events', eventRoutes);
 
 // Root route
 app.get("/", (req, res) => {
