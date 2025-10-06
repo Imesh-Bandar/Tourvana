@@ -19,6 +19,8 @@ import SignUpPage from './pages/Auth/SignUpPage';
 import ProviderListingPage from './pages/Providers/ProviderListingPage';
 import ProviderDetailsPage from './pages/Providers/ProviderDetailsPage';
 import ProviderProfilePage from './pages/Providers/ProviderProfilePage';
+import EnhancedProviderDetailPage from './pages/Tourist/EnhancedProviderDetailPage';
+import UniversalBookingPage from './pages/Booking/UniversalBookingPage';
 
 // Admin
 import AdminDashboard from './pages/Admin/AdminDashboard';
@@ -260,6 +262,16 @@ function App() {
           {/* Package and Provider Detail Routes */}
           <Route path="/package/:type/:id" element={<PackageDetailView />} />
           <Route path="/provider/:providerType/:providerId" element={<ProviderDetailPage />} />
+          
+          {/* Enhanced Provider Detail Route */}
+          <Route path="/provider-detail/:providerType/:providerId" element={<EnhancedProviderDetailPage />} />
+          
+          {/* Universal Booking Route */}
+          <Route path="/booking/create/:providerType/:providerId" element={
+            <ProtectedRoute allowedRoles={['tourist']}>
+              <UniversalBookingPage />
+            </ProtectedRoute>
+          } />
 
           {/* Tour Guide Routes */}
           <Route path="/tour-guide/dashboard" element={

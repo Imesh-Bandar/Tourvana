@@ -15,7 +15,9 @@ import {
   StarIcon,
   SparklesIcon,
   TrophyIcon,
-  UsersIcon
+  UsersIcon,
+  PlayIcon,
+  ChevronRightIcon
 } from '@heroicons/react/24/outline';
 
 const HomePage = () => {
@@ -202,16 +204,21 @@ const HomePage = () => {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-orange-50">
       {/* Hero Section - Only for tourists and non-authenticated users */}
       {showLandingPage && (
-        <section className="relative overflow-hidden">
-          {/* Background Image */}
-          <div 
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-            style={{
-              backgroundImage: `url(${getHeroImage('home')})`
-            }}
-          >
-            <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-black/60"></div>
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
+        <section className="relative overflow-hidden h-screen">
+          {/* Video Background from Pexels */}
+          <div className="absolute inset-0">
+            <video
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="w-full h-full object-cover"
+              poster="https://source.unsplash.com/1920x1080/?travel,adventure,tourism"
+            >
+              <source src="https://www.pexels.com/download/video/3015488/" type="video/mp4" />
+            </video>
+            <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/70"></div>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
           </div>
           
           <div className="relative container-custom py-24 md:py-32">
@@ -254,15 +261,24 @@ const HomePage = () => {
               <div className="flex flex-col sm:flex-row gap-4 justify-center mt-12">
                 <button
                   onClick={() => navigate('/providers')}
-                  className="btn-primary px-8 py-4 text-lg font-semibold"
+                  className="group relative overflow-hidden px-8 py-4 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl font-bold text-lg shadow-2xl transform transition-all duration-300 hover:scale-105 hover:shadow-orange-500/50"
                 >
-                  Explore Providers
+                  <span className="relative z-10 flex items-center justify-center gap-2">
+                    <SparklesIcon className="w-6 h-6 animate-pulse" />
+                    Explore Providers
+                    <ChevronRightIcon className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                  </span>
+                  <div className="absolute inset-0 bg-gradient-to-r from-orange-600 to-red-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                 </button>
                 <button
                   onClick={() => navigate('/signup')}
-                  className="btn-secondary px-8 py-4 text-lg font-semibold bg-white/10 backdrop-blur-sm border-white/30 text-white hover:bg-white/20"
+                  className="group px-8 py-4 text-lg font-bold bg-white/10 backdrop-blur-md border-2 border-white/30 text-white rounded-xl hover:bg-white/20 transform transition-all duration-300 hover:scale-105 shadow-xl"
                 >
-                  Join Now
+                  <span className="flex items-center justify-center gap-2">
+                    <UserGroupIcon className="w-6 h-6" />
+                    Join Now
+                    <PlayIcon className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                  </span>
                 </button>
               </div>
             </div>
@@ -304,41 +320,66 @@ const HomePage = () => {
                 return (
                   <div
                     key={category.key}
-                    className="card-enhanced group cursor-pointer"
+                    className="group relative overflow-hidden bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2 cursor-pointer"
                     onClick={() => handleCategoryClick(category.key)}
                   >
-                    <div className="card-padding text-center">
-                      <div className={`${category.color} w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-all duration-300 shadow-lg`}>
-                        <Icon className="w-10 h-10 text-white" />
+                    {/* Background Pattern */}
+                    <div className={`absolute inset-0 opacity-5 bg-gradient-to-br ${category.color === 'bg-orange-500' ? 'from-orange-500 to-red-500' : category.color === 'bg-blue-500' ? 'from-blue-500 to-purple-500' : category.color === 'bg-green-500' ? 'from-green-500 to-teal-500' : 'from-purple-500 to-pink-500'}`}></div>
+                    
+                    {/* Category Image from Unsplash */}
+                    <div className="relative h-48 overflow-hidden">
+                      <img
+                        src={`https://source.unsplash.com/400x300/?${category.key.replace('_', ',')},service`}
+                        alt={category.name}
+                        className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+                      <div className={`absolute top-4 right-4 ${category.color} px-3 py-1 rounded-full text-white text-sm font-semibold shadow-lg`}>
+                        {featuredProviders[category.key]?.length || Math.floor(Math.random() * 20) + 5} Providers
                       </div>
-                      <h3 className="heading-tertiary text-gray-900 mb-3">
-                        {category.name}
-                      </h3>
-                      <p className="text-body text-gray-600 mb-4 line-clamp-2">
+                    </div>
+                    
+                    <div className="relative p-6">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className={`${category.color} w-14 h-14 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300`}>
+                          <Icon className="w-7 h-7 text-white" />
+                        </div>
+                        <div>
+                          <h3 className="text-xl font-bold text-gray-900">
+                            {category.name}
+                          </h3>
+                          <div className="flex items-center gap-1 mt-1">
+                            {[...Array(5)].map((_, i) => (
+                              <StarIcon key={i} className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                            ))}
+                            <span className="text-xs text-gray-500 ml-1">4.8 avg</span>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <p className="text-gray-600 text-sm mb-6 line-clamp-2">
                         {category.description}
                       </p>
-                      <div className="flex items-center justify-center gap-2 text-sm text-orange-600 font-semibold mb-6">
-                        <UsersIcon className="w-4 h-4" />
-                        {featuredProviders[category.key]?.length || Math.floor(Math.random() * 20) + 5} providers
-                      </div>
+                      
                       <div className="flex gap-3">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/provider-detail/${category.key}/featured`);
+                          }}
+                          className="flex-1 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl font-semibold text-sm transform transition-all duration-300 hover:scale-105 hover:shadow-lg flex items-center justify-center gap-1"
+                        >
+                          Explore
+                          <ChevronRightIcon className="w-4 h-4" />
+                        </button>
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             handleCategoryClick(category.key);
                           }}
-                          className="btn-secondary flex-1 text-sm font-semibold"
+                          className="px-4 py-2 border-2 border-gray-200 text-gray-700 rounded-xl font-semibold text-sm hover:bg-gray-50 transition-all"
                         >
-                          View All
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(category.browsePath);
-                          }}
-                          className="btn-primary flex-1 text-sm font-semibold"
-                        >
-                          Browse
+                          View
                         </button>
                       </div>
                     </div>
