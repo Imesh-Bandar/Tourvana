@@ -116,8 +116,8 @@ const AdminDashboard = () => {
       const token = localStorage.getItem('auth_token');
 
       const [contactsRes, statsRes] = await Promise.all([
-        api.get('/contacts/all',),
-        api.get('/contacts/stats',)
+        api.get('/api/v1/contacts/all'),
+        api.get('/api/v1/contacts/stats')
       ]);
 
       if (contactsRes.data.success) {
@@ -137,9 +137,8 @@ const AdminDashboard = () => {
       const token = localStorage.getItem('auth_token');
 
       const response = await api.put(
-        `/contacts/${contactId}/status`,
-        { status, admin_notes: notes },
-        { headers: { Authorization: `Bearer ${token}` } }
+        `/api/v1/contacts/${contactId}/status`,
+        { status, admin_notes: notes }
       );
 
       if (response.data.success) {
