@@ -1,12 +1,41 @@
-import React, { useState, useEffect, useContext } from 'react';
-import { AuthContext } from '../../context/AuthContext';
-import { foodBookingAPI, foodProviderAPI } from '../../services/api';
-import { toast } from 'react-hot-toast';
-import api from '../../services/api';
-import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
-import GalleryManager from '../../components/Provider/GalleryManager';
- 
+/**
+ * Food Provider Dashboard Component
+ * 
+ * This component provides a comprehensive interface for food providers to:
+ * - Manage food orders and bookings
+ * - Create and manage menu items
+ * - Handle food packages
+ * - View revenue statistics
+ * - Manage gallery images
+ */
 
+// ===============================
+// IMPORTS SECTION
+// ===============================
+
+// React Core Imports
+import React, { useState, useEffect, useContext } from 'react';
+
+// Context and Authentication
+import { AuthContext } from '../../context/AuthContext';
+
+// API Services
+import { foodBookingAPI, foodProviderAPI } from '../../services/api';
+import api from '../../services/api';
+
+// UI Notifications
+import { toast } from 'react-hot-toast';
+
+// Utility Functions
+import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
+
+// Custom Components
+import GalleryManager from '../../components/Provider/GalleryManager';
+import ViewMenuItemModal from '../../components/Food/ViewMenuItemModal';
+import ViewPackageModal from '../../components/Food/ViewPackageModal';
+import BookingCalendar from '../../components/Calendar/BookingCalendar';
+
+// Heroicons for UI Icons
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -20,10 +49,11 @@ import {
   CurrencyDollarIcon,
   SparklesIcon,
   BuildingStorefrontIcon,
-  PhotoIcon
+  PhotoIcon,
+  CalendarDaysIcon,
+  ShoppingCartIcon,
+  UserGroupIcon
 } from '@heroicons/react/24/outline';
-import ViewMenuItemModal from '../../components/Food/ViewMenuItemModal';
-import ViewPackageModal from '../../components/Food/ViewPackageModal';
 
 const FoodProviderDashboard = () => {
 
@@ -78,57 +108,6 @@ const FoodProviderDashboard = () => {
     image_url: ''
   });
 
-  // Dummy packages data
-  const dummyPackages = [
-    {
-      _id: '1',
-      name: 'Family Feast Package',
-      description: 'Perfect for family gatherings with a variety of dishes',
-      price: 89.99,
-      category: 'Family',
-      items: ['Grilled Chicken', 'Rice Pilaf', 'Garden Salad', 'Garlic Bread', 'Chocolate Cake'],
-      serves: 4,
-      preparation_time: 45,
-      is_available: true,
-      image_url: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=500'
-    },
-    {
-      _id: '2',
-      name: 'Romantic Dinner Package',
-      description: 'Intimate dinner for two with candlelit ambiance',
-      price: 65.99,
-      category: 'Romantic',
-      items: ['Lobster Tail', 'Filet Mignon', 'Caesar Salad', 'Red Wine', 'Tiramisu'],
-      serves: 2,
-      preparation_time: 60,
-      is_available: true,
-      image_url: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=500'
-    },
-    {
-      _id: '3',
-      name: 'Office Lunch Package',
-      description: 'Quick and healthy lunch option for busy professionals',
-      price: 25.99,
-      category: 'Business',
-      items: ['Grilled Salmon', 'Quinoa Bowl', 'Mixed Greens', 'Fruit Cup'],
-      serves: 1,
-      preparation_time: 20,
-      is_available: false,
-      image_url: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=500'
-    },
-    {
-      _id: '4',
-      name: 'Party Platter Package',
-      description: 'Great for parties and celebrations with finger foods',
-      price: 149.99,
-      category: 'Party',
-      items: ['Mini Sandwiches', 'Chicken Wings', 'Vegetable Platter', 'Cheese Board', 'Cookies'],
-      serves: 8,
-      preparation_time: 90,
-      is_available: true,
-      image_url: 'https://images.unsplash.com/photo-1529042410759-befb1204b468?w=500'
-    }
-  ];
 
   useEffect(() => {
     if (activeTab === 'orders') {
@@ -137,6 +116,8 @@ const FoodProviderDashboard = () => {
       fetchMenuItems();
     } else if (activeTab === 'packages') {
       fetchPackages();
+    } else if (activeTab === 'calendar') {
+      fetchOrders(); // Fetch orders for calendar view
     }
   }, [activeTab, selectedStatus]);
 
@@ -182,16 +163,27 @@ const FoodProviderDashboard = () => {
     }
   };
 
+  /**
+   * Fetch food packages from backend
+   * Displays real data from API instead of dummy data
+   */
   const fetchPackages = async () => {
     try {
       setLoading(true);
-      // Replace dummy data with actual API call
       const response = await foodProviderAPI.getAllPackages();
       if (response.success) {
-        setPackages(response.data || []);
+        // Extract packages from response and ensure proper structure
+        const packagesData = response.data?.packages || response.data || [];
+        setPackages(Array.isArray(packagesData) ? packagesData : []);
+        
+        // Show message if no packages exist
+        if (packagesData.length === 0) {
+          toast.info('No packages found. Create your first food package!');
+        }
       } else {
         console.error('Failed to fetch packages:', response.message);
         setPackages([]);
+        toast.error('Failed to load packages');
       }
     } catch (error) {
       console.error('Error fetching packages:', error);
@@ -852,6 +844,16 @@ const FoodProviderDashboard = () => {
               <PhotoIcon className="w-4 h-4 inline mr-2" />
               Gallery
             </button>
+            <button
+              onClick={() => setActiveTab('calendar')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'calendar'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+            >
+              <CalendarDaysIcon className="w-4 h-4 inline mr-2" />
+              Calendar
+            </button>
           </nav>
         </div>
       </div>
@@ -1413,6 +1415,51 @@ const FoodProviderDashboard = () => {
       {activeTab === 'gallery' && (
         <div className="bg-white rounded-xl shadow-sm p-6">
           <GalleryManager />
+        </div>
+      )}
+
+      {/* Calendar Tab - View all food orders in calendar format */}
+      {activeTab === 'calendar' && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-xl shadow-sm p-6">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-900">Order Calendar</h2>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-yellow-400 rounded-full"></div>
+                  <span className="text-sm text-gray-600">Pending</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-blue-400 rounded-full"></div>
+                  <span className="text-sm text-gray-600">Confirmed</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-purple-400 rounded-full"></div>
+                  <span className="text-sm text-gray-600">Preparing</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-green-400 rounded-full"></div>
+                  <span className="text-sm text-gray-600">Delivered</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-red-400 rounded-full"></div>
+                  <span className="text-sm text-gray-600">Cancelled</span>
+                </div>
+              </div>
+            </div>
+            
+            {/* Calendar Component */}
+            <BookingCalendar
+              bookings={orders}
+              onDateClick={(date, dateOrders) => {
+                if (dateOrders && dateOrders.length > 0) {
+                  setSelectedOrder(dateOrders[0]);
+                  setShowOrderDetails(true);
+                }
+              }}
+              userRole="food_provider"
+            />
+          </div>
         </div>
       )}
 

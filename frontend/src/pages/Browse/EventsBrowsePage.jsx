@@ -1,8 +1,31 @@
+/**
+ * Events Browse Page Component
+ * 
+ * This component provides a comprehensive interface for users to:
+ * - Browse and search for events
+ * - Filter events by type, location, date, and price
+ * - View event details with enhanced card UI
+ * - Book events (for tourists only)
+ */
+
+// ===============================
+// IMPORTS SECTION
+// ===============================
+
+// React Core Imports
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+
+// Context and Authentication
 import { AuthContext } from '../../context/AuthContext';
+
+// API Services
 import api from '../../services/api';
+
+// UI Notifications
 import { toast } from 'react-hot-toast';
+
+// Heroicons for UI Icons
 import {
   MagnifyingGlassIcon,
   AdjustmentsHorizontalIcon,
@@ -152,13 +175,40 @@ const EventsBrowsePage = () => {
     });
   };
 
+  /**
+   * Handle event booking - Only available for tourists
+   * Shows appropriate message for other user types
+   */
   const handleBookEvent = (event) => {
+    // Check if user is logged in
+    if (!user) {
+      toast.error('Please login to book events');
+      navigate('/login');
+      return;
+    }
+
+    // Check if user is a tourist
+    if (user.role !== 'tourist') {
+      toast.error('Only tourists can book event tickets. Event managers and providers please use your respective dashboards.');
+      return;
+    }
+
+    // Set selected event and show booking modal
     setSelectedEvent(event);
     setShowBookingModal(true);
   };
 
+  /**
+   * Create booking for the selected event
+   */
   const createBooking = async (bookingData) => {
     try {
+      // Validate user is still a tourist
+      if (!user || user.role !== 'tourist') {
+        toast.error('Only tourists can book event tickets');
+        return;
+      }
+
       const response = await api.eventBooking.createBooking(bookingData);
       if (response.success) {
         toast.success(`Event booked successfully! Booking ID: ${response.data.booking?.booking_number || response.data.booking?._id}`);
@@ -390,55 +440,114 @@ const EventsBrowsePage = () => {
               {events.map((event) => (
                 <div
                   key={event._id || event.id}
-                  className="bg-white rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow"
+                  className="bg-white rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 border border-gray-100"
                 >
-                  {/* Event Image */}
-                  <div className="relative h-48">
+                  {/* Event Image with Gradient Overlay */}
+                  <div className="relative h-56 bg-gradient-to-br from-orange-400 to-pink-500">
                     <img
-                      src={event.cover_image || event.image_url || 'https://via.placeholder.com/400x200?text=Event+Image'}
+                      src={event.cover_image || event.image_url || `https://source.unsplash.com/400x300/?${event.event_type || 'event'},${event.title}`}
                       alt={event.title}
                       className="w-full h-full object-cover"
+                      onError={(e) => {
+                        e.target.src = 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=400&h=300&fit=crop';
+                      }}
                     />
-                    <div className="absolute top-0 right-0 bg-orange-500 text-white px-3 py-1 m-2 rounded-full text-sm font-medium">
-                      ${event.ticket_price?.toFixed(2) || 'Free'}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
+                    
+                    {/* Price Badge */}
+                    <div className="absolute top-4 right-4">
+                      <div className="bg-white/95 backdrop-blur-sm text-orange-600 px-4 py-2 rounded-full text-sm font-bold shadow-lg">
+                        {event.ticket_price > 0 ? `$${event.ticket_price.toFixed(2)}` : 'FREE'}
+                      </div>
                     </div>
+
+                    {/* Event Type Badge */}
+                    <div className="absolute top-4 left-4">
+                      <div className="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
+                        {event.event_type || 'Event'}
+                      </div>
+                    </div>
+
+                    {/* Available Tickets */}
+                    {event.available_tickets !== undefined && (
+                      <div className="absolute bottom-4 left-4">
+                        <div className="bg-white/95 backdrop-blur-sm text-gray-800 px-3 py-1 rounded-full text-xs font-medium">
+                          <TicketIcon className="w-3 h-3 inline mr-1" />
+                          {event.available_tickets} tickets left
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Event Content */}
-                  <div className="p-4">
-                    <div className="flex items-center gap-2 text-xs text-gray-600 mb-2">
+                  <div className="p-5">
+                    {/* Date and Time */}
+                    <div className="flex items-center gap-2 text-sm text-purple-600 font-medium mb-3">
                       <CalendarIcon className="w-4 h-4" />
                       <span>{formatDate(event.event_date)}</span>
+                      {event.event_time && (
+                        <>
+                          <span className="text-gray-400">•</span>
+                          <ClockIcon className="w-4 h-4" />
+                          <span>{event.event_time}</span>
+                        </>
+                      )}
                     </div>
 
-                    <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">
+                    {/* Title */}
+                    <h3 className="text-xl font-bold text-gray-900 mb-2 line-clamp-2 min-h-[3.5rem]">
                       {event.title}
                     </h3>
 
-                    <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
-                      <MapPinIcon className="w-4 h-4 flex-shrink-0" />
-                      <span className="line-clamp-1">{event.location || 'Online'}</span>
+                    {/* Location */}
+                    <div className="flex items-start gap-2 text-sm text-gray-600 mb-3">
+                      <MapPinIcon className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                      <span className="line-clamp-2">{event.location || 'Location TBA'}</span>
                     </div>
 
-                    <p className="text-gray-600 text-sm mb-4 line-clamp-2">
-                      {event.description}
+                    {/* Description */}
+                    <p className="text-gray-600 text-sm mb-4 line-clamp-3 min-h-[3.75rem]">
+                      {event.description || 'Join us for an amazing event experience!'}
                     </p>
 
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1 text-sm">
-                        <UserGroupIcon className="w-4 h-4 text-gray-500" />
-                        <span className="text-gray-600">
-                          {event.attendees?.length || 0} going
-                        </span>
+                    {/* Event Stats */}
+                    <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-1 text-sm">
+                          <UserGroupIcon className="w-4 h-4 text-indigo-500" />
+                          <span className="text-gray-700 font-medium">
+                            {event.capacity || event.attendees?.length || 0}
+                          </span>
+                        </div>
+                        {event.duration_hours && (
+                          <div className="flex items-center gap-1 text-sm">
+                            <ClockIcon className="w-4 h-4 text-green-500" />
+                            <span className="text-gray-700 font-medium">
+                              {event.duration_hours}h
+                            </span>
+                          </div>
+                        )}
                       </div>
 
-                      <button
-                        onClick={() => viewEventDetails(event._id || event.id)}
-                        className="flex items-center gap-1 text-sm text-orange-600 font-medium hover:text-orange-700"
-                      >
-                        View Details
-                        <ChevronRightIcon className="w-4 h-4" />
-                      </button>
+                      {/* Action Buttons */}
+                      <div className="flex gap-2">
+                        {user && user.role === 'tourist' ? (
+                          <button
+                            onClick={() => handleBookEvent(event)}
+                            className="px-4 py-2 bg-gradient-to-r from-orange-500 to-pink-500 text-white rounded-lg font-medium hover:from-orange-600 hover:to-pink-600 transition-all duration-200 text-sm"
+                          >
+                            Book Now
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => viewEventDetails(event._id || event.id)}
+                            className="flex items-center gap-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-lg font-medium hover:from-blue-600 hover:to-purple-600 transition-all duration-200 text-sm"
+                          >
+                            View Details
+                            <ChevronRightIcon className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>

@@ -59,59 +59,18 @@ const FoodBrowsePage = () => {
       if (packagesResponse.success && packagesResponse.data) {
         const packagesData = packagesResponse.data.packages || packagesResponse.data || [];
 
-        // Check if packagesData is empty and provide sample data if needed
-        if (Array.isArray(packagesData) && packagesData.length === 0) {
-          console.log('No packages found in API response, using sample data');
-          // Sample data when API returns empty array
-          const samplePackages = [
-            {
-              _id: 'sample1',
-              name: "Family Feast Package",
-              description: "Perfect for family gatherings with a variety of dishes",
-              price: 89.99,
-              image_url: "https://source.unsplash.com/random/300x200/?food,feast",
-              category: "family_meal",
-              is_available: true,
-              is_featured: true,
-              serves: 4,
-              items_count: 5,
-              service_type: 'food_package'
-            },
-            {
-              _id: 'sample2',
-              name: "Date Night Special",
-              description: "Romantic dinner for two with appetizers, main courses and dessert",
-              price: 59.99,
-              image_url: "https://source.unsplash.com/random/300x200/?romantic,dinner",
-              category: "date_night",
-              is_available: true,
-              is_featured: true,
-              serves: 2,
-              items_count: 3,
-              service_type: 'food_package'
-            },
-            {
-              _id: 'sample3',
-              name: "Breakfast Bundle",
-              description: "Start your day with our signature breakfast items",
-              price: 34.99,
-              image_url: "https://source.unsplash.com/random/300x200/?breakfast",
-              category: "breakfast",
-              is_available: true,
-              is_featured: true,
-              serves: 2,
-              items_count: 4,
-              service_type: 'food_package'
-            }
-          ];
-          setPackages(samplePackages);
-        } else {
-          // Process actual API data
+        // Process actual API data
+        if (Array.isArray(packagesData)) {
+          console.log('Food packages loaded:', packagesData.length);
           setPackages(packagesData.map(pkg => ({
             ...pkg,
             item_type: 'package',
-            service_type: 'food_package'
+            service_type: 'food_package',
+            // Add image URL if not present
+            image_url: pkg.image_url || `https://source.unsplash.com/400x300/?food,${pkg.name || 'meal'}`
           })));
+        } else {
+          setPackages([]);
         }
       } else {
         console.error('Failed to fetch food packages:', packagesResponse?.message);

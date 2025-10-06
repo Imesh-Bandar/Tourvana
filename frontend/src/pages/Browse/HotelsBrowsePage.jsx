@@ -1,8 +1,31 @@
+/**
+ * Hotels Browse Page Component
+ * 
+ * This component provides a comprehensive interface for users to:
+ * - Browse and search for hotels
+ * - Filter hotels by location, price, rating, and amenities
+ * - View hotel details with enhanced card UI
+ * - Book hotels (for tourists only)
+ */
+
+// ===============================
+// IMPORTS SECTION
+// ===============================
+
+// React Core Imports
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+// Context and Authentication
 import { AuthContext } from '../../context/AuthContext';
+
+// API Services
 import api from '../../services/api';
+
+// UI Notifications
 import { toast } from 'react-hot-toast';
+
+// Heroicons for UI Icons
 import {
   MagnifyingGlassIcon,
   FunnelIcon,
@@ -321,49 +344,84 @@ const HotelsBrowsePage = () => {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredHotels.map((hotel) => (
               <div
                 key={hotel._id}
-                className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
+                className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 border border-gray-100"
                 onClick={() => viewHotelDetails(hotel._id)}
               >
-                <div className="h-48 bg-gray-200 relative">
-                  {hotel.profile_picture ? (
-                    <img
-                      src={hotel.profile_picture}
-                      alt={hotel.hotel_name || hotel.name}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        e.target.onerror = null;
-                        e.target.src = 'https://via.placeholder.com/300x150?text=Hotel+Image';
-                      }}
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gray-100">
-                      <HomeIcon className="w-12 h-12 text-gray-400" />
+                {/* Hotel Image with Gradient Overlay */}
+                <div className="h-56 bg-gradient-to-br from-blue-400 to-purple-500 relative">
+                  <img
+                    src={hotel.profile_picture || hotel.image_url || `https://source.unsplash.com/400x300/?hotel,${hotel.hotel_name || hotel.name}`}
+                    alt={hotel.hotel_name || hotel.name}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.target.src = 'https://images.unsplash.com/photo-1564501049412-61c2a3083791?w=400&h=300&fit=crop';
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
+                  
+                  {/* Rating Badge */}
+                  {hotel.average_rating && (
+                    <div className="absolute top-4 right-4">
+                      <div className="bg-white/95 backdrop-blur-sm px-3 py-2 rounded-full flex items-center shadow-lg">
+                        <StarIcon className="w-5 h-5 text-yellow-500 fill-yellow-500" />
+                        <span className="text-sm font-bold ml-1 text-gray-800">
+                          {Number(hotel.average_rating).toFixed(1)}
+                        </span>
+                      </div>
                     </div>
                   )}
 
-                  {hotel.average_rating && (
-                    <div className="absolute top-3 right-3 bg-white bg-opacity-90 px-2 py-1 rounded-lg flex items-center">
-                      <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                      <span className="text-sm font-semibold ml-1">{Number(hotel.average_rating).toFixed(1)}</span>
+                  {/* Price Badge */}
+                  {(hotel.price_min !== undefined && hotel.price_min !== null) && (
+                    <div className="absolute bottom-4 left-4">
+                      <div className="bg-white/95 backdrop-blur-sm px-4 py-2 rounded-full shadow-lg">
+                        <span className="font-bold text-lg text-blue-600">
+                          ${hotel.price_min}
+                        </span>
+                        <span className="text-gray-600 text-sm ml-1">/ night</span>
+                      </div>
                     </div>
                   )}
+
+                  {/* Hotel Type Badge */}
+                  <div className="absolute top-4 left-4">
+                    <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
+                      {hotel.hotel_type || 'Hotel'}
+                    </div>
+                  </div>
                 </div>
 
-                <div className="p-4">
-                  <h3 className="font-bold text-lg mb-1">{hotel.hotel_name || hotel.name}</h3>
+                {/* Hotel Content */}
+                <div className="p-5">
+                  {/* Hotel Name */}
+                  <h3 className="text-xl font-bold text-gray-900 mb-2 line-clamp-2 min-h-[3.5rem]">
+                    {hotel.hotel_name || hotel.name || 'Hotel Name'}
+                  </h3>
 
-                  <div className="flex items-center mb-2 text-gray-600">
-                    <MapPinIcon className="w-4 h-4 mr-1" />
-                    <span className="text-sm">{hotel.location || 'Location not specified'}</span>
+                  {/* Location */}
+                  <div className="flex items-start gap-2 text-sm text-gray-600 mb-3">
+                    <MapPinIcon className="w-4 h-4 flex-shrink-0 mt-0.5 text-blue-500" />
+                    <span className="line-clamp-2">{hotel.location || 'Location TBA'}</span>
                   </div>
 
-                  <div className="flex items-center mb-3 text-gray-600">
-                    <UserGroupIcon className="w-4 h-4 mr-1" />
-                    <span className="text-sm">{hotel.total_rooms || hotel.rooms_count || '?'} rooms available</span>
+                  {/* Rooms Available */}
+                  <div className="flex items-center gap-2 text-sm text-gray-600 mb-4">
+                    <UserGroupIcon className="w-4 h-4 text-green-500" />
+                    <span className="font-medium">
+                      {hotel.total_rooms || hotel.rooms_count || '0'} rooms
+                    </span>
+                    {hotel.available_rooms !== undefined && (
+                      <>
+                        <span className="text-gray-400">•</span>
+                        <span className="text-green-600 font-medium">
+                          {hotel.available_rooms} available
+                        </span>
+                      </>
+                    )}
                   </div>
 
                   {/* Amenities */}
@@ -371,12 +429,12 @@ const HotelsBrowsePage = () => {
                     <div className="mb-4">
                       <div className="flex flex-wrap gap-1">
                         {hotel.amenities.slice(0, 3).map((amenity, i) => (
-                          <span key={i} className="px-2 py-1 bg-gray-100 text-xs rounded-full text-gray-700">
+                          <span key={i} className="px-2 py-1 bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 text-xs rounded-full text-blue-700 font-medium">
                             {amenity}
                           </span>
                         ))}
                         {hotel.amenities.length > 3 && (
-                          <span className="px-2 py-1 bg-gray-100 text-xs rounded-full text-gray-700">
+                          <span className="px-2 py-1 bg-gradient-to-r from-gray-50 to-gray-100 border border-gray-300 text-xs rounded-full text-gray-700 font-medium">
                             +{hotel.amenities.length - 3} more
                           </span>
                         )}
@@ -384,29 +442,47 @@ const HotelsBrowsePage = () => {
                     </div>
                   )}
 
-                  {/* Price */}
-                  <div className="flex justify-between items-center">
-                    <div>
-                      {(hotel.price_min !== undefined && hotel.price_min !== null) ? (
-                        <>
-                          <span className="font-bold text-xl text-blue-600">
-                            ${hotel.price_min}
-                          </span>
-                          <span className="text-gray-500 text-sm ml-1">/ night</span>
-                        </>
-                      ) : (
-                        <span className="text-gray-500">Price not available</span>
-                      )}
-                    </div>
-                    <button
-                      className="px-3 py-1 bg-blue-500 text-white text-sm font-medium rounded-lg hover:bg-blue-600"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        viewHotelDetails(hotel._id);
-                      }}
-                    >
-                      View Details
-                    </button>
+                  {/* Description if available */}
+                  {hotel.description && (
+                    <p className="text-gray-600 text-sm mb-4 line-clamp-2">
+                      {hotel.description}
+                    </p>
+                  )}
+
+                  {/* Action Buttons */}
+                  <div className="flex gap-2 pt-3 border-t border-gray-100">
+                    {user && user.role === 'tourist' ? (
+                      <>
+                        <button
+                          className="flex-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-lg font-medium hover:from-blue-600 hover:to-purple-600 transition-all duration-200 text-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/booking/hotel/${hotel._id}`);
+                          }}
+                        >
+                          Book Now
+                        </button>
+                        <button
+                          className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-all duration-200 text-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            viewHotelDetails(hotel._id);
+                          }}
+                        >
+                          Details
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        className="flex-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-lg font-medium hover:from-blue-600 hover:to-purple-600 transition-all duration-200 text-sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          viewHotelDetails(hotel._id);
+                        }}
+                      >
+                        View Details
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

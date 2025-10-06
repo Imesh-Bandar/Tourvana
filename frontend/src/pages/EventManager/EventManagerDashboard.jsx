@@ -1,9 +1,36 @@
+/**
+ * Event Manager Dashboard Component
+ * 
+ * This component provides a comprehensive interface for event managers to:
+ * - Manage event bookings and ticket sales
+ * - Create and manage events
+ * - Handle ticket creation and management
+ * - Upload and manage event galleries
+ * - View analytics and revenue statistics
+ */
+
+// ===============================
+// IMPORTS SECTION
+// ===============================
+
+// React Core Imports
 import React, { useState, useEffect, useContext } from 'react';
+
+// Context and Authentication
 import { AuthContext } from '../../context/AuthContext';
+
+// API Services
 import { eventBookingAPI } from '../../services/api';
 import api from '../../services/api';
+
+// UI Notifications
 import { toast } from 'react-hot-toast';
+
+// Custom Components
 import GalleryManager from '../../components/Provider/GalleryManager';
+import BookingCalendar from '../../components/Calendar/BookingCalendar';
+
+// Heroicons for UI Icons
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -13,28 +40,53 @@ import {
   CheckCircleIcon,
   XCircleIcon,
   QrCodeIcon,
-  PhotoIcon
+  PhotoIcon,
+  CalendarDaysIcon,
+  ChartBarIcon,
+  TicketIcon,
+  UserGroupIcon
 } from '@heroicons/react/24/outline';
 
+/**
+ * Main Event Manager Dashboard Component
+ */
 const EventManagerDashboard = () => {
+  // ===============================
+  // CONTEXT AND AUTHENTICATION
+  // ===============================
   const { user } = useContext(AuthContext);
+
+  // ===============================
+  // STATE MANAGEMENT
+  // ===============================
+  
+  // Navigation and View States
   const [activeTab, setActiveTab] = useState('bookings');
+  const [viewMode, setViewMode] = useState('list'); // 'list' or 'calendar'
+  const [loading, setLoading] = useState(false);
+  
+  // Data States
   const [bookings, setBookings] = useState([]);
   const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [tickets, setTickets] = useState([]);
+  
+  // Filter and Search States
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
+  
+  // Selection States
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [selectedEventId, setSelectedEventId] = useState(null);
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [selectedTicket, setSelectedTicket] = useState(null);
+  const [selectedTicketDetails, setSelectedTicketDetails] = useState(null);
+  
+  // Modal/Form Display States
   const [showBookingDetails, setShowBookingDetails] = useState(false);
   const [showEventForm, setShowEventForm] = useState(false);
-  const [selectedEventId, setSelectedEventId] = useState(null); // Add this state
-  const [tickets, setTickets] = useState([]); // Add tickets state
-  const [selectedTicket, setSelectedTicket] = useState(null); // Add selected ticket state
-  const [showTicketForm, setShowTicketForm] = useState(false); // Add ticket form state
-  // Add this state after the existing ticket states
+  const [showTicketForm, setShowTicketForm] = useState(false);
   const [showTicketDetails, setShowTicketDetails] = useState(false);
-  const [selectedTicketDetails, setSelectedTicketDetails] = useState(null);
+  const [showCalendar, setShowCalendar] = useState(false);
 
   // Image upload state
   const [imageUpload, setImageUpload] = useState(null);
@@ -683,6 +735,16 @@ const EventManagerDashboard = () => {
               <PhotoIcon className="w-4 h-4 inline mr-2" />
               Gallery
             </button>
+            <button
+              onClick={() => setActiveTab('calendar')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'calendar'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+            >
+              <CalendarDaysIcon className="w-4 h-4 inline mr-2" />
+              Calendar
+            </button>
           </nav>
         </div>
       </div>
@@ -1145,6 +1207,47 @@ const EventManagerDashboard = () => {
       {activeTab === 'gallery' && (
         <div className="bg-white rounded-xl shadow-sm p-6">
           <GalleryManager />
+        </div>
+      )}
+
+      {/* Calendar Tab - View all event bookings in calendar format */}
+      {activeTab === 'calendar' && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-xl shadow-sm p-6">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-900">Event Bookings Calendar</h2>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-yellow-400 rounded-full"></div>
+                  <span className="text-sm text-gray-600">Pending</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-blue-400 rounded-full"></div>
+                  <span className="text-sm text-gray-600">Confirmed</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-green-400 rounded-full"></div>
+                  <span className="text-sm text-gray-600">Completed</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-red-400 rounded-full"></div>
+                  <span className="text-sm text-gray-600">Cancelled</span>
+                </div>
+              </div>
+            </div>
+            
+            {/* Calendar Component */}
+            <BookingCalendar
+              bookings={bookings}
+              onDateClick={(date, dateBookings) => {
+                if (dateBookings && dateBookings.length > 0) {
+                  setSelectedBooking(dateBookings[0]);
+                  setShowBookingDetails(true);
+                }
+              }}
+              userRole="event_manager"
+            />
+          </div>
         </div>
       )}
 

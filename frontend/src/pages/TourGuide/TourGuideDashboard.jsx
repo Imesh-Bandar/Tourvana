@@ -24,22 +24,43 @@ import GalleryManager from '../../components/Provider/GalleryManager';
 import PackageModal from '../../components/TourGuide/PackageModal';
 import ProviderOrdersTab from '../../components/Dashboard/ProviderOrdersTab';
 
+/**
+ * Main Tour Guide Dashboard Component
+ */
 const TourGuideDashboard = () => {
+  // ===============================
+  // CONTEXT AND AUTHENTICATION
+  // ===============================
   const { user } = useContext(AuthContext);
+
+  // ===============================
+  // STATE MANAGEMENT
+  // ===============================
+  
+  // Navigation and View States
   const [activeTab, setActiveTab] = useState('bookings');
+  const [viewMode, setViewMode] = useState('list'); // 'list' or 'calendar' for bookings view
+  const [loading, setLoading] = useState(true);
+  
+  // Data States
   const [bookings, setBookings] = useState([]);
   const [packages, setPackages] = useState([]);
   const [gallery, setGallery] = useState([]);
-  const [loading, setLoading] = useState(true);
+  
+  // Search and Filter States
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
+  
+  // Selection States
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [selectedPackage, setSelectedPackage] = useState(null);
+  const [viewingPackage, setViewingPackage] = useState(null);
+  
+  // Modal/Form Display States
   const [showBookingDetails, setShowBookingDetails] = useState(false);
   const [showPackageModal, setShowPackageModal] = useState(false);
-  const [selectedPackage, setSelectedPackage] = useState(null);
   const [isEditingPackage, setIsEditingPackage] = useState(false);
   const [showPackageViewModal, setShowPackageViewModal] = useState(false);
-  const [viewingPackage, setViewingPackage] = useState(null);
   const [packageViewLoading, setPackageViewLoading] = useState(false);
 
   // Image upload state
@@ -61,6 +82,8 @@ const TourGuideDashboard = () => {
       fetchPackages();
     } else if (activeTab === 'gallery') {
       fetchGallery();
+    } else if (activeTab === 'calendar') {
+      fetchBookings(); // Fetch bookings for calendar view
     }
   }, [activeTab, selectedStatus]);
 
@@ -569,6 +592,16 @@ const TourGuideDashboard = () => {
               Photo Gallery
             </button>
             <button
+              onClick={() => setActiveTab('calendar')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'calendar'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+            >
+              <CalendarIcon className="w-4 h-4 inline mr-2" />
+              Booking Calendar
+            </button>
+            <button
               onClick={() => setActiveTab('itinerary')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'itinerary'
                 ? 'border-orange-500 text-orange-600'
@@ -910,6 +943,46 @@ const TourGuideDashboard = () => {
           </div>
 
           <GalleryManager />
+        </div>
+      )}
+
+      {/* Calendar Tab */}
+      {activeTab === 'calendar' && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-xl shadow-sm p-6">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-gray-900">Booking Calendar</h2>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-yellow-400 rounded-full"></div>
+                  <span className="text-sm text-gray-600">Pending</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-blue-400 rounded-full"></div>
+                  <span className="text-sm text-gray-600">Confirmed</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-purple-400 rounded-full"></div>
+                  <span className="text-sm text-gray-600">In Progress</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-green-400 rounded-full"></div>
+                  <span className="text-sm text-gray-600">Completed</span>
+                </div>
+              </div>
+            </div>
+            
+            <BookingCalendar
+              bookings={bookings}
+              onDateClick={(date, dateBookings) => {
+                if (dateBookings && dateBookings.length > 0) {
+                  setSelectedBooking(dateBookings[0]);
+                  setShowBookingDetails(true);
+                }
+              }}
+              userRole="tour_guide"
+            />
+          </div>
         </div>
       )}
 
