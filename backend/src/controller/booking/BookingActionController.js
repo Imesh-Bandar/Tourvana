@@ -2,6 +2,7 @@ import TourGuideBooking from '../../models/Booking/TourGuideBooking.model.js';
 import FoodMenuBooking from '../../models/Booking/FoodMenuBooking.model.js';
 import FoodPackageBooking from '../../models/Booking/FoodPackageBooking.model.js';
 import EventTicketBooking from '../../models/Booking/EventTicketBooking.model.js';
+import ProviderBooking from '../../models/Booking/ProviderBooking.model.js';
 import User from '../../models/Auth/User.Model.js';
 import Event from '../../models/EventManager/Event.model.js';
 import { sendEmail } from '../../mail/email.js';
@@ -19,6 +20,9 @@ const getBookingModel = (bookingType) => {
       return FoodPackageBooking;
     case 'event_ticket':
       return EventTicketBooking;
+    case 'provider':
+    case 'provider_booking':
+      return ProviderBooking;
     default:
       throw new Error('Invalid booking type');
   }
@@ -36,6 +40,9 @@ const getProviderField = (bookingType) => {
       return 'provider_id';
     case 'event_ticket':
       return 'event_manager_id';
+    case 'provider':
+    case 'provider_booking':
+      return 'provider_id';
     default:
       throw new Error('Invalid booking type');
   }
@@ -51,7 +58,7 @@ export const handleBookingAction = async (req, res) => {
     const { response_message, estimated_time, cancellation_reason, confirmation_code } = req.body;
 
     // Validate booking type
-    const validBookingTypes = ['tour_guide', 'food_menu', 'food_package', 'event_ticket'];
+    const validBookingTypes = ['tour_guide', 'food_menu', 'food_package', 'event_ticket', 'provider', 'provider_booking'];
     if (!validBookingTypes.includes(bookingType)) {
       return res.status(400).json({
         success: false,
@@ -104,9 +111,15 @@ export const handleBookingAction = async (req, res) => {
 
     switch (action) {
       case 'accept':
-        booking.status = 'accepted';
+        if (bookingType === 'provider' || bookingType === 'provider_booking') {
+          booking.status = 'approved'; // ProviderBooking uses 'approved' instead of 'accepted'
+        } else {
+          booking.status = 'accepted';
+        }
         booking.response_date = new Date();
-        booking.accepted_at = new Date();
+        if (booking.accepted_at !== undefined) {
+          booking.accepted_at = new Date();
+        }
         
         if (bookingType === 'tour_guide') {
           booking.guide_response = response_message || '';
@@ -115,6 +128,8 @@ export const handleBookingAction = async (req, res) => {
           booking.estimated_preparation_time = estimated_time || '';
         } else if (bookingType === 'event_ticket') {
           booking.manager_response = response_message || '';
+        } else if (bookingType === 'provider' || bookingType === 'provider_booking') {
+          booking.provider_response = response_message || '';
         }
 
         emailTemplate = 'booking_accepted';

@@ -4,6 +4,7 @@ import FoodPackageBooking from '../../models/Booking/FoodPackageBooking.model.js
 import EventTicketBooking from '../../models/Booking/EventTicketBooking.model.js';
 import FoodBooking from '../../models/Booking/FoodBooking.model.js';
 import EventBooking from '../../models/Booking/EventBooking.model.js';
+import ProviderBooking from '../../models/Booking/ProviderBooking.model.js';
 import User from '../../models/Auth/User.Model.js';
 
 /**
@@ -30,7 +31,7 @@ export const getAllTouristBookings = async (req, res) => {
     // Determine which booking types to fetch
     const bookingTypes = booking_type && booking_type !== 'all' 
       ? [booking_type] 
-      : ['tour_guide', 'food_menu', 'food_package', 'event_ticket', 'food', 'event'];
+      : ['tour_guide', 'food_menu', 'food_package', 'event_ticket', 'food', 'event', 'provider'];
 
     // Fetch bookings from all relevant collections in parallel
     const bookingPromises = [];
@@ -100,6 +101,16 @@ export const getAllTouristBookings = async (req, res) => {
           .lean()
       );
       typeMapping.push({ type: 'event', model: 'EventBooking' });
+    }
+
+    if (bookingTypes.includes('provider')) {
+      bookingPromises.push(
+        ProviderBooking.find(buildFilter())
+          .populate('provider_id', 'name email contact_number profile_picture')
+          .sort({ [sort_by]: -1 })
+          .lean()
+      );
+      typeMapping.push({ type: 'provider', model: 'ProviderBooking' });
     }
 
     // Execute all queries in parallel
@@ -441,10 +452,15 @@ export const getTouristDashboard = async (req, res) => {
         .populate('event_id', 'title event_date')
         .sort({ createdAt: -1 })
         .limit(5)
+        .lean(),
+      ProviderBooking.find({ tourist_id: touristId })
+        .populate('provider_id', 'name profile_picture')
+        .sort({ createdAt: -1 })
+        .limit(5)
         .lean()
     ];
 
-    const [tourBookings, foodMenuBookings, foodPackageBookings, eventBookings] = 
+    const [tourBookings, foodMenuBookings, foodPackageBookings, eventBookings, providerBookings] = 
       await Promise.all(recentBookingsPromises);
 
     // Combine and format recent bookings
@@ -488,6 +504,17 @@ export const getTouristDashboard = async (req, res) => {
       });
     });
 
+    providerBookings.forEach(booking => {
+      recentBookings.push({
+        ...booking,
+        booking_type: booking.provider_type || 'provider',
+        provider_name: booking.provider_id?.name,
+        provider_image: booking.provider_id?.profile_picture,
+        booking_number: booking.booking_reference || `PB${booking._id.toString().slice(-8)}`,
+        total_amount: booking.final_price || booking.estimated_price
+      });
+    });
+
     // Sort by creation date
     recentBookings.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     recentBookings = recentBookings.slice(0, 10);
@@ -509,10 +536,14 @@ export const getTouristDashboard = async (req, res) => {
       EventTicketBooking.aggregate([
         { $match: { tourist_id: touristId } },
         { $group: { _id: '$status', count: { $sum: 1 }, total_amount: { $sum: '$total_amount' } } }
+      ]),
+      ProviderBooking.aggregate([
+        { $match: { tourist_id: touristId } },
+        { $group: { _id: '$status', count: { $sum: 1 }, total_amount: { $sum: { $ifNull: ['$final_price', '$estimated_price'] } } } }
       ])
     ];
 
-    const [tourStats, foodMenuStats, foodPackageStats, eventStats] = 
+    const [tourStats, foodMenuStats, foodPackageStats, eventStats, providerStats] = 
       await Promise.all(statsPromises);
 
     // Process statistics
@@ -532,7 +563,8 @@ export const getTouristDashboard = async (req, res) => {
       tour_guide: processStats(tourStats),
       food_menu: processStats(foodMenuStats),
       food_package: processStats(foodPackageStats),
-      event_ticket: processStats(eventStats)
+      event_ticket: processStats(eventStats),
+      provider: processStats(providerStats)
     };
 
     // Calculate overall stats
@@ -651,6 +683,23 @@ export const getProviderDashboard = async (req, res) => {
       );
     }
 
+    // Always include ProviderBooking collection for all provider types
+    bookingsPromises.push(
+      ProviderBooking.find({ provider_id: providerId })
+        .populate('tourist_id', 'name email contact_number profile_picture')
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .lean()
+    );
+    typeMapping.push({ type: 'provider_booking', model: 'ProviderBooking' });
+
+    statsPromises.push(
+      ProviderBooking.aggregate([
+        { $match: { provider_id: providerId } },
+        { $group: { _id: '$status', count: { $sum: 1 }, total_amount: { $sum: { $ifNull: ['$final_price', '$estimated_price'] } } } }
+      ])
+    );
+
     const [bookingResults, statsResults] = await Promise.all([
       Promise.all(bookingsPromises),
       Promise.all(statsPromises)
@@ -709,6 +758,20 @@ export const getProviderDashboard = async (req, res) => {
         });
       });
     }
+
+    // Process ProviderBooking collection (always included)
+    const providerBookings = bookingResults[bookingIndex++] || [];
+    providerBookings.forEach(booking => {
+      allBookings.push({
+        ...booking,
+        booking_type: booking.provider_type || 'provider_booking',
+        tourist_name: booking.tourist_id?.name,
+        tourist_email: booking.tourist_id?.email,
+        booking_number: booking.booking_reference || `PB${booking._id.toString().slice(-8)}`,
+        total_amount: booking.final_price || booking.estimated_price,
+        status: booking.status
+      });
+    });
 
     // Sort bookings by creation date
     allBookings.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));

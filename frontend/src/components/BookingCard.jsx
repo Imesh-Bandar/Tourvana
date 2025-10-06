@@ -58,6 +58,15 @@ const BookingCard = ({
         return booking.package_name || 'Food Package';
       case 'event_ticket':
         return booking.event_title || 'Event Ticket';
+      case 'food_provider':
+        return `Food Service - ${booking.service_details?.meal_type || 'Custom'}`;
+      case 'event_manager':
+        return `Event Service - ${booking.service_details?.event_type || 'Custom'}`;
+      case 'hotel_manager':
+        return `Hotel Service - ${booking.service_details?.room_type || 'Custom'}`;
+      case 'provider':
+      case 'provider_booking':
+        return `${booking.provider_type?.replace('_', ' ') || 'Provider'} Service`;
       default:
         return 'Booking';
     }
@@ -81,6 +90,7 @@ const BookingCard = ({
           actions.push('accept', 'reject');
           break;
         case 'accepted':
+        case 'approved': // For ProviderBooking
           actions.push('confirm');
           if (booking.booking_type === 'food_menu' || booking.booking_type === 'food_package') {
             actions.push('updateStatus');
@@ -97,12 +107,12 @@ const BookingCard = ({
       }
       
       // Cancel is available for most statuses
-      if (['pending', 'accepted', 'confirmed'].includes(booking.status)) {
+      if (['pending', 'accepted', 'confirmed', 'approved'].includes(booking.status)) {
         actions.push('cancel');
       }
     } else {
       // Tourist actions
-      if (['pending', 'accepted', 'confirmed'].includes(booking.status)) {
+      if (['pending', 'accepted', 'confirmed', 'approved'].includes(booking.status)) {
         actions.push('cancel');
       }
     }
