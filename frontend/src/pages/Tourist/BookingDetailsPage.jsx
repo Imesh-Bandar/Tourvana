@@ -231,11 +231,11 @@ const BookingDetailsPage = () => {
       {/* Header */}
       <div className="mb-8">
         <button
-          onClick={() => navigate('/bookings')}
+          onClick={() => navigate('/tourist/dashboard')}
           className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4"
         >
           <ArrowLeftIcon className="w-5 h-5" />
-          Back to Bookings
+          Back to Dashboard
         </button>
         
         <div className="flex items-center justify-between">
@@ -483,17 +483,25 @@ const BookingDetailsPage = () => {
             
             <div className="space-y-3">
               <button
-                onClick={() => navigate('/bookings')}
+                onClick={() => navigate('/tourist/dashboard')}
+                className="w-full px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+              >
+                Back to Dashboard
+              </button>
+              
+              <button
+                onClick={() => navigate('/tourist/book-service')}
                 className="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200"
               >
-                View All Bookings
+                Book Another Service
               </button>
               
               {booking.status === 'completed' && (
                 <button
-                  onClick={() => navigate(`/review/${type}/${booking._id}`)}
-                  className="w-full px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                  onClick={() => navigate('/tourist/review', { state: { booking: { ...booking, bookingType: type } } })}
+                  className="w-full px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center justify-center gap-2"
                 >
+                  <StarIcon className="w-5 h-5" />
                   Leave Review
                 </button>
               )}
