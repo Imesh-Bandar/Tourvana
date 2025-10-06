@@ -484,3 +484,239 @@ export const getProviderBookingStats = async (req, res) => {
     });
   }
 };
+
+// Get role-specific bookings for providers
+export const getRoleSpecificBookings = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const userRole = req.user.primary_role;
+    const { status, page = 1, limit = 10, booking_type } = req.query;
+
+    // Build filter based on user role
+    let filter = {};
+
+    if (userRole === 'tourist') {
+      filter.tourist_id = userId;
+    } else {
+      // For providers (tour_guide, food_provider, event_manager, hotel_manager)
+      filter.provider_id = userId;
+      if (booking_type) {
+        filter.provider_type = booking_type;
+      } else {
+        filter.provider_type = userRole;
+      }
+    }
+
+    if (status) filter.status = status;
+
+    // Get total count
+    const totalCount = await ProviderBooking.countDocuments(filter);
+
+    // Get bookings with pagination
+    let populateFields = [];
+    if (userRole === 'tourist') {
+      populateFields = [
+        { path: 'provider_id', select: 'name email profile_picture primary_role roles business_name location' }
+      ];
+    } else {
+      populateFields = [
+        { path: 'tourist_id', select: 'name email profile_picture contact_number' }
+      ];
+    }
+
+    const bookings = await ProviderBooking.find(filter)
+      .populate(populateFields)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(parseInt(limit));
+
+    res.status(200).json({
+      success: true,
+      data: bookings,
+      pagination: {
+        currentPage: parseInt(page),
+        totalPages: Math.ceil(totalCount / limit),
+        totalCount,
+        pageSize: parseInt(limit)
+      },
+      userRole,
+      filter: filter
+    });
+  } catch (error) {
+    console.error('Error fetching role-specific bookings:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch bookings',
+      error: error.message
+    });
+  }
+};
+
+// Get dashboard statistics for any role
+export const getDashboardStats = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const userRole = req.user.primary_role;
+
+    let filter = {};
+    if (userRole === 'tourist') {
+      filter.tourist_id = userId;
+    } else {
+      filter.provider_id = userId;
+      filter.provider_type = userRole;
+    }
+
+    // Get basic stats
+    const stats = await ProviderBooking.aggregate([
+      { $match: filter },
+      {
+        $group: {
+          _id: '$status',
+          count: { $sum: 1 },
+          totalRevenue: { $sum: '$final_price' }
+        }
+      }
+    ]);
+
+    // Get recent bookings count
+    const recentBookingsCount = await ProviderBooking.countDocuments({
+      ...filter,
+      createdAt: { $gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } // Last 7 days
+    });
+
+    // Format stats
+    const formattedStats = {
+      total: 0,
+      pending: 0,
+      approved: 0,
+      rejected: 0,
+      cancelled: 0,
+      completed: 0,
+      totalRevenue: 0,
+      recentBookings: recentBookingsCount
+    };
+
+    stats.forEach(stat => {
+      formattedStats[stat._id] = stat.count;
+      formattedStats.total += stat.count;
+      formattedStats.totalRevenue += stat.totalRevenue || 0;
+    });
+
+    // Role-specific calculations
+    if (userRole !== 'tourist') {
+      formattedStats.activeBookings = formattedStats.approved;
+      formattedStats.pendingApproval = formattedStats.pending;
+    } else {
+      formattedStats.activeBookings = formattedStats.approved + formattedStats.pending;
+      formattedStats.totalSpent = formattedStats.totalRevenue;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: formattedStats,
+      userRole
+    });
+  } catch (error) {
+    console.error('Error fetching dashboard stats:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch dashboard statistics',
+      error: error.message
+    });
+  }
+};
+
+// Update booking status (for providers)
+export const updateBookingStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, provider_response, final_price } = req.body;
+    const providerId = req.user.id;
+
+    const booking = await ProviderBooking.findById(id);
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: 'Booking not found'
+      });
+    }
+
+    // Check if user is the provider for this booking
+    if (booking.provider_id.toString() !== providerId) {
+      return res.status(403).json({
+        success: false,
+        message: 'Unauthorized to update this booking'
+      });
+    }
+
+    // Validate status transition
+    const validTransitions = {
+      'pending': ['approved', 'rejected'],
+      'approved': ['completed', 'cancelled'],
+      'rejected': [],
+      'cancelled': [],
+      'completed': []
+    };
+
+    if (!validTransitions[booking.status].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot change status from ${booking.status} to ${status}`
+      });
+    }
+
+    // Update booking
+    booking.status = status;
+    booking.response_date = new Date();
+
+    if (provider_response) {
+      booking.provider_response = provider_response;
+    }
+
+    if (final_price && status === 'approved') {
+      booking.final_price = final_price;
+    }
+
+    await booking.save();
+
+    // Create notification for tourist
+    const notificationMessages = {
+      'approved': 'Your booking has been approved!',
+      'rejected': 'Your booking has been rejected.',
+      'completed': 'Your booking has been completed.',
+      'cancelled': 'Your booking has been cancelled.'
+    };
+
+    await booking.populate('provider_id', 'name email');
+
+    await createNotification(
+      booking.tourist_id,
+      `booking_${status}`,
+      `Booking ${status.charAt(0).toUpperCase() + status.slice(1)}`,
+      `${notificationMessages[status]} ${provider_response || ''}`,
+      booking._id,
+      {
+        provider_name: booking.provider_id.name,
+        booking_date: booking.booking_date,
+        status: status
+      }
+    );
+
+    // Populate for response
+    await booking.populate('tourist_id', 'name email profile_picture');
+
+    res.status(200).json({
+      success: true,
+      message: `Booking ${status} successfully`,
+      data: booking
+    });
+  } catch (error) {
+    console.error('Error updating booking status:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update booking status',
+      error: error.message
+    });
+  }
+};

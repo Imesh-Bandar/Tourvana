@@ -7,7 +7,10 @@ import {
   approveBooking,
   rejectBooking,
   cancelBooking,
-  getProviderBookingStats
+  getProviderBookingStats,
+  getRoleSpecificBookings,
+  getDashboardStats,
+  updateBookingStatus
 } from '../../controller/booking/ProviderBookingController.js';
 import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
 
@@ -26,6 +29,11 @@ router.get('/provider/my-bookings', getProviderBookings); // Get all bookings fo
 router.get('/provider/stats', getProviderBookingStats); // Get booking statistics
 router.put('/:id/approve', approveBooking); // Approve a booking
 router.put('/:id/reject', rejectBooking); // Reject a booking
+
+// New unified routes for role-based access
+router.get('/role-specific', getRoleSpecificBookings); // Get bookings based on user role
+router.get('/dashboard-stats', getDashboardStats); // Get dashboard statistics for any role
+router.put('/:id/status', updateBookingStatus); // Update booking status (providers)
 
 // Common routes
 router.get('/:id', getBookingById); // Get booking by ID
