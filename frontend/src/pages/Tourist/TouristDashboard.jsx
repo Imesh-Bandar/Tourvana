@@ -146,7 +146,7 @@ const TouristDashboard = () => {
 
       if (response.success) {
         // Navigate to dedicated details page with booking data
-        navigate(`/tourist/booking/${booking._id}`, { state: { booking: { ...response.data.booking, bookingType: booking.bookingType, icon: booking.icon, label: booking.label } } });
+        navigate(`/bookings/${booking.bookingType}/${booking._id}`, { state: { booking: { ...response.data.booking, bookingType: booking.bookingType, icon: booking.icon, label: booking.label } } });
       }
     } catch (error) {
       console.error('Error fetching details:', error);
@@ -261,11 +261,11 @@ const TouristDashboard = () => {
               </div>
               
               <button
-                onClick={() => window.location.href = '/tourist/book-service'}
+                onClick={() => navigate('/tourist/book-service')}
                 className="btn-primary px-6 py-3 font-semibold flex items-center gap-2 shadow-lg"
               >
                 <PlusIcon className="w-5 h-5" />
-                Book New Service
+                Browse All Services
               </button>
             </div>
           </div>
@@ -356,35 +356,35 @@ const TouristDashboard = () => {
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <button 
-            onClick={() => window.location.href = '/food-packages'}
+            onClick={() => navigate('/browse/food')}
             className="group relative overflow-hidden rounded-xl p-6 bg-gradient-to-br from-orange-500 to-red-500 text-white hover:from-orange-600 hover:to-red-600 transition-all duration-300 transform hover:scale-105 shadow-lg"
           >
             <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
             <div className="relative flex items-center gap-4">
               <div className="text-3xl">{getCategoryIcon('food_provider')}</div>
               <div className="text-left">
-                <div className="font-semibold text-lg mb-1">Food Packages</div>
-                <div className="text-sm opacity-90">Browse meal deals & combos</div>
+                <div className="font-semibold text-lg mb-1">Food & Dining</div>
+                <div className="text-sm opacity-90">Packages, meals & restaurants</div>
               </div>
             </div>
           </button>
           
           <button 
-            onClick={() => window.location.href = '/browse/food'}
+            onClick={() => navigate('/browse/tours')}
             className="group relative overflow-hidden rounded-xl p-6 bg-gradient-to-br from-green-500 to-teal-500 text-white hover:from-green-600 hover:to-teal-600 transition-all duration-300 transform hover:scale-105 shadow-lg"
           >
             <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
             <div className="relative flex items-center gap-4">
-              <div className="text-3xl">🍔</div>
+              <div className="text-3xl">🗺️</div>
               <div className="text-left">
-                <div className="font-semibold text-lg mb-1">Order Food</div>
-                <div className="text-sm opacity-90">Individual items & restaurants</div>
+                <div className="font-semibold text-lg mb-1">Tours & Guides</div>
+                <div className="text-sm opacity-90">Explore with local guides</div>
               </div>
             </div>
           </button>
           
           <button 
-            onClick={() => window.location.href = '/browse/hotels'}
+            onClick={() => navigate('/browse/hotels')}
             className="group relative overflow-hidden rounded-xl p-6 bg-gradient-to-br from-blue-500 to-purple-500 text-white hover:from-blue-600 hover:to-purple-600 transition-all duration-300 transform hover:scale-105 shadow-lg"
           >
             <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
@@ -398,7 +398,7 @@ const TouristDashboard = () => {
           </button>
           
           <button 
-            onClick={() => window.location.href = '/browse/events'}
+            onClick={() => navigate('/browse/events')}
             className="group relative overflow-hidden rounded-xl p-6 bg-gradient-to-br from-pink-500 to-rose-500 text-white hover:from-pink-600 hover:to-rose-600 transition-all duration-300 transform hover:scale-105 shadow-lg"
           >
             <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
@@ -406,7 +406,7 @@ const TouristDashboard = () => {
               <div className="text-3xl">{getCategoryIcon('event_manager')}</div>
               <div className="text-left">
                 <div className="font-semibold text-lg mb-1">Book Events</div>
-                <div className="text-sm opacity-90">Special occasions & parties</div>
+                <div className="text-sm opacity-90">Concerts, festivals & activities</div>
               </div>
             </div>
           </button>
