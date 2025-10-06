@@ -1,8 +1,10 @@
+// Imports: React, routing, auth, services, UI icons
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
+// UI Icons
 import {
   MagnifyingGlassIcon,
   AdjustmentsHorizontalIcon,
@@ -65,6 +67,7 @@ const EventsBrowsePage = () => {
     fetchEvents();
   }, [filters]);
 
+  // Data: fetch events with filters from backend
   const fetchEvents = async () => {
     try {
       setLoading(true);
@@ -152,6 +155,7 @@ const EventsBrowsePage = () => {
     });
   };
 
+  // Actions: open booking modal (future enhancement)
   const handleBookEvent = (event) => {
     setSelectedEvent(event);
     setShowBookingModal(true);

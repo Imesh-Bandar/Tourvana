@@ -1,8 +1,10 @@
+// Imports: React, routing, auth, API, UI icons
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
+// UI Icons
 import {
   MagnifyingGlassIcon,
   FunnelIcon,
@@ -43,6 +45,7 @@ const FoodBrowsePage = () => {
     }
   }, [activeTab, filters, user]);
 
+  // Data: fetch public packages and menu items (remove dummy where possible)
   const fetchFoodData = async () => {
     try {
       setLoading(true);
@@ -58,61 +61,11 @@ const FoodBrowsePage = () => {
       // Handle packages response - API returns data.packages
       if (packagesResponse.success && packagesResponse.data) {
         const packagesData = packagesResponse.data.packages || packagesResponse.data || [];
-
-        // Check if packagesData is empty and provide sample data if needed
-        if (Array.isArray(packagesData) && packagesData.length === 0) {
-          console.log('No packages found in API response, using sample data');
-          // Sample data when API returns empty array
-          const samplePackages = [
-            {
-              _id: 'sample1',
-              name: "Family Feast Package",
-              description: "Perfect for family gatherings with a variety of dishes",
-              price: 89.99,
-              image_url: "https://source.unsplash.com/random/300x200/?food,feast",
-              category: "family_meal",
-              is_available: true,
-              is_featured: true,
-              serves: 4,
-              items_count: 5,
-              service_type: 'food_package'
-            },
-            {
-              _id: 'sample2',
-              name: "Date Night Special",
-              description: "Romantic dinner for two with appetizers, main courses and dessert",
-              price: 59.99,
-              image_url: "https://source.unsplash.com/random/300x200/?romantic,dinner",
-              category: "date_night",
-              is_available: true,
-              is_featured: true,
-              serves: 2,
-              items_count: 3,
-              service_type: 'food_package'
-            },
-            {
-              _id: 'sample3',
-              name: "Breakfast Bundle",
-              description: "Start your day with our signature breakfast items",
-              price: 34.99,
-              image_url: "https://source.unsplash.com/random/300x200/?breakfast",
-              category: "breakfast",
-              is_available: true,
-              is_featured: true,
-              serves: 2,
-              items_count: 4,
-              service_type: 'food_package'
-            }
-          ];
-          setPackages(samplePackages);
-        } else {
-          // Process actual API data
-          setPackages(packagesData.map(pkg => ({
-            ...pkg,
-            item_type: 'package',
-            service_type: 'food_package'
-          })));
-        }
+        setPackages((Array.isArray(packagesData) ? packagesData : []).map(pkg => ({
+          ...pkg,
+          item_type: 'package',
+          service_type: 'food_package'
+        })));
       } else {
         console.error('Failed to fetch food packages:', packagesResponse?.message);
         setPackages([]);
@@ -472,8 +425,22 @@ const FoodBrowsePage = () => {
               ) : (
                 packages.map((pkg) => (
                   <div key={pkg._id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
-                    <div className="h-48 bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center relative">
-                      <span className="text-6xl">🍽️</span>
+                    <div className="relative h-48">
+                      {pkg.image_url ? (
+                        <img
+                          src={pkg.image_url}
+                          alt={pkg.name}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = 'https://via.placeholder.com/400x200?text=Food+Package';
+                          }}
+                        />
+                      ) : (
+                        <div className="h-full w-full bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center">
+                          <span className="text-6xl">🍽️</span>
+                        </div>
+                      )}
                       <div className="absolute top-3 right-3">
                         <span className="bg-orange-100 text-orange-700 px-2 py-1 rounded-full text-xs font-semibold">
                           PACKAGE
@@ -545,8 +512,22 @@ const FoodBrowsePage = () => {
               ) : (
                 menuItems.map((item) => (
                   <div key={item._id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
-                    <div className="h-48 bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center relative">
-                      <span className="text-6xl">🍲</span>
+                    <div className="relative h-48">
+                      {item.image_url ? (
+                        <img
+                          src={item.image_url}
+                          alt={item.name}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = 'https://via.placeholder.com/400x200?text=Food+Item';
+                          }}
+                        />
+                      ) : (
+                        <div className="h-full w-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center">
+                          <span className="text-6xl">🍲</span>
+                        </div>
+                      )}
                       <div className="absolute top-3 right-3">
                         <span className={`px-2 py-1 rounded-full text-xs font-semibold ${item.is_available
                           ? 'bg-green-100 text-green-700'

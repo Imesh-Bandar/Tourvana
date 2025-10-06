@@ -13,9 +13,11 @@ const BookingTest = () => {
     // Test Food Booking
     try {
       const foodBookingData = {
-        provider_id: '507f1f77bcf86cd799439011', // dummy ID
+        // NOTE: Replace with a real provider_id before running in production
+        provider_id: '',
         items: [{
-          menu_item_id: '507f1f77bcf86cd799439012',
+          // Replace with a real menu_item_id
+          menu_item_id: '',
           quantity: 2,
           special_instructions: 'Test instructions'
         }],
@@ -48,7 +50,8 @@ const BookingTest = () => {
     // Test Tour Guide Booking
     try {
       const tourBookingData = {
-        tour_guide_id: '507f1f77bcf86cd799439013',
+        // Replace with a real tour_guide_id
+        tour_guide_id: '',
         destination: 'Test Destination',
         tour_date: new Date().toISOString().split('T')[0],
         number_of_people: 2,
@@ -79,7 +82,8 @@ const BookingTest = () => {
     // Test Event Booking
     try {
       const eventBookingData = {
-        event_id: '507f1f77bcf86cd799439014',
+        // Replace with a real event_id
+        event_id: '',
         number_of_tickets: 2,
         contact_name: 'Test User',
         contact_email: 'test@example.com',
@@ -107,10 +111,12 @@ const BookingTest = () => {
     // Test Hotel Booking
     try {
       const hotelBookingData = {
-        hotel_manager_id: '507f1f77bcf86cd799439015',
+        // Replace with a real hotel_manager_id
+        hotel_manager_id: '',
         booking_type: 'room',
         rooms: [{
-          room_id: '507f1f77bcf86cd799439016',
+          // Replace with a real room_id
+          room_id: '',
           quantity: 1
         }],
         check_in_date: new Date().toISOString().split('T')[0],

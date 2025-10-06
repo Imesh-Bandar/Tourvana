@@ -1,3 +1,4 @@
+// Imports: React state and UI icons
 import React, { useState, useEffect } from 'react';
 import {
   ChevronLeftIcon,
@@ -8,6 +9,10 @@ import {
   MapPinIcon
 } from '@heroicons/react/24/outline';
 
+// Component: BookingCalendar
+// Sections:
+//  - Calendar generation and mapping bookings by date
+//  - UI: header, navigation, legend, grid, selected day details
 const BookingCalendar = ({ bookings, onDateClick, userRole }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(null);

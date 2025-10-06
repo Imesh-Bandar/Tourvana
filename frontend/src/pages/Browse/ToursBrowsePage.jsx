@@ -1,3 +1,4 @@
+// Imports: React, routing, auth, APIs, UI icons
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
@@ -5,6 +6,7 @@ import { tourGuideBookingAPI } from '../../services/api';
 import * as API from '../../services/api';
 import { toast } from 'react-hot-toast';
 import TourBookingModal from '../../components/Booking/TourBookingModal';
+// UI Icons
 import {
   MagnifyingGlassIcon,
   CalendarDaysIcon,
@@ -51,6 +53,7 @@ const ToursBrowsePage = () => {
     fetchTours();
   }, [filters]);
 
+  // Data: fetch trip packages from backend and normalize
   const fetchTours = async () => {
     try {
       setLoading(true);
@@ -76,7 +79,7 @@ const ToursBrowsePage = () => {
           min_group_size: pkg.min_group_size,
           price_per_person: pkg.price_per_person,
           languages: pkg.languages_offered || ['English'],
-          images: pkg.images && pkg.images.length > 0 ? pkg.images : ['/api/placeholder/400/300'],
+          images: pkg.images && pkg.images.length > 0 ? pkg.images : ['https://via.placeholder.com/400x300?text=Tour+Image'],
           guide: {
             name: 'Sarah Mitchell',
             rating: 4.9,
@@ -93,9 +96,9 @@ const ToursBrowsePage = () => {
           ],
           includes: ['Professional photographer guide', 'Photography tips handout', 'Transportation between spots'],
           excludes: ['Camera equipment', 'Photo prints', 'Editing software'],
-          available_dates: ['2024-07-11', '2024-07-12', '2024-07-13'],
+          available_dates: [],
           schedule: {
-            start_times: ['17:00'], // Sunset tour
+            start_times: ['17:00'],
             days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
           }
         })); // <-- FIX: close map callback here

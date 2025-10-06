@@ -1,9 +1,11 @@
+// Imports: React, context, services, UI helpers
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { eventBookingAPI } from '../../services/api';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
 import GalleryManager from '../../components/Provider/GalleryManager';
+import BookingCalendar from '../../components/Calendar/BookingCalendar';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -683,6 +685,15 @@ const EventManagerDashboard = () => {
               <PhotoIcon className="w-4 h-4 inline mr-2" />
               Gallery
             </button>
+          <button
+            onClick={() => setActiveTab('calendar')}
+            className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'calendar'
+              ? 'border-orange-500 text-orange-600'
+              : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+          >
+            Calendar
+          </button>
           </nav>
         </div>
       </div>
@@ -1145,6 +1156,14 @@ const EventManagerDashboard = () => {
       {activeTab === 'gallery' && (
         <div className="bg-white rounded-xl shadow-sm p-6">
           <GalleryManager />
+        </div>
+      )}
+
+      {/* Calendar Tab */}
+      {activeTab === 'calendar' && (
+        <div className="bg-white rounded-xl shadow-sm p-6">
+          <h2 className="text-xl font-bold mb-6">Booking Calendar</h2>
+          <BookingCalendar bookings={bookings} userRole="event_manager" onDateClick={() => {}} />
         </div>
       )}
 

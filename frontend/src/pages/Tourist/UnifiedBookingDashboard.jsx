@@ -1,7 +1,9 @@
+// Imports: React, context, services, routing, UI icons
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import { useNavigate } from 'react-router-dom';
+// UI Icons
 import {
   CalendarIcon,
   MapPinIcon,

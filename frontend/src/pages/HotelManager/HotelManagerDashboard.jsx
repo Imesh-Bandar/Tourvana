@@ -3252,11 +3252,13 @@
 
 // export default HotelManagerDashboard;
 
+// Imports: React, context, services, UI helpers
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { hotelBookingAPI } from '../../services/api';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
+import BookingCalendar from '../../components/Calendar/BookingCalendar';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -4301,11 +4303,11 @@ const HotelManagerDashboard = () => {
       {activeTab === 'calendar' && (
         <div className="bg-white rounded-xl shadow-sm p-6">
           <h2 className="text-xl font-bold mb-6">Booking Calendar</h2>
-          <p className="text-gray-500 text-center py-8">
-            Calendar view of all bookings
-            <br />
-            <span className="text-sm">Visual representation of check-ins and check-outs</span>
-          </p>
+          <BookingCalendar
+            bookings={bookings}
+            userRole="hotel_manager"
+            onDateClick={() => {}}
+          />
         </div>
       )}
 

@@ -1,8 +1,10 @@
+// Imports: React, routing, auth, services, UI icons
 import React, { useState, useEffect, useContext } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
+// UI Icons
 import {
   CalendarIcon,
   MapPinIcon,
@@ -81,10 +83,15 @@ const EventDetailsPage = () => {
     }
   };
   
+  // Actions: tourist-only guard for cart add
   const handleAddToCart = async () => {
     if (!isAuthenticated) {
       toast.error('Please sign in to book tickets');
       navigate('/login', { state: { from: `/events/${eventId}` } });
+      return;
+    }
+    if (user?.primary_role !== 'tourist') {
+      toast.error('Tickets are available for tourists only');
       return;
     }
     
@@ -119,10 +126,15 @@ const EventDetailsPage = () => {
     }
   };
   
+  // Actions: tourist-only guard for direct booking
   const handleBookNow = async () => {
     if (!isAuthenticated) {
       toast.error('Please sign in to book tickets');
       navigate('/login', { state: { from: `/events/${eventId}` } });
+      return;
+    }
+    if (user?.primary_role !== 'tourist') {
+      toast.error('Tickets are available for tourists only');
       return;
     }
     
@@ -418,8 +430,8 @@ const EventDetailsPage = () => {
               <div className="space-y-4">
                 <button
                   onClick={handleAddToCart}
-                  className="w-full py-3 flex items-center justify-center gap-2 bg-white border-2 border-orange-500 text-orange-500 font-bold rounded-lg hover:bg-orange-50 transition-colors"
-                  disabled={availableTickets < 1}
+                  className="w-full py-3 flex items-center justify-center gap-2 bg-white border-2 border-orange-500 text-orange-500 font-bold rounded-lg hover:bg-orange-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={availableTickets < 1 || (isAuthenticated && user?.primary_role !== 'tourist')}
                 >
                   <ShoppingCartIcon className="h-5 w-5" />
                   Add to Cart
@@ -427,12 +439,17 @@ const EventDetailsPage = () => {
                 
                 <button
                   onClick={handleBookNow}
-                  className="w-full py-3 flex items-center justify-center gap-2 bg-orange-500 text-white font-bold rounded-lg hover:bg-orange-600 transition-colors"
-                  disabled={availableTickets < 1}
+                  className="w-full py-3 flex items-center justify-center gap-2 bg-orange-500 text-white font-bold rounded-lg hover:bg-orange-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={availableTickets < 1 || (isAuthenticated && user?.primary_role !== 'tourist')}
                 >
                   <TicketIcon className="h-5 w-5" />
                   Book Now
                 </button>
+                {isAuthenticated && user?.primary_role !== 'tourist' && (
+                  <p className="text-sm text-red-600 text-center">
+                    Tickets are not available for your role at this time.
+                  </p>
+                )}
               </div>
               
               <div className="flex justify-center mt-6">

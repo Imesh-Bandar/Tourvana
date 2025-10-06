@@ -1,3 +1,4 @@
+// Imports: React and UI icons
 import React from 'react';
 import { 
   MapPinIcon, 
@@ -13,8 +14,13 @@ import {
   CheckBadgeIcon
 } from '@heroicons/react/24/outline';
 import { StarIcon as StarIconSolid } from '@heroicons/react/24/solid';
+// Utils: image helpers and category icon renderer
 import { getProviderImage, getCategoryIcon, getImageWithFallback } from '../../utils/imageUtils';
 
+// Component: ProviderCard
+// Sections:
+//  - Helpers: role icon, price badges, rating stars, display name, subtitle, image selection
+//  - UI: Image section, Content section, Action buttons
 const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = true, showActions = true }) => {
   const getRoleIcon = (role) => {
     switch (role) {
@@ -57,10 +63,12 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     }
   };
 
+  // Helper: Render rating stars based on numeric rating
   const renderRatingStars = (rating) => {
     const stars = [];
-    const fullStars = Math.floor(rating);
-    const hasHalfStar = rating % 1 !== 0;
+    const safeRating = Number(rating) || 0;
+    const fullStars = Math.floor(safeRating);
+    const hasHalfStar = safeRating % 1 !== 0;
 
     for (let i = 0; i < 5; i++) {
       if (i < fullStars) {
@@ -83,6 +91,7 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     return stars;
   };
 
+  // Helper: Display name based on provider role
   const getDisplayName = () => {
     switch (provider.role) {
       case 'food_provider':
@@ -96,6 +105,7 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     }
   };
 
+  // Helper: Secondary subtitle line by role
   const getSubtitle = () => {
     switch (provider.role) {
       case 'tour_guide':
@@ -111,7 +121,7 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     }
   };
 
-  // Get appropriate image for the provider
+  // Helper: Select image URL for the provider
   const getProviderImageUrl = () => {
     if (provider.profile_picture) return provider.profile_picture;
     
@@ -214,13 +224,13 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
         {/* Rating and Reviews */}
         <div className="flex items-center mb-4">
           <div className="flex items-center mr-3">
-            {renderRatingStars(provider.rating || 4.5)}
+            {renderRatingStars(provider.rating || 0)}
           </div>
           <span className="text-sm font-semibold text-gray-900 mr-2">
-            {(provider.rating || 4.5).toFixed(1)}
+            {(Number(provider.rating) || 0).toFixed(1)}
           </span>
           <span className="text-small text-gray-500">
-            ({provider.total_reviews || Math.floor(Math.random() * 50) + 10} reviews)
+            ({provider.total_reviews || 0} reviews)
           </span>
         </div>
 
