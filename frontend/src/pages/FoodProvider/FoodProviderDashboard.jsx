@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import { foodBookingAPI, foodProviderAPI } from '../../services/api';
+import { foodBookingAPI, foodProviderAPI, foodMenuBookingAPI, foodPackageBookingAPI, unifiedBookingAPI } from '../../services/api';
 import { toast } from 'react-hot-toast';
 import api from '../../services/api';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
@@ -144,15 +144,42 @@ const FoodProviderDashboard = () => {
     try {
       setLoading(true);
       const params = selectedStatus !== 'all' ? { status: selectedStatus } : {};
-      const response = await foodBookingAPI.getProviderBookings(params);
+      
+      // Fetch ALL provider bookings using unified API (automatically filtered by provider_id)
+      const [unifiedRes, foodMenuRes, foodPackageRes, legacyFoodRes] = await Promise.all([
+        unifiedBookingAPI.getAllProviderBookings(params).catch(() => ({ success: false, data: { bookings: [] } })),
+        foodMenuBookingAPI.getProviderBookings(params).catch(() => ({ success: false, data: { bookings: [] } })),
+        foodPackageBookingAPI.getProviderBookings(params).catch(() => ({ success: false, data: { bookings: [] } })),
+        foodBookingAPI.getProviderBookings(params).catch(() => ({ success: false, data: { bookings: [] } }))
+      ]);
 
-      if (response.success) {
-        setOrders(response.data.bookings);
-        calculateStats(response.data.bookings);
+      // Combine all bookings
+      let allOrders = [];
+      
+      if (unifiedRes.success && unifiedRes.data.bookings.length > 0) {
+        // Use unified API response
+        allOrders = unifiedRes.data.bookings.map(b => ({
+          ...b,
+          orderType: b.booking_type,
+          booking_type: b.booking_type
+        }));
+      } else {
+        // Fallback to individual APIs
+        allOrders = [
+          ...(foodMenuRes.success ? foodMenuRes.data.bookings.map(b => ({ ...b, orderType: 'food_menu', booking_type: 'food_menu' })) : []),
+          ...(foodPackageRes.success ? foodPackageRes.data.bookings.map(b => ({ ...b, orderType: 'food_package', booking_type: 'food_package' })) : []),
+          ...(legacyFoodRes.success ? legacyFoodRes.data.bookings.map(b => ({ ...b, orderType: 'food', booking_type: 'food' })) : [])
+        ];
       }
+
+      // Sort by creation date
+      allOrders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+      setOrders(allOrders);
+      calculateStats(allOrders);
     } catch (error) {
       console.error('Error fetching orders:', error);
-      alert('Failed to fetch orders');
+      toast.error('Failed to fetch orders');
     } finally {
       setLoading(false);
     }
@@ -206,26 +233,46 @@ const FoodProviderDashboard = () => {
     const stats = {
       totalOrders: ordersList.length,
       pendingOrders: ordersList.filter(o => o.status === 'pending').length,
-      confirmedOrders: ordersList.filter(o => o.status === 'confirmed').length,
-      completedOrders: ordersList.filter(o => o.status === 'completed').length,
+      confirmedOrders: ordersList.filter(o => ['accepted', 'confirmed'].includes(o.status)).length,
+      completedOrders: ordersList.filter(o => ['completed', 'delivered'].includes(o.status)).length,
       totalRevenue: ordersList
-        .filter(o => ['confirmed', 'completed', 'delivered'].includes(o.status))
+        .filter(o => ['accepted', 'confirmed', 'completed', 'delivered'].includes(o.status))
         .reduce((sum, o) => sum + (o.total_amount || 0), 0)
     };
     setStats(stats);
   };
 
-  const handleAcceptOrder = async (orderId) => {
+  const handleAcceptOrder = async (orderId, orderType = 'food') => {
     if (!confirm('Accept this order?')) return;
 
     try {
-      const response = await foodBookingAPI.updateStatus(orderId, {
-        status: 'confirmed',
-        provider_response: 'Order confirmed! We will start preparing it soon.',
-        estimated_preparation_time: 30
-      });
+      let response;
+      const acceptData = {
+        provider_response: 'Order accepted! We will start preparing it soon.',
+        estimated_preparation_time: '30-45 minutes'
+      };
 
-      if (response.success) {
+      // Use appropriate API based on order type
+      switch(orderType) {
+        case 'food_menu':
+          response = await foodMenuBookingAPI.acceptBooking(orderId, acceptData);
+          break;
+        case 'food_package':
+          response = await foodPackageBookingAPI.acceptBooking(orderId, {
+            ...acceptData,
+            estimated_preparation_time: '1-2 hours'
+          });
+          break;
+        case 'food':
+        default:
+          response = await foodBookingAPI.updateStatus(orderId, {
+            status: 'confirmed',
+            ...acceptData
+          });
+          break;
+      }
+
+      if (response && response.success) {
         toast.success('Order accepted successfully!');
         fetchOrders();
       }
@@ -235,17 +282,34 @@ const FoodProviderDashboard = () => {
     }
   };
 
-  const handleRejectOrder = async (orderId) => {
+  const handleRejectOrder = async (orderId, orderType = 'food') => {
     const reason = prompt('Please enter reason for rejection:');
     if (!reason) return;
 
     try {
-      const response = await foodBookingAPI.updateStatus(orderId, {
-        status: 'rejected',
+      let response;
+      const rejectData = {
         provider_response: reason
-      });
+      };
 
-      if (response.success) {
+      // Use appropriate API based on order type
+      switch(orderType) {
+        case 'food_menu':
+          response = await foodMenuBookingAPI.rejectBooking(orderId, rejectData);
+          break;
+        case 'food_package':
+          response = await foodPackageBookingAPI.rejectBooking(orderId, rejectData);
+          break;
+        case 'food':
+        default:
+          response = await foodBookingAPI.updateStatus(orderId, {
+            status: 'rejected',
+            ...rejectData
+          });
+          break;
+      }
+
+      if (response && response.success) {
         toast.success('Order rejected');
         fetchOrders();
       }
@@ -255,14 +319,28 @@ const FoodProviderDashboard = () => {
     }
   };
 
-  const handleUpdateStatus = async (orderId, newStatus) => {
+  const handleUpdateStatus = async (orderId, newStatus, orderType = 'food') => {
     try {
-      const response = await foodBookingAPI.updateStatus(orderId, {
-        status: newStatus,
-        provider_response: `Order status updated to ${newStatus}`
-      });
+      let response;
+      const statusData = {
+        status: newStatus
+      };
 
-      if (response.success) {
+      // Use appropriate API based on order type
+      switch(orderType) {
+        case 'food_menu':
+          response = await foodMenuBookingAPI.updateStatus(orderId, statusData);
+          break;
+        case 'food_package':
+          response = await foodPackageBookingAPI.updateStatus(orderId, statusData);
+          break;
+        case 'food':
+        default:
+          response = await foodBookingAPI.updateStatus(orderId, statusData);
+          break;
+      }
+
+      if (response && response.success) {
         toast.success(`Order ${newStatus}!`);
         fetchOrders();
       }
@@ -882,7 +960,7 @@ const FoodProviderDashboard = () => {
               </button>
 
               <div className="flex gap-2 overflow-x-auto">
-                {['all', 'pending', 'confirmed', 'preparing', 'ready', 'delivered', 'completed'].map((status) => (
+                {['all', 'pending', 'accepted', 'confirmed', 'preparing', 'ready', 'delivered', 'completed'].map((status) => (
                   <button
                     key={status}
                     onClick={() => setSelectedStatus(status)}
@@ -929,7 +1007,16 @@ const FoodProviderDashboard = () => {
                       filteredOrders.map((order) => (
                         <tr key={order._id} className="hover:bg-gray-50">
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                            {order.order_number}
+                            <div>
+                              {order.order_number || order.booking_number}
+                            </div>
+                            <div className="text-xs text-gray-500 mt-1">
+                              {order.booking_type && (
+                                <span className="px-2 py-0.5 bg-gray-100 rounded">
+                                  {order.booking_type === 'food_menu' ? 'Menu' : order.booking_type === 'food_package' ? 'Package' : 'Order'}
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="text-sm font-medium text-gray-900">
@@ -942,8 +1029,8 @@ const FoodProviderDashboard = () => {
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                             {formatDate(order.booking_date)}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            {order.service_type}
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 capitalize">
+                            {order.service_type?.replace('_', ' ') || 'N/A'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
                             ${order.total_amount?.toFixed(2) || '0.00'}
@@ -965,14 +1052,14 @@ const FoodProviderDashboard = () => {
                               {order.status === 'pending' && (
                                 <>
                                   <button
-                                    onClick={() => handleAcceptOrder(order._id)}
+                                    onClick={() => handleAcceptOrder(order._id, order.booking_type || order.orderType)}
                                     className="text-green-600 hover:text-green-800 p-2 hover:bg-green-50 rounded-lg"
                                     title="Accept"
                                   >
                                     <CheckCircleIcon className="w-5 h-5" />
                                   </button>
                                   <button
-                                    onClick={() => handleRejectOrder(order._id)}
+                                    onClick={() => handleRejectOrder(order._id, order.booking_type || order.orderType)}
                                     className="text-red-600 hover:text-red-800 p-2 hover:bg-red-50 rounded-lg"
                                     title="Reject"
                                   >
@@ -980,9 +1067,17 @@ const FoodProviderDashboard = () => {
                                   </button>
                                 </>
                               )}
+                              {order.status === 'accepted' && (
+                                <button
+                                  onClick={() => handleUpdateStatus(order._id, 'confirmed', order.booking_type || order.orderType)}
+                                  className="px-3 py-1 bg-green-500 text-white text-xs rounded-lg hover:bg-green-600"
+                                >
+                                  Confirm Order
+                                </button>
+                              )}
                               {order.status === 'confirmed' && (
                                 <button
-                                  onClick={() => handleUpdateStatus(order._id, 'preparing')}
+                                  onClick={() => handleUpdateStatus(order._id, 'preparing', order.booking_type || order.orderType)}
                                   className="px-3 py-1 bg-blue-500 text-white text-xs rounded-lg hover:bg-blue-600"
                                 >
                                   Start Preparing
@@ -990,7 +1085,7 @@ const FoodProviderDashboard = () => {
                               )}
                               {order.status === 'preparing' && (
                                 <button
-                                  onClick={() => handleUpdateStatus(order._id, 'ready')}
+                                  onClick={() => handleUpdateStatus(order._id, 'ready', order.booking_type || order.orderType)}
                                   className="px-3 py-1 bg-purple-500 text-white text-xs rounded-lg hover:bg-purple-600"
                                 >
                                   Mark Ready
@@ -998,7 +1093,7 @@ const FoodProviderDashboard = () => {
                               )}
                               {order.status === 'ready' && order.service_type === 'delivery' && (
                                 <button
-                                  onClick={() => handleUpdateStatus(order._id, 'out_for_delivery')}
+                                  onClick={() => handleUpdateStatus(order._id, 'out_for_delivery', order.booking_type || order.orderType)}
                                   className="px-3 py-1 bg-indigo-500 text-white text-xs rounded-lg hover:bg-indigo-600"
                                 >
                                   Out for Delivery
@@ -1006,7 +1101,7 @@ const FoodProviderDashboard = () => {
                               )}
                               {(order.status === 'out_for_delivery' || (order.status === 'ready' && order.service_type !== 'delivery')) && (
                                 <button
-                                  onClick={() => handleUpdateStatus(order._id, 'delivered')}
+                                  onClick={() => handleUpdateStatus(order._id, 'delivered', order.booking_type || order.orderType)}
                                   className="px-3 py-1 bg-green-500 text-white text-xs rounded-lg hover:bg-green-600"
                                 >
                                   Mark Delivered
