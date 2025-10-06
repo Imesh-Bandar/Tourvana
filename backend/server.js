@@ -13,7 +13,7 @@ import searchRoutes from "./src/routes/search/searchRoutes.js";
 import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
 import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute.js";
 import eventRoutes from "./src/routes/EventManager/EventRoutes.js";
-import eventBookingRoutes from './src/routes/EventManager/eventBookingRoutes.js';
+import eventBookingRoutes from './src/routes/EventManager/EventBookingRoutes.js';
 import ticketRoutes from "./src/routes/EventManager/TicketRoutes.js";
 import bookingRoutes from "./src/routes/Booking/BookingRoutes.js";
 import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js";
@@ -35,6 +35,7 @@ import foodMenuBookingRoutes from "./src/routes/Booking/FoodMenuBookingRoutes.js
 import foodPackageBookingRoutes from "./src/routes/Booking/FoodPackageBookingRoutes.js";
 import eventTicketBookingRoutes from "./src/routes/Booking/EventTicketBookingRoutes.js";
 import unifiedBookingRoutes from "./src/routes/Booking/UnifiedBookingRoutes.js";
+import tourGuideBookingRoutesV2 from "./src/routes/Booking/TourGuideBookingRoutes.js";
 import tourGuideReportRoutes from "./src/routes/TourGuide/TourGuideReportRoutes.js";
 import eventManagerReportRoutes from "./src/routes/EventManager/EventManagerReportRoutes.js";
 import foodProviderReportRoutes from "./src/routes/Food/FoodProviderReportRoutes.js";
@@ -158,7 +159,8 @@ app.use('/api/v1/trip-packages', tripPackageRoutes);
 //tour guide bookings
 app.use('/api/v1/tours', tourGuideBookingRoutes);
 
-// New booking routes for specific booking types
+// New booking routes for specific booking types with status management
+app.use('/api/v1/tour-guide-bookings', tourGuideBookingRoutesV2);
 app.use('/api/v1/food-menu-bookings', foodMenuBookingRoutes);
 app.use('/api/v1/food-package-bookings', foodPackageBookingRoutes);
 app.use('/api/v1/event-ticket-bookings', eventTicketBookingRoutes);

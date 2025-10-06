@@ -1,5 +1,5 @@
 import FoodItem from '../../models/Food/FoodMenu.Model.js';
-import FoodPackage from '../../models/Food/FoodPackage.Model.js';
+import FoodPackage from '../../models/Food/FoodPackage.model.js';
 import User from '../../models/Auth/User.Model.js';
 
 /**
