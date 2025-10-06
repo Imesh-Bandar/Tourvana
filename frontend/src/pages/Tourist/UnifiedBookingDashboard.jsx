@@ -1,7 +1,11 @@
+// ============================================================================
+// IMPORTS
+// ============================================================================
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import { useNavigate } from 'react-router-dom';
+import BookingCalendar from '../../components/Calendar/BookingCalendar';
 import {
   CalendarIcon,
   MapPinIcon,
@@ -276,20 +280,21 @@ const UnifiedBookingDashboard = () => {
         </div>
       </div>
 
-      {/* Tabs */}
+      {/* Tabs - Now includes Calendar view */}
       <div className="bg-white rounded-xl shadow-sm mb-6">
         <div className="border-b border-gray-200">
           <nav className="flex -mb-px overflow-x-auto">
-            {['all', 'tours', 'events', 'food', 'hotels'].map((tab) => (
+            {['all', 'tours', 'events', 'food', 'hotels', 'calendar'].map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+                className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors whitespace-nowrap flex items-center gap-2 ${
                   activeTab === tab
                     ? 'border-orange-500 text-orange-600'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
               >
+                {tab === 'calendar' && <CalendarIcon className="w-5 h-5" />}
                 {tab.charAt(0).toUpperCase() + tab.slice(1)}
               </button>
             ))}
@@ -329,8 +334,18 @@ const UnifiedBookingDashboard = () => {
         </div>
       </div>
 
-      {/* Bookings List */}
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      {/* Calendar View */}
+      {activeTab === 'calendar' ? (
+        <BookingCalendar 
+          bookings={getAllBookings()} 
+          userRole="tourist"
+          onDateClick={(date, dayBookings) => {
+            console.log('Selected date:', date, 'Bookings:', dayBookings);
+          }}
+        />
+      ) : (
+        /* Bookings List */
+        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center p-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
@@ -426,7 +441,8 @@ const UnifiedBookingDashboard = () => {
             </table>
           </div>
         )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

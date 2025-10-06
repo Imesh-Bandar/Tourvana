@@ -1,3 +1,6 @@
+// ============================================================================
+// IMPORTS - Food Provider Dashboard
+// ============================================================================
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { foodBookingAPI, foodProviderAPI } from '../../services/api';
@@ -5,6 +8,7 @@ import { toast } from 'react-hot-toast';
 import api from '../../services/api';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
 import GalleryManager from '../../components/Provider/GalleryManager';
+import BookingCalendar from '../../components/Calendar/BookingCalendar';
  
 
 import {
@@ -78,57 +82,7 @@ const FoodProviderDashboard = () => {
     image_url: ''
   });
 
-  // Dummy packages data
-  const dummyPackages = [
-    {
-      _id: '1',
-      name: 'Family Feast Package',
-      description: 'Perfect for family gatherings with a variety of dishes',
-      price: 89.99,
-      category: 'Family',
-      items: ['Grilled Chicken', 'Rice Pilaf', 'Garden Salad', 'Garlic Bread', 'Chocolate Cake'],
-      serves: 4,
-      preparation_time: 45,
-      is_available: true,
-      image_url: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=500'
-    },
-    {
-      _id: '2',
-      name: 'Romantic Dinner Package',
-      description: 'Intimate dinner for two with candlelit ambiance',
-      price: 65.99,
-      category: 'Romantic',
-      items: ['Lobster Tail', 'Filet Mignon', 'Caesar Salad', 'Red Wine', 'Tiramisu'],
-      serves: 2,
-      preparation_time: 60,
-      is_available: true,
-      image_url: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=500'
-    },
-    {
-      _id: '3',
-      name: 'Office Lunch Package',
-      description: 'Quick and healthy lunch option for busy professionals',
-      price: 25.99,
-      category: 'Business',
-      items: ['Grilled Salmon', 'Quinoa Bowl', 'Mixed Greens', 'Fruit Cup'],
-      serves: 1,
-      preparation_time: 20,
-      is_available: false,
-      image_url: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=500'
-    },
-    {
-      _id: '4',
-      name: 'Party Platter Package',
-      description: 'Great for parties and celebrations with finger foods',
-      price: 149.99,
-      category: 'Party',
-      items: ['Mini Sandwiches', 'Chicken Wings', 'Vegetable Platter', 'Cheese Board', 'Cookies'],
-      serves: 8,
-      preparation_time: 90,
-      is_available: true,
-      image_url: 'https://images.unsplash.com/photo-1529042410759-befb1204b468?w=500'
-    }
-  ];
+  // ============================================================================\n  // NOTE: All data is now fetched from backend API\n  // No dummy data - ensures data integrity and real-time updates\n  // ============================================================================
 
   useEffect(() => {
     if (activeTab === 'orders') {
@@ -182,20 +136,23 @@ const FoodProviderDashboard = () => {
     }
   };
 
-  const fetchPackages = async () => {
+  /**\n   * Fetches food packages from backend API\n   * All packages are fetched with real-time availability status\n   */\n  const fetchPackages = async () => {
     try {
       setLoading(true);
-      // Replace dummy data with actual API call
+      // Fetch packages from API - no dummy data
       const response = await foodProviderAPI.getAllPackages();
       if (response.success) {
-        setPackages(response.data || []);
+        // Extract packages from response\n        const packagesData = response.data.packages || response.data || [];
+        setPackages(packagesData);
+        console.log('Loaded packages from backend:', packagesData.length);
       } else {
         console.error('Failed to fetch packages:', response.message);
+        toast.error('Failed to load packages');
         setPackages([]);
       }
     } catch (error) {
       console.error('Error fetching packages:', error);
-      toast.error('Failed to load packages');
+      toast.error('Failed to load packages. Please try again.');
       setPackages([]);
     } finally {
       setLoading(false);
@@ -802,7 +759,7 @@ const FoodProviderDashboard = () => {
         </div>
       </div>
 
-      {/* Tabs */}
+      {/* Tabs - Added Calendar View */}
       <div className="bg-white rounded-xl shadow-sm mb-6">
         <div className="border-b border-gray-200">
           <nav className="flex -mb-px">
@@ -832,6 +789,15 @@ const FoodProviderDashboard = () => {
                 }`}
             >
               Packages
+            </button>
+            <button
+              onClick={() => setActiveTab('calendar')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'calendar'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+            >
+              📅 Calendar
             </button>
             <button
               onClick={() => setActiveTab('analytics')}
@@ -1374,6 +1340,19 @@ const FoodProviderDashboard = () => {
               ))
             )}
           </div>
+        </div>
+      )}
+
+      {/* Calendar Tab - Shows booking dates */}
+      {activeTab === 'calendar' && (
+        <div className="bg-white rounded-xl shadow-sm p-6">
+          <BookingCalendar 
+            bookings={orders} 
+            userRole="food_provider"
+            onDateClick={(date, dayBookings) => {
+              console.log('Selected date:', date, 'Orders:', dayBookings);
+            }}
+          />
         </div>
       )}
 

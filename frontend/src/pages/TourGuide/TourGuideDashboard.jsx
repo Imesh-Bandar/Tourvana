@@ -1,6 +1,10 @@
+// ============================================================================
+// IMPORTS - Tour Guide Dashboard
+// ============================================================================
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
+import BookingCalendar from '../../components/Calendar/BookingCalendar';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -578,6 +582,15 @@ const TourGuideDashboard = () => {
               Itinerary
             </button>
             <button
+              onClick={() => setActiveTab('calendar')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'calendar'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+            >
+              📅 Calendar
+            </button>
+            <button
               onClick={() => setActiveTab('orders')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'orders'
                 ? 'border-orange-500 text-orange-600'
@@ -589,6 +602,19 @@ const TourGuideDashboard = () => {
           </nav>
         </div>
       </div>
+
+      {/* Calendar Tab - Shows all tour booking dates */}
+      {activeTab === 'calendar' && (
+        <div className="bg-white rounded-xl shadow-sm p-6">
+          <BookingCalendar 
+            bookings={bookings} 
+            userRole="tour_guide"
+            onDateClick={(date, dayBookings) => {
+              console.log('Selected date:', date, 'Bookings:', dayBookings);
+            }}
+          />
+        </div>
+      )}
 
       {/* Orders Tab - New Unified Booking System */}
       {activeTab === 'orders' && (

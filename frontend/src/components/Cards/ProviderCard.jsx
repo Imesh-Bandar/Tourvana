@@ -1,21 +1,54 @@
+// ============================================================================
+// IMPORT SECTION
+// ============================================================================
+// React core
 import React from 'react';
+
+// Heroicons - UI icons for enhanced visual elements
 import { 
-  MapPinIcon, 
-  StarIcon, 
-  ClockIcon, 
-  CurrencyDollarIcon,
-  UserGroupIcon,
-  BuildingStorefrontIcon,
-  CalendarDaysIcon,
-  BuildingOfficeIcon,
-  EyeIcon,
-  CalendarIcon,
-  CheckBadgeIcon
+  MapPinIcon,        // Location icon
+  StarIcon,          // Rating star (outline)
+  ClockIcon,         // Time/availability icon
+  CurrencyDollarIcon, // Price/payment icon
+  UserGroupIcon,     // Group size/people icon
+  BuildingStorefrontIcon, // Food provider icon
+  CalendarDaysIcon,  // Event/calendar icon
+  BuildingOfficeIcon, // Hotel/building icon
+  EyeIcon,           // View details icon
+  CalendarIcon,      // Booking calendar icon
+  CheckBadgeIcon     // Verification badge icon
 } from '@heroicons/react/24/outline';
-import { StarIcon as StarIconSolid } from '@heroicons/react/24/solid';
+import { StarIcon as StarIconSolid } from '@heroicons/react/24/solid'; // Filled star for ratings
+
+// Utility functions for image handling and fallbacks
 import { getProviderImage, getCategoryIcon, getImageWithFallback } from '../../utils/imageUtils';
 
+// ============================================================================
+// PROVIDER CARD COMPONENT
+// ============================================================================
+/**
+ * ProviderCard Component
+ * 
+ * Displays a provider's information in a card format with image, details,
+ * ratings, and action buttons. Used across browse pages for all provider types.
+ * 
+ * @param {Object} provider - Provider data object from backend
+ * @param {Function} onClick - Handler when card is clicked
+ * @param {Function} onViewDetails - Handler for view details button
+ * @param {Function} onBook - Handler for book/reserve button
+ * @param {Boolean} showDetails - Whether to show detailed information (default: true)
+ * @param {Boolean} showActions - Whether to show action buttons (default: true)
+ */
 const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = true, showActions = true }) => {
+  // ============================================================================
+  // HELPER FUNCTIONS SECTION
+  // ============================================================================
+  
+  /**
+   * Returns the appropriate icon component based on provider role
+   * @param {String} role - Provider role (food_provider, tour_guide, etc.)
+   * @returns {JSX.Element} Icon component
+   */
   const getRoleIcon = (role) => {
     switch (role) {
       case 'food_provider':
@@ -31,6 +64,11 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     }
   };
 
+  /**
+   * Returns color classes for price range badge
+   * @param {String} priceRange - Price range category (low, medium, high)
+   * @returns {String} Tailwind CSS classes for styling
+   */
   const getPriceRangeColor = (priceRange) => {
     switch (priceRange) {
       case 'low':
@@ -44,6 +82,11 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     }
   };
 
+  /**
+   * Formats price range into dollar signs for display
+   * @param {String} priceRange - Price range category
+   * @returns {String} Dollar sign representation ($, $$, $$$)
+   */
   const formatPriceRange = (priceRange) => {
     switch (priceRange) {
       case 'low':
@@ -57,6 +100,11 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     }
   };
 
+  /**
+   * Renders star icons based on rating value
+   * @param {Number} rating - Rating value (0-5)
+   * @returns {Array<JSX.Element>} Array of star icon components
+   */
   const renderRatingStars = (rating) => {
     const stars = [];
     const fullStars = Math.floor(rating);
@@ -83,6 +131,11 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     return stars;
   };
 
+  /**
+   * Gets the appropriate display name based on provider type
+   * Different provider types have different name fields
+   * @returns {String} Provider's display name
+   */
   const getDisplayName = () => {
     switch (provider.role) {
       case 'food_provider':
@@ -96,6 +149,10 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     }
   };
 
+  /**
+   * Generates subtitle text based on provider type and specializations
+   * @returns {String} Formatted subtitle string
+   */
   const getSubtitle = () => {
     switch (provider.role) {
       case 'tour_guide':
@@ -111,7 +168,11 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     }
   };
 
-  // Get appropriate image for the provider
+  /**
+   * Retrieves the best available image URL for the provider
+   * Falls back to default images if profile picture is not available
+   * @returns {String} Image URL
+   */
   const getProviderImageUrl = () => {
     if (provider.profile_picture) return provider.profile_picture;
     
@@ -129,13 +190,20 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     provider.role?.replace('_provider', '') || 'business'
   );
 
+  // ============================================================================
+  // UI RENDERING SECTION
+  // ============================================================================
+  
   return (
     <div 
       className="card-enhanced transition-smooth cursor-pointer group"
       onClick={() => onClick && onClick(provider)}
     >
-      {/* Image Section */}
-      <div className="relative h-52 bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden">
+      {/* ========================================
+          IMAGE SECTION WITH BADGES
+          Displays provider image with overlays
+      ======================================== */}
+      <div className="relative h-52 bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50 overflow-hidden">
         <img
           src={imageData.src}
           alt={getDisplayName()}
@@ -146,23 +214,23 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
         {/* Gradient Overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent"></div>
         
-        {/* Category Badge */}
-        <div className="absolute top-4 left-4">
+        {/* Category Badge - Shows provider type */}
+        <div className="absolute top-4 left-4 z-10">
           <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-white/90 backdrop-blur-sm text-gray-800 shadow-lg border border-white/20">
             <span className="mr-1.5 text-sm">{getCategoryIcon(provider.role)}</span>
             {provider.category || provider.role?.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
           </span>
         </div>
 
-        {/* Price Range Badge */}
-        <div className="absolute top-4 right-4">
+        {/* Price Range Badge - Shows relative pricing level */}
+        <div className="absolute top-4 right-4 z-10">
           <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-sm shadow-lg border border-white/20 ${getPriceRangeColor(provider.price_range)}`}>
             <CurrencyDollarIcon className="w-3.5 h-3.5 mr-1" />
             {formatPriceRange(provider.price_range)}
           </span>
         </div>
 
-        {/* Verified Badge */}
+        {/* Verified Badge - Shows if provider is verified */}
         {provider.verification_status === 'verified' && (
           <div className="absolute bottom-4 right-4">
             <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-500/90 text-white backdrop-blur-sm shadow-lg border border-green-400/30">
@@ -172,7 +240,7 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
           </div>
         )}
 
-        {/* Featured Badge */}
+        {/* Featured Badge - Highlights premium/featured providers */}
         {provider.featured && (
           <div className="absolute bottom-4 left-4">
             <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-500/90 text-white backdrop-blur-sm shadow-lg border border-orange-400/30">
@@ -182,9 +250,12 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
         )}
       </div>
 
-      {/* Content Section */}
-      <div className="card-padding">
-        {/* Header */}
+      {/* ========================================
+          CONTENT SECTION
+          Provider details, ratings, and info
+      ======================================== */}
+      <div className="card-padding bg-white">
+        {/* Header - Name, subtitle, and pricing */}
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1 mr-3">
             <h3 className="heading-tertiary text-gray-900 truncate mb-1">
@@ -204,14 +275,14 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
           )}
         </div>
 
-        {/* Description */}
+        {/* Description - Provider bio/description */}
         {showDetails && (provider.description || provider.bio) && (
           <p className="text-body text-gray-700 mb-4 line-clamp-2">
             {provider.description || provider.bio}
           </p>
         )}
 
-        {/* Rating and Reviews */}
+        {/* Rating and Reviews - Star rating display */}
         <div className="flex items-center mb-4">
           <div className="flex items-center mr-3">
             {renderRatingStars(provider.rating || 4.5)}
@@ -224,8 +295,8 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
           </span>
         </div>
 
-        {/* Additional Info */}
-        <div className="flex items-center justify-between text-small text-gray-500 mb-4">
+        {/* Additional Info - Availability and location */}
+        <div className="flex items-center justify-between text-small text-gray-600 mb-4">
           <div className="flex items-center">
             <ClockIcon className="w-4 h-4 mr-1.5 text-green-500" />
             <span className="font-medium">
@@ -244,7 +315,7 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
           )}
         </div>
 
-        {/* Tags/Specializations */}
+        {/* Tags/Specializations - Provider specialties and features */}
         {showDetails && (
           <div className="mb-4 flex flex-wrap gap-2">
             {(provider.specializations || provider.cuisine_type || provider.event_categories || provider.facilities || [])
@@ -265,7 +336,7 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
           </div>
         )}
 
-        {/* Action Buttons */}
+        {/* Action Buttons - View details and book now */}
         {showActions && (
           <div className="flex gap-3">
             <button

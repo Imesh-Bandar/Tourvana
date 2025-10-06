@@ -1,17 +1,26 @@
+// ============================================================================
+// IMPORT SECTION
+// ============================================================================
+// React core and routing
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+
+// Context and services
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
+
+// Heroicons for UI elements
 import {
-  MagnifyingGlassIcon,
-  AdjustmentsHorizontalIcon,
-  CalendarIcon,
-  MapPinIcon,
-  TicketIcon,
-  UserGroupIcon,
-  ClockIcon,
-  ChevronRightIcon
+  MagnifyingGlassIcon,      // Search icon
+  AdjustmentsHorizontalIcon, // Filter icon
+  CalendarIcon,              // Calendar/date icon
+  MapPinIcon,                // Location icon
+  TicketIcon,                // Ticket icon
+  UserGroupIcon,             // Attendees icon
+  ClockIcon,                 // Time icon
+  ChevronRightIcon,          // Arrow icon
+  ExclamationTriangleIcon    // Warning icon for non-tourists
 } from '@heroicons/react/24/outline';
 
 const EventsBrowsePage = () => {
@@ -205,8 +214,35 @@ const EventsBrowsePage = () => {
     setSearchQuery('');
   };
 
+  /**
+   * Navigate to event details page
+   * @param {String} eventId - Event ID
+   */
   const viewEventDetails = (eventId) => {
     navigate(`/events/${eventId}`);
+  };
+
+  /**
+   * Handle event booking - Only tourists can book event tickets
+   * Non-tourists will see an error message
+   * @param {Object} event - Event object
+   */
+  const handleBookEvent = (event) => {
+    // Check if user is logged in
+    if (!user) {
+      toast.error('Please login to book event tickets');
+      navigate('/signin');
+      return;
+    }
+
+    // IMPORTANT: Only tourists can book event tickets
+    if (user.primary_role !== 'tourist') {
+      toast.error('Only tourists can book event tickets. This feature is not available for providers.');
+      return;
+    }
+
+    // If user is tourist, proceed with booking
+    navigate(`/events/${event._id || event.id}`);
   };
 
   const formatDate = (dateString) => {
@@ -424,21 +460,56 @@ const EventsBrowsePage = () => {
                       {event.description}
                     </p>
 
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1 text-sm">
-                        <UserGroupIcon className="w-4 h-4 text-gray-500" />
-                        <span className="text-gray-600">
-                          {event.attendees?.length || 0} going
-                        </span>
-                      </div>
+                    {/* Action buttons based on user role */}
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1 text-sm">
+                          <UserGroupIcon className="w-4 h-4 text-gray-500" />
+                          <span className="text-gray-600">
+                            {event.attendees?.length || 0} going
+                          </span>
+                        </div>
 
-                      <button
-                        onClick={() => viewEventDetails(event._id || event.id)}
-                        className="flex items-center gap-1 text-sm text-orange-600 font-medium hover:text-orange-700"
-                      >
-                        View Details
-                        <ChevronRightIcon className="w-4 h-4" />
-                      </button>
+                        <button
+                          onClick={() => viewEventDetails(event._id || event.id)}
+                          className="flex items-center gap-1 text-sm text-orange-600 font-medium hover:text-orange-700"
+                        >
+                          View Details
+                          <ChevronRightIcon className="w-4 h-4" />
+                        </button>
+                      </div>
+                      
+                      {/* Book button - only for tourists */}
+                      {user ? (
+                        user.primary_role === 'tourist' ? (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleBookEvent(event);
+                            }}
+                            className="w-full mt-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-lg font-medium hover:from-orange-600 hover:to-amber-600 transition-all shadow-sm hover:shadow-md"
+                          >
+                            <TicketIcon className="w-4 h-4 inline mr-2" />
+                            Book Tickets
+                          </button>
+                        ) : (
+                          <div className="mt-2 px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg flex items-center gap-2">
+                            <ExclamationTriangleIcon className="w-4 h-4 text-gray-500" />
+                            <span className="text-xs text-gray-600">Tickets not available for providers</span>
+                          </div>
+                        )
+                      ) : (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate('/signin');
+                          }}
+                          className="w-full mt-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-lg font-medium hover:from-orange-600 hover:to-amber-600 transition-all shadow-sm hover:shadow-md"
+                        >
+                          <TicketIcon className="w-4 h-4 inline mr-2" />
+                          Login to Book
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
