@@ -24,8 +24,17 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   }
 
   const normalizedRole = user?.role || user?.primary_role;
-  if (allowedRoles.length > 0 && !allowedRoles.includes(normalizedRole)) {
-    return <Navigate to="/unauthorized" replace />;
+  if (allowedRoles.length > 0) {
+    if (!normalizedRole) return <Navigate to="/unauthorized" replace />;
+    // Special case: event ticket booking is tourist-only
+    const pathname = window.location?.pathname || '';
+    const isEventBookingFlow = pathname.startsWith('/booking/event-booking') || pathname.startsWith('/events/');
+    if (isEventBookingFlow && normalizedRole !== 'tourist') {
+      return <Navigate to="/unauthorized" replace />;
+    }
+    if (!allowedRoles.includes(normalizedRole)) {
+      return <Navigate to="/unauthorized" replace />;
+    }
   }
 
   return children;

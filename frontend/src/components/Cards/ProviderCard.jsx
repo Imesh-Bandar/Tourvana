@@ -15,6 +15,17 @@ import {
 import { StarIcon as StarIconSolid } from '@heroicons/react/24/solid';
 import { getProviderImage, getCategoryIcon, getImageWithFallback } from '../../utils/imageUtils';
 
+/**
+ * ProviderCard
+ *
+ * UI card used across listings to display a provider (food provider, tour guide, event manager, hotel manager).
+ *
+ * Sections:
+ * - Imports: icons, helpers
+ * - Helpers: role icon, price color/format, rating rendering, display text derivation
+ * - Component: image section, content section, actions
+ */
+
 const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = true, showActions = true }) => {
   const getRoleIcon = (role) => {
     switch (role) {
@@ -57,6 +68,7 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     }
   };
 
+  // Render star icons for a given numeric rating (0..5)
   const renderRatingStars = (rating) => {
     const stars = [];
     const fullStars = Math.floor(rating);
@@ -81,6 +93,22 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
       }
     }
     return stars;
+  };
+
+  // Safely derive rating and reviews from provider data (no dummy/randoms)
+  const getProviderRating = (provider) => {
+    const rating = provider?.rating ?? provider?.average_rating ?? 0;
+    const numeric = Number(rating);
+    return Number.isFinite(numeric) ? Math.min(Math.max(numeric, 0), 5) : 0;
+  };
+
+  const getReviewsCount = (provider) => {
+    return (
+      provider?.total_reviews ??
+      provider?.reviews_count ??
+      (Array.isArray(provider?.reviews) ? provider.reviews.length : 0) ??
+      0
+    );
   };
 
   const getDisplayName = () => {
@@ -128,6 +156,9 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     getProviderImageUrl(), 
     provider.role?.replace('_provider', '') || 'business'
   );
+
+  const ratingValue = getProviderRating(provider);
+  const reviewsCount = getReviewsCount(provider);
 
   return (
     <div 
@@ -214,13 +245,13 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
         {/* Rating and Reviews */}
         <div className="flex items-center mb-4">
           <div className="flex items-center mr-3">
-            {renderRatingStars(provider.rating || 4.5)}
+            {renderRatingStars(ratingValue)}
           </div>
           <span className="text-sm font-semibold text-gray-900 mr-2">
-            {(provider.rating || 4.5).toFixed(1)}
+            {ratingValue.toFixed(1)}
           </span>
           <span className="text-small text-gray-500">
-            ({provider.total_reviews || Math.floor(Math.random() * 50) + 10} reviews)
+            ({reviewsCount} reviews)
           </span>
         </div>
 

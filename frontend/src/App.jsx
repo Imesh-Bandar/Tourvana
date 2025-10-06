@@ -149,7 +149,7 @@ function App() {
             </ProtectedRoute>
           } />
           <Route path="/bookings/:type/:id" element={
-            <ProtectedRoute allowedRoles={['tourist']}>
+            <ProtectedRoute allowedRoles={['tourist', 'tour_guide', 'food_provider', 'event_manager', 'hotel_manager', 'admin']}>
               <BookingDetailsPage />
             </ProtectedRoute>
           } />

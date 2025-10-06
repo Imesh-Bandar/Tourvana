@@ -8,6 +8,16 @@ import {
   MapPinIcon
 } from '@heroicons/react/24/outline';
 
+/**
+ * BookingCalendar
+ *
+ * Generic monthly calendar with booking markers.
+ *
+ * Props:
+ * - bookings: array of bookings from any module
+ * - onDateClick(date, bookingsForDate): callback when a calendar day is selected
+ * - userRole: who is viewing (affects labels only)
+ */
 const BookingCalendar = ({ bookings, onDateClick, userRole }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(null);

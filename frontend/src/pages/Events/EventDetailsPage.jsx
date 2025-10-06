@@ -87,6 +87,13 @@ const EventDetailsPage = () => {
       navigate('/login', { state: { from: `/events/${eventId}` } });
       return;
     }
+
+    // Enforce tourist-only booking from UI layer as well
+    const role = user?.role || user?.primary_role;
+    if (role !== 'tourist') {
+      toast.error('Tickets are only available to tourists at the moment.');
+      return;
+    }
     
     try {
       const rawManager = event?.manager_id || event?.event_manager_id;
@@ -123,6 +130,13 @@ const EventDetailsPage = () => {
     if (!isAuthenticated) {
       toast.error('Please sign in to book tickets');
       navigate('/login', { state: { from: `/events/${eventId}` } });
+      return;
+    }
+
+    // Enforce tourist-only booking from UI layer as well
+    const role = user?.role || user?.primary_role;
+    if (role !== 'tourist') {
+      toast.error('Tickets are only available to tourists at the moment.');
       return;
     }
     

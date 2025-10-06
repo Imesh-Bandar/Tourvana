@@ -78,57 +78,7 @@ const FoodProviderDashboard = () => {
     image_url: ''
   });
 
-  // Dummy packages data
-  const dummyPackages = [
-    {
-      _id: '1',
-      name: 'Family Feast Package',
-      description: 'Perfect for family gatherings with a variety of dishes',
-      price: 89.99,
-      category: 'Family',
-      items: ['Grilled Chicken', 'Rice Pilaf', 'Garden Salad', 'Garlic Bread', 'Chocolate Cake'],
-      serves: 4,
-      preparation_time: 45,
-      is_available: true,
-      image_url: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=500'
-    },
-    {
-      _id: '2',
-      name: 'Romantic Dinner Package',
-      description: 'Intimate dinner for two with candlelit ambiance',
-      price: 65.99,
-      category: 'Romantic',
-      items: ['Lobster Tail', 'Filet Mignon', 'Caesar Salad', 'Red Wine', 'Tiramisu'],
-      serves: 2,
-      preparation_time: 60,
-      is_available: true,
-      image_url: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=500'
-    },
-    {
-      _id: '3',
-      name: 'Office Lunch Package',
-      description: 'Quick and healthy lunch option for busy professionals',
-      price: 25.99,
-      category: 'Business',
-      items: ['Grilled Salmon', 'Quinoa Bowl', 'Mixed Greens', 'Fruit Cup'],
-      serves: 1,
-      preparation_time: 20,
-      is_available: false,
-      image_url: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=500'
-    },
-    {
-      _id: '4',
-      name: 'Party Platter Package',
-      description: 'Great for parties and celebrations with finger foods',
-      price: 149.99,
-      category: 'Party',
-      items: ['Mini Sandwiches', 'Chicken Wings', 'Vegetable Platter', 'Cheese Board', 'Cookies'],
-      serves: 8,
-      preparation_time: 90,
-      is_available: true,
-      image_url: 'https://images.unsplash.com/photo-1529042410759-befb1204b468?w=500'
-    }
-  ];
+  // Removed dummy packages; packages are now sourced from API only
 
   useEffect(() => {
     if (activeTab === 'orders') {

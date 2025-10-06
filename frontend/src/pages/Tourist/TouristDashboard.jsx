@@ -24,6 +24,17 @@ import {
 } from '@heroicons/react/24/outline';
 import BookingCalendar from '../../components/Calendar/BookingCalendar';
 
+/**
+ * TouristDashboard
+ *
+ * Displays the tourist's bookings across all services with both list and calendar views.
+ * Sections:
+ * - Imports & role guard
+ * - State & effects (fetch bookings, stats)
+ * - Helpers (formatters, predicates)
+ * - Render (header, stats, tabs, filters, calendar/list)
+ */
+
 const TouristDashboard = () => {
   const navigate = useNavigate();
  
