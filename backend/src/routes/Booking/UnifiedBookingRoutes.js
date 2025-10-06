@@ -3,9 +3,7 @@ import { verifyToken } from '../../middleware/auth.js';
 import {
   getAllTouristBookings,
   getTouristBookingStatistics,
-  getAllProviderBookings,
-  getTouristDashboard,
-  getProviderDashboard
+  getAllProviderBookings
 } from '../../controller/booking/UnifiedBookingController.js';
 
 const router = express.Router();
@@ -41,19 +39,5 @@ router.get('/tourist/statistics', verifyToken, getTouristBookingStatistics);
  * @query {number} [limit=20] - Items per page
  */
 router.get('/provider/all', verifyToken, getAllProviderBookings);
-
-/**
- * @route GET /api/v1/unified-bookings/tourist/dashboard
- * @desc Get dashboard data for tourists (recent bookings + statistics)
- * @access Private (Tourist)
- */
-router.get('/tourist/dashboard', verifyToken, getTouristDashboard);
-
-/**
- * @route GET /api/v1/unified-bookings/provider/dashboard
- * @desc Get dashboard data for providers (recent bookings + statistics)
- * @access Private (Provider)
- */
-router.get('/provider/dashboard', verifyToken, getProviderDashboard);
 
 export default router;
