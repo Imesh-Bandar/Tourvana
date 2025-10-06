@@ -1,29 +1,60 @@
+// ============================================================================
+// IMPORT SECTION
+// ============================================================================
+// React core and routing
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+// Context and services
 import { AuthContext } from '../../context/AuthContext';
 import { tourGuideBookingAPI } from '../../services/api';
 import * as API from '../../services/api';
 import { toast } from 'react-hot-toast';
+
+// Components
 import TourBookingModal from '../../components/Booking/TourBookingModal';
+
+// Heroicons for UI elements
 import {
-  MagnifyingGlassIcon,
-  CalendarDaysIcon,
-  MapPinIcon,
-  StarIcon,
-  UserGroupIcon,
-  ClockIcon,
-  CameraIcon,
-  GlobeAltIcon,
-  CurrencyDollarIcon,
-  CheckCircleIcon
+  MagnifyingGlassIcon,   // Search icon
+  CalendarDaysIcon,      // Calendar icon
+  MapPinIcon,            // Location icon
+  StarIcon,              // Rating star icon
+  UserGroupIcon,         // People/group icon
+  ClockIcon,             // Time/duration icon
+  CameraIcon,            // Photography icon
+  GlobeAltIcon,          // Language/globe icon
+  CurrencyDollarIcon,    // Price icon
+  CheckCircleIcon        // Checkmark icon
 } from '@heroicons/react/24/outline';
 
+// ============================================================================
+// TOURS BROWSE PAGE COMPONENT
+// ============================================================================
+/**
+ * ToursBrowsePage Component
+ * 
+ * Browse and book tour packages with advanced filtering.
+ * Features:
+ * - Tour package listings from backend
+ * - Search and filter functionality
+ * - Tour type filtering
+ * - Duration and location filtering
+ * - Booking modal integration
+ * 
+ * @component
+ */
 const ToursBrowsePage = () => {
+  // ============================================================================
+  // STATE MANAGEMENT
+  // ============================================================================
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
+  
+  // Data states
   const [loading, setLoading] = useState(false);
-  const [tours, setTours] = useState([]);
-  const [selectedTour, setSelectedTour] = useState(null);
+  const [tours, setTours] = useState([]);                    // All tour packages
+  const [selectedTour, setSelectedTour] = useState(null);    // Currently selected tour
   const [showBookingModal, setShowBookingModal] = useState(false);
 
   const [filters, setFilters] = useState({
@@ -47,10 +78,25 @@ const ToursBrowsePage = () => {
   });
 
 
+  // ============================================================================
+  // LIFECYCLE HOOKS
+  // ============================================================================
+  
+  /**
+   * Fetch tours when filters change
+   */
   useEffect(() => {
     fetchTours();
   }, [filters]);
 
+  // ============================================================================
+  // API FUNCTIONS
+  // ============================================================================
+  
+  /**
+   * Fetches all tour packages from backend API
+   * Formats the data for display in the UI
+   */
   const fetchTours = async () => {
     try {
       setLoading(true);
@@ -111,6 +157,15 @@ const ToursBrowsePage = () => {
     }
   };
 
+  // ============================================================================
+  // FILTER FUNCTIONS
+  // ============================================================================
+  
+  /**
+   * Updates a specific filter value
+   * @param {String} key - Filter key to update
+   * @param {any} value - New filter value
+   */
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({
       ...prev,
@@ -118,6 +173,15 @@ const ToursBrowsePage = () => {
     }));
   };
 
+  // ============================================================================
+  // BOOKING FUNCTIONS
+  // ============================================================================
+  
+  /**
+   * Handles tour booking action
+   * Validates user authentication and role before opening booking modal
+   * @param {Object} tour - Tour package object
+   */
   const handleBookTour = (tour) => {
     if (!user) {
       toast.error('Please login to book tours');
@@ -143,6 +207,11 @@ const ToursBrowsePage = () => {
     });
   };
 
+  /**
+   * Updates the number of travelers in booking form
+   * Adjusts the traveler names array accordingly
+   * @param {Number} count - Number of travelers
+   */
   const updateTravelerCount = (count) => {
     const newNames = Array(count).fill('').map((_, i) => bookingData.traveler_names[i] || '');
     setBookingData(prev => ({
@@ -152,6 +221,11 @@ const ToursBrowsePage = () => {
     }));
   };
 
+  /**
+   * Updates a specific traveler's name
+   * @param {Number} index - Traveler index in the array
+   * @param {String} name - Traveler's name
+   */
   const updateTravelerNames = (index, name) => {
     const newNames = [...bookingData.traveler_names];
     newNames[index] = name;
@@ -161,11 +235,19 @@ const ToursBrowsePage = () => {
     }));
   };
 
+  /**
+   * Calculates total booking price
+   * @returns {Number} Total price (price per person × number of travelers)
+   */
   const calculateTotalPrice = () => {
     if (!selectedTour) return 0;
     return selectedTour.price_per_person * bookingData.number_of_travelers;
   };
 
+  /**
+   * Submits the tour booking to backend API
+   * Creates booking with all traveler details and preferences
+   */
   const submitBooking = async () => {
     if (!selectedTour) return;
 
@@ -224,9 +306,16 @@ const ToursBrowsePage = () => {
     return true;
   });
 
+  // ============================================================================
+  // UI RENDERING
+  // ============================================================================
+  
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
+      {/* ========================================
+          HEADER SECTION
+          Page title and description
+      ======================================== */}
       <div className="bg-white shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <h1 className="text-3xl font-bold text-gray-900">Browse Tours & Experiences</h1>
@@ -235,7 +324,10 @@ const ToursBrowsePage = () => {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Filters */}
+        {/* ========================================
+            FILTERS SECTION
+            Search, location, type, and date filters
+        ======================================== */}
         <div className="bg-white rounded-xl shadow-sm p-6 mb-8">
           <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
             <div>
@@ -306,7 +398,10 @@ const ToursBrowsePage = () => {
           </div>
         </div>
 
-        {/* Tours Grid */}
+        {/* ========================================
+            TOURS GRID
+            Displays all filtered tour packages
+        ======================================== */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {loading ? (
             <div className="col-span-full text-center py-12">
@@ -400,7 +495,10 @@ const ToursBrowsePage = () => {
         </div>
       </div>
 
-      {/* Enhanced Booking Modal */}
+      {/* ========================================
+          BOOKING MODAL
+          Tour booking form with traveler details
+      ======================================== */}
       {showBookingModal && selectedTour && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">

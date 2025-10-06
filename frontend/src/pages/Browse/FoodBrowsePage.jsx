@@ -1,27 +1,57 @@
+// ============================================================================
+// IMPORT SECTION
+// ============================================================================
+// React core and routing
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+// Context and services
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
+
+// Heroicons for UI elements
 import {
-  MagnifyingGlassIcon,
-  FunnelIcon,
-  StarIcon,
-  MapPinIcon,
-  UserGroupIcon,
-  PlusIcon, // Add the missing PlusIcon import
-  XMarkIcon
+  MagnifyingGlassIcon,  // Search icon
+  FunnelIcon,           // Filter icon
+  StarIcon,             // Rating star icon
+  MapPinIcon,           // Location icon
+  UserGroupIcon,        // People/capacity icon
+  PlusIcon,             // Add to cart icon
+  XMarkIcon             // Close/remove icon
 } from '@heroicons/react/24/outline';
 
+// ============================================================================
+// FOOD BROWSE PAGE COMPONENT
+// ============================================================================
+/**
+ * FoodBrowsePage Component
+ * 
+ * Browse food packages and individual menu items from food providers.
+ * Features:
+ * - Dual view: Packages and Individual Items
+ * - Search and advanced filtering
+ * - Cart integration
+ * - Price and dietary filtering
+ * - Item details modal
+ * 
+ * @component
+ */
 const FoodBrowsePage = () => {
+  // ============================================================================
+  // STATE MANAGEMENT
+  // ============================================================================
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
 
+  // Data states
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState('packages');
-  const [packages, setPackages] = useState([]);
-  const [menuItems, setMenuItems] = useState([]);
-  const [cartCount, setCartCount] = useState(0);
+  const [activeTab, setActiveTab] = useState('packages');    // 'packages' or 'items'
+  const [packages, setPackages] = useState([]);              // Food packages
+  const [menuItems, setMenuItems] = useState([]);            // Individual menu items
+  const [cartCount, setCartCount] = useState(0);             // Cart item count
+  
+  // UI states
   const [showFilters, setShowFilters] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
@@ -36,6 +66,13 @@ const FoodBrowsePage = () => {
     is_available: true
   });
 
+  // ============================================================================
+  // LIFECYCLE HOOKS
+  // ============================================================================
+  
+  /**
+   * Fetch food data and cart count when component mounts or dependencies change
+   */
   useEffect(() => {
     fetchFoodData();
     if (user) {
@@ -43,6 +80,14 @@ const FoodBrowsePage = () => {
     }
   }, [activeTab, filters, user]);
 
+  // ============================================================================
+  // API FUNCTIONS
+  // ============================================================================
+  
+  /**
+   * Fetches food packages and menu items from backend API
+   * Handles both data types and provides fallback for empty responses
+   */
   const fetchFoodData = async () => {
     try {
       setLoading(true);
@@ -139,6 +184,16 @@ const FoodBrowsePage = () => {
   };
 
   // Apply filters to packages or menu items
+  // ============================================================================
+  // FILTER FUNCTIONS
+  // ============================================================================
+  
+  /**
+   * Applies all active filters to items list
+   * @param {Array} items - Items to filter
+   * @param {String} type - Type of items ('packages' or 'menu_items')
+   * @returns {Array} Filtered items
+   */
   const applyFilters = (items, type) => {
     return items.filter(item => {
       // Search query filter
@@ -187,6 +242,10 @@ const FoodBrowsePage = () => {
     });
   };
 
+  /**
+   * Fetches current cart item count from backend
+   * Used to display cart badge
+   */
   const fetchCartCount = async () => {
     try {
       const response = await api.cart.getCartCount();
@@ -206,10 +265,24 @@ const FoodBrowsePage = () => {
     }
   };
 
+  /**
+   * Updates a specific filter value
+   * @param {String} key - Filter key to update
+   * @param {any} value - New filter value
+   */
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }));
   };
 
+  // ============================================================================
+  // CART FUNCTIONS
+  // ============================================================================
+  
+  /**
+   * Adds an item to the shopping cart
+   * @param {Object} item - Food item or package to add
+   * @param {String} type - Type: 'package' or 'food_item'
+   */
   const addToCart = async (item, type = 'food_item') => {
     if (!user) {
       toast.error('Please login to add items to cart');
@@ -237,10 +310,22 @@ const FoodBrowsePage = () => {
     }
   };
 
+  /**
+   * Navigates to cart/checkout page
+   */
   const proceedToCheckout = () => {
     navigate('/cart');
   };
 
+  // ============================================================================
+  // UTILITY FUNCTIONS
+  // ============================================================================
+  
+  /**
+   * Extracts and converts item price from various formats
+   * @param {Object} item - Item with price property
+   * @returns {Number} Price as number
+   */
   const getItemPrice = (item) => {
     const price = item?.price ?? item?.total_price;
     if (price && typeof price === 'object' && price.$numberDecimal) {
@@ -250,6 +335,11 @@ const FoodBrowsePage = () => {
     return parseFloat(price || 0);
   };
 
+  /**
+   * Formats price for display (2 decimal places)
+   * @param {Number|Object} price - Price value or price object
+   * @returns {String} Formatted price string
+   */
   const formatPrice = (price) => {
     if (price && typeof price === 'object' && price.$numberDecimal) {
       return parseFloat(price.$numberDecimal).toFixed(2);
@@ -257,6 +347,9 @@ const FoodBrowsePage = () => {
     return (typeof price === 'number' ? price : parseFloat(price || 0)).toFixed(2);
   };
 
+  /**
+   * Resets all filters to default values
+   */
   const clearFilters = () => {
     setFilters({
       search_query: '',
@@ -268,6 +361,10 @@ const FoodBrowsePage = () => {
     });
   };
 
+  /**
+   * Fetches and displays detailed information for an item
+   * @param {Object} item - Item to view details for
+   */
   const viewItemDetails = async (item) => {
     try {
       setDetailsLoading(true);
@@ -302,9 +399,16 @@ const FoodBrowsePage = () => {
     }
   };
 
+  // ============================================================================
+  // UI RENDERING
+  // ============================================================================
+  
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
+      {/* ========================================
+          HERO HEADER SECTION
+          Statistics and page title
+      ======================================== */}
       <div className="bg-gradient-to-r from-orange-500 to-pink-500 text-white py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
@@ -328,7 +432,10 @@ const FoodBrowsePage = () => {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Cart Summary */}
+        {/* ========================================
+            CART SUMMARY BAR
+            Shows current cart items
+        ======================================== */}
         {user && cartCount > 0 && (
           <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-6">
             <div className="flex items-center justify-between">
@@ -348,7 +455,10 @@ const FoodBrowsePage = () => {
           </div>
         )}
 
-        {/* Tabs and Filters */}
+        {/* ========================================
+            TABS AND FILTERS SECTION
+            Toggle between packages and items
+        ======================================== */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
           {/* Tab Navigation */}
           <div className="flex items-center justify-between mb-6">
@@ -453,7 +563,10 @@ const FoodBrowsePage = () => {
           )}
         </div>
 
-        {/* Content */}
+        {/* ========================================
+            CONTENT GRID
+            Displays packages or menu items
+        ======================================== */}
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
@@ -626,7 +739,10 @@ const FoodBrowsePage = () => {
         )}
       </div>
 
-      {/* Floating Cart Button */}
+      {/* ========================================
+          FLOATING CART BUTTON
+          Quick access to cart
+      ======================================== */}
       {user && cartCount > 0 && (
         <div className="fixed bottom-6 right-6 z-50">
           <button
@@ -641,7 +757,10 @@ const FoodBrowsePage = () => {
         </div>
       )}
 
-      {/* Item Details Modal */}
+      {/* ========================================
+          ITEM DETAILS MODAL
+          Shows full item/package details
+      ======================================== */}
       {showDetailsModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
           <div className="bg-white rounded-xl max-w-2xl w-full p-6 my-8 max-h-[90vh] overflow-y-auto">

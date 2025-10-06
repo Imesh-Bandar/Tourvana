@@ -1,30 +1,63 @@
+// ============================================================================
+// IMPORT SECTION
+// ============================================================================
+// React core and routing
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+// Context and services
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
+
+// Heroicons for UI elements
 import {
-  MagnifyingGlassIcon,
-  FunnelIcon,
-  StarIcon,
-  MapPinIcon,
-  UserGroupIcon,
-  HomeIcon
+  MagnifyingGlassIcon,  // Search icon
+  FunnelIcon,           // Filter icon
+  StarIcon,             // Rating star icon
+  MapPinIcon,           // Location icon
+  UserGroupIcon,        // People/capacity icon
+  HomeIcon              // Hotel/building icon
 } from '@heroicons/react/24/outline';
 
+// ============================================================================
+// HOTELS BROWSE PAGE COMPONENT
+// ============================================================================
+/**
+ * HotelsBrowsePage Component
+ * 
+ * Browse and search hotels with advanced filtering options.
+ * Features:
+ * - Real-time search and filtering
+ * - Price range filtering
+ * - Rating-based filtering
+ * - Amenities filtering
+ * - Location-based search
+ * 
+ * @component
+ */
 const HotelsBrowsePage = () => {
+  // ============================================================================
+  // STATE MANAGEMENT
+  // ============================================================================
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
+  
+  // Data states
   const [loading, setLoading] = useState(true);
-  const [hotels, setHotels] = useState([]);
-  const [filteredHotels, setFilteredHotels] = useState([]);
+  const [hotels, setHotels] = useState([]);              // All hotels from backend
+  const [filteredHotels, setFilteredHotels] = useState([]); // Filtered results
+  
+  // UI states
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  
+  // Filter states
   const [filters, setFilters] = useState({
-    location: '',
-    priceRange: '',
-    rating: '',
-    amenities: []
+    location: '',      // Location search
+    priceRange: '',    // Price range filter
+    rating: '',        // Minimum rating filter
+    amenities: []      // Selected amenities
   });
 
   const amenitiesList = [
@@ -41,14 +74,32 @@ const HotelsBrowsePage = () => {
     { label: 'Luxury ($200+)', value: '200-999999' }
   ];
 
+  // ============================================================================
+  // LIFECYCLE HOOKS
+  // ============================================================================
+  
+  /**
+   * Fetch hotels on component mount
+   */
   useEffect(() => {
     fetchHotels();
   }, []);
 
+  /**
+   * Apply filters whenever hotels, search query, or filters change
+   */
   useEffect(() => {
     applyFilters();
   }, [hotels, searchQuery, filters]);
 
+  // ============================================================================
+  // API FUNCTIONS
+  // ============================================================================
+  
+  /**
+   * Fetches all hotels from backend API
+   * Uses public endpoint to get hotel listings with details
+   */
   const fetchHotels = async () => {
     try {
       setLoading(true);
@@ -74,6 +125,14 @@ const HotelsBrowsePage = () => {
     }
   };
 
+  // ============================================================================
+  // FILTER FUNCTIONS
+  // ============================================================================
+  
+  /**
+   * Applies all active filters to the hotels list
+   * Filters include: search query, location, price range, rating, and amenities
+   */
   const applyFilters = () => {
     let filtered = [...hotels];
 
@@ -124,6 +183,11 @@ const HotelsBrowsePage = () => {
     setFilteredHotels(filtered);
   };
 
+  /**
+   * Updates a specific filter value
+   * @param {String} key - Filter key to update
+   * @param {any} value - New filter value
+   */
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({
       ...prev,
@@ -131,6 +195,10 @@ const HotelsBrowsePage = () => {
     }));
   };
 
+  /**
+   * Toggles an amenity filter on/off
+   * @param {String} amenity - Amenity name to toggle
+   */
   const handleAmenityToggle = (amenity) => {
     setFilters(prev => {
       const currentAmenities = [...prev.amenities];
@@ -149,6 +217,9 @@ const HotelsBrowsePage = () => {
     });
   };
 
+  /**
+   * Resets all filters and search query to default values
+   */
   const handleReset = () => {
     setSearchQuery('');
     setFilters({
@@ -159,13 +230,24 @@ const HotelsBrowsePage = () => {
     });
   };
 
+  /**
+   * Navigate to hotel details page
+   * @param {String} hotelId - Hotel ID to view
+   */
   const viewHotelDetails = (hotelId) => {
     navigate(`/hotel/${hotelId}`);
   };
 
+  // ============================================================================
+  // UI RENDERING
+  // ============================================================================
+  
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
+      {/* ========================================
+          HERO HEADER SECTION
+          Search bar and filters toggle
+      ======================================== */}
       <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
@@ -197,7 +279,10 @@ const HotelsBrowsePage = () => {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Filters */}
+        {/* ========================================
+            FILTERS SECTION
+            Advanced filtering options
+        ======================================== */}
         {showFilters && (
           <div className="bg-white rounded-xl shadow-md p-6 mb-8">
             <div className="flex justify-between items-center mb-4">
@@ -277,7 +362,9 @@ const HotelsBrowsePage = () => {
           </div>
         )}
 
-        {/* Results count */}
+        {/* ========================================
+            RESULTS COUNT & SORTING
+        ======================================== */}
         <div className="flex justify-between items-center mb-6">
           <p className="text-gray-600">
             {loading ? 'Loading hotels...' : `${filteredHotels.length} hotels found`}
@@ -304,7 +391,10 @@ const HotelsBrowsePage = () => {
           </div>
         </div>
 
-        {/* Hotels Grid */}
+        {/* ========================================
+            HOTELS GRID
+            Displays all filtered hotels
+        ======================================== */}
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
