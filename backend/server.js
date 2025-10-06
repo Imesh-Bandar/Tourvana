@@ -35,6 +35,8 @@ import foodMenuBookingRoutes from "./src/routes/Booking/FoodMenuBookingRoutes.js
 import foodPackageBookingRoutes from "./src/routes/Booking/FoodPackageBookingRoutes.js";
 import eventTicketBookingRoutes from "./src/routes/Booking/EventTicketBookingRoutes.js";
 import unifiedBookingRoutes from "./src/routes/Booking/UnifiedBookingRoutes.js";
+import bookingActionRoutes from "./src/routes/Booking/BookingActionRoutes.js";
+import bookingRouterRoutes from "./src/routes/Booking/BookingRouterRoutes.js";
 import tourGuideReportRoutes from "./src/routes/TourGuide/TourGuideReportRoutes.js";
 import eventManagerReportRoutes from "./src/routes/EventManager/EventManagerReportRoutes.js";
 import foodProviderReportRoutes from "./src/routes/Food/FoodProviderReportRoutes.js";
@@ -163,6 +165,8 @@ app.use('/api/v1/food-menu-bookings', foodMenuBookingRoutes);
 app.use('/api/v1/food-package-bookings', foodPackageBookingRoutes);
 app.use('/api/v1/event-ticket-bookings', eventTicketBookingRoutes);
 app.use('/api/v1/unified-bookings', unifiedBookingRoutes);
+app.use('/api/v1/booking-actions', bookingActionRoutes);
+app.use('/api/v1/booking-router', bookingRouterRoutes);
 
 // Public API routes (no authentication required)
 app.use('/api/v1/public/events', publicEventRoutes);
