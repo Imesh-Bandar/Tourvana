@@ -408,8 +408,374 @@ export const getAllProviderBookings = async (req, res) => {
   }
 };
 
+/**
+ * Get dashboard data for tourists (all bookings with quick stats)
+ */
+export const getTouristDashboard = async (req, res) => {
+  try {
+    const touristId = req.user.userId;
+    const { page = 1, limit = 10 } = req.query;
+    const pageNum = parseInt(page);
+    const pageSize = Math.min(parseInt(limit), 50);
+    const skip = (pageNum - 1) * pageSize;
+
+    // Get recent bookings (last 10)
+    const recentBookingsPromises = [
+      TourGuideBooking.find({ tourist_id: touristId })
+        .populate('tour_guide_id', 'name profile_picture')
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .lean(),
+      FoodMenuBooking.find({ tourist_id: touristId })
+        .populate('provider_id', 'name profile_picture')
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .lean(),
+      FoodPackageBooking.find({ tourist_id: touristId })
+        .populate('provider_id', 'name profile_picture')
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .lean(),
+      EventTicketBooking.find({ tourist_id: touristId })
+        .populate('event_manager_id', 'name profile_picture')
+        .populate('event_id', 'title event_date')
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .lean()
+    ];
+
+    const [tourBookings, foodMenuBookings, foodPackageBookings, eventBookings] = 
+      await Promise.all(recentBookingsPromises);
+
+    // Combine and format recent bookings
+    let recentBookings = [];
+    
+    tourBookings.forEach(booking => {
+      recentBookings.push({
+        ...booking,
+        booking_type: 'tour_guide',
+        provider_name: booking.tour_guide_id?.name,
+        provider_image: booking.tour_guide_id?.profile_picture
+      });
+    });
+
+    foodMenuBookings.forEach(booking => {
+      recentBookings.push({
+        ...booking,
+        booking_type: 'food_menu',
+        provider_name: booking.provider_id?.name,
+        provider_image: booking.provider_id?.profile_picture
+      });
+    });
+
+    foodPackageBookings.forEach(booking => {
+      recentBookings.push({
+        ...booking,
+        booking_type: 'food_package',
+        provider_name: booking.provider_id?.name,
+        provider_image: booking.provider_id?.profile_picture
+      });
+    });
+
+    eventBookings.forEach(booking => {
+      recentBookings.push({
+        ...booking,
+        booking_type: 'event_ticket',
+        provider_name: booking.event_manager_id?.name,
+        provider_image: booking.event_manager_id?.profile_picture,
+        event_title: booking.event_id?.title,
+        event_date: booking.event_id?.event_date
+      });
+    });
+
+    // Sort by creation date
+    recentBookings.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    recentBookings = recentBookings.slice(0, 10);
+
+    // Get statistics
+    const statsPromises = [
+      TourGuideBooking.aggregate([
+        { $match: { tourist_id: touristId } },
+        { $group: { _id: '$status', count: { $sum: 1 }, total_amount: { $sum: '$total_amount' } } }
+      ]),
+      FoodMenuBooking.aggregate([
+        { $match: { tourist_id: touristId } },
+        { $group: { _id: '$status', count: { $sum: 1 }, total_amount: { $sum: '$total_amount' } } }
+      ]),
+      FoodPackageBooking.aggregate([
+        { $match: { tourist_id: touristId } },
+        { $group: { _id: '$status', count: { $sum: 1 }, total_amount: { $sum: '$total_amount' } } }
+      ]),
+      EventTicketBooking.aggregate([
+        { $match: { tourist_id: touristId } },
+        { $group: { _id: '$status', count: { $sum: 1 }, total_amount: { $sum: '$total_amount' } } }
+      ])
+    ];
+
+    const [tourStats, foodMenuStats, foodPackageStats, eventStats] = 
+      await Promise.all(statsPromises);
+
+    // Process statistics
+    const processStats = (stats) => {
+      const result = { total: 0, pending: 0, confirmed: 0, completed: 0, cancelled: 0, total_spent: 0 };
+      stats.forEach(stat => {
+        result.total += stat.count;
+        result.total_spent += stat.total_amount || 0;
+        if (result.hasOwnProperty(stat._id)) {
+          result[stat._id] = stat.count;
+        }
+      });
+      return result;
+    };
+
+    const statistics = {
+      tour_guide: processStats(tourStats),
+      food_menu: processStats(foodMenuStats),
+      food_package: processStats(foodPackageStats),
+      event_ticket: processStats(eventStats)
+    };
+
+    // Calculate overall stats
+    const overallStats = {
+      total_bookings: Object.values(statistics).reduce((sum, stat) => sum + stat.total, 0),
+      total_spent: Object.values(statistics).reduce((sum, stat) => sum + stat.total_spent, 0),
+      pending_bookings: Object.values(statistics).reduce((sum, stat) => sum + stat.pending, 0),
+      confirmed_bookings: Object.values(statistics).reduce((sum, stat) => sum + stat.confirmed, 0),
+      completed_bookings: Object.values(statistics).reduce((sum, stat) => sum + stat.completed, 0)
+    };
+
+    res.status(200).json({
+      success: true,
+      data: {
+        recent_bookings: recentBookings,
+        statistics,
+        overall_stats: overallStats
+      }
+    });
+
+  } catch (error) {
+    console.error('Get tourist dashboard error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching dashboard data',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+    });
+  }
+};
+
+/**
+ * Get dashboard data for providers (bookings they need to manage)
+ */
+export const getProviderDashboard = async (req, res) => {
+  try {
+    const providerId = req.user.userId;
+    const user = await User.findById(providerId);
+    
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    let bookingsPromises = [];
+    let statsPromises = [];
+
+    // Get bookings based on provider role
+    if (user.primary_role === 'tour_guide') {
+      bookingsPromises.push(
+        TourGuideBooking.find({ tour_guide_id: providerId })
+          .populate('tourist_id', 'name email profile_picture')
+          .populate('trip_package_id', 'package_name')
+          .sort({ createdAt: -1 })
+          .limit(10)
+          .lean()
+      );
+      
+      statsPromises.push(
+        TourGuideBooking.aggregate([
+          { $match: { tour_guide_id: providerId } },
+          { $group: { _id: '$status', count: { $sum: 1 }, total_amount: { $sum: '$total_amount' } } }
+        ])
+      );
+    }
+
+    if (user.primary_role === 'food_provider') {
+      bookingsPromises.push(
+        FoodMenuBooking.find({ provider_id: providerId })
+          .populate('tourist_id', 'name email profile_picture')
+          .sort({ createdAt: -1 })
+          .limit(5)
+          .lean()
+      );
+      
+      bookingsPromises.push(
+        FoodPackageBooking.find({ provider_id: providerId })
+          .populate('tourist_id', 'name email profile_picture')
+          .populate('package_id', 'name')
+          .sort({ createdAt: -1 })
+          .limit(5)
+          .lean()
+      );
+
+      statsPromises.push(
+        FoodMenuBooking.aggregate([
+          { $match: { provider_id: providerId } },
+          { $group: { _id: '$status', count: { $sum: 1 }, total_amount: { $sum: '$total_amount' } } }
+        ])
+      );
+
+      statsPromises.push(
+        FoodPackageBooking.aggregate([
+          { $match: { provider_id: providerId } },
+          { $group: { _id: '$status', count: { $sum: 1 }, total_amount: { $sum: '$total_amount' } } }
+        ])
+      );
+    }
+
+    if (user.primary_role === 'event_manager') {
+      bookingsPromises.push(
+        EventTicketBooking.find({ event_manager_id: providerId })
+          .populate('tourist_id', 'name email profile_picture')
+          .populate('event_id', 'title event_date')
+          .sort({ createdAt: -1 })
+          .limit(10)
+          .lean()
+      );
+
+      statsPromises.push(
+        EventTicketBooking.aggregate([
+          { $match: { event_manager_id: providerId } },
+          { $group: { _id: '$status', count: { $sum: 1 }, total_amount: { $sum: '$total_amount' } } }
+        ])
+      );
+    }
+
+    const [bookingResults, statsResults] = await Promise.all([
+      Promise.all(bookingsPromises),
+      Promise.all(statsPromises)
+    ]);
+
+    // Format bookings
+    let allBookings = [];
+    let bookingIndex = 0;
+
+    if (user.primary_role === 'tour_guide') {
+      const tourBookings = bookingResults[bookingIndex++] || [];
+      tourBookings.forEach(booking => {
+        allBookings.push({
+          ...booking,
+          booking_type: 'tour_guide',
+          tourist_name: booking.tourist_id?.name,
+          tourist_email: booking.tourist_id?.email
+        });
+      });
+    }
+
+    if (user.primary_role === 'food_provider') {
+      const foodMenuBookings = bookingResults[bookingIndex++] || [];
+      const foodPackageBookings = bookingResults[bookingIndex++] || [];
+      
+      foodMenuBookings.forEach(booking => {
+        allBookings.push({
+          ...booking,
+          booking_type: 'food_menu',
+          tourist_name: booking.tourist_id?.name,
+          tourist_email: booking.tourist_id?.email
+        });
+      });
+
+      foodPackageBookings.forEach(booking => {
+        allBookings.push({
+          ...booking,
+          booking_type: 'food_package',
+          tourist_name: booking.tourist_id?.name,
+          tourist_email: booking.tourist_id?.email,
+          package_name: booking.package_id?.name
+        });
+      });
+    }
+
+    if (user.primary_role === 'event_manager') {
+      const eventBookings = bookingResults[bookingIndex++] || [];
+      eventBookings.forEach(booking => {
+        allBookings.push({
+          ...booking,
+          booking_type: 'event_ticket',
+          tourist_name: booking.tourist_id?.name,
+          tourist_email: booking.tourist_id?.email,
+          event_title: booking.event_id?.title,
+          event_date: booking.event_id?.event_date
+        });
+      });
+    }
+
+    // Sort bookings by creation date
+    allBookings.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    // Process statistics
+    const processStats = (stats) => {
+      const result = { 
+        total: 0, 
+        pending: 0, 
+        accepted: 0, 
+        confirmed: 0, 
+        rejected: 0, 
+        completed: 0, 
+        cancelled: 0, 
+        total_revenue: 0 
+      };
+      stats.forEach(stat => {
+        result.total += stat.count;
+        result.total_revenue += stat.total_amount || 0;
+        if (result.hasOwnProperty(stat._id)) {
+          result[stat._id] = stat.count;
+        }
+      });
+      return result;
+    };
+
+    let combinedStats = { 
+      total: 0, 
+      pending: 0, 
+      accepted: 0, 
+      confirmed: 0, 
+      rejected: 0, 
+      completed: 0, 
+      cancelled: 0, 
+      total_revenue: 0 
+    };
+
+    statsResults.forEach(stats => {
+      const processed = processStats(stats);
+      Object.keys(processed).forEach(key => {
+        combinedStats[key] += processed[key];
+      });
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        recent_bookings: allBookings,
+        statistics: combinedStats,
+        provider_role: user.primary_role
+      }
+    });
+
+  } catch (error) {
+    console.error('Get provider dashboard error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching dashboard data',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Fetch failed'
+    });
+  }
+};
+
 export default {
   getAllTouristBookings,
   getTouristBookingStatistics,
-  getAllProviderBookings
+  getAllProviderBookings,
+  getTouristDashboard,
+  getProviderDashboard
 };
