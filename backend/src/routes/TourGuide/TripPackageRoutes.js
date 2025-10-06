@@ -7,7 +7,7 @@ import {
   updateTripPackage,
   deleteTripPackage,
   getMyTripPackages
-} from '../../controller/TourGuide/tripPackageController.js';
+} from '../../controller/TourGuide/TripPackageController.js';
 
 const router = express.Router();
 

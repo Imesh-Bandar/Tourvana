@@ -3,12 +3,12 @@ import { verifyToken } from '../../middleware/auth.js';
 import {
   createEventTicketBooking,
   getTouristEventTicketBookings,
-  getEventManagerTicketBookings,
+  getProviderEventTicketBookings,
   getEventTicketBookingDetails,
   acceptEventTicketBooking,
   confirmEventTicketBooking,
   rejectEventTicketBooking,
-  checkInEventTicket,
+  checkInEventTicketBooking,
   cancelEventTicketBooking
 } from '../../controller/booking/EventTicketBookingController.js';
 
@@ -29,11 +29,11 @@ router.post('/', verifyToken, createEventTicketBooking);
 router.get('/tourist', verifyToken, getTouristEventTicketBookings);
 
 /**
- * @route GET /api/v1/event-ticket-bookings/event-manager
+ * @route GET /api/v1/event-ticket-bookings/provider
  * @desc Get all event ticket bookings for event manager
  * @access Private (Event Manager)
  */
-router.get('/event-manager', verifyToken, getEventManagerTicketBookings);
+router.get('/provider', verifyToken, getProviderEventTicketBookings);
 
 /**
  * @route GET /api/v1/event-ticket-bookings/:bookingId
@@ -68,7 +68,7 @@ router.put('/:bookingId/reject', verifyToken, rejectEventTicketBooking);
  * @desc Check-in attendee at event
  * @access Private (Event Manager)
  */
-router.put('/:bookingId/checkin', verifyToken, checkInEventTicket);
+router.put('/:bookingId/checkin', verifyToken, checkInEventTicketBooking);
 
 /**
  * @route PUT /api/v1/event-ticket-bookings/:bookingId/cancel
