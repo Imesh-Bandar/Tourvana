@@ -503,9 +503,9 @@ async function formatProviderDetails(provider) {
     try {
         switch (role) {
             case 'food_provider':
-                // Import FoodItem model dynamically to avoid circular imports
-                const FoodItem = (await import('../../models/FoodItem.Model.js')).default;
-                items = await FoodItem.find({ provider_id: provider._id, is_active: true })
+                // Import FoodMenuItem model dynamically to avoid circular imports
+                const FoodMenuItem = (await import('../../models/Food/FoodMenuItem.model.js')).default;
+                items = await FoodMenuItem.find({ provider_id: provider._id, is_available: true })
                     .select('name description price category image_url ingredients dietary_info')
                     .limit(10)
                     .lean();
@@ -667,19 +667,19 @@ export const getProviderItems = async (req, res) => {
         try {
             switch (role) {
                 case 'food_provider':
-                    const FoodItem = (await import('../../models/FoodItem.Model.js')).default;
-                    let foodFilter = { provider_id: provider._id, is_active: true };
+                    const FoodMenuItem = (await import('../../models/Food/FoodMenuItem.model.js')).default;
+                    let foodFilter = { provider_id: provider._id, is_available: true };
                     if (category) {
                         foodFilter.category = category;
                     }
 
                     [items, totalCount] = await Promise.all([
-                        FoodItem.find(foodFilter)
+                        FoodMenuItem.find(foodFilter)
                             .select('name description price category image_url ingredients dietary_info')
                             .skip(skip)
                             .limit(pageSize)
                             .lean(),
-                        FoodItem.countDocuments(foodFilter)
+                        FoodMenuItem.countDocuments(foodFilter)
                     ]);
                     break;
 

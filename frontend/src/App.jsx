@@ -73,10 +73,6 @@ import ToursBrowsePage from './pages/Browse/ToursBrowsePage';
 // Import the new EventDetailsPage
 import EventDetailsPage from './pages/Events/EventDetailsPage';
 
-// Import new tourist components
-// import UnifiedBookingDashboard from './pages/Tourist/UnifiedBookingDashboard';
-// import PackageDetailView from './pages/Tourist/PackageDetailView';
-// import ProviderDetailPage from './pages/Tourist/ProviderDetailPage';
 
 function App() {
   return (

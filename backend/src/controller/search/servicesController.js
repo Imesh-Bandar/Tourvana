@@ -6,9 +6,9 @@
 
 import User from '../../models/Auth/User.Model.js';
 import FoodMenu from '../../models/Food/FoodMenu.Model.js';
-import FoodItem from '../../models/FoodItem.Model.js';
-import FoodPackage from '../../models/Food/FoodPackages.Model.js';
-import Event from '../../models/Events/Event.Model.js';
+import FoodMenuItem from '../../models/Food/FoodMenuItem.model.js';
+import FoodPackage from '../../models/Food/FoodPackage.model.js';
+import Event from '../../models/EventManager/Event.model.js';
 import Room from '../../models/Hotel_Manager/hotel_rooms.model.js';
 import TripPackage from '../../models/TourGuide/TripPackage.model.js';
 import { getFileUrl } from '../../middleware/upload.js';
@@ -38,7 +38,7 @@ export const getAllServices = async (req, res) => {
         // Fetch Food Items
         if (!service_type || service_type === 'all' || service_type === 'food') {
             try {
-                const foodItems = await FoodItem.find({ is_active: true })
+                const foodItems = await FoodMenuItem.find({ is_available: true })
                     .populate('provider_id', 'name email roles profile_picture')
                     .limit(50);
 
