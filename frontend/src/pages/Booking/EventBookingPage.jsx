@@ -40,11 +40,22 @@ const EventBookingPage = () => {
     accessibility_needs: []
   });
 
+  // Check if user is tourist and tickets are available
+  const [isTourist, setIsTourist] = useState(false);
+  const [ticketsAvailable, setTicketsAvailable] = useState(false);
+
   useEffect(() => {
+    // Check if user is a tourist
+    if (user && (user.role === 'tourist' || user.primary_role === 'tourist')) {
+      setIsTourist(true);
+    } else {
+      setIsTourist(false);
+    }
+
     if (provider) {
       fetchEvents();
     }
-  }, [provider]);
+  }, [provider, user]);
 
   useEffect(() => {
     // Update attendees array when number of tickets changes
@@ -150,13 +161,49 @@ const EventBookingPage = () => {
     return event.capacity - event.registered_count;
   };
 
+  const checkTicketAvailability = (event) => {
+    const available = getAvailableTickets(event);
+    setTicketsAvailable(available > 0);
+    return available > 0;
+  };
+
+  const handleEventSelection = (event) => {
+    if (!isTourist) {
+      toast.error('Only tourists can book event tickets');
+      return;
+    }
+
+    if (!checkTicketAvailability(event)) {
+      toast.error('No tickets available for this event');
+      return;
+    }
+
+    setSelectedEvent(event);
+    setBookingDetails(prev => ({
+      ...prev,
+      number_of_tickets: 1
+    }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
 
     try {
+      // Check if user is tourist
+      if (!isTourist) {
+        toast.error('Only tourists can book event tickets');
+        return;
+      }
+
       if (!selectedEvent) {
         toast.error('Please select an event');
+        return;
+      }
+
+      // Check ticket availability before booking
+      if (!checkTicketAvailability(selectedEvent)) {
+        toast.error('No tickets available for this event');
         return;
       }
 
@@ -200,6 +247,39 @@ const EventBookingPage = () => {
           >
             Browse Providers
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Show message for non-tourists
+  if (!isTourist) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center max-w-md mx-auto p-8">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-6">
+            <div className="flex items-center justify-center w-12 h-12 mx-auto mb-4 bg-red-100 rounded-full">
+              <TicketIcon className="w-6 h-6 text-red-600" />
+            </div>
+            <h2 className="text-xl font-bold text-red-900 mb-2">Tickets Not Available</h2>
+            <p className="text-red-700 mb-4">
+              Event tickets are only available for tourists. Please sign in as a tourist to book event tickets.
+            </p>
+            <div className="flex gap-3 justify-center">
+              <button
+                onClick={() => navigate('/signin')}
+                className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
+              >
+                Sign In
+              </button>
+              <button
+                onClick={() => navigate('/signup')}
+                className="bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition-colors"
+              >
+                Sign Up
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -285,7 +365,7 @@ const EventBookingPage = () => {
                       key={event._id}
                       className={`bg-white rounded-lg shadow-md overflow-hidden cursor-pointer transition-all ${isSelected ? 'ring-2 ring-orange-500' : 'hover:shadow-lg'
                         }`}
-                      onClick={() => setSelectedEvent(event)}
+                      onClick={() => handleEventSelection(event)}
                     >
                       {event.image_url && (
                         <img

@@ -325,7 +325,7 @@ const HotelsBrowsePage = () => {
             {filteredHotels.map((hotel) => (
               <div
                 key={hotel._id}
-                className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
+                className="card-enhanced card-hotel transition-smooth cursor-pointer group"
                 onClick={() => viewHotelDetails(hotel._id)}
               >
                 <div className="h-48 bg-gray-200 relative">
@@ -353,30 +353,39 @@ const HotelsBrowsePage = () => {
                   )}
                 </div>
 
-                <div className="p-4">
-                  <h3 className="font-bold text-lg mb-1">{hotel.hotel_name || hotel.name}</h3>
+                <div className="card-padding">
+                  <h3 className="font-bold text-lg mb-2 text-gray-900 group-hover:text-blue-600 transition-colors">
+                    {hotel.hotel_name || hotel.name}
+                  </h3>
 
                   <div className="flex items-center mb-2 text-gray-600">
-                    <MapPinIcon className="w-4 h-4 mr-1" />
-                    <span className="text-sm">{hotel.location || 'Location not specified'}</span>
+                    <MapPinIcon className="w-4 h-4 mr-2 text-blue-500" />
+                    <span className="text-sm font-medium">{hotel.location || 'Location not specified'}</span>
                   </div>
 
                   <div className="flex items-center mb-3 text-gray-600">
-                    <UserGroupIcon className="w-4 h-4 mr-1" />
-                    <span className="text-sm">{hotel.total_rooms || hotel.rooms_count || '?'} rooms available</span>
+                    <UserGroupIcon className="w-4 h-4 mr-2 text-green-500" />
+                    <span className="text-sm font-medium">{hotel.total_rooms || hotel.rooms_count || '?'} rooms available</span>
                   </div>
+
+                  {/* Hotel Description */}
+                  {hotel.description && (
+                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">
+                      {hotel.description}
+                    </p>
+                  )}
 
                   {/* Amenities */}
                   {hotel.amenities && hotel.amenities.length > 0 && (
                     <div className="mb-4">
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex flex-wrap gap-2">
                         {hotel.amenities.slice(0, 3).map((amenity, i) => (
-                          <span key={i} className="px-2 py-1 bg-gray-100 text-xs rounded-full text-gray-700">
+                          <span key={i} className="px-3 py-1 bg-blue-50 text-blue-700 text-xs rounded-full font-medium border border-blue-200">
                             {amenity}
                           </span>
                         ))}
                         {hotel.amenities.length > 3 && (
-                          <span className="px-2 py-1 bg-gray-100 text-xs rounded-full text-gray-700">
+                          <span className="px-3 py-1 bg-gray-100 text-gray-600 text-xs rounded-full font-medium">
                             +{hotel.amenities.length - 3} more
                           </span>
                         )}
@@ -388,14 +397,14 @@ const HotelsBrowsePage = () => {
                   <div className="flex justify-between items-center">
                     <div>
                       {(hotel.price_min !== undefined && hotel.price_min !== null) ? (
-                        <>
-                          <span className="font-bold text-xl text-blue-600">
+                        <div className="flex items-baseline">
+                          <span className="font-bold text-2xl text-blue-600">
                             ${hotel.price_min}
                           </span>
                           <span className="text-gray-500 text-sm ml-1">/ night</span>
-                        </>
+                        </div>
                       ) : (
-                        <span className="text-gray-500">Price not available</span>
+                        <span className="text-gray-500 font-medium">Price not available</span>
                       )}
                     </div>
                     <button

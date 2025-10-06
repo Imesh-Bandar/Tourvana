@@ -23,6 +23,7 @@ import { toast } from 'react-hot-toast';
 import GalleryManager from '../../components/Provider/GalleryManager';
 import PackageModal from '../../components/TourGuide/PackageModal';
 import ProviderOrdersTab from '../../components/Dashboard/ProviderOrdersTab';
+import BookingCalendar from '../../components/Calendar/BookingCalendar';
 
 const TourGuideDashboard = () => {
   const { user } = useContext(AuthContext);
@@ -34,6 +35,9 @@ const TourGuideDashboard = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedBooking, setSelectedBooking] = useState(null);
+  
+  // Calendar view state
+  const [viewMode, setViewMode] = useState('list'); // 'list' or 'calendar'
   const [showBookingDetails, setShowBookingDetails] = useState(false);
   const [showPackageModal, setShowPackageModal] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState(null);

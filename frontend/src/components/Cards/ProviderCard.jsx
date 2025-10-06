@@ -129,9 +129,25 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     provider.role?.replace('_provider', '') || 'business'
   );
 
+  // Get service-specific card class
+  const getCardClass = (role) => {
+    switch (role) {
+      case 'food_provider':
+        return 'card-enhanced card-food';
+      case 'hotel_manager':
+        return 'card-enhanced card-hotel';
+      case 'tour_guide':
+        return 'card-enhanced card-tour';
+      case 'event_manager':
+        return 'card-enhanced card-event';
+      default:
+        return 'card-enhanced';
+    }
+  };
+
   return (
     <div 
-      className="card-enhanced transition-smooth cursor-pointer group"
+      className={`${getCardClass(provider.role)} transition-smooth cursor-pointer group`}
       onClick={() => onClick && onClick(provider)}
     >
       {/* Image Section */}

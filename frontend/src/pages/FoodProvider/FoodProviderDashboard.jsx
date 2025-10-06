@@ -20,10 +20,12 @@ import {
   CurrencyDollarIcon,
   SparklesIcon,
   BuildingStorefrontIcon,
-  PhotoIcon
+  PhotoIcon,
+  CalendarIcon
 } from '@heroicons/react/24/outline';
 import ViewMenuItemModal from '../../components/Food/ViewMenuItemModal';
 import ViewPackageModal from '../../components/Food/ViewPackageModal';
+import BookingCalendar from '../../components/Calendar/BookingCalendar';
 
 const FoodProviderDashboard = () => {
 
@@ -45,6 +47,9 @@ const FoodProviderDashboard = () => {
   const [imageUploading, setImageUploading] = useState(false);
   const [viewingItem, setViewingItem] = useState(null);
   const [viewingPackage, setViewingPackage] = useState(null);
+  
+  // Calendar view state
+  const [viewMode, setViewMode] = useState('list'); // 'list' or 'calendar'
   
 
   const [stats, setStats] = useState({
@@ -873,6 +878,32 @@ const FoodProviderDashboard = () => {
                 />
               </div>
 
+              {/* View Mode Toggle */}
+              <div className="bg-gray-100 rounded-lg p-1 flex">
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={`px-4 py-2 rounded-md font-medium transition-all flex items-center gap-2 ${
+                    viewMode === 'list'
+                      ? 'bg-white text-orange-600 shadow-sm'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  <ChartBarIcon className="w-4 h-4" />
+                  List
+                </button>
+                <button
+                  onClick={() => setViewMode('calendar')}
+                  className={`px-4 py-2 rounded-md font-medium transition-all flex items-center gap-2 ${
+                    viewMode === 'calendar'
+                      ? 'bg-white text-orange-600 shadow-sm'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  <CalendarIcon className="w-4 h-4" />
+                  Calendar
+                </button>
+              </div>
+
               {/* Report Button */}
               <button
                 onClick={downloadReport}
@@ -1022,6 +1053,20 @@ const FoodProviderDashboard = () => {
               </div>
             )}
           </div>
+
+          {/* Calendar View */}
+          {viewMode === 'calendar' && (
+            <div className="bg-white rounded-xl shadow-sm p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Orders Calendar</h3>
+              <BookingCalendar
+                bookings={filteredOrders}
+                onDateClick={(date, bookings) => {
+                  console.log('Selected date:', date, 'Orders:', bookings);
+                }}
+                userRole="food_provider"
+              />
+            </div>
+          )}
         </div>
       )}
 

@@ -70,6 +70,55 @@
   --error-800: #991b1b;
   --error-900: #7f1d1d;
 
+  /* Service Type Colors */
+  /* Food Provider Colors */
+  --food-50: #fef7ed;
+  --food-100: #fef3c7;
+  --food-200: #fde68a;
+  --food-300: #fcd34d;
+  --food-400: #fbbf24;
+  --food-500: #f59e0b;
+  --food-600: #d97706;
+  --food-700: #b45309;
+  --food-800: #92400e;
+  --food-900: #78350f;
+
+  /* Hotel Manager Colors */
+  --hotel-50: #eff6ff;
+  --hotel-100: #dbeafe;
+  --hotel-200: #bfdbfe;
+  --hotel-300: #93c5fd;
+  --hotel-400: #60a5fa;
+  --hotel-500: #3b82f6;
+  --hotel-600: #2563eb;
+  --hotel-700: #1d4ed8;
+  --hotel-800: #1e40af;
+  --hotel-900: #1e3a8a;
+
+  /* Tour Guide Colors */
+  --tour-50: #f0fdf4;
+  --tour-100: #dcfce7;
+  --tour-200: #bbf7d0;
+  --tour-300: #86efac;
+  --tour-400: #4ade80;
+  --tour-500: #22c55e;
+  --tour-600: #16a34a;
+  --tour-700: #15803d;
+  --tour-800: #166534;
+  --tour-900: #14532d;
+
+  /* Event Manager Colors */
+  --event-50: #fdf4ff;
+  --event-100: #fae8ff;
+  --event-200: #f5d0fe;
+  --event-300: #f0abfc;
+  --event-400: #e879f9;
+  --event-500: #d946ef;
+  --event-600: #c026d3;
+  --event-700: #a21caf;
+  --event-800: #86198f;
+  --event-900: #701a75;
+
   /* Spacing */
   --spacing-xs: 0.25rem;
   --spacing-sm: 0.5rem;
@@ -150,7 +199,7 @@
 
 /* Enhanced Card Styles */
 .card-enhanced {
-  background: white;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-md);
   transition: all 0.3s ease;
@@ -159,8 +208,8 @@
 }
 
 .card-enhanced:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-4px);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  transform: translateY(-4px) scale(1.02);
 }
 
 .card-image {
@@ -172,6 +221,36 @@
 
 .card-enhanced:hover .card-image {
   transform: scale(1.05);
+}
+
+/* Service-specific card styles */
+.card-food {
+  background: linear-gradient(135deg, #fef7ed 0%, #ffffff 100%);
+  border-left: 4px solid var(--food-500);
+}
+
+.card-hotel {
+  background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%);
+  border-left: 4px solid var(--hotel-500);
+}
+
+.card-tour {
+  background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
+  border-left: 4px solid var(--tour-500);
+}
+
+.card-event {
+  background: linear-gradient(135deg, #fdf4ff 0%, #ffffff 100%);
+  border-left: 4px solid var(--event-500);
+}
+
+/* Enhanced card content */
+.card-padding {
+  padding: 1.5rem;
+}
+
+.card-enhanced:hover .card-padding {
+  background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
 }
 
 /* Typography Enhancements */

@@ -1,14 +1,27 @@
+// ========================================
+// IMPORTS SECTION
+// ========================================
+
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
+
+// Context and utilities
 import { AuthContext } from '../../context/AuthContext';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
-import { toast } from 'react-hot-toast';
+
+// API services
 import {
   foodBookingAPI,
   eventBookingAPI,
   hotelBookingAPI,
   tourGuideBookingAPI
 } from '../../services/api';
+
+// UI Components
+import BookingCalendar from '../../components/Calendar/BookingCalendar';
+
+// Icons
 import {
   MagnifyingGlassIcon,
   EyeIcon,
@@ -22,24 +35,51 @@ import {
   CurrencyDollarIcon,
   SparklesIcon
 } from '@heroicons/react/24/outline';
-import BookingCalendar from '../../components/Calendar/BookingCalendar';
 
+/**
+ * ========================================
+ * TOURIST DASHBOARD COMPONENT
+ * ========================================
+ * 
+ * Main dashboard for tourists to view and manage their bookings.
+ * Features include:
+ * - Unified booking management across all service types
+ * - Calendar and list view modes
+ * - Search and filtering capabilities
+ * - Booking statistics and analytics
+ * - Quick action buttons for service discovery
+ * 
+ * @returns {JSX.Element} Tourist dashboard component
+ */
 const TouristDashboard = () => {
+  // ========================================
+  // HOOKS AND CONTEXT
+  // ========================================
+  
   const navigate = useNavigate();
- 
   const { user } = useContext(AuthContext);
+  
+  // Authentication check
   if (!user || user.role !== 'tourist') {
     navigate('/login');
   }
+
+  // ========================================
+  // STATE DECLARATIONS
+  // ========================================
+  
+  // Booking data and management
   const [allBookings, setAllBookings] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState('all'); // 'all', 'food', 'event', 'hotel', 'tour'
+  
+  // UI state management
+  const [activeTab, setActiveTab] = useState('all');        // 'all', 'food', 'event', 'hotel', 'tour'
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedBooking, setSelectedBooking] = useState(null);
-  const [searchQuery, setSearchQuery] = useState(''); // Universal search
-  /* Details modal has been replaced by dedicated page */
-  const [viewMode, setViewMode] = useState('list'); // 'list' or 'calendar'
+  const [searchQuery, setSearchQuery] = useState('');       // Universal search
+  const [viewMode, setViewMode] = useState('list');         // 'list' or 'calendar'
 
+  // Dashboard statistics
   const [stats, setStats] = useState({
     totalBookings: 0,
     activeBookings: 0,
@@ -47,14 +87,34 @@ const TouristDashboard = () => {
     totalSpent: 0
   });
 
+  // ========================================
+  // EFFECTS AND LIFECYCLE
+  // ========================================
+  
+  /**
+   * Fetch all bookings on component mount
+   */
   useEffect(() => {
     fetchAllBookings();
   }, []);
 
+  // ========================================
+  // API FUNCTIONS
+  // ========================================
+  
+  /**
+   * Fetch All Bookings
+   * 
+   * Retrieves bookings from all service types (food, events, hotels, tours)
+   * and combines them into a unified list with proper categorization.
+   * 
+   * @returns {Promise<void>}
+   */
   const fetchAllBookings = async () => {
     try {
       setLoading(true);
       
+      // Fetch bookings from all service types in parallel
       const [foodRes, eventRes, hotelRes, tourRes] = await Promise.all([
         foodBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
         eventBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
@@ -62,6 +122,7 @@ const TouristDashboard = () => {
         tourGuideBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } }))
       ]);
 
+      // Combine and categorize bookings
       const combined = [
         ...(foodRes.success ? foodRes.data.bookings.map(b => ({ ...b, bookingType: 'food', icon: '🍔', label: 'Food Order' })) : []),
         ...(eventRes.success ? eventRes.data.bookings.map(b => ({ ...b, bookingType: 'event', icon: '🎉', label: 'Event Booking' })) : []),
@@ -78,15 +139,39 @@ const TouristDashboard = () => {
     }
   };
 
+  /**
+   * Calculate Dashboard Statistics
+   * 
+   * Computes various statistics from the bookings list for display
+   * in the dashboard stats cards.
+   * 
+   * @param {Array} bookingsList - Array of booking objects
+   * @returns {void}
+   */
   const calculateStats = (bookingsList) => {
+    const activeStatuses = ['pending', 'confirmed', 'in_progress', 'checked_in'];
+    const completedStatuses = ['completed', 'delivered', 'checked_out'];
+    
     setStats({
       totalBookings: bookingsList.length,
-      activeBookings: bookingsList.filter(b => ['pending', 'confirmed', 'in_progress', 'checked_in'].includes(b.status)).length,
-      completedBookings: bookingsList.filter(b => ['completed', 'checked_out', 'delivered'].includes(b.status)).length,
+      activeBookings: bookingsList.filter(b => activeStatuses.includes(b.status)).length,
+      completedBookings: bookingsList.filter(b => completedStatuses.includes(b.status)).length,
       totalSpent: bookingsList.reduce((sum, b) => sum + (b.total_amount || 0), 0)
     });
   };
 
+  // ========================================
+  // BOOKING ACTION FUNCTIONS
+  // ========================================
+  
+  /**
+   * Handle Booking Cancellation
+   * 
+   * Cancels a booking and processes refund if applicable.
+   * 
+   * @param {Object} booking - Booking object to cancel
+   * @returns {Promise<void>}
+   */
   const handleCancelBooking = async (booking) => {
     const reason = prompt('Please enter cancellation reason:');
     if (!reason) return;
@@ -95,6 +180,7 @@ const TouristDashboard = () => {
       let response;
       const data = { cancellation_reason: reason };
 
+      // Route cancellation to appropriate API based on booking type
       switch (booking.bookingType) {
         case 'food':
           response = await foodBookingAPI.cancelBooking(booking._id, data);
@@ -108,12 +194,14 @@ const TouristDashboard = () => {
         case 'tour':
           response = await tourGuideBookingAPI.cancelBooking(booking._id, data);
           break;
+        default:
+          throw new Error('Invalid booking type');
       }
 
       if (response.success) {
         const refund = response.data.refund_amount || 0;
         toast.success(`Booking cancelled successfully! Refund amount: $${refund.toFixed(2)}`);
-        fetchAllBookings();
+        fetchAllBookings(); // Refresh bookings list
       }
     } catch (error) {
       console.error('Cancel error:', error);
@@ -121,14 +209,31 @@ const TouristDashboard = () => {
     }
   };
 
+  /**
+   * Handle Add Review
+   * 
+   * Navigates to the review page for a completed booking.
+   * 
+   * @param {Object} booking - Booking object to review
+   * @returns {void}
+   */
   const handleAddReview = async (booking) => {
     navigate('/tourist/review', { state: { booking } });
   };
 
+  /**
+   * View Booking Details
+   * 
+   * Fetches detailed booking information and navigates to the details page.
+   * 
+   * @param {Object} booking - Booking object to view details for
+   * @returns {Promise<void>}
+   */
   const viewDetails = async (booking) => {
     try {
       let response;
 
+      // Fetch detailed booking information based on type
       switch (booking.bookingType) {
         case 'food':
           response = await foodBookingAPI.getBookingDetails(booking._id);
@@ -142,11 +247,19 @@ const TouristDashboard = () => {
         case 'tour':
           response = await tourGuideBookingAPI.getBookingDetails(booking._id);
           break;
+        default:
+          throw new Error('Invalid booking type');
       }
 
       if (response.success) {
-        // Navigate to dedicated details page with booking data
-        navigate(`/tourist/booking/${booking._id}`, { state: { booking: { ...response.data.booking, bookingType: booking.bookingType, icon: booking.icon, label: booking.label } } });
+        // Navigate to dedicated details page with enhanced booking data
+        const enhancedBooking = {
+          ...response.data.booking,
+          bookingType: booking.bookingType,
+          icon: booking.icon,
+          label: booking.label
+        };
+        navigate(`/tourist/booking/${booking._id}`, { state: { booking: enhancedBooking } });
       }
     } catch (error) {
       console.error('Error fetching details:', error);
@@ -154,16 +267,39 @@ const TouristDashboard = () => {
     }
   };
 
+  // ========================================
+  // UI UTILITY FUNCTIONS
+  // ========================================
+  
+  /**
+   * Get Status Badge CSS Classes
+   * 
+   * Returns appropriate CSS classes for booking status badges
+   * based on the booking status.
+   * 
+   * @param {string} status - Booking status
+   * @returns {string} CSS classes for status badge
+   */
   const getStatusBadgeClass = (status) => {
     const baseClass = 'px-3 py-1 rounded-full text-xs font-semibold';
+    
     if (['pending'].includes(status)) return `${baseClass} bg-yellow-100 text-yellow-800`;
     if (['confirmed', 'preparing', 'ready'].includes(status)) return `${baseClass} bg-blue-100 text-blue-800`;
     if (['in_progress', 'checked_in', 'out_for_delivery'].includes(status)) return `${baseClass} bg-purple-100 text-purple-800`;
     if (['completed', 'delivered', 'checked_out'].includes(status)) return `${baseClass} bg-green-100 text-green-800`;
     if (['cancelled', 'rejected'].includes(status)) return `${baseClass} bg-red-100 text-red-800`;
+    
     return `${baseClass} bg-gray-100 text-gray-800`;
   };
 
+  /**
+   * Format Date String
+   * 
+   * Formats a date string into a readable format.
+   * 
+   * @param {string} dateString - Date string to format
+   * @returns {string} Formatted date string
+   */
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
@@ -172,12 +308,25 @@ const TouristDashboard = () => {
     });
   };
 
+  // ========================================
+  // DATA FILTERING AND VALIDATION
+  // ========================================
+  
+  /**
+   * Filter Bookings
+   * 
+   * Filters bookings based on active tab, status, and search query.
+   * 
+   * @type {Array} Filtered bookings array
+   */
   const filteredBookings = allBookings.filter(booking => {
-    // Filter by active tab
+    // Filter by active tab (all, food, event, hotel, tour)
     if (activeTab !== 'all' && booking.bookingType !== activeTab) return false;
-    // Filter by status
+    
+    // Filter by status (all, pending, confirmed, etc.)
     if (selectedStatus !== 'all' && booking.status !== selectedStatus) return false;
-    // Filter by search query (search in booking number, destination, etc.)
+    
+    // Filter by search query (searches across multiple fields)
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       const searchableFields = [
@@ -190,17 +339,39 @@ const TouristDashboard = () => {
       
       if (!searchableFields.includes(query)) return false;
     }
+    
     return true;
   });
 
+  /**
+   * Check if Booking Can Be Cancelled
+   * 
+   * Determines if a booking can be cancelled based on its status.
+   * 
+   * @param {Object} booking - Booking object to check
+   * @returns {boolean} True if booking can be cancelled
+   */
   const canCancel = (booking) => {
     return ['pending', 'confirmed'].includes(booking.status);
   };
 
+  /**
+   * Check if Booking Can Be Reviewed
+   * 
+   * Determines if a booking can be reviewed based on its status
+   * and whether it already has a rating.
+   * 
+   * @param {Object} booking - Booking object to check
+   * @returns {boolean} True if booking can be reviewed
+   */
   const canReview = (booking) => {
     return ['completed', 'delivered', 'checked_out'].includes(booking.status) && !booking.rating;
   };
 
+  // ========================================
+  // LOADING STATE
+  // ========================================
+  
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -209,6 +380,10 @@ const TouristDashboard = () => {
     );
   }
 
+  // ========================================
+  // MAIN RENDER
+  // ========================================
+  
   return (
     <div className="dashboard-container">
       {/* Hero Header */}
