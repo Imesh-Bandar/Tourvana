@@ -31,6 +31,10 @@ import foodBookingRoutes from "./src/routes/Food/FoodBookingRoute.js";
 import hotelBookingRoutes from "./src/routes/Hotel_Manager/HotelBookingRoutes.js";
 import tourGuideBookingRoutes from "./src/routes/TourGuide/TourGuideBookingRoutes.js";
 import tripPackageRoutes from "./src/routes/TourGuide/TripPackageRoutes.js";
+import foodMenuBookingRoutes from "./src/routes/Booking/FoodMenuBookingRoutes.js";
+import foodPackageBookingRoutes from "./src/routes/Booking/FoodPackageBookingRoutes.js";
+import eventTicketBookingRoutes from "./src/routes/Booking/EventTicketBookingRoutes.js";
+import unifiedBookingRoutes from "./src/routes/Booking/UnifiedBookingRoutes.js";
 import tourGuideReportRoutes from "./src/routes/TourGuide/TourGuideReportRoutes.js";
 import eventManagerReportRoutes from "./src/routes/EventManager/EventManagerReportRoutes.js";
 import foodProviderReportRoutes from "./src/routes/Food/FoodProviderReportRoutes.js";
@@ -153,6 +157,12 @@ app.use('/api/v1/event-bookings', eventBookingRoutes);
 app.use('/api/v1/trip-packages', tripPackageRoutes);
 //tour guide bookings
 app.use('/api/v1/tours', tourGuideBookingRoutes);
+
+// New booking routes for specific booking types
+app.use('/api/v1/food-menu-bookings', foodMenuBookingRoutes);
+app.use('/api/v1/food-package-bookings', foodPackageBookingRoutes);
+app.use('/api/v1/event-ticket-bookings', eventTicketBookingRoutes);
+app.use('/api/v1/unified-bookings', unifiedBookingRoutes);
 
 // Public API routes (no authentication required)
 app.use('/api/v1/public/events', publicEventRoutes);
