@@ -28,6 +28,8 @@ const EventDetailsPage = () => {
   const [ticketCount, setTicketCount] = useState(1);
   const [isFavorite, setIsFavorite] = useState(false);
   const [availableTickets, setAvailableTickets] = useState(0);
+  const [eventTickets, setEventTickets] = useState([]);
+  const [hasTickets, setHasTickets] = useState(false);
   
   useEffect(() => {
     fetchEventDetails();
@@ -44,10 +46,31 @@ const EventDetailsPage = () => {
         const eventData = response.data;
         setEvent(eventData);
         
-        // Calculate available tickets
-        const maxTickets = eventData.capacity ?? eventData.max_attendees ?? 0;
-        const soldTickets = eventData.sold_tickets ?? eventData.tickets_sold ?? 0;
-        setAvailableTickets(maxTickets - soldTickets);
+        // Fetch tickets for this event to check if they exist
+        try {
+          const ticketsResponse = await api.get(`/events/${eventId}/tickets`);
+          if (ticketsResponse.success && ticketsResponse.data) {
+            const tickets = ticketsResponse.data.tickets || [];
+            setEventTickets(tickets);
+            setHasTickets(tickets.length > 0);
+            
+            // Calculate available tickets from ticket data
+            if (tickets.length > 0) {
+              const totalAvailable = tickets.reduce((sum, ticket) => {
+                const available = (ticket.quantity || 0) - (ticket.sold || 0);
+                return sum + Math.max(0, available);
+              }, 0);
+              setAvailableTickets(totalAvailable);
+            }
+          } else {
+            setHasTickets(false);
+            setAvailableTickets(0);
+          }
+        } catch (ticketError) {
+          console.log('No tickets found for this event:', ticketError);
+          setHasTickets(false);
+          setAvailableTickets(0);
+        }
         
         // Fetch manager details
         const rawManager = eventData.manager_id || eventData.event_manager_id;
@@ -415,11 +438,42 @@ const EventDetailsPage = () => {
                 </div>
               </div>
               
+              {/* Ticket Availability Message */}
+              {!hasTickets ? (
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                  <div className="flex items-start">
+                    <InformationCircleIcon className="h-5 w-5 text-yellow-600 mr-2 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="text-sm font-medium text-yellow-800">Tickets Not Available Yet</p>
+                      <p className="text-sm text-yellow-700 mt-1">
+                        The event organizer hasn't created tickets for this event yet. Please check back later or contact the organizer for more information.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : availableTickets < 1 ? (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                  <div className="flex items-start">
+                    <InformationCircleIcon className="h-5 w-5 text-red-600 mr-2 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="text-sm font-medium text-red-800">Sold Out</p>
+                      <p className="text-sm text-red-700 mt-1">
+                        All tickets for this event have been sold out.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
               <div className="space-y-4">
                 <button
                   onClick={handleAddToCart}
-                  className="w-full py-3 flex items-center justify-center gap-2 bg-white border-2 border-orange-500 text-orange-500 font-bold rounded-lg hover:bg-orange-50 transition-colors"
-                  disabled={availableTickets < 1}
+                  className={`w-full py-3 flex items-center justify-center gap-2 border-2 font-bold rounded-lg transition-colors ${
+                    hasTickets && availableTickets >= 1
+                      ? 'bg-white border-orange-500 text-orange-500 hover:bg-orange-50'
+                      : 'bg-gray-100 border-gray-300 text-gray-400 cursor-not-allowed'
+                  }`}
+                  disabled={!hasTickets || availableTickets < 1}
                 >
                   <ShoppingCartIcon className="h-5 w-5" />
                   Add to Cart
@@ -427,11 +481,15 @@ const EventDetailsPage = () => {
                 
                 <button
                   onClick={handleBookNow}
-                  className="w-full py-3 flex items-center justify-center gap-2 bg-orange-500 text-white font-bold rounded-lg hover:bg-orange-600 transition-colors"
-                  disabled={availableTickets < 1}
+                  className={`w-full py-3 flex items-center justify-center gap-2 font-bold rounded-lg transition-colors ${
+                    hasTickets && availableTickets >= 1
+                      ? 'bg-orange-500 text-white hover:bg-orange-600'
+                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  }`}
+                  disabled={!hasTickets || availableTickets < 1}
                 >
                   <TicketIcon className="h-5 w-5" />
-                  Book Now
+                  {!hasTickets ? 'Tickets Not Available' : availableTickets < 1 ? 'Sold Out' : 'Book Now'}
                 </button>
               </div>
               
