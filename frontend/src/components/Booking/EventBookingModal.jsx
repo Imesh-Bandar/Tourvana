@@ -14,6 +14,31 @@ const EventBookingModal = ({ event, onClose, onSuccess }) => {
   const { user } = useContext(AuthContext);
   const [loading, setLoading] = useState(false);
 
+  // Check if user is a tourist - only tourists can book events
+  if (user?.role !== 'tourist') {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="bg-white rounded-xl p-6 max-w-md w-full mx-4">
+          <div className="text-center">
+            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <TicketIcon className="w-8 h-8 text-red-600" />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900 mb-2">Booking Not Available</h2>
+            <p className="text-gray-600 mb-6">
+              Only tourists can book event tickets. Your current role is: {user?.role?.replace('_', ' ')}
+            </p>
+            <button
+              onClick={onClose}
+              className="w-full py-2 px-4 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const [bookingData, setBookingData] = useState({
     number_of_tickets: 1,
     attendees: [{ name: user?.name || '', email: user?.email || '', age: '', special_requirements: '' }],
@@ -27,6 +52,12 @@ const EventBookingModal = ({ event, onClose, onSuccess }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // Double-check user role before proceeding
+    if (user?.role !== 'tourist') {
+      showError('Only tourists can book event tickets');
+      return;
+    }
 
     if (!bookingData.contact_name || !bookingData.contact_email || !bookingData.contact_phone) {
       showError('Please fill in all contact information');

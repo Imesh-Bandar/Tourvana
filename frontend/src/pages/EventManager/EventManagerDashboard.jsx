@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import { eventBookingAPI } from '../../services/api';
+import { eventBookingAPI, eventTicketBookingAPI, unifiedBookingAPI } from '../../services/api';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
 import GalleryManager from '../../components/Provider/GalleryManager';
@@ -174,14 +174,40 @@ const EventManagerDashboard = () => {
     try {
       setLoading(true);
       const params = selectedStatus !== 'all' ? { status: selectedStatus } : {};
-      const response = await eventBookingAPI.getManagerBookings(params);
+      
+      // Fetch ALL event manager bookings (automatically filtered by event_manager_id)
+      const [unifiedRes, eventTicketRes, legacyEventRes] = await Promise.all([
+        unifiedBookingAPI.getAllProviderBookings(params).catch(() => ({ success: false, data: { bookings: [] } })),
+        eventTicketBookingAPI.getEventManagerBookings(params).catch(() => ({ success: false, data: { bookings: [] } })),
+        eventBookingAPI.getManagerBookings(params).catch(() => ({ success: false, data: { bookings: [] } }))
+      ]);
 
-      if (response.success) {
-        setBookings(response.data.bookings);
-        calculateStats(response.data.bookings);
+      // Combine all bookings
+      let allBookings = [];
+      
+      if (unifiedRes.success && unifiedRes.data.bookings.length > 0) {
+        // Use unified API response
+        allBookings = unifiedRes.data.bookings.map(b => ({
+          ...b,
+          bookingType: b.booking_type,
+          booking_type: b.booking_type
+        }));
+      } else {
+        // Fallback to individual APIs
+        allBookings = [
+          ...(eventTicketRes.success ? eventTicketRes.data.bookings.map(b => ({ ...b, bookingType: 'event_ticket', booking_type: 'event_ticket' })) : []),
+          ...(legacyEventRes.success ? legacyEventRes.data.bookings.map(b => ({ ...b, bookingType: 'event', booking_type: 'event' })) : [])
+        ];
       }
+
+      // Sort by creation date
+      allBookings.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+      setBookings(allBookings);
+      calculateStats(allBookings);
     } catch (error) {
       console.error('Error fetching bookings:', error);
+      toast.error('Failed to fetch bookings');
     } finally {
       setLoading(false);
     }
@@ -333,58 +359,86 @@ const EventManagerDashboard = () => {
 
 
 
-  const handleAcceptBooking = async (bookingId) => {
+  const handleAcceptBooking = async (bookingId, bookingType = 'event') => {
     if (!confirm('Accept this booking?')) return;
 
     try {
-      const response = await eventBookingAPI.updateStatus(bookingId, {
-        status: 'confirmed',
+      let response;
+      const acceptData = {
         manager_response: 'Your booking has been confirmed! We look forward to seeing you at the event.'
-      });
+      };
 
-      if (response.success) {
-        alert('Booking accepted successfully!');
+      // Use appropriate API based on booking type
+      if (bookingType === 'event_ticket') {
+        response = await eventTicketBookingAPI.acceptBooking(bookingId, acceptData);
+      } else {
+        response = await eventBookingAPI.updateStatus(bookingId, {
+          status: 'confirmed',
+          ...acceptData
+        });
+      }
+
+      if (response && response.success) {
+        toast.success('Booking accepted successfully!');
         fetchBookings();
       }
     } catch (error) {
       console.error('Error accepting booking:', error);
-      alert('Failed to accept booking');
+      toast.error('Failed to accept booking');
     }
   };
 
-  const handleRejectBooking = async (bookingId) => {
+  const handleRejectBooking = async (bookingId, bookingType = 'event') => {
     const reason = prompt('Please enter reason for rejection:');
     if (!reason) return;
 
     try {
-      const response = await eventBookingAPI.updateStatus(bookingId, {
-        status: 'rejected',
+      let response;
+      const rejectData = {
         manager_response: reason
-      });
+      };
 
-      if (response.success) {
-        alert('Booking rejected');
+      // Use appropriate API based on booking type
+      if (bookingType === 'event_ticket') {
+        response = await eventTicketBookingAPI.rejectBooking(bookingId, rejectData);
+      } else {
+        response = await eventBookingAPI.updateStatus(bookingId, {
+          status: 'rejected',
+          ...rejectData
+        });
+      }
+
+      if (response && response.success) {
+        toast.success('Booking rejected');
         fetchBookings();
       }
     } catch (error) {
       console.error('Error rejecting booking:', error);
-      alert('Failed to reject booking');
+      toast.error('Failed to reject booking');
     }
   };
 
-  const handleCheckIn = async (bookingId) => {
-    if (!confirm('Check in this attendee?')) return;
+  const handleCheckIn = async (bookingId, bookingType = 'event') => {
+    const confirmationCode = prompt('Enter confirmation code (optional):');
 
     try {
-      const response = await eventBookingAPI.checkIn(bookingId);
+      let response;
+      const checkInData = confirmationCode ? { confirmation_code: confirmationCode } : {};
 
-      if (response.success) {
-        alert('Attendee checked in successfully!');
+      // Use appropriate API based on booking type
+      if (bookingType === 'event_ticket') {
+        response = await eventTicketBookingAPI.checkIn(bookingId, checkInData);
+      } else {
+        response = await eventBookingAPI.checkIn(bookingId);
+      }
+
+      if (response && response.success) {
+        toast.success('Attendee checked in successfully!');
         fetchBookings();
       }
     } catch (error) {
       console.error('Error checking in:', error);
-      alert('Failed to check in attendee');
+      toast.error(error.message || 'Failed to check in attendee');
     }
   };
 

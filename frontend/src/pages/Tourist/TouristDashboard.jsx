@@ -7,7 +7,11 @@ import {
   foodBookingAPI,
   eventBookingAPI,
   hotelBookingAPI,
-  tourGuideBookingAPI
+  tourGuideBookingAPI,
+  foodMenuBookingAPI,
+  foodPackageBookingAPI,
+  eventTicketBookingAPI,
+  unifiedBookingAPI
 } from '../../services/api';
 import {
   MagnifyingGlassIcon,
@@ -55,24 +59,88 @@ const TouristDashboard = () => {
     try {
       setLoading(true);
       
-      const [foodRes, eventRes, hotelRes, tourRes] = await Promise.all([
-        foodBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
-        eventBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
-        hotelBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
-        tourGuideBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } }))
-      ]);
+      // Use unified booking API to get ALL bookings at once (automatically filtered by tourist_id)
+      const unifiedRes = await unifiedBookingAPI.getAllTouristBookings({
+        status: selectedStatus !== 'all' ? selectedStatus : undefined,
+        page: 1,
+        limit: 100
+      }).catch(() => ({ success: false, data: { bookings: [], statistics: {} } }));
 
-      const combined = [
-        ...(foodRes.success ? foodRes.data.bookings.map(b => ({ ...b, bookingType: 'food', icon: '🍔', label: 'Food Order' })) : []),
-        ...(eventRes.success ? eventRes.data.bookings.map(b => ({ ...b, bookingType: 'event', icon: '🎉', label: 'Event Booking' })) : []),
-        ...(hotelRes.success ? hotelRes.data.bookings.map(b => ({ ...b, bookingType: 'hotel', icon: '🏨', label: 'Hotel Booking' })) : []),
-        ...(tourRes.success ? tourRes.data.bookings.map(b => ({ ...b, bookingType: 'tour', icon: '🗺️', label: 'Tour Booking' })) : [])
-      ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      if (unifiedRes.success) {
+        // Map booking types to icons and labels
+        const bookingsWithMetadata = unifiedRes.data.bookings.map(b => {
+          let icon = '📦';
+          let label = 'Booking';
+          
+          switch(b.booking_type) {
+            case 'tour_guide':
+              icon = '🗺️';
+              label = 'Tour Booking';
+              break;
+            case 'food_menu':
+              icon = '🍔';
+              label = 'Food Menu Order';
+              break;
+            case 'food_package':
+              icon = '📦';
+              label = 'Food Package';
+              break;
+            case 'event_ticket':
+              icon = '🎫';
+              label = 'Event Tickets';
+              break;
+            case 'food':
+              icon = '🍽️';
+              label = 'Food Order';
+              break;
+            case 'event':
+              icon = '🎉';
+              label = 'Event Booking';
+              break;
+            case 'hotel':
+              icon = '🏨';
+              label = 'Hotel Booking';
+              break;
+          }
+          
+          return {
+            ...b,
+            bookingType: b.booking_type,
+            icon,
+            label
+          };
+        });
 
-      setAllBookings(combined);
-      calculateStats(combined);
+        setAllBookings(bookingsWithMetadata);
+        calculateStats(bookingsWithMetadata);
+      } else {
+        // Fallback to old method if unified API fails
+        const [foodRes, eventRes, hotelRes, tourRes, foodMenuRes, foodPackageRes, eventTicketRes] = await Promise.all([
+          foodBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
+          eventBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
+          hotelBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
+          tourGuideBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
+          foodMenuBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
+          foodPackageBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
+          eventTicketBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } }))
+        ]);
+
+        const combined = [
+          ...(foodRes.success ? foodRes.data.bookings.map(b => ({ ...b, bookingType: 'food', icon: '🍽️', label: 'Food Order' })) : []),
+          ...(eventRes.success ? eventRes.data.bookings.map(b => ({ ...b, bookingType: 'event', icon: '🎉', label: 'Event Booking' })) : []),
+          ...(hotelRes.success ? hotelRes.data.bookings.map(b => ({ ...b, bookingType: 'hotel', icon: '🏨', label: 'Hotel Booking' })) : []),
+          ...(tourRes.success ? tourRes.data.bookings.map(b => ({ ...b, bookingType: 'tour', icon: '🗺️', label: 'Tour Booking' })) : []),
+          ...(foodMenuRes.success ? foodMenuRes.data.bookings.map(b => ({ ...b, bookingType: 'food_menu', icon: '🍔', label: 'Food Menu Order' })) : []),
+          ...(foodPackageRes.success ? foodPackageRes.data.bookings.map(b => ({ ...b, bookingType: 'food_package', icon: '📦', label: 'Food Package' })) : []),
+          ...(eventTicketRes.success ? eventTicketRes.data.bookings.map(b => ({ ...b, bookingType: 'event_ticket', icon: '🎫', label: 'Event Tickets' })) : [])
+        ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+        setAllBookings(combined);
+        calculateStats(combined);
+      }
     } catch (error) {
       console.error('Error fetching bookings:', error);
+      toast.error('Failed to fetch bookings');
     } finally {
       setLoading(false);
     }
@@ -81,7 +149,7 @@ const TouristDashboard = () => {
   const calculateStats = (bookingsList) => {
     setStats({
       totalBookings: bookingsList.length,
-      activeBookings: bookingsList.filter(b => ['pending', 'confirmed', 'in_progress', 'checked_in'].includes(b.status)).length,
+      activeBookings: bookingsList.filter(b => ['pending', 'accepted', 'confirmed', 'in_progress', 'checked_in', 'preparing', 'ready'].includes(b.status)).length,
       completedBookings: bookingsList.filter(b => ['completed', 'checked_out', 'delivered'].includes(b.status)).length,
       totalSpent: bookingsList.reduce((sum, b) => sum + (b.total_amount || 0), 0)
     });
@@ -99,25 +167,35 @@ const TouristDashboard = () => {
         case 'food':
           response = await foodBookingAPI.cancelBooking(booking._id, data);
           break;
+        case 'food_menu':
+          response = await foodMenuBookingAPI.cancelBooking(booking._id, data);
+          break;
+        case 'food_package':
+          response = await foodPackageBookingAPI.cancelBooking(booking._id, data);
+          break;
         case 'event':
           response = await eventBookingAPI.cancelBooking(booking._id, data);
+          break;
+        case 'event_ticket':
+          response = await eventTicketBookingAPI.cancelBooking(booking._id, data);
           break;
         case 'hotel':
           response = await hotelBookingAPI.cancelBooking(booking._id, data);
           break;
         case 'tour':
-          response = await tourGuideBookingAPI.cancelBooking(booking._id, data);
+        case 'tour_guide':
+          response = await tourGuideBookingAPI.cancelBooking(booking._id, reason);
           break;
       }
 
-      if (response.success) {
+      if (response && response.success) {
         const refund = response.data.refund_amount || 0;
-        toast.success(`Booking cancelled successfully! Refund amount: $${refund.toFixed(2)}`);
+        toast.success(`Booking cancelled successfully!${refund > 0 ? ` Refund amount: $${refund.toFixed(2)}` : ''}`);
         fetchAllBookings();
       }
     } catch (error) {
       console.error('Cancel error:', error);
-      toast.error(error.response?.data?.message || 'Failed to cancel booking');
+      toast.error(error.response?.data?.message || error.message || 'Failed to cancel booking');
     }
   };
 
@@ -133,20 +211,39 @@ const TouristDashboard = () => {
         case 'food':
           response = await foodBookingAPI.getBookingDetails(booking._id);
           break;
+        case 'food_menu':
+          response = await foodMenuBookingAPI.getBookingDetails(booking._id);
+          break;
+        case 'food_package':
+          response = await foodPackageBookingAPI.getBookingDetails(booking._id);
+          break;
         case 'event':
           response = await eventBookingAPI.getBookingDetails(booking._id);
+          break;
+        case 'event_ticket':
+          response = await eventTicketBookingAPI.getBookingDetails(booking._id);
           break;
         case 'hotel':
           response = await hotelBookingAPI.getBookingDetails(booking._id);
           break;
         case 'tour':
+        case 'tour_guide':
           response = await tourGuideBookingAPI.getBookingDetails(booking._id);
           break;
       }
 
-      if (response.success) {
+      if (response && response.success) {
         // Navigate to dedicated details page with booking data
-        navigate(`/tourist/booking/${booking._id}`, { state: { booking: { ...response.data.booking, bookingType: booking.bookingType, icon: booking.icon, label: booking.label } } });
+        navigate(`/tourist/booking/${booking._id}`, { 
+          state: { 
+            booking: { 
+              ...response.data.booking, 
+              bookingType: booking.bookingType, 
+              icon: booking.icon, 
+              label: booking.label 
+            } 
+          } 
+        });
       }
     } catch (error) {
       console.error('Error fetching details:', error);
@@ -157,10 +254,12 @@ const TouristDashboard = () => {
   const getStatusBadgeClass = (status) => {
     const baseClass = 'px-3 py-1 rounded-full text-xs font-semibold';
     if (['pending'].includes(status)) return `${baseClass} bg-yellow-100 text-yellow-800`;
+    if (['accepted'].includes(status)) return `${baseClass} bg-blue-50 text-blue-700`;
     if (['confirmed', 'preparing', 'ready'].includes(status)) return `${baseClass} bg-blue-100 text-blue-800`;
     if (['in_progress', 'checked_in', 'out_for_delivery'].includes(status)) return `${baseClass} bg-purple-100 text-purple-800`;
     if (['completed', 'delivered', 'checked_out'].includes(status)) return `${baseClass} bg-green-100 text-green-800`;
     if (['cancelled', 'rejected'].includes(status)) return `${baseClass} bg-red-100 text-red-800`;
+    if (['no_show'].includes(status)) return `${baseClass} bg-gray-100 text-gray-600`;
     return `${baseClass} bg-gray-100 text-gray-800`;
   };
 
@@ -194,7 +293,7 @@ const TouristDashboard = () => {
   });
 
   const canCancel = (booking) => {
-    return ['pending', 'confirmed'].includes(booking.status);
+    return ['pending', 'accepted', 'confirmed'].includes(booking.status);
   };
 
   const canReview = (booking) => {

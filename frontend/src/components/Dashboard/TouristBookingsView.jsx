@@ -70,6 +70,13 @@ const TouristBookingsView = () => {
       setLoading(true);
       setError(null);
 
+      // Ensure only tourists can access their booking data
+      if (!user || user.role !== 'tourist') {
+        setError('Access denied: Only tourists can view this booking data');
+        setLoading(false);
+        return;
+      }
+
       const params = {
         status: filters.status === 'all' ? undefined : filters.status,
         page: filters.page,
