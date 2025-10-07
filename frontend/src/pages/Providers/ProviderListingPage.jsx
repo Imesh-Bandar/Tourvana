@@ -35,10 +35,11 @@ const ProviderListingPage = () => {
       const response = await api.search.searchProviders({
         page: currentPage,
         limit: 12,
-        provider_types: selectedTypes.length > 0 ? selectedTypes : undefined,
-        ratings: selectedRatings.length > 0 ? selectedRatings : undefined,
-        locations: selectedLocations.length > 0 ? selectedLocations : undefined,
-        search: searchTerm || undefined
+        provider_type: selectedTypes.length > 0 ? selectedTypes.join(',') : 'all',
+        search_query: searchTerm || undefined,
+        location: selectedLocations.length > 0 ? selectedLocations.join(',') : undefined,
+        min_rating: selectedRatings.length > 0 ? Math.min(...selectedRatings) : undefined,
+        max_rating: selectedRatings.length > 0 ? Math.max(...selectedRatings) : undefined
       });
 
       console.log('API Response:', response); // Debug log

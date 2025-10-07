@@ -3,6 +3,7 @@
  * Handles searching and filtering of food providers, tour guides, event managers, and hotel managers
  */
 
+import mongoose from 'mongoose';
 import User from '../../models/Auth/User.Model.js';
 import Event from '../../models/EventManager/EventModel.js';
 import HotelRoom from '../../models/HotelManager/HotelRoomModel.js';
@@ -15,212 +16,212 @@ import { getFileUrl } from '../../middleware/upload.js';
  * @param {Object} res - Response object
  */
 export const searchProviders = async (req, res) => {
-  try {
-    const {
-      provider_type,
-      search_query,
-      location,
-      sort_by = 'rating',
-      min_rating,
-      page = 1,
-      limit = 10,
-      // Event-specific filters
-      event_type,
-      date_from,
-      date_to,
-      price_range,
-      // Hotel-specific filters
-      room_type,
-      check_in,
-      check_out,
-      guests,
-      // Food-specific filters
-      cuisine_type,
-      dietary_preference,
-      // Tour guide-specific filters
-      tour_type,
-      duration,
-      group_size
-    } = req.query;
+    try {
+        const {
+            provider_type,
+            search_query,
+            location,
+            sort_by = 'rating',
+            min_rating,
+            page = 1,
+            limit = 10,
+            // Event-specific filters
+            event_type,
+            date_from,
+            date_to,
+            price_range,
+            // Hotel-specific filters
+            room_type,
+            check_in,
+            check_out,
+            guests,
+            // Food-specific filters
+            cuisine_type,
+            dietary_preference,
+            // Tour guide-specific filters
+            tour_type,
+            duration,
+            group_size
+        } = req.query;
 
-    // Build base query for providers
-    const query = { 
-      is_verified: true,
-      is_active: true
-    };
+        // Build base query for providers
+        const query = {
+            is_verified: true,
+            is_active: true
+        };
 
-    // Filter by provider type
-    if (provider_type && provider_type !== 'all') {
-      query[`roles.${provider_type}`] = { $exists: true };
-    }
-
-    // Filter by location if provided
-    if (location) {
-      query.location = new RegExp(location, 'i');
-    }
-
-    // Filter by search query
-    if (search_query) {
-      query.$or = [
-        { name: new RegExp(search_query, 'i') },
-        { business_name: new RegExp(search_query, 'i') },
-        { bio: new RegExp(search_query, 'i') }
-      ];
-    }
-
-    // Filter by minimum rating
-    if (min_rating && !isNaN(min_rating)) {
-      query.average_rating = { $gte: parseFloat(min_rating) };
-    }
-
-    // Configure pagination
-    const pageNum = parseInt(page);
-    const pageSize = parseInt(limit);
-    const skip = (pageNum - 1) * pageSize;
-
-    // Set up sorting options
-    let sortOptions = {};
-    switch (sort_by) {
-      case 'rating':
-        sortOptions = { average_rating: -1 };
-        break;
-      case 'price_low':
-        // For price sorting, handled specially after fetching providers
-        sortOptions = { name: 1 }; // Default sort
-        break;
-      case 'price_high':
-        // For price sorting, handled specially after fetching providers
-        sortOptions = { name: 1 }; // Default sort
-        break;
-      case 'popularity':
-        sortOptions = { total_reviews: -1 };
-        break;
-      case 'date':
-        sortOptions = { createdAt: -1 };
-        break;
-      default:
-        sortOptions = { average_rating: -1 };
-    }
-
-    // Get providers with pagination
-    const providers = await User.find(query)
-      .select('name email profile_picture business_name roles average_rating total_reviews location bio createdAt')
-      .sort(sortOptions)
-      .skip(skip)
-      .limit(pageSize);
-
-    // Count total matching providers
-    const totalProviders = await User.countDocuments(query);
-
-    // For event managers, apply additional filtering
-    if (provider_type === 'event_manager') {
-      // Gather event manager IDs to filter events
-      const eventManagerIds = providers.map(provider => provider._id);
-      
-      // Build event query
-      const eventQuery = {
-        manager_id: { $in: eventManagerIds },
-        is_public: true
-      };
-
-      // Filter by event type
-      if (event_type) {
-        eventQuery.event_type = event_type;
-      }
-
-      // Filter by date range
-      if (date_from || date_to) {
-        eventQuery.event_date = {};
-        if (date_from) {
-          eventQuery.event_date.$gte = new Date(date_from);
+        // Filter by provider type
+        if (provider_type && provider_type !== 'all') {
+            query[`roles.${provider_type}`] = { $exists: true };
         }
-        if (date_to) {
-          eventQuery.event_date.$lte = new Date(date_to);
+
+        // Filter by location if provided
+        if (location) {
+            query.location = new RegExp(location, 'i');
         }
-      }
 
-      // Filter by price range
-      if (price_range) {
-        const [min, max] = price_range.split('-').map(Number);
-        if (!isNaN(min) && !isNaN(max)) {
-          eventQuery.ticket_price = { $gte: min, $lte: max };
+        // Filter by search query
+        if (search_query) {
+            query.$or = [
+                { name: new RegExp(search_query, 'i') },
+                { business_name: new RegExp(search_query, 'i') },
+                { bio: new RegExp(search_query, 'i') }
+            ];
         }
-      }
 
-      // Get filtered events
-      const events = await Event.find(eventQuery)
-        .select('manager_id title event_date event_type location ticket_price cover_image capacity sold_tickets')
-        .populate('manager_id', 'name business_name profile_picture')
-        .lean();
-
-      // Group events by manager
-      const eventsByManager = events.reduce((acc, event) => {
-        const managerId = event.manager_id._id.toString();
-        if (!acc[managerId]) {
-          acc[managerId] = [];
+        // Filter by minimum rating
+        if (min_rating && !isNaN(min_rating)) {
+            query.average_rating = { $gte: parseFloat(min_rating) };
         }
-        acc[managerId].push(event);
-        return acc;
-      }, {});
 
-      // Add events to each provider
-      providers.forEach(provider => {
-        const providerId = provider._id.toString();
-        provider._doc.events = eventsByManager[providerId] || [];
-      });
+        // Configure pagination
+        const pageNum = parseInt(page);
+        const pageSize = parseInt(limit);
+        const skip = (pageNum - 1) * pageSize;
 
-      // Apply special sorting if needed based on events
-      if (sort_by === 'price_low' || sort_by === 'price_high') {
-        providers.sort((a, b) => {
-          const aEvents = a._doc.events || [];
-          const bEvents = b._doc.events || [];
-          
-          // Find minimum price for each provider's events
-          const aMinPrice = aEvents.length > 0 ? 
-            Math.min(...aEvents.map(e => e.ticket_price || Infinity)) : Infinity;
-          const bMinPrice = bEvents.length > 0 ? 
-            Math.min(...bEvents.map(e => e.ticket_price || Infinity)) : Infinity;
-          
-          return sort_by === 'price_low' ? aMinPrice - bMinPrice : bMinPrice - aMinPrice;
+        // Set up sorting options
+        let sortOptions = {};
+        switch (sort_by) {
+            case 'rating':
+                sortOptions = { average_rating: -1 };
+                break;
+            case 'price_low':
+                // For price sorting, handled specially after fetching providers
+                sortOptions = { name: 1 }; // Default sort
+                break;
+            case 'price_high':
+                // For price sorting, handled specially after fetching providers
+                sortOptions = { name: 1 }; // Default sort
+                break;
+            case 'popularity':
+                sortOptions = { total_reviews: -1 };
+                break;
+            case 'date':
+                sortOptions = { createdAt: -1 };
+                break;
+            default:
+                sortOptions = { average_rating: -1 };
+        }
+
+        // Get providers with pagination
+        const providers = await User.find(query)
+            .select('name email profile_picture business_name roles average_rating total_reviews location bio createdAt')
+            .sort(sortOptions)
+            .skip(skip)
+            .limit(pageSize);
+
+        // Count total matching providers
+        const totalProviders = await User.countDocuments(query);
+
+        // For event managers, apply additional filtering
+        if (provider_type === 'event_manager') {
+            // Gather event manager IDs to filter events
+            const eventManagerIds = providers.map(provider => provider._id);
+
+            // Build event query
+            const eventQuery = {
+                manager_id: { $in: eventManagerIds },
+                is_public: true
+            };
+
+            // Filter by event type
+            if (event_type) {
+                eventQuery.event_type = event_type;
+            }
+
+            // Filter by date range
+            if (date_from || date_to) {
+                eventQuery.event_date = {};
+                if (date_from) {
+                    eventQuery.event_date.$gte = new Date(date_from);
+                }
+                if (date_to) {
+                    eventQuery.event_date.$lte = new Date(date_to);
+                }
+            }
+
+            // Filter by price range
+            if (price_range) {
+                const [min, max] = price_range.split('-').map(Number);
+                if (!isNaN(min) && !isNaN(max)) {
+                    eventQuery.ticket_price = { $gte: min, $lte: max };
+                }
+            }
+
+            // Get filtered events
+            const events = await Event.find(eventQuery)
+                .select('manager_id title event_date event_type location ticket_price cover_image capacity sold_tickets')
+                .populate('manager_id', 'name business_name profile_picture')
+                .lean();
+
+            // Group events by manager
+            const eventsByManager = events.reduce((acc, event) => {
+                const managerId = event.manager_id._id.toString();
+                if (!acc[managerId]) {
+                    acc[managerId] = [];
+                }
+                acc[managerId].push(event);
+                return acc;
+            }, {});
+
+            // Add events to each provider
+            providers.forEach(provider => {
+                const providerId = provider._id.toString();
+                provider._doc.events = eventsByManager[providerId] || [];
+            });
+
+            // Apply special sorting if needed based on events
+            if (sort_by === 'price_low' || sort_by === 'price_high') {
+                providers.sort((a, b) => {
+                    const aEvents = a._doc.events || [];
+                    const bEvents = b._doc.events || [];
+
+                    // Find minimum price for each provider's events
+                    const aMinPrice = aEvents.length > 0 ?
+                        Math.min(...aEvents.map(e => e.ticket_price || Infinity)) : Infinity;
+                    const bMinPrice = bEvents.length > 0 ?
+                        Math.min(...bEvents.map(e => e.ticket_price || Infinity)) : Infinity;
+
+                    return sort_by === 'price_low' ? aMinPrice - bMinPrice : bMinPrice - aMinPrice;
+                });
+            } else if (sort_by === 'date') {
+                providers.sort((a, b) => {
+                    const aEvents = a._doc.events || [];
+                    const bEvents = b._doc.events || [];
+
+                    // Find earliest event for each provider
+                    const aEarliestDate = aEvents.length > 0 ?
+                        Math.min(...aEvents.map(e => e.event_date ? new Date(e.event_date).getTime() : Infinity)) : Infinity;
+                    const bEarliestDate = bEvents.length > 0 ?
+                        Math.min(...bEvents.map(e => e.event_date ? new Date(e.event_date).getTime() : Infinity)) : Infinity;
+
+                    return aEarliestDate - bEarliestDate;
+                });
+            }
+        }
+        // Similarly handle hotel_manager, food_provider, and tour_guide filters
+        // ...existing code...
+
+        // Return filtered providers
+        res.status(200).json({
+            success: true,
+            count: providers.length,
+            total: totalProviders,
+            pagination: {
+                currentPage: pageNum,
+                totalPages: Math.ceil(totalProviders / pageSize),
+                pageSize: pageSize
+            },
+            data: providers
         });
-      } else if (sort_by === 'date') {
-        providers.sort((a, b) => {
-          const aEvents = a._doc.events || [];
-          const bEvents = b._doc.events || [];
-          
-          // Find earliest event for each provider
-          const aEarliestDate = aEvents.length > 0 ? 
-            Math.min(...aEvents.map(e => e.event_date ? new Date(e.event_date).getTime() : Infinity)) : Infinity;
-          const bEarliestDate = bEvents.length > 0 ? 
-            Math.min(...bEvents.map(e => e.event_date ? new Date(e.event_date).getTime() : Infinity)) : Infinity;
-          
-          return aEarliestDate - bEarliestDate;
+    } catch (error) {
+        console.error('Error searching providers:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Error searching providers',
+            error: error.message
         });
-      }
     }
-    // Similarly handle hotel_manager, food_provider, and tour_guide filters
-    // ...existing code...
-
-    // Return filtered providers
-    res.status(200).json({
-      success: true,
-      count: providers.length,
-      total: totalProviders,
-      pagination: {
-        currentPage: pageNum,
-        totalPages: Math.ceil(totalProviders / pageSize),
-        pageSize: pageSize
-      },
-      data: providers
-    });
-  } catch (error) {
-    console.error('Error searching providers:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error searching providers',
-      error: error.message
-    });
-  }
 };
 
 /**
@@ -231,45 +232,72 @@ export const searchProviders = async (req, res) => {
 export const getProviderDetails = async (req, res) => {
     try {
         const { providerId } = req.params;
+        console.log('Fetching provider details for ID:', providerId);
+
+        if (!providerId) {
+            return res.status(400).json({
+                success: false,
+                message: 'Provider ID is required'
+            });
+        }
+
+        // Validate ObjectId format
+        if (!mongoose.Types.ObjectId.isValid(providerId)) {
+            console.log('Invalid ObjectId format:', providerId);
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid provider ID format'
+            });
+        }
+
+        console.log('Searching for provider with ObjectId:', providerId);
+
+        // First, try to find any user with this ID
+        const anyUser = await User.findById(providerId).select('-password_hash -reset_password_token -email_verification_token');
+        console.log('Any user found:', anyUser ? 'Yes' : 'No');
+        if (anyUser) {
+            console.log('User details:', {
+                id: anyUser._id,
+                name: anyUser.name,
+                primary_role: anyUser.primary_role,
+                is_active: anyUser.is_active
+            });
+        }
 
         const provider = await User.findOne({
             _id: providerId,
             primary_role: { $in: ['food_provider', 'tour_guide', 'event_manager', 'hotel_manager'] },
-            is_active: true,
-            verification_status: 'verified'
+            is_active: true
         }).select('-password_hash -reset_password_token -email_verification_token');
+
+        console.log('Provider found:', provider ? 'Yes' : 'No');
 
         if (!provider) {
             return res.status(404).json({
                 success: false,
-                message: 'Provider not found'
+                message: 'Provider not found or not active'
             });
         }
 
-        const formattedProvider = await formatProviderDetails(provider);
+        // Simple provider formatting without complex dynamic imports
+        const formattedProvider = {
+            id: provider._id,
+            name: provider.name,
+            email: provider.email,
+            contact_number: provider.contact_number,
+            profile_picture: provider.profile_picture ? getFileUrl(provider.profile_picture) : '',
+            primary_role: provider.primary_role,
+            business_name: provider.business_name || provider.name,
+            bio: provider.bio || '',
+            location: provider.location || '',
+            average_rating: provider.average_rating || 4.5,
+            total_reviews: provider.total_reviews || 0,
+            verification_status: provider.verification_status || 'pending',
+            created_at: provider.createdAt || provider.created_at,
+            roles: provider.roles || {}
+        };
 
-        // If food provider, add menu items
-        if (provider.primary_role === 'food_provider') {
-            // Try both FoodMenu and FoodItem models
-            const [menuItems, foodItems] = await Promise.all([
-                FoodMenu.find({ provider_id: providerId, is_available: true })
-                    .select('name description price category image_url ingredients dietary_info')
-                    .lean(),
-                FoodItem.find({ provider_id: providerId, is_available: true })
-                    .select('name description price category image_url ingredients dietary_info preparation_time')
-                    .lean()
-            ]);
-
-            // Combine and format menu items
-            const allItems = [...menuItems, ...foodItems].map(item => ({
-                ...item,
-                price: item.price?.toString ? parseFloat(item.price.toString()) : item.price,
-                image_url: item.image_url ? getFileUrl(item.image_url) : ''
-            }));
-
-            formattedProvider.menu_items = allItems;
-            formattedProvider.total_menu_items = allItems.length;
-        }
+        console.log('Returning provider data:', formattedProvider.name);
 
         res.status(200).json({
             success: true,
@@ -278,6 +306,7 @@ export const getProviderDetails = async (req, res) => {
 
     } catch (error) {
         console.error('Get provider details error:', error);
+        console.error('Error stack:', error.stack);
         res.status(500).json({
             success: false,
             message: 'Error fetching provider details',

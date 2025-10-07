@@ -18,11 +18,11 @@ import {
   DocumentArrowDownIcon
 } from '@heroicons/react/24/outline';
 import BookingDetailsModal from '../Booking/BookingDetailsModal';
-import { 
-  getBookingStatusConfig, 
-  formatBookingDate, 
+import {
+  getBookingStatusConfig,
+  formatBookingDate,
   formatBookingTime,
-  generateBatchBookingPDF 
+  generateBatchBookingPDF
 } from '../../utils/bookingHelpers';
 
 /**
@@ -34,7 +34,7 @@ import {
 const TouristBookingsView = () => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
-  
+
   // State Management
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -42,7 +42,7 @@ const TouristBookingsView = () => {
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
-  
+
   // Filter & Search State
   const [filters, setFilters] = useState({
     status: 'all',
@@ -51,7 +51,7 @@ const TouristBookingsView = () => {
     page: 1,
     limit: 10
   });
-  
+
   // Pagination State
   const [pagination, setPagination] = useState({
     currentPage: 1,
@@ -219,7 +219,7 @@ const TouristBookingsView = () => {
               />
             </div>
           </div>
-          
+
           <div className="flex items-center gap-2">
             <FunnelIcon className="w-5 h-5 text-gray-400" />
             <select
@@ -264,7 +264,7 @@ const TouristBookingsView = () => {
                 >
                   {/* Status Banner */}
                   <div className={`h-2 ${status.badgeClass}`}></div>
-                  
+
                   {/* Card Content */}
                   <div className="p-6">
                     {/* Status Badge */}
@@ -299,19 +299,19 @@ const TouristBookingsView = () => {
                         <CalendarIcon className="w-4 h-4 mr-2 text-gray-400" />
                         <span>{formatBookingDate(booking.booking_date)}</span>
                       </div>
-                      
+
                       {booking.start_time && (
                         <div className="flex items-center text-sm text-gray-600">
                           <ClockIcon className="w-4 h-4 mr-2 text-gray-400" />
                           <span>{formatBookingTime(booking.start_time)}</span>
                         </div>
                       )}
-                      
+
                       <div className="flex items-center text-sm text-gray-600">
                         <UserIcon className="w-4 h-4 mr-2 text-gray-400" />
                         <span>{booking.number_of_people} {booking.number_of_people === 1 ? 'guest' : 'guests'}</span>
                       </div>
-                      
+
                       {booking.location && (
                         <div className="flex items-center text-sm text-gray-600">
                           <MapPinIcon className="w-4 h-4 mr-2 text-gray-400" />
@@ -342,7 +342,7 @@ const TouristBookingsView = () => {
                         <EyeIcon className="w-4 h-4" />
                         View Details
                       </button>
-                      
+
                       {(booking.status === 'pending' || booking.status === 'approved') && (
                         <button
                           onClick={() => handleCancelBooking(booking._id)}
@@ -361,27 +361,27 @@ const TouristBookingsView = () => {
           </div>
 
           {/* Pagination */}
-          {pagination.totalPages > 1 && (
+          {pagination && pagination.totalPages > 1 && (
             <div className="bg-white rounded-lg shadow-sm px-6 py-4 flex items-center justify-between">
               <div className="text-sm text-gray-700">
-                Showing <span className="font-medium">{((pagination.currentPage - 1) * pagination.pageSize) + 1}</span> to{' '}
-                <span className="font-medium">{Math.min(pagination.currentPage * pagination.pageSize, pagination.totalCount)}</span> of{' '}
-                <span className="font-medium">{pagination.totalCount}</span> bookings
+                Showing <span className="font-medium">{((pagination.currentPage || 1 - 1) * (pagination.pageSize || 10)) + 1}</span> to{' '}
+                <span className="font-medium">{Math.min((pagination.currentPage || 1) * (pagination.pageSize || 10), pagination.totalCount || 0)}</span> of{' '}
+                <span className="font-medium">{pagination.totalCount || 0}</span> bookings
               </div>
               <div className="flex items-center space-x-2">
                 <button
-                  onClick={() => handleFilterChange('page', pagination.currentPage - 1)}
-                  disabled={pagination.currentPage === 1}
+                  onClick={() => handleFilterChange('page', (pagination.currentPage || 1) - 1)}
+                  disabled={(pagination.currentPage || 1) === 1}
                   className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Previous
                 </button>
                 <span className="text-sm text-gray-700">
-                  Page {pagination.currentPage} of {pagination.totalPages}
+                  Page {pagination.currentPage || 1} of {pagination.totalPages || 1}
                 </span>
                 <button
-                  onClick={() => handleFilterChange('page', pagination.currentPage + 1)}
-                  disabled={pagination.currentPage === pagination.totalPages}
+                  onClick={() => handleFilterChange('page', (pagination.currentPage || 1) + 1)}
+                  disabled={(pagination.currentPage || 1) === (pagination.totalPages || 1)}
                   className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Next
@@ -397,7 +397,7 @@ const TouristBookingsView = () => {
           </div>
           <h3 className="text-xl font-semibold text-gray-900 mb-2">No Bookings Found</h3>
           <p className="text-gray-600 mb-6">
-            {filters.status === 'all' 
+            {filters.status === 'all'
               ? "You haven't made any booking requests yet."
               : `No ${filters.status} bookings found.`}
           </p>

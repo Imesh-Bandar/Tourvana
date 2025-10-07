@@ -6,7 +6,7 @@ import ProviderCard from '../../components/Cards/ProviderCard';
 import Pagination from '../../components/common/Pagination';
 import { useAPI } from '../../hooks/useAPI';
 import { getHeroImage, getCategoryIcon } from '../../utils/imageUtils';
-import { 
+import {
   BuildingStorefrontIcon,
   UserGroupIcon,
   CalendarDaysIcon,
@@ -31,7 +31,7 @@ const HomePage = () => {
     getProvidersByCategory,
     clearError
   } = useAPI();
-  
+
   const [filters, setFilters] = useState({
     provider_type: 'all',
     location: '',
@@ -90,10 +90,10 @@ const HomePage = () => {
     try {
       // Clear any previous search errors
       clearError('search');
-      
+
       // Use the searchProviders function from API hook
       const results = await searchProviders(searchFilters, page);
-      
+
       if (!results) {
         console.error('Search failed - no results returned');
       }
@@ -106,16 +106,16 @@ const HomePage = () => {
   const fetchFeaturedProviders = async () => {
     try {
       setFeaturedLoading(true);
-      
+
       // Use Promise.all to fetch all categories in parallel
       const promises = categories.map(async (category) => {
         try {
           // Use the getProvidersByCategory function from API hook
-          const providers = await getProvidersByCategory(category.key, { 
-            featured: 'true', 
-            limit: 4 
+          const providers = await getProvidersByCategory(category.key, {
+            featured: 'true',
+            limit: 4
           });
-          
+
           return {
             category: category.key,
             providers: providers || []
@@ -131,11 +131,11 @@ const HomePage = () => {
 
       const results = await Promise.all(promises);
       const featuredData = {};
-      
+
       results.forEach(result => {
         featuredData[result.category] = result.providers;
       });
-      
+
       setFeaturedProviders(featuredData);
     } catch (error) {
       console.error('Error fetching featured providers:', error);
@@ -204,7 +204,7 @@ const HomePage = () => {
       {showLandingPage && (
         <section className="relative overflow-hidden">
           {/* Background Image */}
-          <div 
+          <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat"
             style={{
               backgroundImage: `url(${getHeroImage('home')})`
@@ -213,26 +213,26 @@ const HomePage = () => {
             <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-black/60"></div>
             <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
           </div>
-          
+
           <div className="relative container-custom py-24 md:py-32">
             <div className="text-center text-white">
               <div className="inline-flex items-center px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full text-sm font-medium mb-6 border border-white/20">
                 <SparklesIcon className="w-4 h-4 mr-2" />
                 Welcome to Your Adventure
               </div>
-              
+
               <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 leading-tight">
                 Discover Amazing
                 <span className="block text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-pink-400">
                   Experiences
                 </span>
               </h1>
-              
+
               <p className="text-xl md:text-2xl mb-12 max-w-4xl mx-auto leading-relaxed opacity-90">
-                Find the best food, tours, events, and accommodations for your perfect trip. 
+                Find the best food, tours, events, and accommodations for your perfect trip.
                 Connect with verified local providers and create unforgettable memories.
               </p>
-              
+
               {/* Quick Stats */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto">
                 {categories.map((category, index) => (
@@ -380,7 +380,7 @@ const HomePage = () => {
                       View All →
                     </button>
                   </div>
-                  
+
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     {categoryProviders.slice(0, 4).map((provider) => (
                       <ProviderCard
@@ -407,8 +407,8 @@ const HomePage = () => {
           {/* Results Header */}
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-2xl font-bold text-gray-900">
-              {filters.search_query || filters.provider_type !== 'all' 
-                ? 'Search Results' 
+              {filters.search_query || filters.provider_type !== 'all'
+                ? 'Search Results'
                 : 'All Providers'}
             </h2>
             <div className="flex items-center space-x-4">
@@ -472,13 +472,15 @@ const HomePage = () => {
               </div>
 
               {/* Pagination - now uses API hook pagination */}
-              <Pagination
-                currentPage={searchPagination.currentPage}
-                totalPages={searchPagination.totalPages}
-                totalCount={searchPagination.totalCount}
-                pageSize={searchPagination.pageSize}
-                onPageChange={handlePageChange}
-              />
+              {searchPagination && (
+                <Pagination
+                  currentPage={searchPagination.currentPage || 1}
+                  totalPages={searchPagination.totalPages || 1}
+                  totalCount={searchPagination.totalCount || 0}
+                  pageSize={searchPagination.pageSize || 12}
+                  onPageChange={handlePageChange}
+                />
+              )}
             </>
           ) : (
             /* No Results */

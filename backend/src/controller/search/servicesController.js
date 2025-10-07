@@ -201,7 +201,7 @@ export const getAllServices = async (req, res) => {
             allServices = allServices.filter(service =>
                 service.location?.toLowerCase().includes(locationQuery) ||
                 service.provider?.location?.toLowerCase().includes(locationQuery) ||
-                service.provider?.delivery_areas?.some(area => 
+                service.provider?.delivery_areas?.some(area =>
                     area.toLowerCase().includes(locationQuery)
                 )
             );
@@ -212,8 +212,8 @@ export const getAllServices = async (req, res) => {
             if (sort_by === 'price') {
                 return sort_order === 'asc' ? a.price - b.price : b.price - a.price;
             } else if (sort_by === 'name') {
-                return sort_order === 'asc' 
-                    ? a.name.localeCompare(b.name) 
+                return sort_order === 'asc'
+                    ? a.name.localeCompare(b.name)
                     : b.name.localeCompare(a.name);
             } else {
                 // Default: sort by created_at
@@ -245,6 +245,153 @@ export const getAllServices = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: 'Error fetching services',
+            error: error.message
+        });
+    }
+};
+
+/**
+ * Get provider services and offers
+ */
+export const getProviderServices = async (req, res) => {
+    try {
+        const { providerId } = req.params;
+        const { limit = 10 } = req.query;
+
+        const provider = await User.findOne({
+            _id: providerId,
+            primary_role: { $in: ['food_provider', 'tour_guide', 'event_manager', 'hotel_manager'] },
+            is_active: true
+        });
+
+        if (!provider) {
+            return res.status(404).json({
+                success: false,
+                message: 'Provider not found'
+            });
+        }
+
+        let services = [];
+
+        if (provider.primary_role === 'food_provider') {
+            // Fetch both menu items and packages
+            const [foodItems, foodPackages] = await Promise.all([
+                FoodItem.find({
+                    provider_id: providerId,
+                    is_available: true
+                }).limit(parseInt(limit)),
+                FoodPackage.find({
+                    provider_id: providerId,
+                    is_available: true
+                }).limit(parseInt(limit))
+            ]);
+
+            // Map menu items
+            const menuServices = foodItems.map(item => ({
+                id: item._id.toString(),
+                service_type: 'food_menu',
+                item_type: 'menu_item',
+                name: item.name,
+                description: item.description,
+                price: item.price,
+                image: item.image_url,
+                category: item.category,
+                availability: item.is_available !== false
+            }));
+
+            // Map food packages
+            const packageServices = foodPackages.map(pkg => ({
+                id: pkg._id.toString(),
+                service_type: 'food_package',
+                item_type: 'package',
+                name: pkg.package_name || pkg.name,
+                description: pkg.description,
+                price: pkg.discounted_price || pkg.total_price || pkg.price,
+                image: pkg.image_url || pkg.images?.[0],
+                category: pkg.category || 'Package',
+                serves: pkg.serves || pkg.serving_size,
+                items_count: pkg.food_items?.length || 0,
+                availability: pkg.is_available !== false
+            }));
+
+            services = [...menuServices, ...packageServices];
+        } else if (provider.primary_role === 'event_manager') {
+            // Fetch events
+            const events = await Event.find({
+                event_manager_id: providerId,
+                is_active: true
+            }).limit(parseInt(limit));
+
+            services = events.map(event => ({
+                id: event._id.toString(),
+                service_type: 'event',
+                name: event.title,
+                description: event.description,
+                price: event.ticket_price,
+                image: event.image_url,
+                category: event.category,
+                event_date: event.event_date,
+                location: event.location,
+                availability: event.is_active !== false
+            }));
+        } else if (provider.primary_role === 'hotel_manager') {
+            // Fetch hotel rooms
+            const rooms = await Room.find({
+                hotel_manager_id: providerId,
+                is_available: true
+            }).limit(parseInt(limit));
+
+            services = rooms.map(room => ({
+                id: room._id.toString(),
+                service_type: 'hotel_room',
+                name: room.room_type,
+                description: room.description,
+                price: room.price_per_night,
+                image: room.images?.[0],
+                category: room.room_category,
+                capacity: room.capacity,
+                amenities: room.amenities,
+                availability: room.is_available !== false
+            }));
+        } else if (provider.primary_role === 'tour_guide') {
+            // Fetch tour packages
+            const tours = await TripPackage.find({
+                tour_guide_id: providerId,
+                is_available: true
+            }).limit(parseInt(limit));
+
+            services = tours.map(tour => ({
+                id: tour._id.toString(),
+                service_type: 'tour_package',
+                name: tour.package_name,
+                description: tour.description,
+                price: tour.price,
+                image: tour.images?.[0],
+                category: tour.category,
+                duration: tour.duration,
+                destination: tour.destination,
+                availability: tour.is_available !== false
+            }));
+        }
+
+        res.status(200).json({
+            success: true,
+            data: {
+                services: services.slice(0, parseInt(limit)),
+                total_services: services.length,
+                provider: {
+                    id: provider._id,
+                    name: provider.name,
+                    role: provider.primary_role,
+                    business_name: provider.business_name || provider.organization_name || provider.hotel_name
+                }
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching provider services:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to fetch provider services',
             error: error.message
         });
     }
@@ -312,13 +459,13 @@ export const getProviderProfile = async (req, res) => {
         if (provider.primary_role === 'food_provider') {
             // Fetch both menu items and packages
             const [foodItems, foodPackages] = await Promise.all([
-                FoodItem.find({ 
+                FoodItem.find({
                     provider_id: providerId,
-                    is_active: true 
+                    is_active: true
                 }).limit(50),
-                FoodPackage.find({ 
+                FoodPackage.find({
                     provider_id: providerId,
-                    is_available: true 
+                    is_available: true
                 }).limit(50)
             ]);
 
@@ -354,9 +501,9 @@ export const getProviderProfile = async (req, res) => {
             services = [...menuServices, ...packageServices];
         } else if (provider.primary_role === 'event_manager') {
             // Fetch real events from database
-            const events = await Event.find({ 
+            const events = await Event.find({
                 manager_id: providerId,
-                is_active: true 
+                is_active: true
             }).limit(20);
 
             services = events.map(event => ({
@@ -373,9 +520,9 @@ export const getProviderProfile = async (req, res) => {
             }));
         } else if (provider.primary_role === 'hotel_manager') {
             // Fetch real rooms from database
-            const rooms = await Room.find({ 
+            const rooms = await Room.find({
                 manager_id: providerId,
-                is_available: true 
+                is_available: true
             }).limit(20);
 
             services = rooms.map(room => ({
@@ -392,9 +539,9 @@ export const getProviderProfile = async (req, res) => {
             }));
         } else if (provider.primary_role === 'tour_guide') {
             // Fetch real tour packages from database
-            const packages = await TripPackage.find({ 
+            const packages = await TripPackage.find({
                 guide_id: providerId,
-                is_active: true 
+                is_active: true
             }).limit(20);
 
             services = packages.map(pkg => ({

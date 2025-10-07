@@ -1,4 +1,11 @@
 // Image utility functions for generating Unsplash images and placeholders
+import {
+  getUnsplashImage as getUnsplashImageUtil,
+  getProviderUnsplashImage,
+  getServiceUnsplashImage,
+  getHeroUnsplashImage,
+  getImageWithUnsplashFallback
+} from './unsplashUtils.js';
 
 /**
  * Generate Unsplash image URL based on category and dimensions
@@ -9,27 +16,8 @@
  * @returns {string} Unsplash image URL
  */
 export const getUnsplashImage = (category, width = 400, height = 300, specific = '') => {
-  const baseUrl = 'https://images.unsplash.com';
-
-  const categoryKeywords = {
-    food: ['food', 'restaurant', 'cuisine', 'meal', 'dining', 'chef', 'kitchen'],
-    hotel: ['hotel', 'resort', 'accommodation', 'bedroom', 'luxury', 'hospitality'],
-    tour: ['travel', 'tourism', 'guide', 'adventure', 'landscape', 'destination'],
-    event: ['event', 'party', 'celebration', 'wedding', 'conference', 'gathering'],
-    restaurant: ['restaurant', 'dining', 'food', 'cuisine', 'chef', 'kitchen'],
-    travel: ['travel', 'vacation', 'journey', 'adventure', 'destination', 'explore'],
-    business: ['business', 'office', 'professional', 'meeting', 'corporate'],
-    nature: ['nature', 'landscape', 'outdoor', 'scenic', 'mountains', 'forest'],
-    city: ['city', 'urban', 'architecture', 'skyline', 'buildings', 'street'],
-    beach: ['beach', 'ocean', 'tropical', 'paradise', 'vacation', 'resort'],
-    mountain: ['mountain', 'hiking', 'adventure', 'nature', 'landscape', 'peak'],
-    culture: ['culture', 'art', 'museum', 'heritage', 'traditional', 'history']
-  };
-
-  const keywords = categoryKeywords[category] || ['travel', 'tourism'];
-  const searchTerm = specific || keywords[Math.floor(Math.random() * keywords.length)];
-
-  return `${baseUrl}/${width}x${height}/?${searchTerm}&auto=format&fit=crop&q=80`;
+  const size = `${width}x${height}`;
+  return getUnsplashImageUtil(category, specific, size);
 };
 
 /**
@@ -39,14 +27,7 @@ export const getUnsplashImage = (category, width = 400, height = 300, specific =
  * @returns {string} Image URL
  */
 export const getProviderImage = (providerRole, specificType = '') => {
-  const roleImageMap = {
-    food_provider: () => getUnsplashImage('food', 400, 300, specificType || 'restaurant'),
-    tour_guide: () => getUnsplashImage('tour', 400, 300, specificType || 'travel-guide'),
-    event_manager: () => getUnsplashImage('event', 400, 300, specificType || 'event-planning'),
-    hotel_manager: () => getUnsplashImage('hotel', 400, 300, specificType || 'luxury-hotel')
-  };
-
-  return roleImageMap[providerRole] ? roleImageMap[providerRole]() : getUnsplashImage('business', 400, 300);
+  return getProviderUnsplashImage({ role: providerRole, business_name: specificType }, 'medium');
 };
 
 /**
@@ -55,16 +36,7 @@ export const getProviderImage = (providerRole, specificType = '') => {
  * @returns {string} Background image URL
  */
 export const getDashboardImage = (dashboardType) => {
-  const dashboardImages = {
-    tourist: getUnsplashImage('travel', 1920, 1080, 'vacation'),
-    food_provider: getUnsplashImage('food', 1920, 1080, 'restaurant-kitchen'),
-    tour_guide: getUnsplashImage('tour', 1920, 1080, 'tour-guide'),
-    event_manager: getUnsplashImage('event', 1920, 1080, 'event-planning'),
-    hotel_manager: getUnsplashImage('hotel', 1920, 1080, 'hotel-lobby'),
-    admin: getUnsplashImage('business', 1920, 1080, 'office')
-  };
-
-  return dashboardImages[dashboardType] || getUnsplashImage('business', 1920, 1080);
+  return getHeroUnsplashImage(dashboardType, 'hero');
 };
 
 /**
@@ -73,17 +45,7 @@ export const getDashboardImage = (dashboardType) => {
  * @returns {string} Hero image URL
  */
 export const getHeroImage = (pageType) => {
-  const heroImages = {
-    home: getUnsplashImage('travel', 1920, 800, 'beautiful-destination'),
-    about: getUnsplashImage('business', 1920, 600, 'team'),
-    contact: getUnsplashImage('business', 1920, 600, 'office'),
-    food: getUnsplashImage('food', 1920, 600, 'delicious-food'),
-    hotels: getUnsplashImage('hotel', 1920, 600, 'luxury-resort'),
-    tours: getUnsplashImage('tour', 1920, 600, 'adventure-travel'),
-    events: getUnsplashImage('event', 1920, 600, 'celebration')
-  };
-
-  return heroImages[pageType] || getUnsplashImage('travel', 1920, 600);
+  return getHeroUnsplashImage(pageType, 'hero');
 };
 
 /**
@@ -164,15 +126,8 @@ export const generatePlaceholderImage = (category, width = 400, height = 300) =>
  * @returns {object} Image source object with src and fallback
  */
 export const getImageWithFallback = (primaryUrl, category, width = 400, height = 300) => {
-  return {
-    src: primaryUrl || getUnsplashImage(category, width, height),
-    fallback: generatePlaceholderImage(category, width, height),
-    onError: (e) => {
-      if (e.target.src !== generatePlaceholderImage(category, width, height)) {
-        e.target.src = generatePlaceholderImage(category, width, height);
-      }
-    }
-  };
+  const size = `${width}x${height}`;
+  return getImageWithUnsplashFallback(primaryUrl, category, size);
 };
 
 /**
@@ -257,9 +212,9 @@ export const compressImage = (file, options = { maxSizeMB: 1, maxWidthOrHeight: 
     };
   });
 };
- 
- 
- 
+
+
+
 
 
 export default {

@@ -38,7 +38,7 @@ const HomePageNew = () => {
     try {
       setLoading(true);
       const response = await searchAPI.getAllServices(filters);
-      
+
       if (response.success) {
         setServices(response.data.services || []);
         setPagination(response.data.pagination);
@@ -101,7 +101,7 @@ const HomePageNew = () => {
       hotel: 'hotel,resort,accommodation,luxury',
       tour: 'travel,tourism,adventure,destination'
     };
-    
+
     const query = imageQueries[type] || 'service';
     const seed = name ? name.charCodeAt(0) : Math.floor(Math.random() * 1000);
     return `https://source.unsplash.com/600x400/?${query}&sig=${seed}`;
@@ -147,11 +147,10 @@ const HomePageNew = () => {
                 <button
                   key={type.value}
                   onClick={() => setFilters({ ...filters, service_type: type.value, page: 1 })}
-                  className={`px-6 py-3 rounded-full font-semibold transition-all ${
-                    filters.service_type === type.value
+                  className={`px-6 py-3 rounded-full font-semibold transition-all ${filters.service_type === type.value
                       ? 'bg-white text-orange-600 shadow-lg scale-105'
                       : 'bg-white/20 hover:bg-white/30 text-white backdrop-blur-sm'
-                  }`}
+                    }`}
                 >
                   <span className="mr-2">{type.icon}</span>
                   {type.label}
@@ -225,7 +224,7 @@ const HomePageNew = () => {
                 >
                   {/* Service Image/Icon */}
                   <div className="h-56 bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center relative overflow-hidden">
-                    <img 
+                    <img
                       src={getUnsplashImage(service.service_type, service.name)}
                       alt={service.name}
                       className="w-full h-full object-cover transition-transform duration-300 hover:scale-110"
@@ -234,7 +233,7 @@ const HomePageNew = () => {
                         e.target.nextSibling.style.display = 'flex';
                       }}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center" style={{display: 'none'}}>
+                    <div className="absolute inset-0 bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center" style={{ display: 'none' }}>
                       <span className="text-7xl drop-shadow-lg">{getServiceIcon(service.service_type)}</span>
                     </div>
                     {service.availability === false && (
@@ -317,11 +316,10 @@ const HomePageNew = () => {
                     <button
                       onClick={() => handleBookService(service)}
                       disabled={service.availability === false}
-                      className={`w-full px-5 py-3 rounded-xl font-bold transition-all duration-200 flex items-center justify-center gap-2 ${
-                        service.availability === false
+                      className={`w-full px-5 py-3 rounded-xl font-bold transition-all duration-200 flex items-center justify-center gap-2 ${service.availability === false
                           ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
                           : 'bg-gradient-to-r from-orange-500 to-orange-600 text-white hover:from-orange-600 hover:to-orange-700 shadow-md hover:shadow-lg'
-                      }`}
+                        }`}
                     >
                       {service.availability === false ? (
                         <>
@@ -373,14 +371,14 @@ const HomePageNew = () => {
               >
                 Previous
               </button>
-              
+
               <span className="px-4 py-2 text-gray-700">
-                Page {pagination.currentPage} of {pagination.totalPages}
+                Page {pagination?.currentPage || 1} of {pagination?.totalPages || 1}
               </span>
-              
+
               <button
-                onClick={() => setFilters({ ...filters, page: Math.min(pagination.totalPages, filters.page + 1) })}
-                disabled={filters.page === pagination.totalPages}
+                onClick={() => setFilters({ ...filters, page: Math.min(pagination?.totalPages || 1, filters.page + 1) })}
+                disabled={filters.page === (pagination?.totalPages || 1)}
                 className="px-4 py-2 rounded-lg border disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
               >
                 Next

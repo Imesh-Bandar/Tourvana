@@ -33,12 +33,49 @@ const ProviderDetailsPage = () => {
     try {
       setLoading(true);
 
-      const response = await searchAPI.getProviderProfile(id);
+      // Fetch provider details and services separately
+      const [providerResponse, servicesResponse] = await Promise.allSettled([
+        searchAPI.getProviderDetails(id),
+        fetch(`/api/v1/providers/${id}/services?limit=20`)
+      ]);
 
-      if (response.success) {
-        setProvider(response.data.provider);
-        setServices(response.data.services || []);
+      // Handle provider details response
+      if (providerResponse.status === 'fulfilled' && providerResponse.value.success) {
+        setProvider(providerResponse.value.data);
+      } else if (providerResponse.status === 'rejected') {
+        console.error('Provider details API failed:', providerResponse.reason);
+        // Try to fetch basic provider info from a different endpoint
+        try {
+          const fallbackResponse = await fetch(`/api/v1/users/${id}`);
+          if (fallbackResponse.ok) {
+            const fallbackData = await fallbackResponse.json();
+            if (fallbackData.success) {
+              setProvider(fallbackData.data);
+            }
+          }
+        } catch (fallbackErr) {
+          console.error('Fallback provider fetch failed:', fallbackErr);
+        }
       }
+
+      // Handle services response
+      if (servicesResponse.status === 'fulfilled' && servicesResponse.value.ok) {
+        const servicesData = await servicesResponse.value.json();
+        if (servicesData.success) {
+          setServices(servicesData.data.services || []);
+        }
+      } else if (servicesResponse.status === 'rejected') {
+        console.error('Services API failed:', servicesResponse.reason);
+        // Set empty services array if API fails
+        setServices([]);
+      }
+
+      // If both APIs failed, show error
+      if (providerResponse.status === 'rejected' && servicesResponse.status === 'rejected') {
+        setError('Failed to load provider details');
+        toast.error('Failed to load provider details');
+      }
+
     } catch (err) {
       console.error('Error fetching provider details:', err);
       setError('Failed to load provider details');
@@ -60,7 +97,69 @@ const ProviderDetailsPage = () => {
       return;
     }
 
-    navigate(`/booking/${id}`, { state: { provider } });
+    // Navigate to appropriate booking page based on provider type
+    if (provider) {
+      switch (provider.primary_role) {
+        case 'food_provider':
+          navigate('/booking/food-order', { state: { provider } });
+          break;
+        case 'event_manager':
+          navigate('/booking/event-booking', { state: { provider } });
+          break;
+        case 'hotel_manager':
+          navigate('/booking/hotel-booking', { state: { provider } });
+          break;
+        case 'tour_guide':
+          navigate('/booking/tour-guide', { state: { provider } });
+          break;
+        default:
+          navigate('/booking/create', { state: { provider } });
+      }
+    } else {
+      navigate('/booking/create', { state: { providerId: id } });
+    }
+  };
+
+  const handleBookService = (service) => {
+    if (!user) {
+      toast.error('Please login to book services');
+      navigate('/signin');
+      return;
+    }
+
+    if (user.primary_role !== 'tourist') {
+      toast.error('Only tourists can book services');
+      return;
+    }
+
+    // Navigate to appropriate booking page based on service type
+    const bookingRoutes = {
+      food_menu: '/booking/food-order',
+      food_package: '/booking/food-order',
+      event: '/booking/event-booking',
+      hotel_room: '/booking/hotel-booking',
+      tour_package: '/booking/tour-guide'
+    };
+
+    const route = bookingRoutes[service.service_type];
+    if (route) {
+      navigate(route, {
+        state: {
+          provider,
+          service,
+          preSelectedService: service
+        }
+      });
+    } else {
+      // Fallback to general booking
+      navigate('/booking/create', {
+        state: {
+          provider,
+          service,
+          preSelectedService: service
+        }
+      });
+    }
   };
 
   const getRoleDisplayName = (role) => {
@@ -321,19 +420,46 @@ const ProviderDetailsPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {services.map((service, index) => (
                 <div key={service.id || index} className="border rounded-lg p-4 hover:shadow-md transition-shadow">
-                  <h3 className="font-semibold text-lg text-gray-900 mb-2">{service.name}</h3>
-                  <p className="text-gray-600 text-sm mb-3">{service.description}</p>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-xl font-bold text-orange-600">
-                      ${service.price?.toFixed(2) || '0.00'}
-                    </span>
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="font-semibold text-lg text-gray-900">{service.name}</h3>
                     <span className={`px-2 py-1 rounded-full text-xs ${service.availability
-                        ? 'bg-green-100 text-green-700'
-                        : 'bg-red-100 text-red-700'
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-red-100 text-red-700'
                       }`}>
                       {service.availability ? 'Available' : 'Unavailable'}
                     </span>
+                  </div>
+
+                  <p className="text-gray-600 text-sm mb-3 line-clamp-2">{service.description}</p>
+
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xl font-bold text-orange-600">
+                      ${service.price?.toFixed(2) || '0.00'}
+                    </span>
+                    {service.category && (
+                      <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">
+                        {service.category}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleBookService(service)}
+                      disabled={!service.availability}
+                      className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${service.availability
+                        ? 'bg-orange-500 text-white hover:bg-orange-600'
+                        : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                        }`}
+                    >
+                      Book Now
+                    </button>
+                    <button
+                      onClick={() => navigate(`/service/${service.id}`)}
+                      className="px-3 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"
+                    >
+                      View Details
+                    </button>
                   </div>
                 </div>
               ))}

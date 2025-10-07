@@ -41,6 +41,7 @@ import publicHotelRoutes from "./src/routes/Public/HotelRoutes.js";
 import cartRoutes from "./src/routes/Cart/cartRoutes.js";
 import uploadRoutes from "./src/routes/upload/uploadRoutes.js";
 import contactRoutes from "./src/routes/contact/contactRoutes.js";
+import providerServicesRoutes from "./src/routes/providers/providerServices.js";
 
 // Error handling middleware
 import { globalErrorHandler } from "./src/middleware/errorHandler.js";
@@ -128,6 +129,9 @@ app.use('/api/v1/upload', uploadRoutes);
 
 // Contact Routes
 app.use('/api/v1/contacts', contactRoutes);
+
+// Provider Services Routes
+app.use('/api/v1/providers', providerServicesRoutes);
 
 // Error handling
 app.use((err, req, res, next) => {

@@ -37,7 +37,7 @@ import BookingDetailsModal from '../Booking/BookingDetailsModal';
  */
 const ProviderOrdersTab = () => {
   const { user } = useContext(AuthContext);
-  
+
   // State Management
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -45,7 +45,7 @@ const ProviderOrdersTab = () => {
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
-  
+
   // Filter & Search State
   const [filters, setFilters] = useState({
     status: 'all',
@@ -54,12 +54,12 @@ const ProviderOrdersTab = () => {
     page: 1,
     limit: 10
   });
-  
+
   // Modal State
   const [modalMode, setModalMode] = useState('view'); // 'view', 'approve', 'reject'
   const [responseText, setResponseText] = useState('');
   const [finalPrice, setFinalPrice] = useState('');
-  
+
   // Pagination State
   const [pagination, setPagination] = useState({
     currentPage: 1,
@@ -136,7 +136,7 @@ const ProviderOrdersTab = () => {
     setModalMode(mode);
     setFinalPrice(booking.final_price || booking.estimated_price || '');
     setResponseText(booking.provider_response || '');
-    
+
     // If mode is 'view', use the detailed modal, otherwise use action modal
     if (mode === 'view') {
       setShowModal(true);
@@ -170,14 +170,14 @@ const ProviderOrdersTab = () => {
 
       if (response.success) {
         toast.success('Booking approved successfully!');
-        
+
         // Update booking in list
-        setBookings(prev => prev.map(b => 
-          b._id === selectedBooking._id 
+        setBookings(prev => prev.map(b =>
+          b._id === selectedBooking._id
             ? { ...b, status: 'approved', provider_response: data.provider_response, final_price: data.final_price }
             : b
         ));
-        
+
         closeModal();
         fetchBookings(); // Refresh the list
       }
@@ -204,14 +204,14 @@ const ProviderOrdersTab = () => {
 
       if (response.success) {
         toast.success('Booking rejected');
-        
+
         // Update booking in list
-        setBookings(prev => prev.map(b => 
-          b._id === selectedBooking._id 
+        setBookings(prev => prev.map(b =>
+          b._id === selectedBooking._id
             ? { ...b, status: 'rejected', provider_response: data.provider_response }
             : b
         ));
-        
+
         closeModal();
         fetchBookings(); // Refresh the list
       }
@@ -300,7 +300,7 @@ const ProviderOrdersTab = () => {
               />
             </div>
           </div>
-          
+
           <div className="flex items-center gap-2">
             <FunnelIcon className="w-5 h-5 text-gray-400" />
             <select
@@ -448,7 +448,7 @@ const ProviderOrdersTab = () => {
                           <EyeIcon className="w-4 h-4 mr-1" />
                           View
                         </button>
-                        
+
                         {booking.status === 'pending' && (
                           <>
                             <button
@@ -478,27 +478,27 @@ const ProviderOrdersTab = () => {
           </div>
 
           {/* Pagination */}
-          {pagination.totalPages > 1 && (
+          {pagination && pagination.totalPages > 1 && (
             <div className="bg-gray-50 px-6 py-4 border-t border-gray-200 flex items-center justify-between">
               <div className="text-sm text-gray-700">
-                Showing <span className="font-medium">{((pagination.currentPage - 1) * pagination.pageSize) + 1}</span> to{' '}
-                <span className="font-medium">{Math.min(pagination.currentPage * pagination.pageSize, pagination.totalCount)}</span> of{' '}
-                <span className="font-medium">{pagination.totalCount}</span> results
+                Showing <span className="font-medium">{((pagination.currentPage || 1 - 1) * (pagination.pageSize || 10)) + 1}</span> to{' '}
+                <span className="font-medium">{Math.min((pagination.currentPage || 1) * (pagination.pageSize || 10), pagination.totalCount || 0)}</span> of{' '}
+                <span className="font-medium">{pagination.totalCount || 0}</span> results
               </div>
               <div className="flex items-center space-x-2">
                 <button
-                  onClick={() => handleFilterChange('page', pagination.currentPage - 1)}
-                  disabled={pagination.currentPage === 1}
+                  onClick={() => handleFilterChange('page', (pagination.currentPage || 1) - 1)}
+                  disabled={(pagination.currentPage || 1) === 1}
                   className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Previous
                 </button>
                 <span className="text-sm text-gray-700">
-                  Page {pagination.currentPage} of {pagination.totalPages}
+                  Page {pagination.currentPage || 1} of {pagination.totalPages || 1}
                 </span>
                 <button
-                  onClick={() => handleFilterChange('page', pagination.currentPage + 1)}
-                  disabled={pagination.currentPage === pagination.totalPages}
+                  onClick={() => handleFilterChange('page', (pagination.currentPage || 1) + 1)}
+                  disabled={(pagination.currentPage || 1) === (pagination.totalPages || 1)}
                   className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Next
@@ -514,7 +514,7 @@ const ProviderOrdersTab = () => {
           </div>
           <h3 className="text-xl font-semibold text-gray-900 mb-2">No Bookings Found</h3>
           <p className="text-gray-600">
-            {filters.status === 'all' 
+            {filters.status === 'all'
               ? "You haven't received any booking requests yet."
               : `No ${filters.status} bookings found.`}
           </p>
@@ -662,7 +662,7 @@ const ProviderOrdersTab = () => {
                         </p>
                       </div>
                     )}
-                    
+
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         Message to Customer
@@ -670,8 +670,8 @@ const ProviderOrdersTab = () => {
                       <textarea
                         value={responseText}
                         onChange={(e) => setResponseText(e.target.value)}
-                        placeholder={modalMode === 'approve' 
-                          ? "Add any additional information for the customer..." 
+                        placeholder={modalMode === 'approve'
+                          ? "Add any additional information for the customer..."
                           : "Please provide a reason for rejection..."}
                         rows={4}
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
