@@ -409,11 +409,10 @@ const HeaderComponent = () => {
               <Link
                 key={item.name}
                 to={item.href}
-                className={`inline-flex items-center whitespace-nowrap px-1.5 xl:px-2 py-1.5 text-xs font-medium rounded-md transition-all duration-200 flex-shrink-0 ${
-                  isActivePage(item.href)
+                className={`inline-flex items-center whitespace-nowrap px-1.5 xl:px-2 py-1.5 text-xs font-medium rounded-md transition-all duration-200 flex-shrink-0 ${isActivePage(item.href)
                     ? 'text-orange-600 bg-orange-50'
                     : 'text-gray-700 hover:text-orange-600 hover:bg-gray-50'
-                }`}
+                  }`}
               >
                 {item.icon && <item.icon className="w-3.5 h-3.5 mr-1" />}
                 {item.name}
@@ -552,11 +551,10 @@ const HeaderComponent = () => {
                   key={item.name}
                   to={item.href}
                   onClick={() => setIsMenuOpen(false)}
-                  className={`flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${
-                    isActivePage(item.href)
+                  className={`flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${isActivePage(item.href)
                       ? 'text-orange-600 bg-orange-50'
                       : 'text-gray-700 hover:text-orange-600 hover:bg-gray-50'
-                  }`}
+                    }`}
                 >
                   {item.icon && <item.icon className="w-4 h-4 mr-2.5" />}
                   {item.name}
