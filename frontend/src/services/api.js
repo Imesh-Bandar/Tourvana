@@ -1279,7 +1279,7 @@ export const cartAPI = {
 
   // Update cart item quantity
   updateCartItem: async (itemData) => {
-    return apiCall('/cart/update', {
+    return apiCall('/cart/item', {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(itemData),
@@ -1287,8 +1287,8 @@ export const cartAPI = {
   },
 
   // Remove item from cart
-  removeFromCart: async (itemId, itemType) => {
-    return apiCall(`/cart/remove/${itemType}/${itemId}`, {
+  removeFromCart: async (itemId) => {
+    return apiCall(`/cart/item/${itemId}`, {
       method: 'DELETE',
       auth: true,
     });

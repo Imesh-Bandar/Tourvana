@@ -9,11 +9,17 @@ import {
   CalendarIcon,
   CheckBadgeIcon,
   ShoppingCartIcon,
-  XMarkIcon
+  XMarkIcon,
+  ArrowLeftIcon,
+  HeartIcon,
+  ShareIcon,
+  PhotoIcon
 } from '@heroicons/react/24/outline';
+import { HeartIcon as HeartSolidIcon } from '@heroicons/react/24/solid';
 import { toast } from 'react-hot-toast';
 import api from '../../services/api';
 import { searchAPI, foodBookingAPI, eventBookingAPI, hotelBookingAPI, tourGuideBookingAPI } from '../../services/api';
+import { getProviderImage, getProviderCoverImage, getCategoryGradient, getCategoryEmoji } from '../../utils/imageHelpers';
 
 const ProviderProfilePage = () => {
   const { providerId } = useParams();
@@ -25,6 +31,9 @@ const ProviderProfilePage = () => {
   const [selectedService, setSelectedService] = useState(null);
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [isFavorited, setIsFavorited] = useState(false);
+  const [coverImage, setCoverImage] = useState(null);
+  const [imageLoading, setImageLoading] = useState(true);
   const [bookingForm, setBookingForm] = useState({
     quantity: 1,
     service_date: '',
@@ -52,6 +61,22 @@ const ProviderProfilePage = () => {
       if (response.success) {
         setProvider(response.data.provider);
         setServices(response.data.services || []);
+
+        // Set cover image - use gallery image if available, otherwise generate one
+        const galleryImages = response.data.provider?.roles?.[response.data.provider.primary_role]?.gallery;
+        if (galleryImages && galleryImages.length > 0) {
+          setCoverImage(galleryImages[0]);
+        } else {
+          // Generate a high-quality cover image based on provider type
+          const coverImageUrl = getProviderCoverImage(
+            response.data.provider.primary_role || response.data.provider.role,
+            response.data.provider.name,
+            1920, // width
+            1080  // height
+          );
+          setCoverImage(coverImageUrl);
+        }
+        setImageLoading(false);
       } else {
         console.error('Failed to load provider:', response.message);
         alert(`Failed to load provider details: ${response.message || 'Unknown error'}`);
@@ -633,6 +658,46 @@ const ProviderProfilePage = () => {
     return labels[role] || role;
   };
 
+  const handleFavorite = () => {
+    if (!user) {
+      toast.error('Please login to add to favorites');
+      navigate('/signin');
+      return;
+    }
+    setIsFavorited(!isFavorited);
+    toast.success(isFavorited ? 'Removed from favorites' : 'Added to favorites');
+  };
+
+  const handleShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${provider.name} - ${getRoleLabel(provider.role || provider.primary_role)}`,
+          text: `Check out ${provider.name} on Tourvana!`,
+          url: window.location.href,
+        });
+      } catch (err) {
+        console.log('Error sharing:', err);
+      }
+    } else {
+      // Fallback: copy to clipboard
+      navigator.clipboard.writeText(window.location.href);
+      toast.success('Link copied to clipboard!');
+    }
+  };
+
+  const handleImageError = () => {
+    // Fallback to high-quality generated image if cover image fails to load
+    const fallbackImage = getProviderCoverImage(
+      provider?.role || provider?.primary_role,
+      provider?.name,
+      1920,
+      1080
+    );
+    setCoverImage(fallbackImage);
+    setImageLoading(false);
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -659,75 +724,177 @@ const ProviderProfilePage = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Provider Header */}
-      <div className="bg-gradient-to-r from-orange-500 to-pink-500 text-white py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-start gap-6">
-            {/* Profile Picture */}
-            <div className="flex-shrink-0">
-              {provider.profile_picture ? (
-                <img
-                  src={provider.profile_picture}
-                  alt={provider.name}
-                  className="w-32 h-32 rounded-full object-cover border-4 border-white shadow-lg"
-                />
-              ) : (
-                <div className="w-32 h-32 rounded-full bg-white flex items-center justify-center border-4 border-white shadow-lg">
-                  <span className="text-4xl text-orange-600 font-bold">
-                    {provider.name?.charAt(0).toUpperCase()}
-                  </span>
-                </div>
-              )}
-            </div>
+      {/* Cover Page Hero Section */}
+      <div className="relative h-[70vh] min-h-[250px] overflow-hidden">
+        {/* Cover Image */}
+        <div
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-all duration-1000 ease-in-out"
+          style={{
+            backgroundImage: coverImage ? `url(${coverImage})` : `url(${getProviderCoverImage(provider?.role || provider?.primary_role, provider?.name, 1920, 1080)})`,
+            backgroundAttachment: 'fixed'
+          }}
+        >
+          {/* Hidden image for loading detection */}
+          {coverImage && (
+            <img
+              src={coverImage}
+              alt="Cover"
+              className="hidden"
+              onLoad={() => setImageLoading(false)}
+              onError={handleImageError}
+            />
+          )}
 
-            {/* Provider Info */}
-            <div className="flex-1">
-              <div className="flex items-center gap-3 mb-2">
-                <h1 className="text-4xl font-bold">
-                  {provider.business_name || provider.hotel_name || provider.organization_name || provider.name}
-                </h1>
-                {provider.is_verified && (
-                  <CheckBadgeIcon className="w-8 h-8 text-blue-300" />
+          {/* Loading State */}
+          {imageLoading && (
+            <div className="absolute inset-0 bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center">
+              <div className="text-center text-white">
+                <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white mx-auto mb-4"></div>
+                <p className="text-lg font-semibold">Loading cover image...</p>
+              </div>
+            </div>
+          )}
+
+          {/* Animated Gradient Overlays */}
+          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/40"></div>
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
+          <div className="absolute inset-0 bg-gradient-to-br from-orange-500/20 via-transparent to-pink-500/20"></div>
+
+          {/* Subtle Pattern Overlay */}
+          <div className="absolute inset-0 opacity-10" style={{
+            backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+          }}></div>
+        </div>
+
+        {/* Navigation Header */}
+        <div className="relative z-10 bg-black/20 backdrop-blur-sm">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div className="flex items-center justify-between">
+              <button
+                onClick={() => navigate(-1)}
+                className="flex items-center text-white hover:text-gray-200 transition-colors bg-black/30 backdrop-blur-sm px-4 py-2 rounded-lg"
+              >
+                <ArrowLeftIcon className="w-5 h-5 mr-2" />
+                Back
+              </button>
+
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={handleShare}
+                  className="p-2 text-white hover:text-gray-200 transition-colors bg-black/30 backdrop-blur-sm rounded-lg"
+                >
+                  <ShareIcon className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={handleFavorite}
+                  className="p-2 text-white hover:text-gray-200 transition-colors bg-black/30 backdrop-blur-sm rounded-lg"
+                >
+                  {isFavorited ? (
+                    <HeartSolidIcon className="w-5 h-5 text-red-500" />
+                  ) : (
+                    <HeartIcon className="w-5 h-5" />
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Provider Info Overlay */}
+        <div className="relative z-10 h-full flex items-end">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pb-12">
+            <div className="flex flex-col lg:flex-row items-start lg:items-end gap-8">
+              {/* Profile Picture */}
+              <div className="flex-shrink-0">
+                {provider.profile_picture ? (
+                  <img
+                    src={provider.profile_picture}
+                    alt={provider.name}
+                    className="w-32 h-32 lg:w-40 lg:h-40 rounded-full object-cover border-4 border-white shadow-2xl"
+                  />
+                ) : (
+                  <div className="w-32 h-32 lg:w-40 lg:h-40 rounded-full bg-white flex items-center justify-center border-4 border-white shadow-2xl">
+                    <span className="text-4xl lg:text-5xl text-orange-600 font-bold">
+                      {provider.name?.charAt(0).toUpperCase()}
+                    </span>
+                  </div>
                 )}
               </div>
 
-              <p className="text-xl opacity-90 mb-4">
-                {getRoleLabel(provider.role)}
-              </p>
+              {/* Provider Details */}
+              <div className="flex-1 text-white">
+                <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-3 mb-3">
+                      <h1 className="text-4xl lg:text-5xl font-bold">
+                        {provider.business_name || provider.hotel_name || provider.organization_name || provider.name}
+                      </h1>
+                      <span className={`px-4 py-2 rounded-full text-sm font-semibold bg-white/20 backdrop-blur-sm border border-white/30 ${getCategoryGradient(provider.role || provider.primary_role)}`}>
+                        {getCategoryEmoji(provider.role || provider.primary_role)} {getRoleLabel(provider.role || provider.primary_role)}
+                      </span>
+                    </div>
 
-              <div className="flex flex-wrap gap-4 text-sm">
-                {provider.email && (
-                  <div className="flex items-center gap-2">
-                    <EnvelopeIcon className="w-5 h-5" />
-                    <span>{provider.email}</span>
+                    <div className="flex flex-wrap items-center gap-6 text-sm lg:text-base mb-6">
+                      <div className="flex items-center">
+                        <StarIcon className="w-5 h-5 mr-2 fill-yellow-400" />
+                        <span className="font-semibold">{provider.rating?.toFixed(1) || '4.5'}</span>
+                        <span className="ml-1 opacity-80">Rating</span>
+                      </div>
+
+                      {provider.email && (
+                        <div className="flex items-center">
+                          <EnvelopeIcon className="w-5 h-5 mr-2" />
+                          <span>{provider.email}</span>
+                        </div>
+                      )}
+
+                      {provider.phone && (
+                        <div className="flex items-center">
+                          <PhoneIcon className="w-5 h-5 mr-2" />
+                          <span>{provider.phone}</span>
+                        </div>
+                      )}
+
+                      {(provider.location || provider.delivery_areas) && (
+                        <div className="flex items-center">
+                          <MapPinIcon className="w-5 h-5 mr-2" />
+                          <span>{provider.location || provider.delivery_areas?.join(', ') || 'Location N/A'}</span>
+                        </div>
+                      )}
+
+                      {provider.member_since && (
+                        <div className="flex items-center">
+                          <CalendarIcon className="w-5 h-5 mr-2" />
+                          <span>Member since {new Date(provider.member_since).getFullYear()}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Verification Badge */}
+                    {provider.is_verified && (
+                      <div className="flex items-center gap-2 mb-4">
+                        <CheckBadgeIcon className="w-5 h-5 text-green-400" />
+                        <span className="text-green-400 font-semibold">Verified Provider</span>
+                      </div>
+                    )}
                   </div>
-                )}
 
-                {provider.phone && (
-                  <div className="flex items-center gap-2">
-                    <PhoneIcon className="w-5 h-5" />
-                    <span>{provider.phone}</span>
+                  {/* Action Buttons */}
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button
+                      onClick={() => document.getElementById('services-section').scrollIntoView({ behavior: 'smooth' })}
+                      className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg"
+                    >
+                      View Services
+                    </button>
+                    <button
+                      onClick={() => document.getElementById('about-section').scrollIntoView({ behavior: 'smooth' })}
+                      className="bg-white/20 hover:bg-white/30 text-white px-8 py-3 rounded-lg font-semibold transition-all duration-200 backdrop-blur-sm border border-white/30"
+                    >
+                      Learn More
+                    </button>
                   </div>
-                )}
-
-                {(provider.location || provider.delivery_areas) && (
-                  <div className="flex items-center gap-2">
-                    <MapPinIcon className="w-5 h-5" />
-                    <span>{provider.location || provider.delivery_areas?.join(', ') || 'Location N/A'}</span>
-                  </div>
-                )}
-
-                <div className="flex items-center gap-2">
-                  <StarIcon className="w-5 h-5 fill-yellow-300 text-yellow-300" />
-                  <span className="font-semibold">{provider.rating?.toFixed(1) || '4.5'} Rating</span>
                 </div>
-
-                {provider.member_since && (
-                  <div className="flex items-center gap-2">
-                    <CalendarIcon className="w-5 h-5" />
-                    <span>Member since {new Date(provider.member_since).getFullYear()}</span>
-                  </div>
-                )}
               </div>
             </div>
           </div>
@@ -738,7 +905,7 @@ const ProviderProfilePage = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* About Section */}
         {(provider.description || provider.bio) && (
-          <div className="bg-white rounded-xl shadow-md p-6 mb-8">
+          <div id="about-section" className="bg-white rounded-xl shadow-md p-6 mb-8">
             <h2 className="text-2xl font-bold text-gray-900 mb-4">About</h2>
             <p className="text-gray-700 leading-relaxed">
               {provider.description || provider.bio}
@@ -792,9 +959,12 @@ const ProviderProfilePage = () => {
         </div>
 
         {/* Services */}
-        <div className="bg-white rounded-xl shadow-md p-6">
+        <div id="services-section" className="bg-white rounded-xl shadow-md p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-gray-900">Services & Offerings</h2>
+            <div className="flex items-center gap-3">
+              <PhotoIcon className="w-6 h-6 text-orange-500" />
+              <h2 className="text-2xl font-bold text-gray-900">Services & Offerings</h2>
+            </div>
             <span className="text-gray-600">{services.length} items</span>
           </div>
 
@@ -807,7 +977,7 @@ const ProviderProfilePage = () => {
               {services.map((service) => (
                 <div
                   key={service.id}
-                  className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow"
+                  className="group border rounded-lg overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1"
                 >
                   <div className="h-40 bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center">
                     <span className="text-5xl">{getServiceIcon(service.service_type)}</span>
@@ -827,7 +997,7 @@ const ProviderProfilePage = () => {
                       )}
                     </div>
 
-                    <h3 className="font-semibold text-lg text-gray-900 mb-2">
+                    <h3 className="font-semibold text-lg text-gray-900 mb-2 group-hover:text-orange-600 transition-colors">
                       {service.name}
                     </h3>
 

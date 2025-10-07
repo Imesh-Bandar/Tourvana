@@ -11,13 +11,13 @@ const ENDPOINT = process.env.MAILTRAP_ENDPOINT || "https://send.api.mailtrap.io/
 
 // Initialize Mailtrap client with the provided token and endpoint
 export const MailTrapClient = new MailtrapClient({
-    endpoint: ENDPOINT,
-    token: TOKEN,
+  endpoint: ENDPOINT,
+  token: TOKEN,
 });
 
 export const sender = {
-    email: "hello@demomailtrap.co",
-    name: "touvana.com",
+  email: "hello@demomailtrap.co",
+  name: "touvana.com",
 };
 const recipients = [
 
@@ -25,5 +25,4 @@ const recipients = [
 
 ];
 
- 
- 
+

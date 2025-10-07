@@ -53,9 +53,7 @@ const HotelsBrowsePage = () => {
     try {
       setLoading(true);
       // Use the correct public hotels endpoint
-      const response = await api.get('/public/hotels', {
-        params: { page: 1, limit: 50 }
-      });
+      const response = await api.get('/public/hotels', { auth: false });
 
       if (response.success) {
         console.log('Hotels data:', response.data);
@@ -166,7 +164,14 @@ const HotelsBrowsePage = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white py-12">
+      <div className="py-12" 
+        style={{
+          backgroundImage: `url('https://images.unsplash.com/photo-1472224371017-08207f84aaae?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')`,
+          backgroundPosition: 'center',
+          backgroundSize: 'cover',
+          color: 'white',
+          fontFamily: 'revert-layer'
+        }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h1 className="text-4xl font-bold mb-4">Find Your Perfect Stay</h1>

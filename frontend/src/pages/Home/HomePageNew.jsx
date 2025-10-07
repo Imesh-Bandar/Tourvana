@@ -183,7 +183,7 @@ const HomePageNew = () => {
       {/* Search Bar */}
       <section className="-mt-8 relative z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white rounded-xl shadow-lg p-6">
+          {/* <div className="bg-white rounded-xl shadow-lg p-6"> */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="relative">
                 <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -215,7 +215,7 @@ const HomePageNew = () => {
               </button>
             </div>
           </div>
-        </div>
+        {/* </div> */}
       </section>
 
       {/* Services Grid */}

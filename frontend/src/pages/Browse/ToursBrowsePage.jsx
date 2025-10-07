@@ -227,7 +227,14 @@ const ToursBrowsePage = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-white shadow-sm border-b">
+      <div className="bg-white shadow-sm border-b"  style={{
+          backgroundImage: `url('https://plus.unsplash.com/premium_photo-1679758630055-99ebb2df7d77?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8Y292ZXIlMjB0cmlwfGVufDB8MHwwfHx8MA%3D%3D')`,
+          backgroundPosition: 'center',
+          backgroundSize: 'cover',
+          height:'5rem',
+          color: 'white',
+          fontFamily: 'revert-layer'
+        }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <h1 className="text-3xl font-bold text-gray-900">Browse Tours & Experiences</h1>
           <p className="text-gray-600 mt-1">Discover amazing tours and unique experiences with local guides</p>

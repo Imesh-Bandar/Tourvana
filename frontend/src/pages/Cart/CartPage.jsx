@@ -84,7 +84,7 @@ const CartPage = () => {
   
   const handleRemoveItem = async (itemId, itemType) => {
     try {
-      await api.cart.removeFromCart(itemId, itemType);
+      await api.cart.removeFromCart(itemId);
       toast.success('Item removed from cart');
       fetchCart();
     } catch (error) {
