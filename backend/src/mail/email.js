@@ -1,42 +1,29 @@
-import nodemailer from 'nodemailer';
-import { 
-  bookingRequestTemplate, 
-  bookingConfirmedTemplate, 
-  bookingRejectedTemplate, 
+import { MailtrapClient } from 'mailtrap';
+
+import {
+  bookingRequestTemplate,
+  bookingConfirmedTemplate,
+  bookingRejectedTemplate,
   bookingCancelledTemplate,
   orderStatusUpdateTemplate,
   emailVerificationTemplate
 } from './templates/booking_request.js';
 
-// Create transporter (using console for development)
-const createTransporter = () => {
-  // In development, log emails to console
-  if (process.env.NODE_ENV === 'development') {
-    return nodemailer.createTransporter({
-      streamTransport: true,
-      newline: 'unix',
-      buffer: true
-    });
-  }
+const TOKEN = process.env.MAILTRAP_API_TOKEN;
+const ENDPOINT = process.env.MAILTRAP_ENDPOINT;
 
-  // In production, use actual email service
-  return nodemailer.createTransporter({
-    host: process.env.SMTP_HOST || 'smtp.mailtrap.io',
-    port: process.env.SMTP_PORT || 587,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS
-    }
-  });
+const client = new MailtrapClient({ endpoint: ENDPOINT, token: TOKEN });
+
+const sender = {
+  email: "noreply@tourvana.com",
+  name: "Tourvana"
 };
 
 // Send notification email
 export const sendNotificationEmail = async ({ to, subject, template, data }) => {
   try {
-    const transporter = createTransporter();
-    
     let htmlContent = '';
-    
+
     switch (template) {
       case 'booking_request':
         htmlContent = bookingRequestTemplate(data);
@@ -60,26 +47,25 @@ export const sendNotificationEmail = async ({ to, subject, template, data }) => 
         htmlContent = `<p>Notification: ${data.message || 'No message provided'}</p>`;
     }
 
-    const mailOptions = {
-      from: process.env.FROM_EMAIL || 'noreply@touvana.com',
-      to,
+    // if (process.env.NODE_ENV === 'development') {
+    //   console.log('📧 Email would be sent:');
+    //   console.log(`To: ${to}`);
+    //   console.log(`Subject: ${subject}`);
+    //   console.log(`Template: ${template}`);
+    //   console.log('Data:', JSON.stringify(data, null, 2));
+    //   return { success: true, messageId: 'dev-' + Date.now() };
+    // }
+
+    const response = await client.send({
+      from: sender,
+      to: [{ email: to }],
       subject,
       html: htmlContent
-    };
+    });
 
-    if (process.env.NODE_ENV === 'development') {
-      console.log('📧 Email would be sent:');
-      console.log(`To: ${to}`);
-      console.log(`Subject: ${subject}`);
-      console.log(`Template: ${template}`);
-      console.log('Data:', JSON.stringify(data, null, 2));
-      return { success: true, messageId: 'dev-' + Date.now() };
-    }
+    console.log('Email sent successfully:', response.success);
+    return { success: true, messageId: response.message_id };
 
-    const result = await transporter.sendMail(mailOptions);
-    console.log('Email sent successfully:', result.messageId);
-    return { success: true, messageId: result.messageId };
-    
   } catch (error) {
     console.error('Error sending email:', error);
     throw error;
@@ -89,14 +75,15 @@ export const sendNotificationEmail = async ({ to, subject, template, data }) => 
 // Send welcome email
 export const sendWelcomeEmail = async (userEmail, userName) => {
   try {
-    await sendEmail({
+    await sendNotificationEmail({
       to: userEmail,
-      subject: 'Welcome to Touvana!',
+      subject: 'Welcome to Tourvana!',
       template: 'welcome',
       data: {
         name: userName,
-        message: `Welcome to Touvana, ${userName}! We're excited to have you join our community.`
+        message: `Welcome to Tourvana, ${userName}! We're excited to have you join our community.`
       }
+
     });
   } catch (error) {
     console.error('Error sending welcome email:', error);
@@ -104,7 +91,6 @@ export const sendWelcomeEmail = async (userEmail, userName) => {
   }
 };
 
-// Alias for backward compatibility
 export const sendEmail = sendNotificationEmail;
 
 export default {
