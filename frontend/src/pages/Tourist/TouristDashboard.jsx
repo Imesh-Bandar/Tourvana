@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
+import { toast } from 'react-hot-toast';
 import {
   foodBookingAPI,
   eventBookingAPI,
@@ -32,9 +33,10 @@ const TouristDashboard = () => {
   }
   const [allBookings, setAllBookings] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [selectedType, setSelectedType] = useState('all');
+  const [activeTab, setActiveTab] = useState('all'); // 'all', 'food', 'event', 'hotel', 'tour'
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [searchQuery, setSearchQuery] = useState(''); // Universal search
   /* Details modal has been replaced by dedicated page */
   const [viewMode, setViewMode] = useState('list'); // 'list' or 'calendar'
 
@@ -110,12 +112,12 @@ const TouristDashboard = () => {
 
       if (response.success) {
         const refund = response.data.refund_amount || 0;
-        alert(`Booking cancelled successfully!\nRefund amount: $${refund.toFixed(2)}`);
+        toast.success(`Booking cancelled successfully! Refund amount: $${refund.toFixed(2)}`);
         fetchAllBookings();
       }
     } catch (error) {
       console.error('Cancel error:', error);
-      alert(error.response?.data?.message || 'Failed to cancel booking');
+      toast.error(error.response?.data?.message || 'Failed to cancel booking');
     }
   };
 
@@ -148,7 +150,7 @@ const TouristDashboard = () => {
       }
     } catch (error) {
       console.error('Error fetching details:', error);
-      alert('Failed to load booking details');
+      toast.error('Failed to load booking details');
     }
   };
 
@@ -171,8 +173,23 @@ const TouristDashboard = () => {
   };
 
   const filteredBookings = allBookings.filter(booking => {
-    if (selectedType !== 'all' && booking.bookingType !== selectedType) return false;
+    // Filter by active tab
+    if (activeTab !== 'all' && booking.bookingType !== activeTab) return false;
+    // Filter by status
     if (selectedStatus !== 'all' && booking.status !== selectedStatus) return false;
+    // Filter by search query (search in booking number, destination, etc.)
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      const searchableFields = [
+        booking.booking_number,
+        booking.order_number,
+        booking.destination,
+        booking.contact_name,
+        booking.service_type
+      ].filter(Boolean).join(' ').toLowerCase();
+      
+      if (!searchableFields.includes(query)) return false;
+    }
     return true;
   });
 
@@ -396,72 +413,97 @@ const TouristDashboard = () => {
         </div>
       </div>
 
-      {/* Filters */}
+      {/* Booking Tabs */}
+      <div className="bg-white rounded-xl shadow-sm mb-6">
+        <div className="border-b border-gray-200">
+          <nav className="flex flex-wrap -mb-px">
+            <button
+              onClick={() => setActiveTab('all')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === 'all'
+                  ? 'border-orange-500 text-orange-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              All Bookings ({allBookings.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('food')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+                activeTab === 'food'
+                  ? 'border-orange-500 text-orange-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              🍔 Food Orders ({allBookings.filter(b => b.bookingType === 'food').length})
+            </button>
+            <button
+              onClick={() => setActiveTab('tour')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+                activeTab === 'tour'
+                  ? 'border-orange-500 text-orange-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              🗺️ Tour Bookings ({allBookings.filter(b => b.bookingType === 'tour').length})
+            </button>
+            <button
+              onClick={() => setActiveTab('event')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+                activeTab === 'event'
+                  ? 'border-orange-500 text-orange-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              🎉 Event Bookings ({allBookings.filter(b => b.bookingType === 'event').length})
+            </button>
+            <button
+              onClick={() => setActiveTab('hotel')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+                activeTab === 'hotel'
+                  ? 'border-orange-500 text-orange-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              🏨 Hotel Bookings ({allBookings.filter(b => b.bookingType === 'hotel').length})
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      {/* Search and Status Filter */}
       <div className="bg-white rounded-xl shadow-sm p-4 mb-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Type Filter */}
+          {/* Universal Search */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Booking Type</label>
-            <div className="flex gap-2 flex-wrap">
-              <button
-                onClick={() => setSelectedType('all')}
-                className={`px-4 py-2 rounded-lg font-medium ${
-                  selectedType === 'all' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-              >
-                All
-              </button>
-              <button
-                onClick={() => setSelectedType('food')}
-                className={`px-4 py-2 rounded-lg font-medium ${
-                  selectedType === 'food' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-              >
-                🍔 Food
-              </button>
-              <button
-                onClick={() => setSelectedType('event')}
-                className={`px-4 py-2 rounded-lg font-medium ${
-                  selectedType === 'event' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-              >
-                🎉 Events
-              </button>
-              <button
-                onClick={() => setSelectedType('hotel')}
-                className={`px-4 py-2 rounded-lg font-medium ${
-                  selectedType === 'hotel' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-              >
-                🏨 Hotels
-              </button>
-              <button
-                onClick={() => setSelectedType('tour')}
-                className={`px-4 py-2 rounded-lg font-medium ${
-                  selectedType === 'tour' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-              >
-                🗺️ Tours
-              </button>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Search Bookings</label>
+            <div className="relative">
+              <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search by booking ID, destination, name..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+              />
             </div>
           </div>
 
           {/* Status Filter */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
-            <div className="flex gap-2 flex-wrap">
-              {['all', 'pending', 'confirmed', 'in_progress', 'completed', 'cancelled'].map((status) => (
-                <button
-                  key={status}
-                  onClick={() => setSelectedStatus(status)}
-                  className={`px-4 py-2 rounded-lg font-medium ${
-                    selectedStatus === status ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  {status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ')}
-                </button>
-              ))}
-            </div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Filter by Status</label>
+            <select
+              value={selectedStatus}
+              onChange={(e) => setSelectedStatus(e.target.value)}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+            >
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="in_progress">In Progress</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
           </div>
         </div>
       </div>

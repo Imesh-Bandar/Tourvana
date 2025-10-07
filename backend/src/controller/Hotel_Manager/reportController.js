@@ -10,23 +10,23 @@ import PDFDocument from 'pdfkit';
 export const generateHotelBookingReport = async (req, res) => {
   try {
     const managerId = req.user.userId;
-    const { 
-      start_date, 
-      end_date, 
-      status, 
+    const {
+      start_date,
+      end_date,
+      status,
       format = 'json',
       include_details = 'true'
     } = req.query;
 
     // Build filter
     const filter = { hotel_manager_id: managerId };
-    
+
     if (start_date || end_date) {
       filter.createdAt = {};
       if (start_date) filter.createdAt.$gte = new Date(start_date);
       if (end_date) filter.createdAt.$lte = new Date(end_date);
     }
-    
+
     if (status && status !== 'all') {
       filter.status = status;
     }
@@ -156,18 +156,18 @@ export const generateHotelBookingReport = async (req, res) => {
 export const generateHotelIncomeReport = async (req, res) => {
   try {
     const managerId = req.user.userId;
-    const { 
-      start_date, 
-      end_date, 
+    const {
+      start_date,
+      end_date,
       format = 'json'
     } = req.query;
 
     // Build filter for revenue bookings only
-    const filter = { 
+    const filter = {
       hotel_manager_id: managerId,
       status: { $in: ['confirmed', 'checked_in', 'checked_out'] }
     };
-    
+
     if (start_date || end_date) {
       filter.createdAt = {};
       if (start_date) filter.createdAt.$gte = new Date(start_date);
@@ -314,9 +314,9 @@ export const generateHotelIncomeReport = async (req, res) => {
 export const generateOccupancyReport = async (req, res) => {
   try {
     const managerId = req.user.userId;
-    const { 
-      start_date, 
-      end_date, 
+    const {
+      start_date,
+      end_date,
       format = 'json'
     } = req.query;
 
@@ -334,7 +334,7 @@ export const generateOccupancyReport = async (req, res) => {
       $or: [
         { check_in_date: { $gte: startDate, $lte: endDate } },
         { check_out_date: { $gte: startDate, $lte: endDate } },
-        { 
+        {
           check_in_date: { $lte: startDate },
           check_out_date: { $gte: endDate }
         }
@@ -370,9 +370,9 @@ export const generateOccupancyReport = async (req, res) => {
           const roomType = roomBooking.room_id?.room_type || 'Unknown';
           const nights = booking.number_of_nights || 0;
           const roomCount = roomBooking.number_of_rooms || 1;
-          
+
           occupiedRoomNights += nights * roomCount;
-          
+
           if (roomTypeOccupancy[roomType]) {
             roomTypeOccupancy[roomType].occupied_nights += nights * roomCount;
           }
@@ -436,11 +436,11 @@ const generatePDFReport = (res, data, reportType) => {
   try {
     const doc = new PDFDocument();
     const filename = `${reportType}_${Date.now()}.pdf`;
-    
+
     // Set response headers
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    
+
     // Pipe PDF to response
     doc.pipe(res);
 
@@ -473,7 +473,7 @@ const generateHotelBookingPDF = (doc, data) => {
   // Summary
   doc.fontSize(16).text('Summary', 50, 140);
   let yPos = 160;
-  
+
   const summaryItems = [
     ['Total Bookings', data.summary.total_bookings],
     ['Pending Bookings', data.summary.pending_bookings],
@@ -499,7 +499,7 @@ const generateHotelBookingPDF = (doc, data) => {
 
     Object.entries(data.room_type_breakdown).forEach(([type, stats]) => {
       doc.fontSize(12).text(
-        `${type}: ${stats.bookings} bookings, ${stats.nights} nights, $${stats.revenue.toFixed(2)}`, 
+        `${type}: ${stats.bookings} bookings, ${stats.nights} nights, $${stats.revenue.toFixed(2)}`,
         50, yPos
       );
       yPos += 15;
@@ -517,7 +517,7 @@ const generateHotelIncomePDF = (doc, data) => {
   // Income Summary
   doc.fontSize(16).text('Income Summary', 50, 140);
   let yPos = 160;
-  
+
   const incomeItems = [
     ['Total Income', `$${data.income_summary.total_income.toFixed(2)}`],
     ['Room Charges', `$${data.income_summary.room_charges.toFixed(2)}`],
@@ -543,7 +543,7 @@ const generateHotelIncomePDF = (doc, data) => {
 
     data.room_type_performance.slice(0, 5).forEach((type, index) => {
       doc.fontSize(12).text(
-        `${index + 1}. ${type.room_type}: $${type.total_income.toFixed(2)} (${type.nights} nights)`, 
+        `${index + 1}. ${type.room_type}: $${type.total_income.toFixed(2)} (${type.nights} nights)`,
         50, yPos
       );
       yPos += 15;
@@ -561,7 +561,7 @@ const generateOccupancyPDF = (doc, data) => {
   // Summary
   doc.fontSize(16).text('Occupancy Summary', 50, 140);
   let yPos = 160;
-  
+
   const summaryItems = [
     ['Total Rooms', data.occupancy_summary.total_rooms],
     ['Total Room Nights Available', data.occupancy_summary.total_room_nights],
@@ -582,7 +582,7 @@ const generateOccupancyPDF = (doc, data) => {
 
   Object.entries(data.room_type_occupancy).forEach(([type, stats]) => {
     doc.fontSize(12).text(
-      `${type}: ${stats.occupancy_rate.toFixed(1)}% (${stats.occupied_nights}/${stats.total_nights} nights)`, 
+      `${type}: ${stats.occupancy_rate.toFixed(1)}% (${stats.occupied_nights}/${stats.total_nights} nights)`,
       50, yPos
     );
     yPos += 15;

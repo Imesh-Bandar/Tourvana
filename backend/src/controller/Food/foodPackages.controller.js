@@ -11,7 +11,7 @@ export const getAllPackages = async (req, res) => {
     const pageSize = Math.min(parseInt(limit), 50);
     const skip = (pageNum - 1) * pageSize;
 
-    const filter = { provider_id: req.user.userId };
+  const filter = { provider_id: req.user.userId };
 
     if (category) {
       filter.category = category;

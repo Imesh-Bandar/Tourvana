@@ -21,7 +21,7 @@ router.get('/public/:id', getEventById);
 router.get('/events', verifyToken, authorizeRoles('event_manager'), getAllEvents);
 router.get('/allevent',getAllEvents);
 router.get('/my/events', verifyToken, authorizeRoles('event_manager'), getManagerEvents);
-
+router.get('/event/:id',verifyToken, authorizeRoles('event_manager'), getEventById);
 // Event Manager routes - protected
 router.use(verifyToken);
 router.use(authorizeRoles('event_manager'));

@@ -1,5 +1,5 @@
 import express from 'express';
-import { verifyToken } from '../../middleware/Auth/Verfiytoken.js';
+import { verifyToken, isHotelManager } from '../../middleware/auth.js';
 import {
   generateHotelBookingReport,
   generateHotelIncomeReport,
@@ -10,6 +10,7 @@ const router = express.Router();
 
 // All routes require authentication and hotel manager role
 router.use(verifyToken);
+router.use(isHotelManager);
 
 /**
  * @route GET /api/v1/hotel-manager/reports/bookings

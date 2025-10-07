@@ -2,8 +2,11 @@ import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { foodBookingAPI, foodProviderAPI } from '../../services/api';
 import { toast } from 'react-hot-toast';
+import api from '../../services/api';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
 import GalleryManager from '../../components/Provider/GalleryManager';
+ 
+
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -23,6 +26,7 @@ import ViewMenuItemModal from '../../components/Food/ViewMenuItemModal';
 import ViewPackageModal from '../../components/Food/ViewPackageModal';
 
 const FoodProviderDashboard = () => {
+
   const { user } = useContext(AuthContext);
   const [activeTab, setActiveTab] = useState('orders');
   const [orders, setOrders] = useState([]);
@@ -41,6 +45,7 @@ const FoodProviderDashboard = () => {
   const [imageUploading, setImageUploading] = useState(false);
   const [viewingItem, setViewingItem] = useState(null);
   const [viewingPackage, setViewingPackage] = useState(null);
+  
 
   const [stats, setStats] = useState({
     totalOrders: 0,
@@ -221,12 +226,12 @@ const FoodProviderDashboard = () => {
       });
 
       if (response.success) {
-        alert('Order accepted successfully!');
+        toast.success('Order accepted successfully!');
         fetchOrders();
       }
     } catch (error) {
       console.error('Error accepting order:', error);
-      alert('Failed to accept order');
+      toast.error('Failed to accept order');
     }
   };
 
@@ -241,12 +246,12 @@ const FoodProviderDashboard = () => {
       });
 
       if (response.success) {
-        alert('Order rejected');
+        toast.success('Order rejected');
         fetchOrders();
       }
     } catch (error) {
       console.error('Error rejecting order:', error);
-      alert('Failed to reject order');
+      toast.error('Failed to reject order');
     }
   };
 
@@ -258,12 +263,12 @@ const FoodProviderDashboard = () => {
       });
 
       if (response.success) {
-        alert(`Order ${newStatus}!`);
+        toast.success(`Order ${newStatus}!`);
         fetchOrders();
       }
     } catch (error) {
       console.error('Error updating status:', error);
-      alert('Failed to update status');
+      toast.error('Failed to update status');
     }
   };
 
@@ -276,7 +281,7 @@ const FoodProviderDashboard = () => {
       }
     } catch (error) {
       console.error('Error fetching order details:', error);
-      alert('Failed to load order details');
+      toast.error('Failed to load order details');
     }
   };
 
@@ -284,30 +289,33 @@ const FoodProviderDashboard = () => {
     if (!file) return '';
 
     const formData = new FormData();
-    formData.append('image', file);
+    formData.append('service_image', file);
 
     try {
       setImageUploading(true);
 
-      // Upload to a mock image service (replace with your actual image upload endpoint)
-      const response = await fetch('/api/upload-image', {
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
+      const token = localStorage.getItem('auth_token');
+      
+      
+      const response = await fetch(`${API_URL}/upload/image`, {
         method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
         body: formData
       });
 
       if (response.ok) {
         const data = await response.json();
-        return data.imageUrl;
-      } else {
-        // For demo purposes, create a mock URL
-        const reader = new FileReader();
-        return new Promise((resolve) => {
-          reader.onload = (e) => {
-            resolve(e.target.result);
-          };
-          reader.readAsDataURL(file);
-        });
+        if (data.success) {
+          toast.success('Image uploaded successfully!');
+          return data.data.imageUrl;
+        }
       }
+      
+      toast.error('Failed to upload image');
+      return '';
     } catch (error) {
       console.error('Error uploading image:', error);
       toast.error('Failed to upload image');
@@ -316,6 +324,28 @@ const FoodProviderDashboard = () => {
       setImageUploading(false);
     }
   };
+
+  const handleViewMenuItem = async (itemId) => {
+    try{
+      setLoading(true);
+
+      const response = await foodProviderAPI.getMenuItemById(itemId);
+
+      if(response.success){
+        setViewingItem(response.data.menuItem);
+      }else{
+        console.error('Failed to fetch menu item:', response.message);
+        toast.error('Failed to load menu item details');
+        setLoading(false);
+      }
+    }catch(error){
+      console.error('Error fetching menu item details:', error);
+      toast.error('Failed to load menu item details');
+      setLoading(false);
+    }finally{
+      setLoading(false);
+    }
+  }
 
   const handleAddMenuItem = async (e) => {
     e.preventDefault();
@@ -425,6 +455,12 @@ const FoodProviderDashboard = () => {
     e.preventDefault();
     try {
       setLoading(true);
+
+      let imageUrl = packageFormData.image_url;
+      if (imageUpload) {
+        imageUrl = await handleImageUpload(imageUpload);
+      }
+
       const packageData = {
         name: packageFormData.name.trim(),
         description: packageFormData.description.trim(),
@@ -434,7 +470,7 @@ const FoodProviderDashboard = () => {
         serves: parseInt(packageFormData.serves),
         preparation_time: parseInt(packageFormData.preparation_time),
         is_available: packageFormData.is_available,
-        image_url: packageFormData.image_url || ''
+        image_url: imageUrl 
       };
 
       const response = await foodProviderAPI.createPackage(packageData);
@@ -513,6 +549,9 @@ const FoodProviderDashboard = () => {
     }
   };
 
+
+
+
   const startEdit = (item) => {
     setEditingItem(item);
     setMenuFormData({
@@ -528,6 +567,40 @@ const FoodProviderDashboard = () => {
     setImageUpload(null);
     setShowMenuForm(true);
   };
+
+  const viewMenuItemDetails = (item) => {
+    setViewingItem(item);
+    setMenuFormData({
+      name: item.name || '',
+      description: item.description || '',
+      price: item.price?.$numberDecimal ? parseFloat(item.price.$numberDecimal) : item.price || '',
+      category: item.category || '',
+      ingredients: Array.isArray(item.ingredients) ? item.ingredients.join(', ') : '',
+      dietary_info: Array.isArray(item.dietary_info) ? item.dietary_info.join(', ') : '',
+      image_url: item.image_url || '',
+      is_available: item.is_available !== undefined ? item.is_available : true
+    });
+    setImageUpload(null);
+  };
+
+  const viewPackageDetails = (pkg) => {
+  setViewingPackage(pkg);
+  setPackageFormData({
+    name: pkg.name || '',
+    description: pkg.description || '',
+    price: pkg.price?.$numberDecimal ? parseFloat(pkg.price.$numberDecimal) : pkg.price || '',
+    category: pkg.category || '',
+    // Convert array of items → comma-separated string
+    items: Array.isArray(pkg.items) ? pkg.items.join(', ') : '',
+    serves: pkg.serves || '',
+    preparation_time: pkg.preparation_time || '',
+    is_available: pkg.is_available !== undefined ? pkg.is_available : true,
+    image_url: pkg.image_url || ''
+  });
+  setImageUpload(null);
+};
+
+
 
   const resetMenuForm = () => {
     setMenuFormData({
@@ -559,6 +632,9 @@ const FoodProviderDashboard = () => {
     });
     setShowPackageForm(true);
   };
+
+  
+   
 
   const resetPackageForm = () => {
     setPackageFormData({
@@ -619,7 +695,7 @@ const FoodProviderDashboard = () => {
         start_date: '2024-01-01',
         end_date: new Date().toISOString().split('T')[0]
       };
-      
+
       await api.reports.downloadFoodProviderReportPDF(params);
     } catch (error) {
       console.error('Error downloading report:', error);
@@ -656,20 +732,21 @@ const FoodProviderDashboard = () => {
         <div
           className="absolute inset-0 bg-cover bg-center"
           style={{
-            backgroundImage: `url(${getDashboardImage('food_provider')})`
+            backgroundImage: `url(https://images.unsplash.com/photo-1554602530-f415ffd0294a?w=700&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8N3x8YmFja2dyb3VuZCUyMGNvdmVyJTIwZm9vZHxlbnwwfHwwfHx8MA%3D%3D)`
           }}
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/70"></div>
+          {/* <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/70"></div> */}
         </div>
 
         <div className="relative p-8 md:p-12 text-white">
           <div className="flex flex-col md:flex-row md:items-center justify-between">
             <div className="mb-6 md:mb-0">
-              <div className="inline-flex items-center px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-sm font-medium mb-4">
+              <div className="inline-flex items-center px-3 py-2 rounded-full text-sm font-medium mb-4">
                 <SparklesIcon className="w-4 h-4 mr-2" />
                 Welcome back, {user?.business_name || user?.name || 'Chef'}!
               </div>
-              <h1 className="heading-primary text-white mb-2">Food Provider Dashboard</h1>
+             <h1 className="text-3xl font-bold text-white mb-2">Food Provider Dashboard</h1>
+
               <p className="text-xl opacity-90">Manage your restaurant, orders, and menu items</p>
             </div>
 
@@ -814,7 +891,7 @@ const FoodProviderDashboard = () => {
               </div>
 
               {/* Report Button */}
-              <button 
+              <button
                 onClick={downloadReport}
                 className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2 whitespace-nowrap"
               >
@@ -1130,7 +1207,7 @@ const FoodProviderDashboard = () => {
                           <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                             <div className="flex items-center justify-end gap-2">
                               <button
-                                onClick={() => viewMenuItemDetails(item._id)}
+                                onClick={() => viewMenuItemDetails(item)}
                                 className="text-indigo-600 hover:text-indigo-900 p-2 hover:bg-indigo-50 rounded-lg transition-colors"
                                 title="View Details"
                               >
@@ -1288,7 +1365,7 @@ const FoodProviderDashboard = () => {
 
                     <div className="flex gap-2">
                       <button
-                        onClick={() => viewPackageDetails(pkg._id)}
+                        onClick={() => viewPackageDetails(pkg)}
                         className="flex-1 px-4 py-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 flex items-center justify-center gap-2"
                       >
                         <EyeIcon className="w-4 h-4" />
@@ -1650,16 +1727,49 @@ const FoodProviderDashboard = () => {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium mb-2">Image URL</label>
-                <input
-                  type="url"
-                  value={packageFormData.image_url}
-                  onChange={(e) => setPackageFormData({ ...packageFormData, image_url: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
-                  placeholder="https://example.com/image.jpg"
-                />
-              </div>
+              {/* Image Upload Section */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Package Image
+                  </label>
+                  <div className="space-y-4">
+                    {(packageFormData.image_url || imageUpload) && (
+                      <div className="flex items-center space-x-4">
+                        <img
+                          src={imageUpload ? URL.createObjectURL(imageUpload) : packageFormData.image_url}
+                          alt="Preview"
+                          className="w-20 h-20 object-cover rounded-lg border"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPackageFormData({ ...packageFormData, image_url: '' });
+                            setImageUpload(null);
+                          }}
+                          className="text-red-600 hover:text-red-800 text-sm"
+                        >
+                          Remove Image
+                        </button>
+                      </div>
+                    )}
+                    <div className="flex space-x-4">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setImageUpload(e.target.files[0])}
+                        className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
+                      />
+                      <span className="text-gray-400">or</span>
+                      <input
+                        type="url"
+                        value={packageFormData.image_url}
+                        onChange={(e) => setPackageFormData({ ...packageFormData, image_url: e.target.value })}
+                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                        placeholder="Enter image URL"
+                      />
+                    </div>
+                  </div>
+                </div>
 
               <div className="flex items-center gap-2">
                 <input

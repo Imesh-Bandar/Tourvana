@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
+import { toast } from 'react-hot-toast';
 import { 
   foodBookingAPI, 
   eventBookingAPI, 
@@ -104,11 +105,11 @@ const ProviderDashboard = () => {
 
       if (response.success) {
         fetchBookings();
-        alert('Booking accepted successfully!');
+        toast.success('Booking accepted successfully!');
       }
     } catch (error) {
       console.error('Error accepting booking:', error);
-      alert('Failed to accept booking');
+      toast.error('Failed to accept booking');
     }
   };
 
@@ -140,11 +141,11 @@ const ProviderDashboard = () => {
 
       if (response.success) {
         fetchBookings();
-        alert('Booking rejected');
+        toast.success('Booking rejected');
       }
     } catch (error) {
       console.error('Error rejecting booking:', error);
-      alert('Failed to reject booking');
+      toast.error('Failed to reject booking');
     }
   };
 
@@ -188,7 +189,7 @@ const ProviderDashboard = () => {
       }
     } catch (error) {
       console.error('Error fetching booking details:', error);
-      alert('Failed to load booking details');
+      toast.error('Failed to load booking details');
     }
   };
 

@@ -1,23 +1,44 @@
+ 
 import Package from "../../models/Hotel_Manager/Package.model.js";
 import mongoose from "mongoose";
 
 // Create a new package
 export const createPackage = async (req, res) => {
     try {
-        const manager_id = req.user.id || req.user._id || req.user.userId;
+        const hotel_id = req.user.id || req.user._id || req.user.userId;
 
-        if (!manager_id) {
+        console.log("Creating package - User:", req.user);
+        console.log("Creating package - Hotel ID:", hotel_id);
+
+        if (!hotel_id) {
             return res.status(400).json({
                 success: false,
-                message: "Manager ID is required"
+                message: "Hotel ID is required"
             });
         }
 
-        // Create package with manager_id from authenticated user
+        // Map frontend fields to model fields
         const packageData = {
-            ...req.body,
-            manager_id
+            hotel_id: hotel_id,
+            name: req.body.name || req.body.package_name,
+            description: req.body.description,
+            price: req.body.price,
+            duration: req.body.duration || req.body.duration_nights,
+            room_types: Array.isArray(req.body.room_type) 
+                ? req.body.room_type 
+                : [req.body.room_type],
+            inclusions: Array.isArray(req.body.inclusions) 
+                ? req.body.inclusions 
+                : (typeof req.body.inclusions === 'string' 
+                    ? req.body.inclusions.split(',').map(i => i.trim()).filter(i => i) 
+                    : []),
+            exclusions: req.body.exclusions || [],
+            max_guests: req.body.max_guests,
+            images: req.body.image_url ? [req.body.image_url] : (req.body.images || []),
+            is_active: req.body.is_active !== undefined ? req.body.is_active : true
         };
+
+        console.log("Package data to save:", packageData);
 
         const newPackage = new Package(packageData);
         await newPackage.save();
@@ -40,9 +61,23 @@ export const createPackage = async (req, res) => {
 // Get all packages for the authenticated manager
 export const getMyPackages = async (req, res) => {
     try {
-        const manager_id = req.user.id || req.user._id || req.user.userId;
+        const hotel_id = req.user.id || req.user._id || req.user.userId;
 
-        const packages = await Package.find({ manager_id });
+        console.log("Fetching packages - User:", req.user);
+        console.log("Fetching packages - Hotel ID:", hotel_id);
+
+        if (!hotel_id) {
+            return res.status(401).json({
+                success: false,
+                message: "Hotel ID not found in authentication token"
+            });
+        }
+
+        const packages = await Package.find({
+            hotel_id: hotel_id
+        }).sort({ createdAt: -1 });
+
+        console.log("Found packages:", packages.length);
 
         res.status(200).json({
             success: true,
@@ -59,25 +94,17 @@ export const getMyPackages = async (req, res) => {
     }
 };
 
-/**
- * Get all hotel packages
- */
+// Get all hotel packages (public or filtered)
 export const getAllPackages = async (req, res) => {
     try {
-        // If authenticated, get packages for the current hotel manager
-        let filter = {};
+        let filter = { is_active: true };
 
-        // If authenticated, filter by hotel manager ID
         if (req.user && req.user.primary_role === 'hotel_manager') {
-            filter.manager_id = req.user.id || req.user._id;
+            const hotel_id = req.user.id || req.user._id || req.user.userId;
+            filter = { hotel_id: hotel_id };
         }
 
-        // Otherwise, only get public/active packages
-        else {
-            filter.is_active = true;
-        }
-
-        const packages = await Package.find(filter).sort({ created_at: -1 });
+        const packages = await Package.find(filter).sort({ createdAt: -1 });
 
         res.status(200).json({
             success: true,
@@ -98,7 +125,6 @@ export const getAllPackages = async (req, res) => {
 export const getPackageById = async (req, res) => {
     try {
         const { id } = req.params;
-        const manager_id = req.user.id || req.user._id || req.user.userId;
 
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return res.status(400).json({
@@ -107,12 +133,12 @@ export const getPackageById = async (req, res) => {
             });
         }
 
-        const packageItem = await Package.findOne({ _id: id, manager_id });
+        const packageItem = await Package.findById(id);
 
         if (!packageItem) {
             return res.status(404).json({
                 success: false,
-                message: "Package not found or unauthorized"
+                message: "Package not found"
             });
         }
 
@@ -134,7 +160,20 @@ export const getPackageById = async (req, res) => {
 export const updatePackage = async (req, res) => {
     try {
         const { id } = req.params;
-        const manager_id = req.user.id || req.user._id || req.user.userId;
+
+        console.log("=== UPDATE PACKAGE DEBUG ===");
+        console.log("req.user:", req.user);
+
+        const hotel_id = req.user?.id || req.user?._id || req.user?.userId;
+
+        console.log("Hotel ID:", hotel_id);
+
+        if (!hotel_id) {
+            return res.status(400).json({
+                success: false,
+                message: "Hotel ID not found in authentication token"
+            });
+        }
 
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return res.status(400).json({
@@ -143,19 +182,49 @@ export const updatePackage = async (req, res) => {
             });
         }
 
-        // Find and update the package
-        const updatedPackage = await Package.findOneAndUpdate(
-            { _id: id, manager_id },
-            req.body,
-            { new: true, runValidators: true }
-        );
+        const existingPackage = await Package.findById(id);
+        console.log("Existing package:", existingPackage);
 
-        if (!updatedPackage) {
+        if (!existingPackage) {
             return res.status(404).json({
                 success: false,
-                message: "Package not found or unauthorized"
+                message: "Package not found"
             });
         }
+
+        // Verify ownership
+        if (existingPackage.hotel_id.toString() !== hotel_id.toString()) {
+            return res.status(403).json({
+                success: false,
+                message: "Unauthorized to update this package"
+            });
+        }
+
+        // Map frontend fields to model fields
+        const updateData = {
+            name: req.body.name || req.body.package_name,
+            description: req.body.description,
+            price: req.body.price,
+            duration: req.body.duration || req.body.duration_nights,
+            room_types: Array.isArray(req.body.room_type) 
+                ? req.body.room_type 
+                : [req.body.room_type],
+            inclusions: Array.isArray(req.body.inclusions) 
+                ? req.body.inclusions 
+                : (typeof req.body.inclusions === 'string' 
+                    ? req.body.inclusions.split(',').map(i => i.trim()).filter(i => i) 
+                    : []),
+            exclusions: req.body.exclusions || [],
+            max_guests: req.body.max_guests,
+            images: req.body.image_url ? [req.body.image_url] : (req.body.images || existingPackage.images),
+            is_active: req.body.is_active !== undefined ? req.body.is_active : existingPackage.is_active
+        };
+
+        const updatedPackage = await Package.findByIdAndUpdate(
+            id,
+            updateData,
+            { new: true, runValidators: true }
+        );
 
         res.status(200).json({
             success: true,
@@ -176,7 +245,21 @@ export const updatePackage = async (req, res) => {
 export const deletePackage = async (req, res) => {
     try {
         const { id } = req.params;
-        const manager_id = req.user.id || req.user._id || req.user.userId;
+        console.log("Package ID to delete:", id);
+
+        console.log("=== DELETE PACKAGE DEBUG ===");
+        console.log("req.user:", req.user);
+
+        const hotel_id = req.user?.id || req.user?._id || req.user?.userId;
+
+        console.log("Hotel ID:", hotel_id);
+
+        if (!hotel_id) {
+            return res.status(400).json({
+                success: false,
+                message: "Hotel ID not found in authentication token"
+            });
+        }
 
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return res.status(400).json({
@@ -185,14 +268,31 @@ export const deletePackage = async (req, res) => {
             });
         }
 
-        const deletedPackage = await Package.findOneAndDelete({ _id: id, manager_id });
+        const existingPackage = await Package.findById(id);
+        console.log("Existing package:", existingPackage);
 
-        if (!deletedPackage) {
+        if (!existingPackage) {
             return res.status(404).json({
                 success: false,
-                message: "Package not found or unauthorized"
+                message: "Package not found"
             });
         }
+
+        // Verify ownership
+        const packageHotelId = existingPackage.hotel_id?.toString();
+        const userHotelId = hotel_id.toString();
+        console.log("Package hotel_id:", packageHotelId);
+        console.log("User hotel_id:", userHotelId);
+        console.log("Match:", packageHotelId === userHotelId);
+
+        if (packageHotelId !== userHotelId) {
+            return res.status(403).json({
+                success: false,
+                message: "Unauthorized to delete this package"
+            });
+        }
+
+        await Package.findByIdAndDelete(id);
 
         res.status(200).json({
             success: true,
@@ -208,10 +308,7 @@ export const deletePackage = async (req, res) => {
     }
 };
 
-/**
- * Get packages by hotel ID
- * Public endpoint that doesn't require authentication
- */
+// Get packages by hotel ID (public endpoint)
 export const getPackagesByHotel = async (req, res) => {
     try {
         const { hotelId } = req.params;
@@ -224,9 +321,9 @@ export const getPackagesByHotel = async (req, res) => {
         }
 
         const packages = await Package.find({
-            manager_id: hotelId,
+            hotel_id: hotelId,
             is_active: true
-        });
+        }).sort({ createdAt: -1 });
 
         res.status(200).json({
             success: true,

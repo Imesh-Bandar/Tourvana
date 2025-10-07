@@ -18,6 +18,7 @@ import {
   PlayIcon,
   CheckIcon
 } from '@heroicons/react/24/outline';
+import { toast } from 'react-hot-toast';
 
 import GalleryManager from '../../components/Provider/GalleryManager';
 import PackageModal from '../../components/TourGuide/PackageModal';
@@ -37,6 +38,13 @@ const TourGuideDashboard = () => {
   const [showPackageModal, setShowPackageModal] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState(null);
   const [isEditingPackage, setIsEditingPackage] = useState(false);
+  const [showPackageViewModal, setShowPackageViewModal] = useState(false);
+  const [viewingPackage, setViewingPackage] = useState(null);
+  const [packageViewLoading, setPackageViewLoading] = useState(false);
+
+  // Image upload state
+  const [imageUpload, setImageUpload] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
 
   const [stats, setStats] = useState({
     totalBookings: 0,
@@ -56,20 +64,67 @@ const TourGuideDashboard = () => {
     }
   }, [activeTab, selectedStatus]);
 
+  const handleImageUpload = async (file) => {
+    if (!file) return '';
+
+    const formData = new FormData();
+    formData.append('service_image', file);
+
+    try {
+      setImageUploading(true);
+
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
+      const token = localStorage.getItem('auth_token');
+      
+      const response = await fetch(`${API_URL}/upload/image`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          toast.success('Image uploaded successfully!');
+          return data.data.imageUrl;
+        }
+      }
+      
+      toast.error('Failed to upload image');
+      return '';
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast.error('Failed to upload image');
+      return '';
+    } finally {
+      setImageUploading(false);
+    }
+  };
+
   const fetchBookings = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/tours/bookings/guide');
-      if (response.success) {
-        setBookings(response.data || []);
-        calculateStats(response.data || []);
+      // Use the correct API endpoint for tour guide bookings
+      const response = await api.tourGuideBooking.getGuideBookings();
+
+      console.log('Tour guide bookings response:', response);
+
+      if (response && response.success) {
+        // The backend returns data as an array directly
+        const bookingsData = response.data || [];
+        setBookings(bookingsData);
+        calculateStats(bookingsData);
       } else {
+        console.error('Failed to fetch bookings:', response?.message || 'Unknown error');
         setBookings([]);
-        console.error('Failed to fetch bookings:', response.message);
+        toast.error('Failed to load bookings. Please try again.');
       }
     } catch (error) {
       console.error('Error fetching bookings:', error);
       setBookings([]);
+      toast.error(error.message || 'Error loading bookings');
     } finally {
       setLoading(false);
     }
@@ -151,7 +206,7 @@ const TourGuideDashboard = () => {
         });
       } catch (error) {
         console.error('Error providing quote:', error);
-        alert('Failed to provide quote');
+        toast.error('Failed to provide quote');
         return;
       }
     } else {
@@ -164,13 +219,13 @@ const TourGuideDashboard = () => {
         });
       } catch (error) {
         console.error('Error accepting booking:', error);
-        alert('Failed to accept booking');
+        toast.error('Failed to accept booking');
         return;
       }
     }
 
     if (response.success) {
-      alert('Booking accepted successfully!');
+      toast.success('Booking accepted successfully!');
       fetchBookings();
     }
   };
@@ -186,12 +241,12 @@ const TourGuideDashboard = () => {
       });
 
       if (response.success) {
-        alert('Booking rejected');
+        toast.success('Booking rejected');
         fetchBookings();
       }
     } catch (error) {
       console.error('Error rejecting booking:', error);
-      alert('Failed to reject booking');
+      toast.error('Failed to reject booking');
     }
   };
 
@@ -202,12 +257,12 @@ const TourGuideDashboard = () => {
       const response = await api.put(`/tours/bookings/${bookingId}/start-trip`);
 
       if (response.success) {
-        alert('Trip started successfully!');
+        toast.success('Trip started successfully!');
         fetchBookings();
       }
     } catch (error) {
       console.error('Error starting trip:', error);
-      alert('Failed to start trip');
+      toast.error('Failed to start trip');
     }
   };
 
@@ -218,12 +273,12 @@ const TourGuideDashboard = () => {
       const response = await api.put(`/tours/bookings/${bookingId}/complete-trip`);
 
       if (response.success) {
-        alert('Trip completed successfully!');
+        toast.success('Trip completed successfully!');
         fetchBookings();
       }
     } catch (error) {
       console.error('Error completing trip:', error);
-      alert('Failed to complete trip');
+      toast.error('Failed to complete trip');
     }
   };
 
@@ -236,7 +291,7 @@ const TourGuideDashboard = () => {
       }
     } catch (error) {
       console.error('Error fetching booking details:', error);
-      alert('Failed to load booking details');
+      toast.error('Failed to load booking details');
     }
   };
 
@@ -296,6 +351,28 @@ const TourGuideDashboard = () => {
     setShowPackageModal(true);
   };
 
+  const handleViewPackage = async (packageId) => {
+    try {
+      setPackageViewLoading(true);
+      setShowPackageViewModal(true);
+
+      const response = await api.get(`/trip-packages/${packageId}`);
+      if (response.success) {
+        setViewingPackage(response.data);
+      } else {
+        console.error('Failed to fetch package details:', response.message);
+        toast.error('Failed to load package details');
+        setShowPackageViewModal(false);
+      }
+    } catch (error) {
+      console.error('Error fetching package details:', error);
+      toast.error('Failed to load package details');
+      setShowPackageViewModal(false);
+    } finally {
+      setPackageViewLoading(false);
+    }
+  };
+
   const handleDeletePackage = async (packageId) => {
     if (!confirm('Are you sure you want to delete this package?')) return;
 
@@ -308,12 +385,12 @@ const TourGuideDashboard = () => {
       }
 
       if (response.success) {
-        alert('Package deleted successfully!');
+        toast.success('Package deleted successfully!');
         fetchPackages();
       }
     } catch (error) {
       console.error('Error deleting package:', error);
-      alert('Failed to delete package');
+      toast.error('Failed to delete package');
     }
   };
 
@@ -336,39 +413,58 @@ const TourGuideDashboard = () => {
       }
 
       if (response.success) {
-        alert(`Package ${selectedPackage ? 'updated' : 'created'} successfully!`);
+        toast.success(`Package ${selectedPackage ? 'updated' : 'created'} successfully!`);
         setShowPackageModal(false);
         fetchPackages();
       }
     } catch (error) {
       console.error('Error saving package:', error);
-      alert('Failed to save package');
+      toast.error('Failed to save package');
     }
   };
 
   const downloadReport = async (reportType = 'bookings') => {
     try {
+      setLoading(true);
       const params = {
         start_date: '2024-01-01',
-        end_date: new Date().toISOString().split('T')[0]
+        end_date: new Date().toISOString().split('T')[0],
+        format: 'pdf'
       };
 
-      if (api.reports) {
-        if (reportType === 'income' && typeof api.reports.downloadTourGuideIncomeReportPDF === 'function') {
-          await api.reports.downloadTourGuideIncomeReportPDF(params);
-        } else if (typeof api.reports.downloadTourGuideBookingsReportPDF === 'function') {
-          await api.reports.downloadTourGuideBookingsReportPDF(params);
-        } else {
-          const endpoint = `/reports/tour-guide/${reportType}`;
-          await api.get(endpoint, { params, responseType: 'blob' });
+      // Use api service directly
+      const response = await api.get(`/tour-guide/reports/${reportType}`, {
+        params,
+        responseType: 'blob',
+        headers: {
+          Accept: 'application/pdf'
         }
-      } else {
-        const endpoint = `/reports/tour-guide/${reportType}`;
-        await api.get(endpoint, { params, responseType: 'blob' });
-      }
+      });
+
+      // Create a blob from the PDF stream
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+
+      // Create download link
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = `tour_guide_${reportType}_report_${new Date().toISOString().split('T')[0]}.pdf`;
+
+      // Trigger download
+      document.body.appendChild(a);
+      a.click();
+
+      // Cleanup
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      toast.success('Report downloaded successfully');
     } catch (error) {
       console.error('Error downloading report:', error);
-      alert('Failed to download report');
+      toast.error('Failed to download report: ' + (error.response?.data?.message || error.message || 'Unknown error'));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -519,8 +615,16 @@ const TourGuideDashboard = () => {
                 <button
                   onClick={() => downloadReport('bookings')}
                   className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
+                  disabled={loading}
                 >
-                  📊 Booking Report
+                  {loading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white"></div>
+                      <span>Downloading...</span>
+                    </>
+                  ) : (
+                    <>📊 Booking Report</>
+                  )}
                 </button>
                 <button
                   onClick={() => downloadReport('income')}
@@ -763,12 +867,22 @@ const TourGuideDashboard = () => {
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                           <div className="flex items-center justify-end gap-2">
                             <button
+                              onClick={() => handleViewPackage(pkg._id)}
+                              className="text-green-600 hover:text-green-800 p-2 hover:bg-green-50 rounded-lg"
+                              title="View Package"
+                            >
+                              <EyeIcon className="w-5 h-5" />
+                            </button>
+
+                            {/* edit */}
+                            <button
                               onClick={() => handleEditPackage(pkg)}
                               className="text-blue-600 hover:text-blue-800 p-2 hover:bg-blue-50 rounded-lg"
                               title="Edit Package"
                             >
                               <PencilIcon className="w-5 h-5" />
                             </button>
+                            {/* delete */}
                             <button
                               onClick={() => handleDeletePackage(pkg._id)}
                               className="text-red-600 hover:text-red-800 p-2 hover:bg-red-50 rounded-lg"
@@ -955,6 +1069,180 @@ const TourGuideDashboard = () => {
         </div>
       )}
 
+      {/* Package View Modal */}
+      {showPackageViewModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-start mb-6">
+                <h2 className="text-2xl font-bold text-gray-900">Package Details</h2>
+                <button
+                  onClick={() => setShowPackageViewModal(false)}
+                  className="text-gray-400 hover:text-gray-600 text-2xl"
+                >
+                  ×
+                </button>
+              </div>
+
+              {packageViewLoading ? (
+                <div className="flex items-center justify-center p-12">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+                </div>
+              ) : viewingPackage ? (
+                <div className="space-y-6">
+                  {/* Basic Information */}
+                  <div className="bg-gray-50 rounded-lg p-6">
+                    <h3 className="text-xl font-semibold mb-4 text-gray-900">{viewingPackage.package_name}</h3>
+                    <p className="text-gray-700 leading-relaxed">{viewingPackage.description}</p>
+                  </div>
+
+                  {/* Trip Details Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <div className="flex items-center mb-2">
+                        <MapIcon className="w-5 h-5 text-orange-500 mr-2" />
+                        <h4 className="font-semibold text-gray-900">Destination</h4>
+                      </div>
+                      <p className="text-gray-700">{viewingPackage.destination}</p>
+                    </div>
+
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <div className="flex items-center mb-2">
+                        <ClockIcon className="w-5 h-5 text-orange-500 mr-2" />
+                        <h4 className="font-semibold text-gray-900">Duration</h4>
+                      </div>
+                      <p className="text-gray-700">{viewingPackage.duration.days} days / {viewingPackage.duration.nights} nights</p>
+                    </div>
+
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <div className="flex items-center mb-2">
+                        <CurrencyDollarIcon className="w-5 h-5 text-orange-500 mr-2" />
+                        <h4 className="font-semibold text-gray-900">Price</h4>
+                      </div>
+                      <p className="text-gray-700 text-lg font-bold">${viewingPackage.price_per_person} per person</p>
+                    </div>
+
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <div className="flex items-center mb-2">
+                        <UserIcon className="w-5 h-5 text-orange-500 mr-2" />
+                        <h4 className="font-semibold text-gray-900">Group Size</h4>
+                      </div>
+                      <p className="text-gray-700">{viewingPackage.min_group_size} - {viewingPackage.max_group_size} people</p>
+                    </div>
+
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <h4 className="font-semibold text-gray-900 mb-2">Tour Type</h4>
+                      <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm font-medium capitalize">
+                        {viewingPackage.tour_type}
+                      </span>
+                    </div>
+
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <h4 className="font-semibold text-gray-900 mb-2">Difficulty</h4>
+                      <span className={`px-3 py-1 rounded-full text-sm font-medium capitalize ${viewingPackage.difficulty_level === 'easy' ? 'bg-green-100 text-green-800' :
+                        viewingPackage.difficulty_level === 'moderate' ? 'bg-yellow-100 text-yellow-800' :
+                          viewingPackage.difficulty_level === 'challenging' ? 'bg-orange-100 text-orange-800' :
+                            'bg-red-100 text-red-800'
+                        }`}>
+                        {viewingPackage.difficulty_level}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Languages */}
+                  <div className="bg-white border border-gray-200 rounded-lg p-4">
+                    <h4 className="font-semibold text-gray-900 mb-3">Languages Offered</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {viewingPackage.languages_offered.map((language, index) => (
+                        <span key={index} className="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm">
+                          {language}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Inclusions */}
+                  <div className="bg-white border border-gray-200 rounded-lg p-4">
+                    <h4 className="font-semibold text-gray-900 mb-3">What's Included</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="flex items-center">
+                        <div className={`w-4 h-4 rounded-full mr-3 ${viewingPackage.transportation_included ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                        <span className="text-gray-700">Transportation</span>
+                      </div>
+                      <div className="flex items-center">
+                        <div className={`w-4 h-4 rounded-full mr-3 ${viewingPackage.accommodation_included ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                        <span className="text-gray-700">Accommodation</span>
+                      </div>
+                      <div className="flex items-center">
+                        <div className={`w-4 h-4 rounded-full mr-3 ${viewingPackage.meals_included ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                        <span className="text-gray-700">Meals</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Policies and Requirements */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="bg-white border border-gray-200 rounded-lg p-4">
+                      <h4 className="font-semibold text-gray-900 mb-3">Cancellation Policy</h4>
+                      <p className="text-gray-700 text-sm">{viewingPackage.cancellation_policy}</p>
+                    </div>
+
+                    {viewingPackage.special_requirements && (
+                      <div className="bg-white border border-gray-200 rounded-lg p-4">
+                        <h4 className="font-semibold text-gray-900 mb-3">Special Requirements</h4>
+                        <p className="text-gray-700 text-sm">{viewingPackage.special_requirements}</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Status and Timestamps */}
+                  <div className="bg-gray-50 rounded-lg p-4">
+                    <div className="flex justify-between items-center mb-2">
+                      <div className="flex items-center">
+                        <span className="text-gray-600 mr-2">Status:</span>
+                        <span className={`px-3 py-1 rounded-full text-sm font-medium ${viewingPackage.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                          }`}>
+                          {viewingPackage.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-sm text-gray-500">
+                      <p>Created: {new Date(viewingPackage.createdAt).toLocaleDateString()}</p>
+                      <p>Last Updated: {new Date(viewingPackage.updatedAt).toLocaleDateString()}</p>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex gap-3 pt-4 border-t">
+                    <button
+                      onClick={() => setShowPackageViewModal(false)}
+                      className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors"
+                    >
+                      Close
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowPackageViewModal(false);
+                        handleEditPackage(viewingPackage);
+                      }}
+                      className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors flex items-center justify-center gap-2"
+                    >
+                      <PencilIcon className="w-4 h-4" />
+                      Edit Package
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-8 text-center text-gray-500">
+                  <p>Package details not available</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+
       {/* Package Modal */}
       <PackageModal
         isOpen={showPackageModal}
@@ -962,6 +1250,10 @@ const TourGuideDashboard = () => {
         onSave={handleSavePackage}
         package={selectedPackage}
         isEditing={isEditingPackage}
+        imageUpload={imageUpload}
+        setImageUpload={setImageUpload}
+        imageUploading={imageUploading}
+        handleImageUpload={handleImageUpload}
       />
     </div>
   );

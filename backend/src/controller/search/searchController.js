@@ -6,8 +6,8 @@
 import User from '../../models/Auth/User.Model.js';
 import Event from '../../models/EventManager/EventModel.js';
 import HotelRoom from '../../models/HotelManager/HotelRoomModel.js';
-import FoodMenuItem from '../../models/Food/FoodMenuItem.model.js';
 import TripPackage from '../../models/TourGuide/TripPackage.model.js';
+import { getFileUrl } from '../../middleware/upload.js';
 
 /**
  * Search for providers by type with filters
