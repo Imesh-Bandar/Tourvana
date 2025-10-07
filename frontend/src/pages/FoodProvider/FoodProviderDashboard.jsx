@@ -295,9 +295,10 @@ const FoodProviderDashboard = () => {
       setImageUploading(true);
 
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('auth_token');
       
-      const response = await fetch(`${API_URL}/api/v1/upload/image`, {
+      
+      const response = await fetch(`${API_URL}/upload/image`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -454,6 +455,12 @@ const FoodProviderDashboard = () => {
     e.preventDefault();
     try {
       setLoading(true);
+
+      let imageUrl = packageFormData.image_url;
+      if (imageUpload) {
+        imageUrl = await handleImageUpload(imageUpload);
+      }
+
       const packageData = {
         name: packageFormData.name.trim(),
         description: packageFormData.description.trim(),
@@ -463,7 +470,7 @@ const FoodProviderDashboard = () => {
         serves: parseInt(packageFormData.serves),
         preparation_time: parseInt(packageFormData.preparation_time),
         is_available: packageFormData.is_available,
-        image_url: packageFormData.image_url || ''
+        image_url: imageUrl 
       };
 
       const response = await foodProviderAPI.createPackage(packageData);
@@ -542,6 +549,9 @@ const FoodProviderDashboard = () => {
     }
   };
 
+
+
+
   const startEdit = (item) => {
     setEditingItem(item);
     setMenuFormData({
@@ -572,6 +582,25 @@ const FoodProviderDashboard = () => {
     });
     setImageUpload(null);
   };
+
+  const viewPackageDetails = (pkg) => {
+  setViewingPackage(pkg);
+  setPackageFormData({
+    name: pkg.name || '',
+    description: pkg.description || '',
+    price: pkg.price?.$numberDecimal ? parseFloat(pkg.price.$numberDecimal) : pkg.price || '',
+    category: pkg.category || '',
+    // Convert array of items → comma-separated string
+    items: Array.isArray(pkg.items) ? pkg.items.join(', ') : '',
+    serves: pkg.serves || '',
+    preparation_time: pkg.preparation_time || '',
+    is_available: pkg.is_available !== undefined ? pkg.is_available : true,
+    image_url: pkg.image_url || ''
+  });
+  setImageUpload(null);
+};
+
+
 
   const resetMenuForm = () => {
     setMenuFormData({
@@ -604,21 +633,8 @@ const FoodProviderDashboard = () => {
     setShowPackageForm(true);
   };
 
-  const viewPackageDetails = (pkg) => {
-    setViewingPackage(pkg);
-    setPackageFormData({
-      name: pkg.name || '',
-      description: pkg.description || '',
-      price: pkg.price || '',
-      category: pkg.category || '',
-      items: Array.isArray(pkg.items) ? pkg.items.join(', ') : '',
-      serves: pkg.serves || '',
-      preparation_time: pkg.preparation_time || '',
-      is_available: pkg.is_available !== undefined ? pkg.is_available : true,
-      image_url: pkg.image_url || ''
-    });
-    
-  };
+  
+   
 
   const resetPackageForm = () => {
     setPackageFormData({
@@ -716,20 +732,21 @@ const FoodProviderDashboard = () => {
         <div
           className="absolute inset-0 bg-cover bg-center"
           style={{
-            backgroundImage: `url(${getDashboardImage('food_provider')})`
+            backgroundImage: `url(https://images.unsplash.com/photo-1554602530-f415ffd0294a?w=700&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8N3x8YmFja2dyb3VuZCUyMGNvdmVyJTIwZm9vZHxlbnwwfHwwfHx8MA%3D%3D)`
           }}
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/70"></div>
+          {/* <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/70"></div> */}
         </div>
 
         <div className="relative p-8 md:p-12 text-white">
           <div className="flex flex-col md:flex-row md:items-center justify-between">
             <div className="mb-6 md:mb-0">
-              <div className="inline-flex items-center px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-sm font-medium mb-4">
+              <div className="inline-flex items-center px-3 py-2 rounded-full text-sm font-medium mb-4">
                 <SparklesIcon className="w-4 h-4 mr-2" />
                 Welcome back, {user?.business_name || user?.name || 'Chef'}!
               </div>
-              <h1 className="heading-primary text-white mb-2">Food Provider Dashboard</h1>
+             <h1 className="text-3xl font-bold text-white mb-2">Food Provider Dashboard</h1>
+
               <p className="text-xl opacity-90">Manage your restaurant, orders, and menu items</p>
             </div>
 
@@ -1348,7 +1365,7 @@ const FoodProviderDashboard = () => {
 
                     <div className="flex gap-2">
                       <button
-                        onClick={() => viewPackageDetails(pkg._id)}
+                        onClick={() => viewPackageDetails(pkg)}
                         className="flex-1 px-4 py-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 flex items-center justify-center gap-2"
                       >
                         <EyeIcon className="w-4 h-4" />
@@ -1710,16 +1727,49 @@ const FoodProviderDashboard = () => {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium mb-2">Image URL</label>
-                <input
-                  type="url"
-                  value={packageFormData.image_url}
-                  onChange={(e) => setPackageFormData({ ...packageFormData, image_url: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
-                  placeholder="https://example.com/image.jpg"
-                />
-              </div>
+              {/* Image Upload Section */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Package Image
+                  </label>
+                  <div className="space-y-4">
+                    {(packageFormData.image_url || imageUpload) && (
+                      <div className="flex items-center space-x-4">
+                        <img
+                          src={imageUpload ? URL.createObjectURL(imageUpload) : packageFormData.image_url}
+                          alt="Preview"
+                          className="w-20 h-20 object-cover rounded-lg border"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPackageFormData({ ...packageFormData, image_url: '' });
+                            setImageUpload(null);
+                          }}
+                          className="text-red-600 hover:text-red-800 text-sm"
+                        >
+                          Remove Image
+                        </button>
+                      </div>
+                    )}
+                    <div className="flex space-x-4">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setImageUpload(e.target.files[0])}
+                        className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
+                      />
+                      <span className="text-gray-400">or</span>
+                      <input
+                        type="url"
+                        value={packageFormData.image_url}
+                        onChange={(e) => setPackageFormData({ ...packageFormData, image_url: e.target.value })}
+                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                        placeholder="Enter image URL"
+                      />
+                    </div>
+                  </div>
+                </div>
 
               <div className="flex items-center gap-2">
                 <input

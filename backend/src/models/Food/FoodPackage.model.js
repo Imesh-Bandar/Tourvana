@@ -27,16 +27,9 @@ const foodPackageSchema = new mongoose.Schema(
         image_url: {
             type: String
         },
-        items: [{
-            item_id: {
-                type: mongoose.Schema.Types.ObjectId,
-                ref: 'FoodItem'
-            },
-            quantity: {
-                type: Number,
-                default: 1
-            }
-        }],
+        items:[
+            {type:String}
+        ],
         serves: {
             type: Number,
             default: 1
