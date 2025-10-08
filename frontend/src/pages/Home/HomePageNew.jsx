@@ -38,7 +38,7 @@ const HomePageNew = () => {
     try {
       setLoading(true);
       const response = await searchAPI.getAllServices(filters);
-      
+
       if (response.success) {
         setServices(response.data.services || []);
         setPagination(response.data.pagination);
@@ -101,7 +101,7 @@ const HomePageNew = () => {
       hotel: 'hotel,resort,accommodation,luxury',
       tour: 'travel,tourism,adventure,destination'
     };
-    
+
     const query = imageQueries[type] || 'service';
     const seed = name ? name.charCodeAt(0) : Math.floor(Math.random() * 1000);
     return `https://source.unsplash.com/600x400/?${query}&sig=${seed}`;
@@ -110,9 +110,28 @@ const HomePageNew = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-orange-500 via-pink-500 to-purple-500 text-white">
-        <div className="absolute inset-0 bg-black opacity-20"></div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+      <section >
+        {/* Background Video */}
+        {/* <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="absolute inset-0 w-full h-full object-cover z-0"
+        >
+          <source src="/videos/hero-video.mp4" type="video/mp4" />
+          Your browser does not support the video tag.
+        </video> */}
+
+        <img
+          src="https://images.unsplash.com/photo-1572147333677-56a615abcae4?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+          className="absolute inset-0 w-full h-full object-cover z-0"
+        />
+
+        {/* Dark overlay for better text readability */}
+        {/* <div className="absolute inset-0 bg-black opacity-40 z-10"></div> */}
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 z-20">
           <div className="text-center">
             <h1 className="text-5xl md:text-6xl font-bold mb-6">
               Discover Amazing Services
@@ -147,11 +166,10 @@ const HomePageNew = () => {
                 <button
                   key={type.value}
                   onClick={() => setFilters({ ...filters, service_type: type.value, page: 1 })}
-                  className={`px-6 py-3 rounded-full font-semibold transition-all ${
-                    filters.service_type === type.value
+                  className={`px-6 py-3 rounded-full font-semibold transition-all ${filters.service_type === type.value
                       ? 'bg-white text-orange-600 shadow-lg scale-105'
                       : 'bg-white/20 hover:bg-white/30 text-white backdrop-blur-sm'
-                  }`}
+                    }`}
                 >
                   <span className="mr-2">{type.icon}</span>
                   {type.label}
@@ -165,7 +183,7 @@ const HomePageNew = () => {
       {/* Search Bar */}
       <section className="-mt-8 relative z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white rounded-xl shadow-lg p-6">
+          {/* <div className="bg-white rounded-xl shadow-lg p-6"> */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="relative">
                 <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -197,7 +215,7 @@ const HomePageNew = () => {
               </button>
             </div>
           </div>
-        </div>
+        {/* </div> */}
       </section>
 
       {/* Services Grid */}
@@ -225,7 +243,7 @@ const HomePageNew = () => {
                 >
                   {/* Service Image/Icon */}
                   <div className="h-56 bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center relative overflow-hidden">
-                    <img 
+                    <img
                       src={getUnsplashImage(service.service_type, service.name)}
                       alt={service.name}
                       className="w-full h-full object-cover transition-transform duration-300 hover:scale-110"
@@ -234,7 +252,7 @@ const HomePageNew = () => {
                         e.target.nextSibling.style.display = 'flex';
                       }}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center" style={{display: 'none'}}>
+                    <div className="absolute inset-0 bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center" style={{ display: 'none' }}>
                       <span className="text-7xl drop-shadow-lg">{getServiceIcon(service.service_type)}</span>
                     </div>
                     {service.availability === false && (
@@ -317,11 +335,10 @@ const HomePageNew = () => {
                     <button
                       onClick={() => handleBookService(service)}
                       disabled={service.availability === false}
-                      className={`w-full px-5 py-3 rounded-xl font-bold transition-all duration-200 flex items-center justify-center gap-2 ${
-                        service.availability === false
+                      className={`w-full px-5 py-3 rounded-xl font-bold transition-all duration-200 flex items-center justify-center gap-2 ${service.availability === false
                           ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
                           : 'bg-gradient-to-r from-orange-500 to-orange-600 text-white hover:from-orange-600 hover:to-orange-700 shadow-md hover:shadow-lg'
-                      }`}
+                        }`}
                     >
                       {service.availability === false ? (
                         <>
@@ -373,11 +390,11 @@ const HomePageNew = () => {
               >
                 Previous
               </button>
-              
+
               <span className="px-4 py-2 text-gray-700">
                 Page {pagination.currentPage} of {pagination.totalPages}
               </span>
-              
+
               <button
                 onClick={() => setFilters({ ...filters, page: Math.min(pagination.totalPages, filters.page + 1) })}
                 disabled={filters.page === pagination.totalPages}

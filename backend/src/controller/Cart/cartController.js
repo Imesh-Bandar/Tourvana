@@ -274,7 +274,7 @@ export const clearCart = async (req, res) => {
  */
 export const getCartCount = async (req, res) => {
     try {
-        const userId = req.user.id;
+        const touristId = req.user.userId;
 
         // For non-tourist users, just return 0 as the count
         if (req.user.primary_role !== 'tourist') {
@@ -284,11 +284,8 @@ export const getCartCount = async (req, res) => {
             });
         }
 
-        // Import Cart model dynamically to avoid circular dependencies
-        const { default: Cart } = await import('../../models/Cart/Cart.model.js');
-
         // For tourist users, get the actual count from the database
-        const cart = await Cart.findOne({ user_id: userId });
+        const cart = await Cart.findOne({ tourist_id: touristId });
 
         if (!cart) {
             return res.status(200).json({

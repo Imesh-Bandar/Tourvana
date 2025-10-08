@@ -8,11 +8,11 @@ import RoleDetailsForm from '../../components/Auth/RoleDetailsForm';
 const SignUpPage = () => {
   const navigate = useNavigate();
   const { register } = useAuth();
-  
+
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -61,11 +61,12 @@ const SignUpPage = () => {
 
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
-    
+
     setLoading(true);
     setError('');
 
     try {
+      // Format the payload to ensure arrays are properly structured
       const payload = {
         name: formData.name,
         email: formData.email,
@@ -74,14 +75,32 @@ const SignUpPage = () => {
         contact_number: formData.contact_number,
       };
 
-      if (formData.role !== 'tourist') {
+      // Handle role-specific data
+      if (formData.role === 'tour_guide') {
+        payload.tour_guide = {
+          ...formData.tour_guide,
+          // Ensure arrays are properly formatted
+          languages_spoken: Array.isArray(formData.tour_guide.languages_spoken)
+            ? formData.tour_guide.languages_spoken
+            : formData.tour_guide.languages_spoken?.split(',').map(lang => lang.trim()) || [],
+          specializations: Array.isArray(formData.tour_guide.specializations)
+            ? formData.tour_guide.specializations
+            : formData.tour_guide.specializations?.split(',').map(spec => spec.trim()) || []
+        };
+      } else if (formData.role === 'tourist') {
+        payload.tourist = {
+          ...formData.tourist,
+          // Ensure tourist interests are properly formatted
+          interests: Array.isArray(formData.tourist.interests)
+            ? formData.tourist.interests
+            : formData.tourist.interests?.split(',').map(interest => interest.trim()) || []
+        };
+      } else if (formData.role !== 'tourist') {
         payload[formData.role] = formData[formData.role];
-      } else {
-        payload.tourist = formData.tourist;
       }
 
       await register(payload);
-      
+
       if (formData.role === 'admin') {
         navigate('/admin/dashboard');
       } else if (formData.role === 'tourist') {
@@ -148,7 +167,7 @@ const SignUpPage = () => {
                   Previous
                 </button>
               )}
-              
+
               {currentStep < 3 || formData.role === 'tourist' ? (
                 <button type="button" onClick={nextStep} disabled={loading} className="ml-auto px-6 py-3 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50">
                   {currentStep === 2 && formData.role === 'tourist' ? 'Sign up' : 'Continue'}

@@ -63,48 +63,7 @@ const FoodBrowsePage = () => {
         if (Array.isArray(packagesData) && packagesData.length === 0) {
           console.log('No packages found in API response, using sample data');
           // Sample data when API returns empty array
-          const samplePackages = [
-            {
-              _id: 'sample1',
-              name: "Family Feast Package",
-              description: "Perfect for family gatherings with a variety of dishes",
-              price: 89.99,
-              image_url: "https://source.unsplash.com/random/300x200/?food,feast",
-              category: "family_meal",
-              is_available: true,
-              is_featured: true,
-              serves: 4,
-              items_count: 5,
-              service_type: 'food_package'
-            },
-            {
-              _id: 'sample2',
-              name: "Date Night Special",
-              description: "Romantic dinner for two with appetizers, main courses and dessert",
-              price: 59.99,
-              image_url: "https://source.unsplash.com/random/300x200/?romantic,dinner",
-              category: "date_night",
-              is_available: true,
-              is_featured: true,
-              serves: 2,
-              items_count: 3,
-              service_type: 'food_package'
-            },
-            {
-              _id: 'sample3',
-              name: "Breakfast Bundle",
-              description: "Start your day with our signature breakfast items",
-              price: 34.99,
-              image_url: "https://source.unsplash.com/random/300x200/?breakfast",
-              category: "breakfast",
-              is_available: true,
-              is_featured: true,
-              serves: 2,
-              items_count: 4,
-              service_type: 'food_package'
-            }
-          ];
-          setPackages(samplePackages);
+
         } else {
           // Process actual API data
           setPackages(packagesData.map(pkg => ({
@@ -305,7 +264,7 @@ const FoodBrowsePage = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-orange-500 to-pink-500 text-white py-12">
+      {/* <div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h1 className="text-4xl font-bold mb-4">Delicious Food & Packages</h1>
@@ -325,7 +284,42 @@ const FoodBrowsePage = () => {
             </div>
           </div>
         </div>
+      </div> */}
+      <div
+ 
+        style={{
+          backgroundImage: `url('https://images.unsplash.com/photo-1649349103703-f9b2e71fbd0e?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')`, 
+          backgroundPosition: 'center',
+          backgroundSize: 'cover',
+          
+          color: 'white',
+          fontFamily:'revert-layer'
+        }}
+      >
+        {/* Optional overlay for better text visibility */}
+         
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center py-20">
+            <h1 className="text-4xl font-bold mb-4">Delicious Food & Packages</h1>
+            <p className="text-xl opacity-90 mb-6">
+              Discover amazing food packages and individual items from local providers
+            </p>
+
+            <div className="flex justify-center space-x-8">
+              <div className="text-center">
+                <div className="text-3xl font-bold">{packages.length}</div>
+                <div className="text-sm opacity-80">Food Packages</div>
+              </div>
+              <div className="text-center">
+                <div className="text-3xl font-bold">{menuItems.length}</div>
+                <div className="text-sm opacity-80">Menu Items</div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
+
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Cart Summary */}

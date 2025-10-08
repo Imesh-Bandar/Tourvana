@@ -96,12 +96,42 @@ cartSchema.methods.addItem = function (itemData) {
     return this.save();
 };
 
-cartSchema.methods.removeItem = function (itemId, itemType) {
-    this.items = this.items.filter(
-        item => !(item.item_id.toString() === itemId.toString() && item.item_type === itemType)
-    );
+cartSchema.methods.removeItem = function (itemId) {
+    try {
+        // Validate input
+        if (!itemId) {
+            throw new Error('Item ID is required');
+        }
 
-    return this.save();
+        // Try to convert string ID to ObjectId if needed
+        const itemIdObj = typeof itemId === 'string'
+            ? mongoose.Types.ObjectId.createFromHexString(itemId)
+            : itemId;
+
+        if (!mongoose.Types.ObjectId.isValid(itemIdObj)) {
+            throw new Error('Invalid item ID format');
+        }
+
+        const initialLength = this.items.length;
+
+        // Find and remove the item
+        const itemIndex = this.items.findIndex(item =>
+            item && item.item_id && item.item_id.equals(itemIdObj)
+        );
+
+        if (itemIndex === -1) {
+            throw new Error('Item not found in cart');
+        }
+
+        // Remove the item using splice
+        this.items.splice(itemIndex, 1);
+
+        // Save the changes
+        return this.save();
+    } catch (error) {
+        console.error('Error in removeItem:', error);
+        throw new Error(error.message || 'Error removing item from cart');
+    }
 };
 
 cartSchema.methods.updateItemQuantity = function (itemId, itemType, quantity) {

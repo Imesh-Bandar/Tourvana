@@ -19,8 +19,29 @@ export const getUnsplashImage = (category, seed = null) => {
 
   const query = queries[category] || queries.default;
   const seedValue = seed || Math.floor(Math.random() * 10000);
-  
+
   return `https://source.unsplash.com/800x600/?${query}&sig=${seedValue}`;
+};
+
+// High-quality cover image generator with better parameters
+export const getHighQualityCoverImage = (category, seed = null, width = 1920, height = 1080) => {
+  const coverQueries = {
+    food: 'restaurant,chef,kitchen,fine-dining,gourmet',
+    restaurant: 'restaurant,chef,kitchen,fine-dining,gourmet',
+    event: 'event,party,celebration,venue,wedding',
+    hotel: 'hotel,resort,luxury,accommodation,spa',
+    tour: 'travel,tourism,adventure,landscape,nature',
+    'tour-guide': 'travel,guide,tourism,adventure,exploration',
+    service: 'business,service,professional,office',
+    profile: 'professional,person,portrait,business',
+    default: 'abstract,modern,minimal,professional'
+  };
+
+  const query = coverQueries[category] || coverQueries.default;
+  const seedValue = seed || Math.floor(Math.random() * 10000);
+
+  // Use higher quality parameters similar to the Unsplash premium image
+  return `https://source.unsplash.com/${width}x${height}/?${query}&auto=format&fit=crop&q=80&ixlib=rb-4.1.0&sig=${seedValue}`;
 };
 
 // Category-specific image getters
@@ -59,6 +80,21 @@ export const getProviderImage = (role, name) => {
   const query = roleQueries[role] || 'business,professional';
   const seed = name ? name.charCodeAt(0) : Math.random() * 1000;
   return `https://source.unsplash.com/800x600/?${query}&sig=${seed}`;
+};
+
+// High-quality provider cover images
+export const getProviderCoverImage = (role, name, width = 1920, height = 1080) => {
+  const roleMapping = {
+    food_provider: 'food',
+    tour_guide: 'tour',
+    event_manager: 'event',
+    hotel_manager: 'hotel'
+  };
+
+  const category = roleMapping[role] || 'default';
+  const seed = name ? name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) : Math.random() * 10000;
+
+  return getHighQualityCoverImage(category, seed, width, height);
 };
 
 // Emoji fallbacks for categories
@@ -166,11 +202,13 @@ export const handleImageError = (e, fallbackSrc = null) => {
 
 export default {
   getUnsplashImage,
+  getHighQualityCoverImage,
   getFoodImage,
   getHotelImage,
   getEventImage,
   getTourImage,
   getProviderImage,
+  getProviderCoverImage,
   getCategoryEmoji,
   getStatusEmoji,
   getCategoryGradient,
