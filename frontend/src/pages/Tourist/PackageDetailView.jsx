@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import StartChatButton from '../../components/Chat/StartChatButton';
 import {
   MapPinIcon,
   ClockIcon,
@@ -66,7 +67,7 @@ const PackageDetailView = () => {
 
   const handleBooking = async (e) => {
     e.preventDefault();
-    
+
     try {
       let response;
       const bookingPayload = {
@@ -359,11 +360,10 @@ const PackageDetailView = () => {
                       {[...Array(5)].map((_, i) => (
                         <StarIcon
                           key={i}
-                          className={`w-5 h-5 ${
-                            i < Math.floor(packageData.average_rating)
+                          className={`w-5 h-5 ${i < Math.floor(packageData.average_rating)
                               ? 'fill-yellow-400 text-yellow-400'
                               : 'text-gray-300'
-                          }`}
+                            }`}
                         />
                       ))}
                     </div>
@@ -373,12 +373,24 @@ const PackageDetailView = () => {
               </div>
 
               {!showBookingForm ? (
-                <button
-                  onClick={() => setShowBookingForm(true)}
-                  className="w-full py-3 bg-orange-500 text-white font-semibold rounded-lg hover:bg-orange-600 transition"
-                >
-                  Book Now
-                </button>
+                <div className="space-y-3">
+                  <button
+                    onClick={() => setShowBookingForm(true)}
+                    className="w-full py-3 bg-orange-500 text-white font-semibold rounded-lg hover:bg-orange-600 transition"
+                  >
+                    Book Now
+                  </button>
+
+                  {/* Chat with Provider Button */}
+                  {packageData?.provider_id && (
+                    <StartChatButton
+                      providerId={packageData.provider_id._id || packageData.provider_id}
+                      providerName={packageData.provider_id.name || packageData.provider_id.business_name || 'Provider'}
+                      variant="outline"
+                      className="w-full"
+                    />
+                  )}
+                </div>
               ) : (
                 <form onSubmit={handleBooking} className="space-y-4">
                   <div>
@@ -389,7 +401,7 @@ const PackageDetailView = () => {
                       type="date"
                       required
                       value={bookingData.start_date}
-                      onChange={(e) => setBookingData({...bookingData, start_date: e.target.value})}
+                      onChange={(e) => setBookingData({ ...bookingData, start_date: e.target.value })}
                       className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
@@ -402,7 +414,7 @@ const PackageDetailView = () => {
                       type="date"
                       required
                       value={bookingData.end_date}
-                      onChange={(e) => setBookingData({...bookingData, end_date: e.target.value})}
+                      onChange={(e) => setBookingData({ ...bookingData, end_date: e.target.value })}
                       className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
@@ -416,7 +428,7 @@ const PackageDetailView = () => {
                       min="1"
                       required
                       value={bookingData.number_of_people}
-                      onChange={(e) => setBookingData({...bookingData, number_of_people: parseInt(e.target.value)})}
+                      onChange={(e) => setBookingData({ ...bookingData, number_of_people: parseInt(e.target.value) })}
                       className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
@@ -428,7 +440,7 @@ const PackageDetailView = () => {
                     <textarea
                       rows="3"
                       value={bookingData.special_requests}
-                      onChange={(e) => setBookingData({...bookingData, special_requests: e.target.value})}
+                      onChange={(e) => setBookingData({ ...bookingData, special_requests: e.target.value })}
                       className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-orange-500"
                       placeholder="Any special requirements..."
                     />

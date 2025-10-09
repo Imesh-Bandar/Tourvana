@@ -3,6 +3,7 @@ import FoodMenu from '../../models/Food/FoodMenu.Model.js';
 import MealPackage from '../../models/Food/FoodPackages.Model.js';
 import User from '../../models/Auth/User.Model.js';
 import { sendEmail as sendNotificationEmail } from '../../mail/email.js';
+import { createNotification } from '../../services/notificationService.js';
 
 /**
  * Create a new food order
@@ -469,7 +470,7 @@ export const createPackageBooking = async (req, res) => {
     const packageData = await MealPackage.findById(package_id)
       .populate('provider_id')
       .populate('food_items.item_id');
-    
+
     if (!packageData) {
       return res.status(404).json({
         success: false,
@@ -534,6 +535,26 @@ export const createPackageBooking = async (req, res) => {
     });
 
     await booking.save();
+
+    // Create notification for food provider
+    try {
+      await createNotification(
+        packageData.provider_id._id || packageData.provider_id,
+        'booking_request',
+        'New Food Package Booking',
+        `You have a new booking from ${contact_name} for ${packageData.package_name || packageData.display_name} on ${bookingDate.toLocaleDateString()}.`,
+        booking._id,
+        {
+          tourist_name: contact_name,
+          package_name: packageData.package_name || packageData.display_name,
+          booking_date: bookingDate,
+          total_amount
+        }
+      );
+      console.log('✅ Notification sent to food provider');
+    } catch (notifError) {
+      console.error('❌ Error creating notification:', notifError);
+    }
 
     // Send notification email to provider
     try {

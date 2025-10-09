@@ -1,6 +1,10 @@
+// Import React and necessary hooks for component functionality
 import React, { useState, useEffect, useContext } from 'react';
+// Import routing hooks for navigation and URL parameters
 import { useParams, useNavigate } from 'react-router-dom';
+// Import authentication context to access user data
 import { AuthContext } from '../../context/AuthContext';
+// Import Heroicons for UI icons (outline version)
 import {
   MapPinIcon,
   StarIcon,
@@ -15,57 +19,83 @@ import {
   ShareIcon,
   PhotoIcon
 } from '@heroicons/react/24/outline';
+// Import solid version of HeartIcon for filled heart state
 import { HeartIcon as HeartSolidIcon } from '@heroicons/react/24/solid';
+// Import toast for showing notifications to users
 import { toast } from 'react-hot-toast';
+// Import API service for making backend requests
 import api from '../../services/api';
+// Import specific API functions for different booking types
 import { searchAPI, foodBookingAPI, eventBookingAPI, hotelBookingAPI, tourGuideBookingAPI } from '../../services/api';
+// Import utility functions for image handling and styling
 import { getProviderImage, getProviderCoverImage, getCategoryGradient, getCategoryEmoji } from '../../utils/imageHelpers';
+// Import chat button component for starting conversations with providers
+import StartChatButton from '../../components/Chat/StartChatButton';
 
+// Main component function - this is a functional component
 const ProviderProfilePage = () => {
+  // Get provider ID from URL parameters (e.g., /provider/123 -> providerId = "123")
   const { providerId } = useParams();
+  // Get navigation function to programmatically navigate between pages
   const navigate = useNavigate();
+  // Get user data from authentication context
   const { user } = useContext(AuthContext);
-  const [loading, setLoading] = useState(true);
-  const [provider, setProvider] = useState(null);
-  const [services, setServices] = useState([]);
-  const [selectedService, setSelectedService] = useState(null);
-  const [showBookingModal, setShowBookingModal] = useState(false);
-  const [bookingLoading, setBookingLoading] = useState(false);
-  const [isFavorited, setIsFavorited] = useState(false);
-  const [coverImage, setCoverImage] = useState(null);
-  const [imageLoading, setImageLoading] = useState(true);
+
+  // State variables using useState hook - these store component data that can change
+  const [loading, setLoading] = useState(true); // Shows loading spinner while fetching data
+  const [provider, setProvider] = useState(null); // Stores provider information
+  const [services, setServices] = useState([]); // Stores list of services offered by provider
+  const [selectedService, setSelectedService] = useState(null); // Currently selected service for booking
+  const [showBookingModal, setShowBookingModal] = useState(false); // Controls booking modal visibility
+  const [bookingLoading, setBookingLoading] = useState(false); // Shows loading state during booking
+  const [isFavorited, setIsFavorited] = useState(false); // Tracks if provider is favorited
+  const [coverImage, setCoverImage] = useState(null); // Stores cover image URL
+  const [imageLoading, setImageLoading] = useState(true); // Shows loading state for images
+
+  // Form state object for booking form - contains all form field values
   const [bookingForm, setBookingForm] = useState({
-    quantity: 1,
-    service_date: '',
-    service_time: '',
-    special_requests: '',
-    delivery_address: '',
-    contact_phone: '',
-    guest_count: 1,
-    check_in_date: '',
-    check_out_date: ''
+    quantity: 1, // Number of items/rooms/tickets to book
+    service_date: '', // Date for the service
+    service_time: '', // Time for the service
+    special_requests: '', // Any special requirements
+    delivery_address: '', // Address for delivery (food services)
+    contact_phone: '', // Customer's phone number
+    guest_count: 1, // Number of guests/people
+    check_in_date: '', // Check-in date (hotels)
+    check_out_date: '' // Check-out date (hotels)
   });
 
+  // useEffect hook runs when component mounts or when providerId changes
+  // This ensures we fetch fresh data when user navigates to different provider
   useEffect(() => {
-    fetchProviderProfile();
-  }, [providerId]);
+    fetchProviderProfile(); // Call function to fetch provider data
+  }, [providerId]); // Dependency array - runs when providerId changes
 
+  // Async function to fetch provider profile data from backend
   const fetchProviderProfile = async () => {
     try {
+      // Set loading state to true to show loading spinner
       setLoading(true);
       console.log('Fetching provider profile for ID:', providerId);
 
+      // Make API call to get provider profile data
       const response = await searchAPI.getProviderProfile(providerId);
       console.log('Provider profile response:', response);
 
+      // Check if API call was successful
       if (response.success) {
+        // Update state with provider data from API response
         setProvider(response.data.provider);
+        // Update state with services data (use empty array if no services)
         setServices(response.data.services || []);
 
-        // Set cover image - use gallery image if available, otherwise generate one
-        const galleryImages = response.data.provider?.roles?.[response.data.provider.primary_role]?.gallery;
+        // Handle cover image - try to use provider's gallery image first
+        const galleryImages = response.data.provider?.gallery || response.data.provider?.roles?.[response.data.provider.primary_role]?.gallery;
         if (galleryImages && galleryImages.length > 0) {
-          setCoverImage(galleryImages[0]);
+          // Use first gallery image as cover (handle both URL format and path format)
+          const firstImage = galleryImages[0];
+          const imageUrl = typeof firstImage === 'string' ? firstImage : firstImage.url || firstImage.path;
+          setCoverImage(imageUrl);
         } else {
           // Generate a high-quality cover image based on provider type
           const coverImageUrl = getProviderCoverImage(
@@ -76,67 +106,80 @@ const ProviderProfilePage = () => {
           );
           setCoverImage(coverImageUrl);
         }
+        // Image is loaded, stop showing loading state
         setImageLoading(false);
       } else {
+        // API call failed, show error message
         console.error('Failed to load provider:', response.message);
         alert(`Failed to load provider details: ${response.message || 'Unknown error'}`);
       }
     } catch (error) {
+      // Handle any errors that occur during API call
       console.error('Error fetching provider profile:', error);
       alert(`Failed to load provider details: ${error.message || 'Unable to connect to server'}`);
     } finally {
-      setLoading(false);
+      // Always run this code, whether success or error
+      setLoading(false); // Stop showing loading spinner
     }
   };
 
+  // Function to handle when user clicks "Book Now" button on a service
   const handleBookService = (service) => {
+    // Check if user is logged in
     if (!user) {
       alert('Please sign in to book services');
-      navigate('/signin');
-      return;
+      navigate('/signin'); // Redirect to sign-in page
+      return; // Exit function early
     }
 
-    // Check user role (handle both role and primary_role)
+    // Get user role (some users might have 'role' or 'primary_role' field)
     const userRole = user.primary_role || user.role;
     console.log('User role:', userRole, 'User object:', user);
 
+    // Only tourists can book services (not other providers)
     if (userRole !== 'tourist') {
       alert('Only tourists can book services. Your role is: ' + userRole);
-      return;
+      return; // Exit function early
     }
 
     console.log('Opening booking modal for service:', service);
+    // Store the selected service for booking
     setSelectedService(service);
 
-    // Initialize form with default values
+    // Initialize booking form with default values
     // Set dates to be in the future - tomorrow and day after tomorrow
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    const tomorrow = new Date(); // Create new date object
+    tomorrow.setDate(tomorrow.getDate() + 1); // Add 1 day to today
+    const tomorrowStr = tomorrow.toISOString().split('T')[0]; // Format as YYYY-MM-DD
 
-    const dayAfter = new Date();
-    dayAfter.setDate(dayAfter.getDate() + 2); // Set to day after tomorrow
-    const dayAfterStr = dayAfter.toISOString().split('T')[0];
+    const dayAfter = new Date(); // Create another date object
+    dayAfter.setDate(dayAfter.getDate() + 2); // Add 2 days to today
+    const dayAfterStr = dayAfter.toISOString().split('T')[0]; // Format as YYYY-MM-DD
 
+    // Update booking form state with default values
     setBookingForm({
-      quantity: 1,
-      service_date: tomorrowStr,
-      service_time: '12:00',
-      special_requests: '',
-      delivery_address: '',
-      contact_phone: user.contact_number || user.phone || user.phone_number || '',
-      guest_count: 1,
-      check_in_date: tomorrowStr,
-      check_out_date: dayAfterStr
+      quantity: 1, // Default quantity
+      service_date: tomorrowStr, // Tomorrow's date
+      service_time: '12:00', // Default time
+      special_requests: '', // Empty special requests
+      delivery_address: '', // Empty delivery address
+      contact_phone: user.contact_number || user.phone || user.phone_number || '', // User's phone
+      guest_count: 1, // Default guest count
+      check_in_date: tomorrowStr, // Tomorrow for check-in
+      check_out_date: dayAfterStr // Day after tomorrow for check-out
     });
+    // Show the booking modal
     setShowBookingModal(true);
   };
 
+  // Function to handle form input changes
   const handleFormChange = (e) => {
+    // Extract field name and value from the input element
     const { name, value } = e.target;
+    // Update booking form state using spread operator to keep existing values
     setBookingForm(prev => ({
-      ...prev,
-      [name]: value
+      ...prev, // Keep all existing form values
+      [name]: value // Update only the changed field
     }));
   };
 
@@ -624,93 +667,115 @@ const ProviderProfilePage = () => {
   };
 
 
+  // Utility function to get emoji icon for different service types
   const getServiceIcon = (type) => {
+    // Object mapping service types to emoji icons
     const icons = {
-      food: '🍔',
-      food_menu: '🍽️',
-      food_package: '📦',
-      event: '🎉',
-      hotel: '🏨',
-      tour: '🗺️'
+      food: '🍔', // Food emoji
+      food_menu: '🍽️', // Plate emoji
+      food_package: '📦', // Package emoji
+      event: '🎉', // Party emoji
+      hotel: '🏨', // Hotel emoji
+      tour: '🗺️' // Map emoji
     };
+    // Return icon for type or default package icon
     return icons[type] || '📦';
   };
 
+  // Utility function to get CSS classes for service type badges
   const getServiceBadgeColor = (type) => {
+    // Object mapping service types to Tailwind CSS classes
     const colors = {
-      food: 'bg-orange-100 text-orange-700',
-      food_menu: 'bg-orange-100 text-orange-700',
-      food_package: 'bg-green-100 text-green-700',
-      event: 'bg-purple-100 text-purple-700',
-      hotel: 'bg-blue-100 text-blue-700',
-      tour: 'bg-green-100 text-green-700'
+      food: 'bg-orange-100 text-orange-700', // Orange background and text
+      food_menu: 'bg-orange-100 text-orange-700', // Same as food
+      food_package: 'bg-green-100 text-green-700', // Green background and text
+      event: 'bg-purple-100 text-purple-700', // Purple background and text
+      hotel: 'bg-blue-100 text-blue-700', // Blue background and text
+      tour: 'bg-green-100 text-green-700' // Green background and text
     };
+    // Return color classes for type or default gray
     return colors[type] || 'bg-gray-100 text-gray-700';
   };
 
+  // Utility function to get human-readable role labels
   const getRoleLabel = (role) => {
+    // Object mapping role keys to display names
     const labels = {
       food_provider: 'Food Provider',
       tour_guide: 'Tour Guide',
       event_manager: 'Event Manager',
       hotel_manager: 'Hotel Manager'
     };
+    // Return label for role or the role itself if not found
     return labels[role] || role;
   };
 
+  // Function to handle adding/removing provider from favorites
   const handleFavorite = () => {
+    // Check if user is logged in
     if (!user) {
       toast.error('Please login to add to favorites');
-      navigate('/signin');
-      return;
+      navigate('/signin'); // Redirect to sign-in page
+      return; // Exit function early
     }
+    // Toggle favorite state (true becomes false, false becomes true)
     setIsFavorited(!isFavorited);
+    // Show success message based on current state
     toast.success(isFavorited ? 'Removed from favorites' : 'Added to favorites');
   };
 
+  // Function to handle sharing provider profile
   const handleShare = async () => {
+    // Check if browser supports native sharing
     if (navigator.share) {
       try {
+        // Use native share API
         await navigator.share({
           title: `${provider.name} - ${getRoleLabel(provider.role || provider.primary_role)}`,
           text: `Check out ${provider.name} on Tourvana!`,
-          url: window.location.href,
+          url: window.location.href, // Current page URL
         });
       } catch (err) {
+        // Log error but don't show to user (user might have cancelled)
         console.log('Error sharing:', err);
       }
     } else {
-      // Fallback: copy to clipboard
+      // Fallback: copy URL to clipboard for older browsers
       navigator.clipboard.writeText(window.location.href);
       toast.success('Link copied to clipboard!');
     }
   };
 
+  // Function to handle image loading errors
   const handleImageError = () => {
     // Fallback to high-quality generated image if cover image fails to load
     const fallbackImage = getProviderCoverImage(
-      provider?.role || provider?.primary_role,
-      provider?.name,
-      1920,
-      1080
+      provider?.role || provider?.primary_role, // Provider role
+      provider?.name, // Provider name
+      1920, // Width
+      1080 // Height
     );
-    setCoverImage(fallbackImage);
-    setImageLoading(false);
+    setCoverImage(fallbackImage); // Set fallback image
+    setImageLoading(false); // Stop loading state
   };
 
+  // Show loading spinner while fetching data
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
+        {/* Animated spinning circle */}
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
       </div>
     );
   }
 
+  // Show error message if provider not found
   if (!provider) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-gray-900 mb-4">Provider not found</h2>
+          {/* Button to go back to home page */}
           <button
             onClick={() => navigate('/')}
             className="bg-orange-500 text-white px-6 py-2 rounded-lg hover:bg-orange-600"
@@ -722,45 +787,48 @@ const ProviderProfilePage = () => {
     );
   }
 
+  // Main component return - this is what gets rendered on the page
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Cover Page Hero Section */}
+      {/* Cover Page Hero Section - Large image at top of page */}
       <div className="relative h-[70vh] min-h-[250px] overflow-hidden">
-        {/* Cover Image */}
+        {/* Cover Image Background */}
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-all duration-1000 ease-in-out"
           style={{
+            // Use cover image if available, otherwise generate one
             backgroundImage: coverImage ? `url(${coverImage})` : `url(${getProviderCoverImage(provider?.role || provider?.primary_role, provider?.name, 1920, 1080)})`,
-            backgroundAttachment: 'fixed'
+            backgroundAttachment: 'fixed' // Parallax effect
           }}
         >
-          {/* Hidden image for loading detection */}
+          {/* Hidden image for loading detection - helps track when image loads */}
           {coverImage && (
             <img
               src={coverImage}
               alt="Cover"
-              className="hidden"
-              onLoad={() => setImageLoading(false)}
-              onError={handleImageError}
+              className="hidden" // Hidden but still loads
+              onLoad={() => setImageLoading(false)} // When loaded, stop loading state
+              onError={handleImageError} // If error, use fallback image
             />
           )}
 
-          {/* Loading State */}
+          {/* Loading State - shown while image is loading */}
           {imageLoading && (
             <div className="absolute inset-0 bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center">
               <div className="text-center text-white">
+                {/* Spinning loader */}
                 <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white mx-auto mb-4"></div>
                 <p className="text-lg font-semibold">Loading cover image...</p>
               </div>
             </div>
           )}
 
-          {/* Animated Gradient Overlays */}
+          {/* Animated Gradient Overlays - create depth and visual appeal */}
           <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/40"></div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
           <div className="absolute inset-0 bg-gradient-to-br from-orange-500/20 via-transparent to-pink-500/20"></div>
 
-          {/* Subtle Pattern Overlay */}
+          {/* Subtle Pattern Overlay - adds texture */}
           <div className="absolute inset-0 opacity-10" style={{
             backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
           }}></div>
@@ -779,6 +847,16 @@ const ProviderProfilePage = () => {
               </button>
 
               <div className="flex items-center gap-3">
+                {/* Chat Button - Only show for tourists and when logged in */}
+                {user && (user.primary_role === 'tourist' || user.role === 'tourist') && provider && (
+                  <StartChatButton
+                    providerId={providerId}
+                    providerName={provider.business_name || provider.hotel_name || provider.organization_name || provider.name}
+                    variant="icon"
+                    className="bg-black/30 backdrop-blur-sm hover:bg-black/40"
+                  />
+                )}
+
                 <button
                   onClick={handleShare}
                   className="p-2 text-white hover:text-gray-200 transition-colors bg-black/30 backdrop-blur-sm rounded-lg"
@@ -859,6 +937,18 @@ const ProviderProfilePage = () => {
                         <div className="flex items-center">
                           <MapPinIcon className="w-5 h-5 mr-2" />
                           <span>{provider.location || provider.delivery_areas?.join(', ') || 'Location N/A'}</span>
+                        </div>
+                      )}
+
+                      {/* Chat Button - for tourists to contact provider */}
+                      {user && (user.primary_role === 'tourist' || user.role === 'tourist') && provider && (
+                        <div className="mt-4 pt-4 border-t border-gray-200">
+                          <StartChatButton
+                            providerId={providerId}
+                            providerName={provider.business_name || provider.hotel_name || provider.organization_name || provider.name}
+                            variant="default"
+                            className="w-full"
+                          />
                         </div>
                       )}
 

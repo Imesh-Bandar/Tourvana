@@ -2,6 +2,7 @@ import EventBooking from '../../models/Booking/EventBooking.model.js';
 import Event from '../../models/Events/Event.Model.js';
 import User from '../../models/Auth/User.Model.js';
 import { sendEmail as sendNotificationEmail } from '../../mail/email.js';
+import { createNotification } from '../../services/notificationService.js';
 
 /**
  * Create a new event booking
@@ -83,8 +84,8 @@ export const createEventBooking = async (req, res) => {
       number_of_tickets,
       ticket_price: event.price,
       total_amount: totalAmount,
-      attendees: attendees || [{ 
-        name: contact_name, 
+      attendees: attendees || [{
+        name: contact_name,
         email: contact_email,
         age: null,
         special_requirements: ''

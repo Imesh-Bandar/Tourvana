@@ -1,5 +1,6 @@
 import FoodItem from '../../models/Food/FoodMenu.Model.js';
 import User from '../../models/Auth/User.Model.js';
+import { notifyTouristsAboutNewService } from '../../services/notificationService.js';
 
 /**
  * Get all food items for authenticated food provider
@@ -157,6 +158,24 @@ export const createFoodItem = async (req, res) => {
         console.log("Creating food item with provider_id:", provider_id);
 
         await foodItem.save();
+
+        // Notify all tourists about the new food service
+        try {
+            await notifyTouristsAboutNewService(
+                provider_id,
+                'food',
+                foodItem.name,
+                foodItem._id,
+                {
+                    category: foodItem.category,
+                    price: foodItem.price,
+                    description: foodItem.description
+                }
+            );
+        } catch (notificationError) {
+            console.error('Failed to send notifications for new food item:', notificationError);
+            // Don't fail the creation if notification fails
+        }
 
         res.status(201).json({
             success: true,

@@ -39,7 +39,16 @@ export const getCurrentUserId = () => {
  * @returns {string|null} Token or null if not found
  */
 export const getAuthToken = () => {
-  return localStorage.getItem('token');
+  const token = localStorage.getItem('token');
+
+  // Basic validation - check if it looks like a JWT (has 3 parts)
+  if (token && token.split('.').length !== 3) {
+    console.error('Malformed token detected, clearing...');
+    localStorage.removeItem('token');
+    return null;
+  }
+
+  return token;
 };
 
 /**

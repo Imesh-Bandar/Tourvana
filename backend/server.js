@@ -1,10 +1,12 @@
 import express from "express";
+import { createServer } from "http";
 import dbconnection from "./src/config/DBConnection.js";
 import dotenv from "dotenv";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
+import { initializeSocket } from "./src/services/socketService.js";
 import authRoutes from "./src/routes/Auth/UserRoute.js";
 import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
 import profileRoutes from "./src/routes/profile/profileRoutes.js";
@@ -41,12 +43,18 @@ import publicHotelRoutes from "./src/routes/Public/HotelRoutes.js";
 import cartRoutes from "./src/routes/Cart/cartRoutes.js";
 import uploadRoutes from "./src/routes/upload/uploadRoutes.js";
 import contactRoutes from "./src/routes/contact/contactRoutes.js";
+import notificationRoutes from "./src/routes/Notification/NotificationRoutes.js";
+import chatRoutes from "./src/routes/Chat/chatRoutes.js";
 
 // Error handling middleware
 import { globalErrorHandler } from "./src/middleware/errorHandler.js";
 // Load environment variables
 dotenv.config();
 const app = express();
+const httpServer = createServer(app);
+
+// Initialize Socket.io
+const io = initializeSocket(httpServer);
 
 
 // Middleware
@@ -129,6 +137,12 @@ app.use('/api/v1/upload', uploadRoutes);
 // Contact Routes
 app.use('/api/v1/contacts', contactRoutes);
 
+// Notification Routes
+app.use('/api/v1/notifications', notificationRoutes);
+
+// Chat Routes
+app.use('/api/v1/chat', chatRoutes);
+
 // Error handling
 app.use((err, req, res, next) => {
   console.error('Global error:', err);
@@ -186,10 +200,11 @@ app.use(globalErrorHandler);
 
 const PORT = process.env.PORT || 8085;
 
-app.listen(PORT, async () => {
+httpServer.listen(PORT, async () => {
   //database connection
   await dbconnection();
   console.log(`Tourvana backend server is running at http://localhost:${PORT}`);
+  console.log(`Socket.io server is ready for real-time connections`);
 });
 
 
