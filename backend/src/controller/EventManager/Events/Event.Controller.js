@@ -1,5 +1,6 @@
 import Event from "../../../models/Events/Event.Model.js";
 import EventBooking from "../../../models/EventBookings/EventBooking.js";
+import { notifyTouristsAboutNewService } from "../../../services/notificationService.js";
 
 // Create Event (Event Manager only)
 export const createEvent = async (req, res) => {
@@ -13,6 +14,25 @@ export const createEvent = async (req, res) => {
 
     const event = new Event(eventData);
     await event.save();
+
+    // Notify all tourists about the new event
+    try {
+      await notifyTouristsAboutNewService(
+        managerId,
+        'event',
+        event.title,
+        event._id,
+        {
+          event_type: event.event_type,
+          event_date: event.event_date,
+          location: event.location,
+          ticket_price: event.ticket_price
+        }
+      );
+    } catch (notificationError) {
+      console.error('Failed to send notifications for new event:', notificationError);
+      // Don't fail the creation if notification fails
+    }
     
     res.status(201).json({ 
       success: true,

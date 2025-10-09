@@ -5,6 +5,7 @@ import { tourGuideBookingAPI } from '../../services/api';
 import * as API from '../../services/api';
 import { toast } from 'react-hot-toast';
 import TourBookingModal from '../../components/Booking/TourBookingModal';
+import StartChatButton from '../../components/Chat/StartChatButton';
 import {
   MagnifyingGlassIcon,
   CalendarDaysIcon,
@@ -195,7 +196,7 @@ const ToursBrowsePage = () => {
 
       console.log('Submitting tour booking:', booking);
       const response = await tourGuideBookingAPI.createBooking(booking);
-      
+
       if (response.success) {
         toast.success('Tour booked successfully!');
         setShowBookingModal(false);
@@ -209,7 +210,7 @@ const ToursBrowsePage = () => {
 
   const filteredTours = tours.filter(tour => {
     if (filters.search_query && !tour.title.toLowerCase().includes(filters.search_query.toLowerCase()) &&
-        !tour.description.toLowerCase().includes(filters.search_query.toLowerCase())) {
+      !tour.description.toLowerCase().includes(filters.search_query.toLowerCase())) {
       return false;
     }
     if (filters.location && !tour.location.toLowerCase().includes(filters.location.toLowerCase())) {
@@ -227,14 +228,14 @@ const ToursBrowsePage = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-white shadow-sm border-b"  style={{
-          backgroundImage: `url('https://plus.unsplash.com/premium_photo-1679758630055-99ebb2df7d77?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8Y292ZXIlMjB0cmlwfGVufDB8MHwwfHx8MA%3D%3D')`,
-          backgroundPosition: 'center',
-          backgroundSize: 'cover',
-          height:'5rem',
-          color: 'white',
-          fontFamily: 'revert-layer'
-        }}>
+      <div className="bg-white shadow-sm border-b" style={{
+        backgroundImage: `url('https://plus.unsplash.com/premium_photo-1679758630055-99ebb2df7d77?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8Y292ZXIlMjB0cmlwfGVufDB8MHwwfHx8MA%3D%3D')`,
+        backgroundPosition: 'center',
+        backgroundSize: 'cover',
+        height: '5rem',
+        color: 'white',
+        fontFamily: 'revert-layer'
+      }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <h1 className="text-3xl font-bold text-gray-900">Browse Tours & Experiences</h1>
           <p className="text-gray-600 mt-1">Discover amazing tours and unique experiences with local guides</p>
@@ -394,12 +395,24 @@ const ToursBrowsePage = () => {
                     )}
                   </div>
 
-                  <button
-                    onClick={() => handleBookTour(tour)}
-                    className="w-full py-2 px-4 bg-orange-500 text-white rounded-lg hover:bg-orange-600 font-medium"
-                  >
-                    Book This Tour
-                  </button>
+                  <div className="space-y-2">
+                    <button
+                      onClick={() => handleBookTour(tour)}
+                      className="w-full py-2 px-4 bg-orange-500 text-white rounded-lg hover:bg-orange-600 font-medium"
+                    >
+                      Book This Tour
+                    </button>
+
+                    {/* Chat with Tour Guide Button */}
+                    {user && (user.primary_role === 'tourist' || user.role === 'tourist') && tour.tour_guide_id && (
+                      <StartChatButton
+                        providerId={tour.tour_guide_id._id || tour.tour_guide_id}
+                        providerName={tour.tour_guide_id.name || 'Tour Guide'}
+                        variant="outline"
+                        className="w-full text-xs"
+                      />
+                    )}
+                  </div>
                 </div>
               </div>
             ))
@@ -465,7 +478,7 @@ const ToursBrowsePage = () => {
                     <input
                       type="date"
                       value={bookingData.tour_date}
-                      onChange={(e) => setBookingData(prev => ({...prev, tour_date: e.target.value}))}
+                      onChange={(e) => setBookingData(prev => ({ ...prev, tour_date: e.target.value }))}
                       min={new Date().toISOString().split('T')[0]}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                       required
@@ -522,7 +535,7 @@ const ToursBrowsePage = () => {
                     </label>
                     <select
                       value={bookingData.preferred_language}
-                      onChange={(e) => setBookingData(prev => ({...prev, preferred_language: e.target.value}))}
+                      onChange={(e) => setBookingData(prev => ({ ...prev, preferred_language: e.target.value }))}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                     >
                       {selectedTour.languages.map((language, index) => (
@@ -540,7 +553,7 @@ const ToursBrowsePage = () => {
                       type="text"
                       placeholder={`Default: ${selectedTour.meeting_point}`}
                       value={bookingData.pickup_location}
-                      onChange={(e) => setBookingData(prev => ({...prev, pickup_location: e.target.value}))}
+                      onChange={(e) => setBookingData(prev => ({ ...prev, pickup_location: e.target.value }))}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                     />
                   </div>
@@ -552,7 +565,7 @@ const ToursBrowsePage = () => {
                   </label>
                   <textarea
                     value={bookingData.special_requests}
-                    onChange={(e) => setBookingData(prev => ({...prev, special_requests: e.target.value}))}
+                    onChange={(e) => setBookingData(prev => ({ ...prev, special_requests: e.target.value }))}
                     placeholder="Any dietary restrictions, accessibility needs, or special requests..."
                     rows="3"
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"

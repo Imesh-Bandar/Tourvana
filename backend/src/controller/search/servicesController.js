@@ -201,7 +201,7 @@ export const getAllServices = async (req, res) => {
             allServices = allServices.filter(service =>
                 service.location?.toLowerCase().includes(locationQuery) ||
                 service.provider?.location?.toLowerCase().includes(locationQuery) ||
-                service.provider?.delivery_areas?.some(area => 
+                service.provider?.delivery_areas?.some(area =>
                     area.toLowerCase().includes(locationQuery)
                 )
             );
@@ -212,8 +212,8 @@ export const getAllServices = async (req, res) => {
             if (sort_by === 'price') {
                 return sort_order === 'asc' ? a.price - b.price : b.price - a.price;
             } else if (sort_by === 'name') {
-                return sort_order === 'asc' 
-                    ? a.name.localeCompare(b.name) 
+                return sort_order === 'asc'
+                    ? a.name.localeCompare(b.name)
                     : b.name.localeCompare(a.name);
             } else {
                 // Default: sort by created_at
@@ -312,13 +312,13 @@ export const getProviderProfile = async (req, res) => {
         if (provider.primary_role === 'food_provider') {
             // Fetch both menu items and packages
             const [foodItems, foodPackages] = await Promise.all([
-                FoodItem.find({ 
+                FoodItem.find({
                     provider_id: providerId,
-                    is_active: true 
+                    is_active: true
                 }).limit(50),
-                FoodPackage.find({ 
+                FoodPackage.find({
                     provider_id: providerId,
-                    is_available: true 
+                    is_available: true
                 }).limit(50)
             ]);
 
@@ -354,9 +354,9 @@ export const getProviderProfile = async (req, res) => {
             services = [...menuServices, ...packageServices];
         } else if (provider.primary_role === 'event_manager') {
             // Fetch real events from database
-            const events = await Event.find({ 
+            const events = await Event.find({
                 manager_id: providerId,
-                is_active: true 
+                is_active: true
             }).limit(20);
 
             services = events.map(event => ({
@@ -373,9 +373,9 @@ export const getProviderProfile = async (req, res) => {
             }));
         } else if (provider.primary_role === 'hotel_manager') {
             // Fetch real rooms from database
-            const rooms = await Room.find({ 
+            const rooms = await Room.find({
                 manager_id: providerId,
-                is_available: true 
+                is_available: true
             }).limit(20);
 
             services = rooms.map(room => ({
@@ -392,9 +392,9 @@ export const getProviderProfile = async (req, res) => {
             }));
         } else if (provider.primary_role === 'tour_guide') {
             // Fetch real tour packages from database
-            const packages = await TripPackage.find({ 
+            const packages = await TripPackage.find({
                 guide_id: providerId,
-                is_active: true 
+                is_active: true
             }).limit(20);
 
             services = packages.map(pkg => ({

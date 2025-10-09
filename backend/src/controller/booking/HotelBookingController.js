@@ -2,6 +2,7 @@ import HotelRoomBooking from '../../models/Booking/HotelRoomBooking.model.js';
 import Room from '../../models/Hotel_Manager/hotel_rooms.model.js';
 import User from '../../models/Auth/User.Model.js';
 import { sendEmail as sendNotificationEmail } from '../../mail/email.js';
+import { createNotification } from '../../services/notificationService.js';
 
 /**
  * Create a new hotel room booking
@@ -126,7 +127,7 @@ export const createHotelBooking = async (req, res) => {
       check_in_date: checkInDate,
       check_out_date: checkOutDate,
       number_of_guests,
-      guests: guests || [{ 
+      guests: guests || [{
         name: contact_name,
         age: null,
         special_requirements: ''
@@ -233,7 +234,7 @@ const blockRoomsForBooking = async (rooms, checkInDate, checkOutDate) => {
           const existingAvailability = room.availability.find(
             av => av.date.toDateString() === currentDate.toDateString()
           );
-          
+
           if (existingAvailability) {
             existingAvailability.isBooked = true;
           } else {
@@ -242,10 +243,10 @@ const blockRoomsForBooking = async (rooms, checkInDate, checkOutDate) => {
               isBooked: true
             });
           }
-          
+
           currentDate.setDate(currentDate.getDate() + 1);
         }
-        
+
         await room.save();
       }
     }
@@ -541,14 +542,14 @@ const unblockRoomsAfterCheckout = async (rooms, checkInDate, checkOutDate) => {
           const availabilityIndex = room.availability.findIndex(
             av => av.date.toDateString() === currentDate.toDateString()
           );
-          
+
           if (availabilityIndex !== -1) {
             room.availability.splice(availabilityIndex, 1);
           }
-          
+
           currentDate.setDate(currentDate.getDate() + 1);
         }
-        
+
         await room.save();
       }
     }

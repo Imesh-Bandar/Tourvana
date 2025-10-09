@@ -2,6 +2,7 @@ import EventModel from '../../models/EventManager/EventModel.js';
 import EventBookingModel from '../../models/EventManager/EventBookingModel.js';
 import mongoose from 'mongoose';
 import Event from '../../models/Event/Event.model.js';
+import { notifyTouristsAboutNewService } from '../../services/notificationService.js';
 
 /**
  * @desc    Create new event
@@ -14,6 +15,25 @@ export const createEvent = async (req, res, next) => {
     req.body.manager_id = req.user._id;
 
     const event = await EventModel.create(req.body);
+
+    // Notify all tourists about the new event
+    try {
+      await notifyTouristsAboutNewService(
+        req.user._id,
+        'event',
+        event.title,
+        event._id,
+        {
+          event_type: event.event_type,
+          event_date: event.event_date,
+          location: event.location,
+          ticket_price: event.ticket_price
+        }
+      );
+    } catch (notificationError) {
+      console.error('Failed to send notifications for new event:', notificationError);
+      // Don't fail the creation if notification fails
+    }
 
     res.status(201).json({
       success: true,

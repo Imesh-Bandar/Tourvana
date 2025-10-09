@@ -312,9 +312,14 @@ import {
   BookOpenIcon,
   HomeIcon,
   MagnifyingGlassIcon,
-  ShoppingCartIcon
+  ShoppingCartIcon,
+  BellIcon,
+  ChatBubbleLeftIcon
 } from '@heroicons/react/24/outline';
 import api from '../../../services/api';
+import NotificationBell from '../../Notifications/NotificationBell';
+import NotificationList from '../../Notifications/NotificationList';
+import socketService from '../../../services/socketService';
 
 const HeaderComponent = () => {
   const { user, logout } = useContext(AuthContext);
@@ -323,9 +328,18 @@ const HeaderComponent = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
+  const [showNotifications, setShowNotifications] = useState(false);
 
   useEffect(() => {
     fetchCartCount();
+
+    // Connect to socket when user is authenticated
+    if (user) {
+      const token = localStorage.getItem('token');
+      if (token && !socketService.isConnected()) {
+        socketService.connect(token);
+      }
+    }
   }, [user]);
 
   const handleLogout = async () => {
@@ -381,7 +395,7 @@ const HeaderComponent = () => {
 
   const userNavigationItems = user ? [
     ...navigationItems,
-    ...(user.primary_role||user.role === 'tourist' ? [
+    ...(user.primary_role || user.role === 'tourist' ? [
       { name: 'My Bookings', href: '/tourist/bookings', icon: BookOpenIcon },
       { name: 'Cart', href: '/cart', icon: ShoppingCartIcon }
     ] : [])
@@ -422,6 +436,23 @@ const HeaderComponent = () => {
 
           {/* User Actions */}
           <div className="flex items-center space-x-2 flex-shrink-0">
+            {user ? (
+              <>
+                {/* Chat Icon */}
+                <Link
+                  to="/chat"
+                  className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
+                  title="Messages"
+                >
+                  <ChatBubbleLeftIcon className="w-5 h-5" />
+                </Link>
+
+                {/* Notification Bell */}
+                <NotificationBell onClick={() => setShowNotifications(true)} />
+
+              </>
+            ) : null}
+
             {user ? (
               <div className="relative">
                 <button
@@ -568,6 +599,11 @@ const HeaderComponent = () => {
       {/* Click outside to close dropdowns */}
       {isProfileMenuOpen && (
         <div className="fixed inset-0 z-40" onClick={() => setIsProfileMenuOpen(false)} />
+      )}
+
+      {/* Notification Panel */}
+      {showNotifications && (
+        <NotificationList onClose={() => setShowNotifications(false)} />
       )}
     </header>
   );
