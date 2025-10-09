@@ -1,39 +1,94 @@
+/**
+ * ========================================
+ * USE BOOKINGS HOOK - Booking Management
+ * ========================================
+ * 
+ * Advanced hook for managing all types of bookings with:
+ * - Smart caching (saves data for 5 minutes)
+ * - Automatic refresh option
+ * - Performance optimizations
+ * - Role-based booking management
+ * - Memory leak prevention
+ * 
+ * SUPPORTS ALL BOOKING TYPES:
+ * - General service bookings
+ * - Food orders
+ * - Event bookings
+ * - Hotel reservations
+ * 
+ * HOW TO USE:
+ * const { bookings, loading, refreshBookings } = useBookings('tourist', true);
+ */
+
 import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../services/api';
 
 /**
  * Custom hook for managing bookings with caching and performance optimizations
+ * @param {string} userRole - User role (tourist, food_provider, event_manager, hotel_manager, tour_guide)
+ * @param {boolean} autoRefresh - Enable automatic refresh every 5 minutes
+ * @returns {Object} Bookings data and management functions
  */
 export const useBookings = (userRole = 'tourist', autoRefresh = false) => {
+  // =================================================================
+  // STATE MANAGEMENT
+  // =================================================================
+  
+  // Bookings organized by type
   const [bookings, setBookings] = useState({
-    general: [],
-    food: [],
-    events: [],
-    hotels: []
+    general: [],    // Regular service bookings
+    food: [],       // Food orders
+    events: [],     // Event tickets
+    hotels: []      // Hotel reservations
   });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [lastFetch, setLastFetch] = useState(null);
+  
+  const [loading, setLoading] = useState(true);      // Loading state
+  const [error, setError] = useState(null);          // Error messages
+  const [lastFetch, setLastFetch] = useState(null);  // Last fetch timestamp for caching
   
   // Cache duration in milliseconds (5 minutes)
+  // Bookings stay fresh for 5 minutes before refetching
   const CACHE_DURATION = 5 * 60 * 1000;
   
-  // Ref to track if component is mounted
+  // Ref to track if component is mounted (prevents memory leaks)
   const isMountedRef = useRef(true);
   
   // Ref to store abort controller for cancelling requests
+  // This prevents errors when component unmounts during API calls
   const abortControllerRef = useRef(null);
 
+  /**
+   * Cleanup function
+   * Runs when component unmounts to prevent memory leaks
+   */
   useEffect(() => {
     return () => {
       isMountedRef.current = false;
-      // Cancel any ongoing requests when component unmounts
+      
+      // Cancel any ongoing API requests when component unmounts
+      // This prevents "Can't perform state update on unmounted component" errors
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }
     };
   }, []);
 
+  /**
+   * Fetch Bookings Function
+   * Main function that fetches all bookings based on user role
+   * 
+   * @param {boolean} force - Force refresh even if cache is valid
+   * @returns {Promise<void>}
+   * 
+   * CACHING LOGIC:
+   * - Checks if data is less than 5 minutes old
+   * - If yes and not forced, returns cached data
+   * - If no or forced, fetches fresh data from server
+   * 
+   * ROLE-BASED FETCHING:
+   * - Tourist: Gets all booking types (general, food, events, hotels)
+   * - Providers: Gets their specific booking types only
+   */
   const fetchBookings = useCallback(async (force = false) => {
     // Check if we need to fetch (cache not expired or force refresh)
     const now = Date.now();
@@ -181,6 +236,17 @@ export const useBookings = (userRole = 'tourist', autoRefresh = false) => {
     return fetchBookings(true);
   }, [fetchBookings]);
 
+  /**
+   * Update Booking Status
+   * Updates a booking's status in local state (optimistic update)
+   * 
+   * @param {string} bookingId - ID of the booking to update
+   * @param {string} newStatus - New status (pending, approved, cancelled, etc.)
+   * @param {string} bookingType - Type of booking (general, food, events, hotels)
+   * 
+   * Usage:
+   * updateBookingStatus('123', 'approved', 'food');
+   */
   const updateBookingStatus = useCallback((bookingId, newStatus, bookingType = 'general') => {
     setBookings(prev => {
       const updated = { ...prev };
@@ -199,6 +265,16 @@ export const useBookings = (userRole = 'tourist', autoRefresh = false) => {
     });
   }, []);
 
+  /**
+   * Remove Booking
+   * Removes a booking from local state
+   * 
+   * @param {string} bookingId - ID of the booking to remove
+   * @param {string} bookingType - Type of booking (general, food, events, hotels)
+   * 
+   * Usage:
+   * removeBooking('123', 'events');
+   */
   const removeBooking = useCallback((bookingId, bookingType = 'general') => {
     setBookings(prev => {
       const updated = { ...prev };
@@ -207,9 +283,14 @@ export const useBookings = (userRole = 'tourist', autoRefresh = false) => {
     });
   }, []);
 
-  // Memoized computed values
+  // =================================================================
+  // COMPUTED VALUES - Automatically calculated from bookings data
+  // =================================================================
+  
+  // Total number of bookings across all types
   const totalBookings = Object.values(bookings).reduce((sum, arr) => sum + arr.length, 0);
   
+  // Count bookings by status (pending: 5, approved: 10, etc.)
   const bookingsByStatus = Object.values(bookings).flat().reduce((acc, booking) => {
     acc[booking.status] = (acc[booking.status] || 0) + 1;
     return acc;

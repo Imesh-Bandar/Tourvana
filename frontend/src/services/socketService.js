@@ -1,16 +1,68 @@
+/**
+ * ========================================
+ * SOCKET SERVICE - Real-time Communication
+ * ========================================
+ * 
+ * Manages WebSocket connections for real-time features:
+ * - Live chat messages
+ * - Instant notifications
+ * - Typing indicators
+ * - Online status
+ * 
+ * WHAT IS WEBSOCKET:
+ * - Normal HTTP: You ask, server answers, connection closes
+ * - WebSocket: Connection stays open, instant two-way communication
+ * - Like a phone call vs sending letters
+ * 
+ * HOW IT WORKS:
+ * 1. Connect to server when user logs in
+ * 2. Listen for events (new message, notification, etc.)
+ * 3. Send events (typing, read message, etc.)
+ * 4. Disconnect when user logs out
+ * 
+ * Usage:
+ * import socketService from '../services/socketService';
+ * 
+ * // Connect
+ * socketService.connect(token);
+ * 
+ * // Listen for messages
+ * socketService.onNewMessage((message) => {
+ *   console.log('New message:', message);
+ * });
+ * 
+ * // Send message
+ * socketService.sendMessage(conversationId, content);
+ */
+
 import { io } from 'socket.io-client';
 
+/**
+ * SocketService Class
+ * Singleton class for managing WebSocket connection
+ */
 class SocketService {
+    /**
+     * Constructor
+     * Initializes the socket service with empty state
+     */
     constructor() {
-        this.socket = null;
-        this.connected = false;
-        this.messageHandlers = [];
-        this.notificationHandlers = [];
-        this.typingHandlers = [];
+        this.socket = null;                  // WebSocket connection object
+        this.connected = false;              // Connection status
+        this.messageHandlers = [];          // Functions to call when message received
+        this.notificationHandlers = [];     // Functions to call when notification received
+        this.typingHandlers = [];           // Functions to call when someone is typing
     }
 
     /**
-     * Initialize socket connection
+     * Connect to WebSocket Server
+     * Establishes real-time connection with authentication
+     * 
+     * @param {string} token - User authentication token
+     * @returns {Object} Socket instance
+     * 
+     * This runs automatically when user logs in.
+     * Reconnects automatically if connection drops.
      */
     connect(token) {
         if (this.socket?.connected) {
