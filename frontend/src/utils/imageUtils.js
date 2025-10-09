@@ -1,4 +1,25 @@
-// Image utility functions for generating Unsplash images and placeholders
+/**
+ * ========================================
+ * IMAGE UTILITIES
+ * ========================================
+ * 
+ * Helper functions for managing images in the app.
+ * Provides:
+ * - Dynamic image generation from Unsplash (free stock photos)
+ * - Placeholder images when real images aren't available
+ * - Image compression to save bandwidth
+ * - Category-specific images and icons
+ * 
+ * WHY WE USE UNSPLASH:
+ * - Free, high-quality stock photos
+ * - Instant images without uploads
+ * - Perfect for testing and demos
+ * 
+ * HOW TO USE:
+ * import { getProviderImage, getCategoryIcon } from '../utils/imageUtils';
+ * const imageUrl = getProviderImage('food_provider', 'italian');
+ * const icon = getCategoryIcon('restaurant'); // Returns 🍔
+ */
 
 /**
  * Generate Unsplash image URL based on category and dimensions

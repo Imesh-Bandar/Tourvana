@@ -1,7 +1,30 @@
+/**
+ * ========================================
+ * HEADER COMPONENT
+ * ========================================
+ * 
+ * The main navigation bar shown on all pages.
+ * Features:
+ * - Logo and navigation links
+ * - User profile dropdown
+ * - Shopping cart (for tourists)
+ * - Notifications bell
+ * - Chat icon
+ * - Mobile responsive menu
+ * 
+ * Displays different options based on user role:
+ * - Tourist: Cart, bookings, profile
+ * - Provider: Dashboard, orders, profile  
+ * - Admin: Admin panel
+ * - Guest: Login/Signup buttons
+ */
+
 import React, { useContext, useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../../../context/AuthContext';
 import { toast } from 'react-hot-toast';
+
+// Icon imports - visual elements for navigation
 import {
   UserIcon,
   Bars3Icon,
@@ -16,26 +39,34 @@ import {
   BellIcon,
   ChatBubbleLeftIcon
 } from '@heroicons/react/24/outline';
+
 import api from '../../../services/api';
 import NotificationBell from '../../Notifications/NotificationBell';
 import NotificationList from '../../Notifications/NotificationList';
 import socketService from '../../../services/socketService';
 
 const HeaderComponent = () => {
+  // Get user info and logout function from auth context
   const { user, logout } = useContext(AuthContext);
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [cartCount, setCartCount] = useState(0);
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [dropdownHover, setDropdownHover] = useState('');
+  
+  // Navigation and location hooks
+  const navigate = useNavigate();        // Navigate to different pages
+  const location = useLocation();        // Current page location
+  
+  // State for UI controls
+  const [isMenuOpen, setIsMenuOpen] = useState(false);                // Mobile menu toggle
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);  // Profile dropdown
+  const [cartCount, setCartCount] = useState(0);                      // Number of items in cart
+  const [showNotifications, setShowNotifications] = useState(false);  // Notification panel
+  const [isLoading, setIsLoading] = useState(false);                  // Loading state
+  const [dropdownHover, setDropdownHover] = useState('');             // Hover state for dropdowns
 
+  // Run when component loads or user changes
   useEffect(() => {
+    // Get cart count for display
     fetchCartCount();
 
-    // Connect to socket when user is authenticated
+    // Connect to real-time notifications (WebSocket)
     if (user) {
       const token = localStorage.getItem('token');
       if (token && !socketService.isConnected()) {
@@ -44,19 +75,29 @@ const HeaderComponent = () => {
     }
   }, [user]);
 
+  /**
+   * Handle user logout
+   * Logs out user and redirects to home page
+   */
   const handleLogout = async () => {
     try {
       await logout();
       toast.success('Logged out successfully');
-      navigate('/');
+      navigate('/');  // Go to home page
     } catch (error) {
       toast.error('Error logging out');
     }
   };
 
+  /**
+   * Fetch Shopping Cart Count
+   * Gets the number of items in user's cart (tourists only)
+   */
   const fetchCartCount = async () => {
     try {
       setIsLoading(true);
+      
+      // Only tourists have shopping carts
       if (user && (user.primary_role === 'tourist' || user.role === 'tourist')) {
         const response = await api.cart.getCartCount();
         if (response.success) {
@@ -74,27 +115,37 @@ const HeaderComponent = () => {
     }
   };
 
+  /**
+   * Get Dashboard Route Based on User Role
+   * Each user type has their own dashboard
+   */
   const getDashboardRoute = () => {
     if (!user) return '/';
+    
     const role = user.primary_role || user.role;
+    
+    // Admin and tourist have special routes
     if (role === 'admin') return '/admin/dashboard';
     if (role === 'tourist') return '/tourist/dashboard';
+    
+    // Provider roles map to their dashboards
     const roleRouteMap = {
       'food_provider': '/food-provider/dashboard',
       'tour_guide': '/tour-guide/dashboard',
       'event_manager': '/event-manager/dashboard',
       'hotel_manager': '/hotel-manager/dashboard'
     };
+    
     return roleRouteMap[role] || `/${(role || '').replace('_', '-')}/dashboard`;
   };
 
+  // Navigation menu items (shown on all pages)
   const navigationItems = [
     { name: 'Home', href: '/', icon: HomeIcon },
     { name: 'Browse Food', href: '/browse/food', icon: null },
     { name: 'Browse Events', href: '/browse/events', icon: null },
     { name: 'Browse Hotels', href: '/browse/hotels', icon: null },
     { name: 'Browse Tours', href: '/browse/tours', icon: null },
-    // { name: 'All Providers', href: '/providers', icon: MagnifyingGlassIcon },
     { name: 'About Us', href: '/about', icon: null },
     { name: 'Contact Us', href: '/contact', icon: null },
   ];

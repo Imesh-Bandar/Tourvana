@@ -1,8 +1,25 @@
 /**
- * Booking Helper Utilities
+ * ========================================
+ * BOOKING HELPER UTILITIES
+ * ========================================
  * 
- * A collection of reusable utility functions for booking management.
- * Promotes code reusability and maintainability across the application.
+ * A collection of reusable functions for booking management.
+ * These helpers make it easier to:
+ * - Format dates and times for display
+ * - Validate booking forms
+ * - Calculate prices and durations
+ * - Check booking status and permissions
+ * - Export booking data
+ * 
+ * WHY USE HELPERS:
+ * - Avoid repeating code
+ * - Consistent formatting across the app
+ * - Easy to maintain and update
+ * 
+ * HOW TO USE:
+ * import { formatBookingDate, getBookingStatusConfig } from '../utils/bookingHelpers';
+ * const formattedDate = formatBookingDate(booking.date);
+ * const statusInfo = getBookingStatusConfig(booking.status);
  */
 
 /**

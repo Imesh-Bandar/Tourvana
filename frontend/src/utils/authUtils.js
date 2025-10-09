@@ -1,5 +1,23 @@
 /**
- * Utility functions for handling authentication and user data
+ * ========================================
+ * AUTHENTICATION UTILITIES
+ * ========================================
+ * 
+ * Helper functions for managing user authentication data.
+ * These functions interact with browser's localStorage to:
+ * - Store and retrieve user information
+ * - Manage authentication tokens
+ * - Check if user is logged in
+ * 
+ * WHY WE USE LOCALSTORAGE:
+ * - Keeps user logged in even after closing browser
+ * - Fast access to user data without server calls
+ * - Works offline
+ * 
+ * SECURITY NOTE:
+ * - Never store sensitive data like passwords here
+ * - Only store tokens and basic user info
+ * - Tokens expire automatically for security
  */
 
 /**

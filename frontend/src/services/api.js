@@ -1,4 +1,38 @@
-// API Base URL Configuration
+/**
+ * ========================================
+ * API SERVICE - Central Hub for All Server Communication
+ * ========================================
+ * 
+ * This file handles ALL communication with the backend server.
+ * Think of it as a messenger that:
+ * - Sends requests to the server (login, get data, create bookings, etc.)
+ * - Handles authentication tokens (proves you're logged in)
+ * - Manages errors (what to do if something goes wrong)
+ * 
+ * HOW TO USE IN YOUR COMPONENTS:
+ * 
+ * 1. Import the API:
+ *    import api from '../services/api';
+ * 
+ * 2. Call the function you need:
+ *    const response = await api.auth.login({ email, password });
+ *    const bookings = await api.booking.getTouristBookings();
+ * 
+ * MAIN API CATEGORIES:
+ * - api.auth          → Login, register, logout
+ * - api.profile       → User profile management
+ * - api.booking       → Create and manage bookings
+ * - api.foodProvider  → Restaurant/food operations
+ * - api.search        → Search for providers and services
+ * - api.cart          → Shopping cart operations
+ * - ... and many more!
+ */
+
+// ========================================
+// Configuration
+// ========================================
+
+// API Base URL - where our backend server is located
 // Uses environment variable from .env file, fallback to localhost for development
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085/api/v1';
 
@@ -7,61 +41,78 @@ if (import.meta.env.MODE === 'development') {
   console.log('🔗 API Base URL:', API_BASE_URL);
 }
 
-/**
- * API Service Layer for Tourvana
- * Handles all API requests with error handling and token management
- */
-
+// Import authentication utilities
 import { getAuthToken, getCurrentUserId } from '../utils/authUtils.js';
 
-// Helper function to get auth token from localStorage (now imported from utils)
-// const getAuthToken = () => {
-//   return localStorage.getItem('token');
-// };
+// ========================================
+// Helper Functions
+// ========================================
 
-// Helper function to build headers
+/**
+ * Build Headers for API Requests
+ * Creates the necessary headers (metadata) for each request
+ * @param {boolean} includeAuth - Whether to include authentication token
+ * @returns {Object} Headers object
+ */
 const buildHeaders = (includeAuth = false) => {
   const headers = {
-    'Content-Type': 'application/json',
+    'Content-Type': 'application/json',  // Tell server we're sending JSON data
   };
 
+  // If authentication is needed, add the token
   if (includeAuth) {
     const token = getAuthToken();
     if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
+      headers['Authorization'] = `Bearer ${token}`;  // Attach token to prove identity
     }
   }
 
   return headers;
 };
 
-// Generic API call handler
+/**
+ * Generic API Call Handler
+ * This is the main function that sends requests to the server
+ * All other API functions use this under the hood
+ * 
+ * @param {string} endpoint - The API endpoint (e.g., '/auth/login')
+ * @param {Object} options - Request options (method, body, auth, etc.)
+ * @returns {Object} Response data from server
+ */
 const apiCall = async (endpoint, options = {}) => {
   try {
+    // Prepare the request
     const fetchOptions = {
       ...options,
+      // Build headers based on whether we're sending files or JSON
       headers: options.rawBody ?
         { 'Authorization': options.auth ? `Bearer ${getAuthToken()}` : undefined, ...options.headers } :
         { ...buildHeaders(options.auth), ...options.headers },
     };
 
-    // Log request for debugging
+    // Log request for debugging (helps developers see what's happening)
     console.log(`Making ${options.method} request to:`, `${API_BASE_URL}${endpoint}`);
 
-    // If using raw body (FormData), don't stringify it
+    // Prepare the body data
+    // If using raw body (like file uploads), keep it as is
+    // Otherwise, convert to JSON string
     if (options.body && !options.rawBody) {
       fetchOptions.body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
     }
 
+    // Send the request to the server
     const response = await fetch(`${API_BASE_URL}${endpoint}`, fetchOptions);
     let data;
 
+    // Try to parse the response as JSON
     try {
       data = await response.json();
     } catch (e) {
+      // If response isn't valid JSON, create error message
       data = { success: false, message: 'Invalid JSON response' };
     }
 
+    // Check if request was successful
     if (!response.ok) {
       throw new Error(data.message || data.error || `Request failed with status ${response.status}`);
     }
@@ -69,13 +120,21 @@ const apiCall = async (endpoint, options = {}) => {
     return data;
   } catch (error) {
     console.error('API Error:', error);
-    throw error;
+    throw error;  // Pass error to calling function to handle
   }
 };
 
 
 
-//event manger api
+// ========================================
+// API CATEGORIES
+// ========================================
+// Below are organized groups of API functions for different features
+
+/**
+ * EVENT MANAGER API
+ * Functions for event managers to manage tickets and events
+ */
 export const eventManagerAPI = {
   ticketManagement: {
     // Get all tickets for the manager
@@ -156,7 +215,15 @@ export const eventManagerAPI = {
 }
 
 
-// Authentication APIs
+/**
+ * AUTHENTICATION API
+ * Handles user login, registration, and logout
+ * 
+ * Usage:
+ * - authAPI.login({ email, password })
+ * - authAPI.register(userData)
+ * - authAPI.logout()
+ */
 export const authAPI = {
   // Register new user
   register: async (userData) => {
@@ -239,7 +306,10 @@ export const authAPI = {
   },
 };
 
-// Profile APIs
+/**
+ * PROFILE API
+ * Manage user profiles and upload pictures
+ */
 export const profileAPI = {
   // Get current user profile
   getProfile: async () => {
@@ -616,7 +686,10 @@ export const foodProviderAPI = {
   },
 };
 
-// Search APIs
+/**
+ * SEARCH API
+ * Search for providers, services, and get suggestions
+ */
 export const searchAPI = {
   // Search providers with filters
   searchProviders: async (params = {}) => {
@@ -673,7 +746,10 @@ export const searchAPI = {
   },
 };
 
-// Booking APIs
+/**
+ * BOOKING API
+ * Create and manage bookings for all services
+ */
 export const bookingAPI = {
   // Create a new booking
   createBooking: async (bookingData) => {
@@ -1258,7 +1334,10 @@ export const providerBookingAPI = {
   },
 };
 
-// Cart APIs
+/**
+ * CART API
+ * Shopping cart operations (add, remove, update items)
+ */
 export const cartAPI = {
   // Get user's cart
   getCart: async () => {
