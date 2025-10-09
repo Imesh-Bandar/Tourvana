@@ -1,13 +1,30 @@
+// React library - main framework for building UI components
 import React from 'react';
+
+// Router components - handle navigation between different pages
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+
+// Toast notifications - shows pop-up messages to users
 import { Toaster } from 'react-hot-toast';
+
+// Authentication context - manages user login/logout state across the app
 import { AuthProvider } from './context/AuthContext';
+
+// Protected route - prevents unauthorized users from accessing certain pages
 import ProtectedRoute from './components/ProtectedRoute';
+
+// Common layout components - header and footer shown on all pages
 import HeaderComponent from './components/common/Header/HeaderComponent';
 import FooterComponent from './components/common/Footer/FooterComponent';
+
+// Error boundary - catches and handles errors gracefully
 import ErrorBoundary from './components/common/ErrorBoundary';
 
-// Pages
+// ============================================
+// PAGE IMPORTS - All the different screens in the app
+// ============================================
+
+// Home/Landing Pages - first pages users see
 import HomePage from './pages/Home/HomePage';
 import HomePageNew from './pages/Home/HomePageNew';
 import LandingPage from './pages/Home/LandingPage';
@@ -15,15 +32,15 @@ import AboutPage from './pages/About/AboutPage';
 import ContactPage from './pages/Contact/ContactPage';
 import SignInPage from './pages/Auth/SignInPage';
 import SignUpPage from './pages/Auth/SignUpPage';
-// Provider Pages
+// Provider Pages - browse and view service providers (hotels, restaurants, etc.)
 import ProviderListingPage from './pages/Providers/ProviderListingPage';
 import ProviderDetailsPage from './pages/Providers/ProviderDetailsPage';
 import ProviderProfilePage from './pages/Providers/ProviderProfilePage';
 
-// Admin
+// Admin Pages - management dashboard for administrators
 import AdminDashboard from './pages/Admin/AdminDashboard';
 
-// Dashboard Pages
+// Dashboard Pages - control panels for different user types
 import TouristDashboard from './pages/Tourist/TouristDashboard';
 import BookServicePage from './pages/Tourist/BookServicePage';
 import UnifiedBookingDashboard from './pages/Tourist/UnifiedBookingDashboard';
@@ -34,7 +51,7 @@ import FoodProviderDashboard from './pages/FoodProvider/FoodProviderDashboard';
 import EventManagerDashboard from './pages/EventManager/EventManagerDashboard';
 import HotelManagerDashboard from './pages/HotelManager/HotelManagerDashboard';
 
-// Profile Pages
+// Profile Pages - user profile management for different roles
 import TouristProfile from './pages/Profile/TouristProfile';
 import TourGuideProfile from './pages/Profile/TourGuideProfile';
 import FoodProviderProfile from './pages/Profile/FoodProviderProfile';
@@ -43,10 +60,10 @@ import HotelManagerProfile from './pages/Profile/HotelManagerProfile';
 import UnifiedProfilePage from './pages/Profile/UnifiedProfilePage';
 import ReportsPage from './pages/Profile/ReportsPage';
 
-// Review Page
+// Review Page - allows tourists to rate and review services
 import ReviewPage from './pages/Tourist/ReviewPage';
 
-// Booking Pages
+// Booking Pages - pages for creating and managing bookings
 import CreateBookingPage from './pages/Booking/CreateBookingPage';
 import FoodOrderPage from './pages/Booking/FoodOrderPage';
 import EventBookingPage from './pages/Booking/EventBookingPage';
@@ -57,37 +74,50 @@ import BookingDetailsPage from './pages/Tourist/BookingDetailsPage';
 import BookingRedirect from './components/Booking/BookingRedirect';
 import CreateProviderBooking from './pages/Tourist/CreateProviderBooking';
 
-// Food Pages
+// Food Pages - restaurant menus, food packages, and ordering
 import FoodPackagesPage from './pages/Food/FoodPackagesPage';
 import RestaurantMenuPage from './pages/Food/RestaurantMenuPage';
 import CartPage from './pages/Food/CartPage';
 import PackageDetailsPage from './pages/Food/PackageDetailsPage';
 import PackageBookingPage from './pages/Food/PackageBookingPage';
 
-// Browse Pages
+// Browse Pages - explore different categories (food, events, hotels, tours)
 import FoodBrowsePage from './pages/Browse/FoodBrowsePage';
 import EventsBrowsePage from './pages/Browse/EventsBrowsePage';
 import HotelsBrowsePage from './pages/Browse/HotelsBrowsePage';
 import ToursBrowsePage from './pages/Browse/ToursBrowsePage';
 
-// Import the new EventDetailsPage
+// Event Pages - view event details and book tickets
 import EventDetailsPage from './pages/Events/EventDetailsPage';
 
-// Chat and Notifications
+// Communication Pages - chat and notifications
 import ChatPage from './pages/Chat/ChatPage';
 import NotificationsPage from './pages/Notifications/NotificationsPage';
 
-// Import new tourist components
-// import UnifiedBookingDashboard from './pages/Tourist/UnifiedBookingDashboard';
-// import PackageDetailView from './pages/Tourist/PackageDetailView';
-// import ProviderDetailPage from './pages/Tourist/ProviderDetailPage';
+// Note: Some tourist components are imported above in the Dashboard Pages section
 
+/**
+ * Main App Component
+ * This is the root component of the entire application.
+ * It sets up:
+ * - Routing (navigation between pages)
+ * - Authentication (login/logout system)
+ * - Common layout (header, footer)
+ * - Error handling
+ * - Notification system
+ */
 function App() {
   return (
+    {/* Error Boundary - catches errors and prevents app crashes */}
     <ErrorBoundary>
+      {/* Auth Provider - makes user login info available to all components */}
       <AuthProvider>
+        {/* Router - handles page navigation */}
         <Router>
+          {/* Header - navigation bar shown on all pages */}
           <HeaderComponent />
+          
+          {/* Toast Notifications - pop-up messages for success/error/info */}
           <Toaster
             position="top-right"
             toastOptions={{
@@ -108,8 +138,12 @@ function App() {
               },
             }}
           />
+          
+          {/* Routes - defines which page to show for each URL */}
           <Routes>
-            {/* Public Routes */}
+            {/* ============================================ */}
+            {/* PUBLIC ROUTES - accessible to everyone (no login required) */}
+            {/* ============================================ */}
             <Route path="/" element={<HomePageNew />} />
             <Route path="/home" element={<HomePage />} />
             <Route path="/landing" element={<LandingPage />} />
@@ -118,23 +152,25 @@ function App() {
             <Route path="/signin" element={<SignInPage />} />
             <Route path="/signup" element={<SignUpPage />} />
 
-            {/* Browse Routes - Public */}
+            {/* Browse Routes - explore services by category (public) */}
             <Route path="/browse/food" element={<FoodBrowsePage />} />
             <Route path="/browse/events" element={<EventsBrowsePage />} />
             <Route path="/browse/hotels" element={<HotelsBrowsePage />} />
             <Route path="/browse/tours" element={<ToursBrowsePage />} />
 
-            {/* Provider Routes - Fixed */}
+            {/* Provider Routes - view service providers (public) */}
             <Route path="/providers" element={<ProviderListingPage />} />
             <Route path="/providers/:id" element={<ProviderDetailsPage />} />
             <Route path="/provider/:providerId" element={<ProviderProfilePage />} />
 
-            {/* Food Routes - Available to all users */}
+            {/* Food Routes - view menus and packages (public) */}
             <Route path="/food-packages" element={<FoodPackagesPage />} />
             <Route path="/restaurant/:providerId/menu" element={<RestaurantMenuPage />} />
             <Route path="/package/:packageId" element={<PackageDetailsPage />} />
 
-            {/* Protected Food Routes */}
+            {/* ============================================ */}
+            {/* PROTECTED FOOD ROUTES - requires login as tourist */}
+            {/* ============================================ */}
             <Route path="/cart" element={
               <ProtectedRoute allowedRoles={['tourist']}>
                 <CartPage />
@@ -146,7 +182,9 @@ function App() {
               </ProtectedRoute>
             } />
 
-            {/* Booking Routes - Protected */}
+            {/* ============================================ */}
+            {/* BOOKING ROUTES - manage reservations (login required) */}
+            {/* ============================================ */}
             <Route path="/bookings" element={
               <ProtectedRoute>
                 <UnifiedBookingPage />
@@ -198,14 +236,18 @@ function App() {
               </ProtectedRoute>
             } />
 
-            {/* Admin Routes */}
+            {/* ============================================ */}
+            {/* ADMIN ROUTES - only for administrators */}
+            {/* ============================================ */}
             <Route path="/admin/dashboard" element={
               <ProtectedRoute allowedRoles={['admin']}>
                 <AdminDashboard />
               </ProtectedRoute>
             } />
 
-            {/* Unified Profile Route */}
+            {/* ============================================ */}
+            {/* PROFILE ROUTES - user profile management */}
+            {/* ============================================ */}
             <Route path="/profile" element={
               <ProtectedRoute allowedRoles={['tourist', 'tour_guide', 'food_provider', 'event_manager', 'hotel_manager', 'admin']}>
                 <UnifiedProfilePage />
@@ -219,7 +261,9 @@ function App() {
               </ProtectedRoute>
             } />
 
-            {/* Tourist Routes */}
+            {/* ============================================ */}
+            {/* TOURIST ROUTES - for customers booking services */}
+            {/* ============================================ */}
             <Route path="/tourist/dashboard" element={
               <ProtectedRoute allowedRoles={['tourist']}>
                 <TouristDashboard />
@@ -261,11 +305,13 @@ function App() {
               </ProtectedRoute>
             } />
 
-            {/* Package and Provider Detail Routes */}
+            {/* Package and Provider Details - public viewing */}
             <Route path="/package/:type/:id" element={<PackageDetailView />} />
             <Route path="/provider/:providerType/:providerId" element={<ProviderDetailPage />} />
 
-            {/* Tour Guide Routes */}
+            {/* ============================================ */}
+            {/* TOUR GUIDE ROUTES - for tour guide providers */}
+            {/* ============================================ */}
             <Route path="/tour-guide/dashboard" element={
               <ProtectedRoute allowedRoles={['tour_guide']}>
                 <TourGuideDashboard />
@@ -277,7 +323,9 @@ function App() {
               </ProtectedRoute>
             } />
 
-            {/* Food Provider Routes */}
+            {/* ============================================ */}
+            {/* FOOD PROVIDER ROUTES - for restaurant/food providers */}
+            {/* ============================================ */}
             <Route path="/food-provider/dashboard" element={
               <ProtectedRoute allowedRoles={['food_provider']}>
                 <FoodProviderDashboard />
@@ -289,7 +337,9 @@ function App() {
               </ProtectedRoute>
             } />
 
-            {/* Event Manager Routes */}
+            {/* ============================================ */}
+            {/* EVENT MANAGER ROUTES - for event organizers */}
+            {/* ============================================ */}
             <Route path="/event-manager/dashboard" element={
               <ProtectedRoute allowedRoles={['event_manager']}>
                 <EventManagerDashboard />
@@ -301,7 +351,9 @@ function App() {
               </ProtectedRoute>
             } />
 
-            {/* Hotel Manager Routes */}
+            {/* ============================================ */}
+            {/* HOTEL MANAGER ROUTES - for hotel managers */}
+            {/* ============================================ */}
             <Route path="/hotel-manager/dashboard" element={
               <ProtectedRoute allowedRoles={['hotel_manager']}>
                 <HotelManagerDashboard />
@@ -313,10 +365,12 @@ function App() {
               </ProtectedRoute>
             } />
 
-            {/* Event Routes */}
+            {/* Event Routes - view event details (public) */}
             <Route path="/events/:eventId" element={<EventDetailsPage />} />
 
-            {/* Chat and Notifications Routes */}
+            {/* ============================================ */}
+            {/* COMMUNICATION ROUTES - chat and notifications */}
+            {/* ============================================ */}
             <Route path="/chat" element={
               <ProtectedRoute>
                 <ChatPage />
@@ -328,7 +382,11 @@ function App() {
               </ProtectedRoute>
             } />
 
-            {/* Unauthorized Route */}
+            {/* ============================================ */}
+            {/* ERROR PAGES */}
+            {/* ============================================ */}
+            
+            {/* 403 Unauthorized - shown when user lacks permission */}
             <Route path="/unauthorized" element={
               <div className="min-h-screen flex items-center justify-center">
                 <div className="text-center">
@@ -338,9 +396,11 @@ function App() {
               </div>
             } />
 
-            {/* 404 Route */}
+            {/* 404 Not Found - redirect to home for invalid URLs */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          
+          {/* Footer - shown at bottom of all pages */}
           <FooterComponent />
         </Router>
       </AuthProvider>
