@@ -8,9 +8,11 @@ import {
   ShoppingCartIcon,
   CalendarIcon,
   HomeIcon,
-  UsersIcon
+  UsersIcon,
+  ChevronDownIcon,
+  ChevronUpIcon
 } from '@heroicons/react/24/outline';
-import { searchAPI } from '../../services/api';
+import { searchAPI, foodProviderAPI, foodPackageAPI } from '../../services/api';
 
 const HomePageNew = () => {
   const { user } = useContext(AuthContext);
@@ -29,6 +31,8 @@ const HomePageNew = () => {
     totalPages: 1,
     totalCount: 0
   });
+  const [expandedProviders, setExpandedProviders] = useState({});
+  const [providerDetails, setProviderDetails] = useState({});
 
   useEffect(() => {
     fetchServices();
@@ -71,6 +75,44 @@ const HomePageNew = () => {
     const route = bookingRoutes[service.service_type];
     if (route) {
       navigate(route);
+    }
+  };
+
+  const toggleProviderDetails = async (providerId, serviceType) => {
+    // Toggle expansion
+    const newExpandedState = { ...expandedProviders };
+    newExpandedState[providerId] = !newExpandedState[providerId];
+    setExpandedProviders(newExpandedState);
+
+    // If expanding and details not loaded, fetch them
+    if (newExpandedState[providerId] && !providerDetails[providerId]) {
+      try {
+        if (serviceType === 'food') {
+          // Fetch food provider's menu items and packages
+          const [menuResponse, packagesResponse] = await Promise.all([
+            searchAPI.getProviderItems(providerId, { limit: 10 }),
+            foodPackageAPI.getPackagesByProvider(providerId, { limit: 10 })
+          ]);
+
+          setProviderDetails(prev => ({
+            ...prev,
+            [providerId]: {
+              menuItems: menuResponse?.data?.items || [],
+              packages: packagesResponse?.data?.packages || []
+            }
+          }));
+        }
+      } catch (error) {
+        console.error('Error fetching provider details:', error);
+        setProviderDetails(prev => ({
+          ...prev,
+          [providerId]: {
+            menuItems: [],
+            packages: [],
+            error: 'Failed to load details'
+          }
+        }));
+      }
     }
   };
 
@@ -332,25 +374,157 @@ const HomePageNew = () => {
                     </div>
 
                     {/* Actions */}
-                    <button
-                      onClick={() => handleBookService(service)}
-                      disabled={service.availability === false}
-                      className={`w-full px-5 py-3 rounded-xl font-bold transition-all duration-200 flex items-center justify-center gap-2 ${service.availability === false
-                          ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                          : 'bg-gradient-to-r from-orange-500 to-orange-600 text-white hover:from-orange-600 hover:to-orange-700 shadow-md hover:shadow-lg'
-                        }`}
-                    >
-                      {service.availability === false ? (
-                        <>
-                          <span>❌</span> Unavailable
-                        </>
-                      ) : (
-                        <>
-                          <span>🎫</span> Book Now
-                        </>
+                    <div className="space-y-2">
+                      <button
+                        onClick={() => handleBookService(service)}
+                        disabled={service.availability === false}
+                        className={`w-full px-5 py-3 rounded-xl font-bold transition-all duration-200 flex items-center justify-center gap-2 ${service.availability === false
+                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                            : 'bg-gradient-to-r from-orange-500 to-orange-600 text-white hover:from-orange-600 hover:to-orange-700 shadow-md hover:shadow-lg'
+                          }`}
+                      >
+                        {service.availability === false ? (
+                          <>
+                            <span>❌</span> Unavailable
+                          </>
+                        ) : (
+                          <>
+                            <span>🎫</span> Book Now
+                          </>
+                        )}
+                      </button>
+                      
+                      {/* Show details toggle for food providers */}
+                      {service.service_type === 'food' && service.provider?.id && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleProviderDetails(service.provider.id, service.service_type);
+                          }}
+                          className="w-full px-4 py-2 rounded-lg border-2 border-orange-500 text-orange-600 font-semibold hover:bg-orange-50 transition-all duration-200 flex items-center justify-center gap-2"
+                        >
+                          {expandedProviders[service.provider.id] ? (
+                            <>
+                              <ChevronUpIcon className="w-4 h-4" />
+                              Hide Menu & Packages
+                            </>
+                          ) : (
+                            <>
+                              <ChevronDownIcon className="w-4 h-4" />
+                              View Menu & Packages
+                            </>
+                          )}
+                        </button>
                       )}
-                    </button>
+                    </div>
                   </div>
+                  
+                  {/* Provider Details Expansion (Food Providers) */}
+                  {service.service_type === 'food' && expandedProviders[service.provider?.id] && (
+                    <div className="mt-4 p-4 bg-gray-50 rounded-xl border-t-2 border-orange-200">
+                      <h4 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+                        <span>📋</span> {service.provider.business_name || service.provider.name}'s Menu
+                      </h4>
+                      
+                      {providerDetails[service.provider.id] ? (
+                        <div className="space-y-4">
+                          {/* Food Packages */}
+                          {providerDetails[service.provider.id].packages?.length > 0 && (
+                            <div>
+                              <h5 className="font-semibold text-gray-800 mb-2 flex items-center gap-1">
+                                <span>📦</span> Packages ({providerDetails[service.provider.id].packages.length})
+                              </h5>
+                              <div className="space-y-2">
+                                {providerDetails[service.provider.id].packages.slice(0, 3).map((pkg, idx) => (
+                                  <div key={idx} className="bg-white p-3 rounded-lg border border-gray-200">
+                                    <div className="flex justify-between items-start">
+                                      <div className="flex-1">
+                                        <p className="font-semibold text-gray-900">{pkg.package_name || pkg.name}</p>
+                                        <p className="text-xs text-gray-600 line-clamp-1">{pkg.description}</p>
+                                        {pkg.food_items?.length > 0 && (
+                                          <p className="text-xs text-orange-600 mt-1">
+                                            {pkg.food_items.length} items included
+                                          </p>
+                                        )}
+                                      </div>
+                                      <div className="text-right">
+                                        <p className="font-bold text-orange-600">${pkg.discounted_price || pkg.total_price || pkg.price}</p>
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                                {providerDetails[service.provider.id].packages.length > 3 && (
+                                  <p className="text-xs text-gray-500 text-center">
+                                    +{providerDetails[service.provider.id].packages.length - 3} more packages
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* Menu Items */}
+                          {providerDetails[service.provider.id].menuItems?.length > 0 && (
+                            <div>
+                              <h5 className="font-semibold text-gray-800 mb-2 flex items-center gap-1">
+                                <span>🍽️</span> Menu Items ({providerDetails[service.provider.id].menuItems.length})
+                              </h5>
+                              <div className="space-y-2">
+                                {providerDetails[service.provider.id].menuItems.slice(0, 3).map((item, idx) => (
+                                  <div key={idx} className="bg-white p-3 rounded-lg border border-gray-200">
+                                    <div className="flex justify-between items-start">
+                                      <div className="flex-1">
+                                        <p className="font-semibold text-gray-900">{item.name}</p>
+                                        <p className="text-xs text-gray-600 line-clamp-1">{item.description}</p>
+                                        {item.category && (
+                                          <span className="inline-block mt-1 px-2 py-0.5 bg-orange-100 text-orange-700 text-xs rounded-full">
+                                            {item.category}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="text-right">
+                                        <p className="font-bold text-orange-600">${item.price}</p>
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                                {providerDetails[service.provider.id].menuItems.length > 3 && (
+                                  <p className="text-xs text-gray-500 text-center">
+                                    +{providerDetails[service.provider.id].menuItems.length - 3} more items
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* View Full Menu Button */}
+                          <button
+                            onClick={() => handleViewProvider(service)}
+                            className="w-full px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors text-sm font-semibold"
+                          >
+                            View Full Menu & All Details →
+                          </button>
+                          
+                          {/* Error or No Data */}
+                          {providerDetails[service.provider.id].error && (
+                            <p className="text-sm text-red-600 text-center">
+                              {providerDetails[service.provider.id].error}
+                            </p>
+                          )}
+                          {!providerDetails[service.provider.id].menuItems?.length && 
+                           !providerDetails[service.provider.id].packages?.length && 
+                           !providerDetails[service.provider.id].error && (
+                            <p className="text-sm text-gray-500 text-center">
+                              No menu items or packages available yet
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex justify-center py-4">
+                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
