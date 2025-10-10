@@ -75,6 +75,15 @@ The system uses **separate database models** for each booking type to maintain d
   - Package items list
   - Category and dietary information
 - **Usage**: Referenced in FoodBooking via `package_id`
+- **API Endpoints**:
+  - `POST /food-bookings/package` - Create food package booking
+  - `GET /food-provider/packages/all` - Get all packages
+  
+**Note**: When a tourist books a food package, a `FoodBooking` record is created with:
+- ✅ `package_id` populated with package details
+- ✅ `items` array containing all package items
+- ✅ Package information displayed in provider dashboard
+- ✅ Visual "📦 Package" badge in orders table
 
 ---
 
@@ -284,6 +293,13 @@ export const providerBookingAPI = {
 - ✅ Added "Orders" tab button in navigation
 - ✅ Implemented Orders tab content section
 - 🎯 Now displays unified booking orders for hotel managers
+
+### Food Package Booking Enhancement
+- ✅ Added `package_id` population in `getProviderFoodOrders` endpoint
+- ✅ Added `package_id` population in `getFoodOrderDetails` endpoint
+- ✅ Added package information display in order details modal
+- ✅ Added "📦 Package" badge in orders table for package orders
+- 🎯 Food providers can now see which orders are from packages vs individual items
 
 ---
 
