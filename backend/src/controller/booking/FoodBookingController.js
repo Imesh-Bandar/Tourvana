@@ -217,6 +217,7 @@ export const getProviderFoodOrders = async (req, res) => {
       FoodBooking.find(filter)
         .populate('tourist_id', 'name email contact_number')
         .populate('items.menu_item_id', 'name description category image_url')
+        .populate('package_id', 'name description price category serves')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(pageSize),
@@ -402,7 +403,8 @@ export const getFoodOrderDetails = async (req, res) => {
     const order = await FoodBooking.findById(orderId)
       .populate('tourist_id', 'name email contact_number')
       .populate('food_provider_id', 'name email contact_number roles')
-      .populate('items.menu_item_id', 'name description category image_url price');
+      .populate('items.menu_item_id', 'name description category image_url price')
+      .populate('package_id', 'name description price category serves image_url');
 
     if (!order) {
       return res.status(404).json({
