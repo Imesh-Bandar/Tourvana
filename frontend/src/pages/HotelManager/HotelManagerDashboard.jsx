@@ -3257,6 +3257,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { hotelBookingAPI } from '../../services/api';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
+import ProviderOrdersTab from '../../components/Dashboard/ProviderOrdersTab';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -3882,6 +3883,15 @@ const HotelManagerDashboard = () => {
               Calendar
             </button>
             <button
+              onClick={() => setActiveTab('orders')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'orders'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+            >
+              Orders
+            </button>
+            <button
               onClick={() => setActiveTab('gallery')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'gallery'
                 ? 'border-orange-500 text-orange-600'
@@ -4307,6 +4317,11 @@ const HotelManagerDashboard = () => {
             <span className="text-sm">Visual representation of check-ins and check-outs</span>
           </p>
         </div>
+      )}
+
+      {/* Orders Tab - Unified Booking System */}
+      {activeTab === 'orders' && (
+        <ProviderOrdersTab />
       )}
 
       {/* Gallery Tab */}
