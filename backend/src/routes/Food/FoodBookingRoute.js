@@ -6,7 +6,8 @@ import {
   getFoodBookingDetails,
   updateFoodBookingStatus,
   cancelFoodBooking,
-  addFoodBookingReview
+  addFoodBookingReview,
+  createMenuBooking // Add this import
 } from '../../controller/Food/foodBookingController.js';
 import { verifyToken } from '../../middleware/auth.js';
 import { isTourist, isFoodProvider } from '../../middleware/auth.js';
@@ -15,6 +16,9 @@ const router = express.Router();
 
 // Create food booking (tourists only)
 router.post('/', verifyToken, isTourist, createFoodBooking);
+
+// Create menu item booking (tourists only)
+router.post('/menu', verifyToken, isTourist, createMenuBooking);
 
 // Get tourist food bookings (tourists only)
 router.get('/tourist', verifyToken, isTourist, getTouristFoodBookings);

@@ -849,15 +849,6 @@ export const foodBookingAPI = {
     });
   },
 
-  // Cancel food order (alias for consistency)
-  cancelFoodOrder: async (bookingId, data = {}) => {
-    return apiCall(`/food/bookings/${bookingId}/cancel`, {
-      method: 'PUT',
-      auth: true,
-      body: JSON.stringify(data),
-    });
-  },
-
   // Add review
   addReview: async (bookingId, reviewData) => {
     return apiCall(`/food-bookings/${bookingId}/review`, {
@@ -869,7 +860,16 @@ export const foodBookingAPI = {
 
   // Create food package booking
   createPackageBooking: async (bookingData) => {
-    return apiCall('/food-bookings/package', {
+    return apiCall('/food-provider/packages/package', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(bookingData),
+    });
+  },
+
+  // Create menu item booking
+  createMenuBooking: async (bookingData) => {
+    return apiCall('/food-bookings/menu', {
       method: 'POST',
       auth: true,
       body: JSON.stringify(bookingData),
@@ -1004,7 +1004,7 @@ export const hotelBookingAPI = {
   // Get tourist hotel bookings
   getTouristBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/hotel-bookings/tourist?${queryString}`, {
+    return apiCall(`/hotels/tourist?${queryString}`, {
       method: 'GET',
       auth: true,
     });
@@ -1013,7 +1013,7 @@ export const hotelBookingAPI = {
   // Get manager hotel bookings
   getManagerBookings: async (params = {}) => {
     const queryString = new URLSearchParams(params).toString();
-    return apiCall(`/hotel-bookings/manager?${queryString}`, {
+    return apiCall(`/hotels/manager?${queryString}`, {
       method: 'GET',
       auth: true,
     });
@@ -1021,7 +1021,7 @@ export const hotelBookingAPI = {
 
   // Get booking details
   getBookingDetails: async (bookingId) => {
-    return apiCall(`/hotel-bookings/${bookingId}`, {
+    return apiCall(`/hotels/${bookingId}`, {
       method: 'GET',
       auth: true,
     });
@@ -1029,7 +1029,7 @@ export const hotelBookingAPI = {
 
   // Update booking status (Manager)
   updateStatus: async (bookingId, data) => {
-    return apiCall(`/hotel-bookings/${bookingId}/status`, {
+    return apiCall(`/hotels/${bookingId}/status`, {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(data),
@@ -1038,7 +1038,7 @@ export const hotelBookingAPI = {
 
   // Check-in
   checkIn: async (bookingId) => {
-    return apiCall(`/hotel-bookings/${bookingId}/checkin`, {
+    return apiCall(`/hotels/${bookingId}/checkin`, {
       method: 'POST',
       auth: true,
     });
@@ -1046,7 +1046,7 @@ export const hotelBookingAPI = {
 
   // Check-out
   checkOut: async (bookingId, data = {}) => {
-    return apiCall(`/hotel-bookings/${bookingId}/checkout`, {
+    return apiCall(`/hotels/${bookingId}/checkout`, {
       method: 'POST',
       auth: true,
       body: JSON.stringify(data),
@@ -1055,7 +1055,7 @@ export const hotelBookingAPI = {
 
   // Cancel booking
   cancelBooking: async (bookingId, data = {}) => {
-    return apiCall(`/hotel-bookings/${bookingId}/cancel`, {
+    return apiCall(`/hotels/${bookingId}/cancel`, {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(data),
@@ -1073,7 +1073,7 @@ export const hotelBookingAPI = {
 
   // Add review
   addReview: async (bookingId, reviewData) => {
-    return apiCall(`/hotel-bookings/${bookingId}/review`, {
+    return apiCall(`/hotels/${bookingId}/review`, {
       method: 'POST',
       auth: true,
       body: JSON.stringify(reviewData),

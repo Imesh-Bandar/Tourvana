@@ -605,11 +605,19 @@ const ProviderProfilePage = () => {
 
         if (isPackage) {
           response = await foodBookingAPI.createPackageBooking({
+            // package + provider identifiers (backend expects provider context)
             package_id: selectedService._id || selectedService.id,
+            food_provider_id: provider?._id || provider?.id,
+            provider_id: provider?._id || provider?.id,
+            tourist_id: user?._id || user?.id,
+
+            // booking details
             booking_date: bookingForm.service_date,
             delivery_time: bookingForm.service_time || '12:00',
             service_type: 'delivery',
             delivery_address: bookingForm.delivery_address,
+
+            // contact & extras
             contact_name: user?.name || '',
             contact_email: user?.email || '',
             contact_phone: bookingForm.contact_phone,
@@ -618,15 +626,15 @@ const ProviderProfilePage = () => {
             allergies: []
           });
         } else {
-          response = await foodBookingAPI.createFoodBooking({
-            food_provider_id: providerId,
-            items: [{
-              menu_item_id: selectedService._id || selectedService.id,
-              quantity: parseInt(bookingForm.quantity) || 1
-            }],
-            delivery_address: bookingForm.delivery_address,
-            delivery_date: bookingForm.service_date,
+          // Menu item booking - use createMenuBooking instead of createFoodBooking
+          response = await foodBookingAPI.createMenuBooking({
+            food_provider_id: provider._id || provider.id,
+            provider_id: provider._id || provider.id,
+            menu_item_id: selectedService._id || selectedService.id,
+            quantity: parseInt(bookingForm.quantity) || 1,
+            booking_date: bookingForm.service_date,
             delivery_time: bookingForm.service_time || '12:00',
+            delivery_address: bookingForm.delivery_address,
             contact_name: user?.name || '',
             contact_email: user?.email || '',
             contact_phone: bookingForm.contact_phone,
