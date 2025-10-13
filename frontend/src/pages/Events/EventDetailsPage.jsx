@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
+import StartChatButton from '../../components/Chat/StartChatButton';
 import {
   CalendarIcon,
   MapPinIcon,
@@ -21,42 +22,44 @@ const EventDetailsPage = () => {
   const { eventId } = useParams();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useContext(AuthContext);
-  
+
   const [event, setEvent] = useState(null);
   const [manager, setManager] = useState(null);
   const [loading, setLoading] = useState(true);
   const [ticketCount, setTicketCount] = useState(1);
   const [isFavorite, setIsFavorite] = useState(false);
   const [availableTickets, setAvailableTickets] = useState(0);
-  
+
   useEffect(() => {
     fetchEventDetails();
   }, [eventId]);
-  
+
   const fetchEventDetails = async () => {
     try {
       setLoading(true);
-      
+
       // Fetch event details
       const response = await api.eventManagement.getEventById(eventId);
-      
+
       if (response.success) {
         const eventData = response.data;
         setEvent(eventData);
-        
+
         // Calculate available tickets
-        const maxTickets = eventData.capacity;
-        const soldTickets = eventData.sold_tickets || 0;
+        const maxTickets = eventData.capacity ?? eventData.max_attendees ?? 0;
+        const soldTickets = eventData.sold_tickets ?? eventData.tickets_sold ?? 0;
         setAvailableTickets(maxTickets - soldTickets);
-        
+
         // Fetch manager details
-        if (eventData.manager_id) {
-          const managerResponse = await api.search.getProviderDetails(eventData.manager_id);
+        const rawManager = eventData.manager_id || eventData.event_manager_id;
+        const managerId = typeof rawManager === 'string' ? rawManager : (rawManager?._id || rawManager?.id);
+        if (managerId) {
+          const managerResponse = await api.search.getProviderDetails(managerId);
           if (managerResponse.success) {
             setManager(managerResponse.data);
           }
         }
-        
+
         // Check if event is in user's favorites
         if (isAuthenticated) {
           // Implement this when you have a favorites API
@@ -71,26 +74,29 @@ const EventDetailsPage = () => {
       setLoading(false);
     }
   };
-  
+
   const handleTicketCountChange = (change) => {
     const newCount = ticketCount + change;
     if (newCount >= 1 && newCount <= 10 && newCount <= availableTickets) {
       setTicketCount(newCount);
     }
   };
-  
+
   const handleAddToCart = async () => {
     if (!isAuthenticated) {
       toast.error('Please sign in to book tickets');
       navigate('/login', { state: { from: `/events/${eventId}` } });
       return;
     }
-    
+
     try {
+      const rawManager = event?.manager_id || event?.event_manager_id;
+      const managerId = typeof rawManager === 'string' ? rawManager : (rawManager?._id || rawManager?.id);
+
       const cartItem = {
         itemId: event._id,
         itemType: 'event_ticket',
-        providerId: event.manager_id,
+        providerId: managerId,
         providerName: manager?.name || 'Event Manager',
         name: event.title,
         price: event.ticket_price || 0,
@@ -100,9 +106,9 @@ const EventDetailsPage = () => {
         ticket_type: 'general',
         event_date: event.event_date
       };
-      
+
       const response = await api.cart.addToCart(cartItem);
-      
+
       if (response.success) {
         toast.success(`${ticketCount} ticket${ticketCount > 1 ? 's' : ''} added to cart!`);
         // Optionally navigate to cart
@@ -113,14 +119,14 @@ const EventDetailsPage = () => {
       toast.error('Failed to add tickets to cart');
     }
   };
-  
+
   const handleBookNow = async () => {
     if (!isAuthenticated) {
       toast.error('Please sign in to book tickets');
       navigate('/login', { state: { from: `/events/${eventId}` } });
       return;
     }
-    
+
     try {
       const bookingData = {
         event_id: event._id,
@@ -131,10 +137,10 @@ const EventDetailsPage = () => {
         contact_phone: user?.phone || '',
         special_requests: ''
       };
-      
+
       // Use the correct event bookings endpoint
-      const response = await api.post('/events/bookings', bookingData);
-      
+      const response = await api.post('/event-bookings/create', bookingData);
+
       if (response.data && response.data.success) {
         toast.success('Booking successful!');
         navigate('/bookings', { state: { bookingId: response.data.data.booking_id || response.data.data._id } });
@@ -144,16 +150,16 @@ const EventDetailsPage = () => {
       toast.error('Failed to book tickets. Please try again.');
     }
   };
-  
+
   const handleToggleFavorite = async () => {
     if (!isAuthenticated) {
       toast.error('Please sign in to save favorites');
       return;
     }
-    
+
     setIsFavorite(!isFavorite);
     toast.success(isFavorite ? 'Removed from favorites' : 'Added to favorites');
-    
+
     // Implement API call when favorites functionality is available
     // try {
     //   await api.user.toggleFavorite(eventId, 'event');
@@ -162,12 +168,12 @@ const EventDetailsPage = () => {
     //   setIsFavorite(!isFavorite); // Revert on error
     // }
   };
-  
+
   const formatDate = (dateString) => {
     const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: 'numeric' };
     return new Date(dateString).toLocaleDateString('en-US', options);
   };
-  
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex justify-center items-center">
@@ -175,14 +181,14 @@ const EventDetailsPage = () => {
       </div>
     );
   }
-  
+
   if (!event) {
     return (
       <div className="min-h-screen bg-gray-50 flex justify-center items-center p-4">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Event Not Found</h2>
           <p className="text-gray-600 mb-6">The event you're looking for doesn't exist or has been removed.</p>
-          <Link 
+          <Link
             to="/browse/events"
             className="px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors"
           >
@@ -192,7 +198,7 @@ const EventDetailsPage = () => {
       </div>
     );
   }
-  
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Back Button */}
@@ -207,7 +213,7 @@ const EventDetailsPage = () => {
           </button>
         </div>
       </div>
-      
+
       {/* Event Cover Image */}
       <div className="relative h-64 sm:h-80 md:h-96 bg-gray-300">
         {event.cover_image ? (
@@ -221,7 +227,7 @@ const EventDetailsPage = () => {
             <CalendarIcon className="h-20 w-20 text-white opacity-30" />
           </div>
         )}
-        
+
         {/* Overlay with title */}
         <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-6 text-white">
           <div className="max-w-7xl mx-auto">
@@ -237,7 +243,7 @@ const EventDetailsPage = () => {
           </div>
         </div>
       </div>
-      
+
       {/* Event Details */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -255,7 +261,7 @@ const EventDetailsPage = () => {
                     <p className="font-medium">{formatDate(event.event_date)}</p>
                   </div>
                 </div>
-                
+
                 <div className="flex items-center gap-3">
                   <div className="p-3 bg-orange-100 rounded-full">
                     <MapPinIcon className="h-6 w-6 text-orange-600" />
@@ -265,7 +271,7 @@ const EventDetailsPage = () => {
                     <p className="font-medium">{event.location || 'Online Event'}</p>
                   </div>
                 </div>
-                
+
                 <div className="flex items-center gap-3">
                   <div className="p-3 bg-orange-100 rounded-full">
                     <TicketIcon className="h-6 w-6 text-orange-600" />
@@ -275,7 +281,7 @@ const EventDetailsPage = () => {
                     <p className="font-medium">{availableTickets} remaining</p>
                   </div>
                 </div>
-                
+
                 <div className="flex items-center gap-3">
                   <div className="p-3 bg-orange-100 rounded-full">
                     <ClockIcon className="h-6 w-6 text-orange-600" />
@@ -287,7 +293,7 @@ const EventDetailsPage = () => {
                 </div>
               </div>
             </div>
-            
+
             {/* Description */}
             <div className="bg-white rounded-lg shadow p-6">
               <h2 className="text-xl font-bold text-gray-900 mb-4">About This Event</h2>
@@ -295,7 +301,7 @@ const EventDetailsPage = () => {
                 <p>{event.description}</p>
               </div>
             </div>
-            
+
             {/* What to Expect */}
             {event.what_to_expect && (
               <div className="bg-white rounded-lg shadow p-6">
@@ -305,11 +311,11 @@ const EventDetailsPage = () => {
                 </div>
               </div>
             )}
-            
+
             {/* Additional Info */}
             <div className="bg-white rounded-lg shadow p-6">
               <h2 className="text-xl font-bold text-gray-900 mb-4">Additional Information</h2>
-              
+
               <div className="space-y-4">
                 {event.requirements && (
                   <div>
@@ -317,14 +323,14 @@ const EventDetailsPage = () => {
                     <p className="text-gray-700">{event.requirements}</p>
                   </div>
                 )}
-                
+
                 {event.amenities && event.amenities.length > 0 && (
                   <div>
                     <h3 className="font-semibold text-gray-900 mb-2">Amenities</h3>
                     <div className="flex flex-wrap gap-2">
                       {event.amenities.map((amenity, index) => (
-                        <span 
-                          key={index} 
+                        <span
+                          key={index}
                           className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm"
                         >
                           {amenity}
@@ -333,7 +339,7 @@ const EventDetailsPage = () => {
                     </div>
                   </div>
                 )}
-                
+
                 {event.accessibility_info && (
                   <div>
                     <h3 className="font-semibold text-gray-900 mb-2">Accessibility</h3>
@@ -342,7 +348,7 @@ const EventDetailsPage = () => {
                 )}
               </div>
             </div>
-            
+
             {/* Refund Policy */}
             <div className="bg-white rounded-lg shadow p-6">
               <div className="flex items-start gap-3">
@@ -356,7 +362,7 @@ const EventDetailsPage = () => {
               </div>
             </div>
           </div>
-          
+
           {/* Booking Sidebar */}
           <div className="lg:col-span-1">
             <div className="bg-white rounded-lg shadow p-6 sticky top-6">
@@ -364,7 +370,7 @@ const EventDetailsPage = () => {
                 <h2 className="text-2xl font-bold text-gray-900 mb-2">${event.ticket_price?.toFixed(2) || 'Free'}</h2>
                 <p className="text-gray-600">{availableTickets} tickets remaining</p>
               </div>
-              
+
               <div className="mb-6">
                 <label className="block font-medium text-gray-700 mb-2">
                   Number of Tickets
@@ -390,7 +396,7 @@ const EventDetailsPage = () => {
                   Maximum 10 tickets per booking
                 </p>
               </div>
-              
+
               <div className="mb-6 pb-6 border-b border-gray-200">
                 <div className="flex justify-between mb-2">
                   <span>Ticket Price</span>
@@ -409,7 +415,7 @@ const EventDetailsPage = () => {
                   <span>${((event.ticket_price || 0) * ticketCount * 1.05).toFixed(2)}</span>
                 </div>
               </div>
-              
+
               <div className="space-y-4">
                 <button
                   onClick={handleAddToCart}
@@ -419,7 +425,7 @@ const EventDetailsPage = () => {
                   <ShoppingCartIcon className="h-5 w-5" />
                   Add to Cart
                 </button>
-                
+
                 <button
                   onClick={handleBookNow}
                   className="w-full py-3 flex items-center justify-center gap-2 bg-orange-500 text-white font-bold rounded-lg hover:bg-orange-600 transition-colors"
@@ -428,8 +434,18 @@ const EventDetailsPage = () => {
                   <TicketIcon className="h-5 w-5" />
                   Book Now
                 </button>
+
+                {/* Chat with Event Manager Button */}
+                {manager && user && (user.primary_role === 'tourist' || user.role === 'tourist') && (
+                  <StartChatButton
+                    providerId={manager._id}
+                    providerName={manager.organization_name || manager.name || 'Event Manager'}
+                    variant="outline"
+                    className="w-full"
+                  />
+                )}
               </div>
-              
+
               <div className="flex justify-center mt-6">
                 <button
                   onClick={handleToggleFavorite}
@@ -444,7 +460,7 @@ const EventDetailsPage = () => {
                 </button>
               </div>
             </div>
-            
+
             {/* Organizer Info */}
             {manager && (
               <div className="bg-white rounded-lg shadow p-6 mt-6">
@@ -461,7 +477,7 @@ const EventDetailsPage = () => {
                   </div>
                 </div>
                 <Link
-                  to={`/providers/${manager._id}`}
+                  to={`/providers/${manager.id || manager._id}`}
                   className="text-orange-500 hover:text-orange-600 font-medium text-sm"
                 >
                   View organizer profile

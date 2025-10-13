@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+ import api from '../../services/api';
+import { toast } from 'react-hot-toast';
 import {
   PhoneIcon,
   EnvelopeIcon,
@@ -35,24 +38,33 @@ const ContactPage = () => {
     e.preventDefault();
     setLoading(true);
     
-    // Simulate API call
-    setTimeout(() => {
-      setSubmitted(true);
-      setLoading(false);
+    try {
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
+      const response = await api.post(`/contacts/submit`, formData);
       
-      // Reset form after 3 seconds
-      setTimeout(() => {
-        setSubmitted(false);
-        setFormData({
-          name: '',
-          email: '',
-          phone: '',
-          subject: '',
-          message: '',
-          contactType: 'general'
-        });
-      }, 3000);
-    }, 1000);
+      if (response.data.success) {
+        setSubmitted(true);
+        toast.success('Message sent successfully! We will get back to you soon.');
+        
+        // Reset form after showing success message
+        setTimeout(() => {
+          setSubmitted(false);
+          setFormData({
+            name: '',
+            email: '',
+            phone: '',
+            subject: '',
+            message: '',
+            contactType: 'general'
+          });
+        }, 3000);
+      }
+    } catch (error) {
+      console.error('Error submitting contact form:', error);
+      toast.error(error.response?.data?.message || 'Failed to send message. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const contactInfo = [

@@ -3306,6 +3306,12 @@ const HotelManagerDashboard = () => {
     image_url: ''
   });
 
+  // Image upload state
+  const [imageUpload, setImageUpload] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
+  const [roomImageUpload, setRoomImageUpload] = useState(null);
+  const [roomImageUploading, setRoomImageUploading] = useState(false);
+
   const [stats, setStats] = useState({
     totalBookings: 0,
     pendingBookings: 0,
@@ -3360,10 +3366,13 @@ const HotelManagerDashboard = () => {
     }
   };
 
+
+
+  // In your frontend fetchPackages function
   const fetchPackages = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/packages/all');
+      const response = await api.get('/packages/my');
 
       if (response.success) {
         setPackages(response.data.packages || []);
@@ -3379,6 +3388,43 @@ const HotelManagerDashboard = () => {
     }
   };
 
+  // const fetchPackages = async () => {
+  //   try {
+  //     setLoading(true);
+  //     const response = await api.get('/packages/my');
+
+  //     if (response.success) {
+  //       setPackages(response.data.packages || []);
+  //     } else {
+  //       toast.error(response.message || 'Failed to fetch packages');
+  //       setPackages([]);
+  //     }
+  //   } catch (error) {
+  //     console.error('Error fetching packages:', error);
+  //     setPackages([]);
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
+  // const fetchPackages = async () => {
+  //   try {
+  //     setLoading(true);
+  //     const response = await api.get('/packages/my'); // This should now match the backend route
+
+  //     if (response.success) {
+  //       setPackages(response.data.packages || []);
+  //     } else {
+  //       toast.error(response.message || 'Failed to fetch packages');
+  //       setPackages([]);
+  //     }
+  //   } catch (error) {
+  //     console.error('Error fetching packages:', error);
+  //     setPackages([]);
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
   const calculateStats = (bookingsList) => {
     const stats = {
       totalBookings: bookingsList.length,
@@ -3390,6 +3436,84 @@ const HotelManagerDashboard = () => {
         .reduce((sum, b) => sum + (b.total_amount || 0), 0)
     };
     setStats(stats);
+  };
+
+  const handleImageUpload = async (file) => {
+    if (!file) return '';
+
+    const formData = new FormData();
+    formData.append('service_image', file);
+
+    try {
+      setImageUploading(true);
+
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
+      const token = localStorage.getItem('token');
+      
+      const response = await fetch(`${API_URL}/upload/image`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          toast.success('Image uploaded successfully!');
+          return data.data.imageUrl;
+        }
+      }
+      
+      toast.error('Failed to upload image');
+      return '';
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast.error('Failed to upload image');
+      return '';
+    } finally {
+      setImageUploading(false);
+    }
+  };
+
+  const handleRoomImageUpload = async (file) => {
+    if (!file) return '';
+
+    const formData = new FormData();
+    formData.append('service_image', file);
+
+    try {
+      setRoomImageUploading(true);
+
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
+      const token = localStorage.getItem('auth_token');
+      
+      const response = await fetch(`${API_URL}/upload/image`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          toast.success('Image uploaded successfully!');
+          return data.data.imageUrl;
+        }
+      }
+      
+      toast.error('Failed to upload image');
+      return '';
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast.error('Failed to upload image');
+      return '';
+    } finally {
+      setRoomImageUploading(false);
+    }
   };
 
   const handleAcceptBooking = async (bookingId) => {
@@ -3600,11 +3724,28 @@ const HotelManagerDashboard = () => {
     setShowPackageForm(true);
   };
 
+  // const handleDeletePackage = async (packageId) => {
+  //   if (!confirm('Are you sure you want to delete this package?')) return;
+
+  //   try {
+  //     const response = await api.delete(`/packages/delete/${packageId}`);
+  //     if (response.success) {
+  //       toast.success('Package deleted successfully!');
+  //       fetchPackages();
+  //     } else {
+  //       toast.error(response.message || 'Failed to delete package');
+  //     }
+  //   } catch (error) {
+  //     console.error('Error deleting package:', error);
+  //     toast.error('Failed to delete package');
+  //   }
+  // };
+
   const handleDeletePackage = async (packageId) => {
     if (!confirm('Are you sure you want to delete this package?')) return;
 
     try {
-      const response = await api.packageManagement.deletePackage(packageId);
+      const response = await api.delete(`/packages/delete/${packageId}`);
       if (response.success) {
         toast.success('Package deleted successfully!');
         fetchPackages();
@@ -4323,6 +4464,10 @@ const HotelManagerDashboard = () => {
           room={selectedRoom}
           onSave={handleSaveRoom}
           onCancel={() => setShowRoomForm(false)}
+          roomImageUpload={roomImageUpload}
+          setRoomImageUpload={setRoomImageUpload}
+          roomImageUploading={roomImageUploading}
+          handleRoomImageUpload={handleRoomImageUpload}
         />
       )}
 
@@ -4332,16 +4477,59 @@ const HotelManagerDashboard = () => {
           package={selectedPackage}
           formData={packageFormData}
           setFormData={setPackageFormData}
+          imageUpload={imageUpload}
+          setImageUpload={setImageUpload}
+          imageUploading={imageUploading}
+          handleImageUpload={handleImageUpload}
+          // onSave={async (packageData) => {
+          //   try {
+          //     setLoading(true);
+          //     const userData = JSON.parse(localStorage.getItem('user'));
+
+          //     // Map frontend fields to backend model fields
+          //     const packagePayload = {
+          //       name: packageData.package_name,
+          //       duration: packageData.duration_nights,
+          //       hotel_id: userData?.id || userData?._id,
+          //       description: packageData.description,
+          //       price: packageData.price,
+          //       inclusions: packageData.inclusions,
+          //       room_type: packageData.room_type,
+          //       max_guests: packageData.max_guests,
+          //       is_active: packageData.is_active,
+          //       image_url: packageData.image_url
+          //     };
+
+          //     let response;
+          //     if (selectedPackage) {
+          //       response = await api.put(`/packages/edit/${selectedPackage._id}`, packagePayload);
+          //     } else {
+          //       response = await api.packageManagement.createPackage(packagePayload);
+          //     }
+
+          //     if (response.success) {
+          //       toast.success(`Package ${selectedPackage ? 'updated' : 'created'} successfully!`);
+          //       setShowPackageForm(false);
+          //       fetchPackages();
+          //     } else {
+          //       toast.error(response.message || `Failed to ${selectedPackage ? 'update' : 'create'} package`);
+          //     }
+          //   } catch (error) {
+          //     console.error('Error saving package:', error);
+          //     toast.error(error.message || 'Failed to save package');
+          //   } finally {
+          //     setLoading(false);
+          //   }
+          // }}
           onSave={async (packageData) => {
             try {
               setLoading(true);
               const userData = JSON.parse(localStorage.getItem('user'));
 
-              // Map frontend fields to backend model fields
               const packagePayload = {
                 name: packageData.package_name,
                 duration: packageData.duration_nights,
-                hotel_id: userData?.id || userData?._id,
+                manager_id: userData?.id || userData?._id,
                 description: packageData.description,
                 price: packageData.price,
                 inclusions: packageData.inclusions,
@@ -4353,9 +4541,9 @@ const HotelManagerDashboard = () => {
 
               let response;
               if (selectedPackage) {
-                response = await api.packageManagement.updatePackage(selectedPackage._id, packagePayload);
+                response = await api.put(`/packages/edit/${selectedPackage._id}`, packagePayload);
               } else {
-                response = await api.packageManagement.createPackage(packagePayload);
+                response = await api.post('/packages/create', packagePayload);
               }
 
               if (response.success) {
@@ -4485,7 +4673,7 @@ const HotelManagerDashboard = () => {
 };
 
 // Room Form Component
-const RoomForm = ({ room, onSave, onCancel }) => {
+const RoomForm = ({ room, onSave, onCancel, roomImageUpload, setRoomImageUpload, roomImageUploading, handleRoomImageUpload }) => {
   const [formData, setFormData] = useState({
     room_type: room?.room_type || 'single',
     location: room?.location || '',
@@ -4500,9 +4688,23 @@ const RoomForm = ({ room, onSave, onCancel }) => {
   const [newAmenity, setNewAmenity] = useState('');
   const [newImage, setNewImage] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSave(formData);
+    
+    let updatedFormData = { ...formData };
+    
+    // Handle image upload if a file is selected
+    if (roomImageUpload) {
+      const imageUrl = await handleRoomImageUpload(roomImageUpload);
+      if (imageUrl) {
+        updatedFormData = {
+          ...updatedFormData,
+          images: [...updatedFormData.images, imageUrl]
+        };
+      }
+    }
+    
+    onSave(updatedFormData);
   };
 
   const handleChange = (e) => {
@@ -4701,6 +4903,34 @@ const RoomForm = ({ room, onSave, onCancel }) => {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Room Images
               </label>
+              
+              {/* File Upload Section */}
+              <div className="mb-4">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setRoomImageUpload(e.target.files[0])}
+                  className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
+                />
+                {roomImageUpload && (
+                  <div className="mt-2 flex items-center space-x-4">
+                    <img
+                      src={URL.createObjectURL(roomImageUpload)}
+                      alt="Preview"
+                      className="w-20 h-20 object-cover rounded-lg border"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setRoomImageUpload(null)}
+                      className="text-red-600 hover:text-red-800 text-sm"
+                    >
+                      Remove File
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* URL Input Section */}
               <div className="flex gap-2 mb-2">
                 <input
                   type="url"
@@ -4714,7 +4944,7 @@ const RoomForm = ({ room, onSave, onCancel }) => {
                   onClick={addImage}
                   className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600"
                 >
-                  Add
+                  Add URL
                 </button>
               </div>
               <div className="space-y-2">
@@ -4744,9 +4974,10 @@ const RoomForm = ({ room, onSave, onCancel }) => {
               </button>
               <button
                 type="submit"
-                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                disabled={roomImageUploading}
+                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {room ? 'Update Room' : 'Create Room'}
+                {roomImageUploading ? 'Uploading...' : (room ? 'Update Room' : 'Create Room')}
               </button>
             </div>
           </form>
@@ -4757,7 +4988,7 @@ const RoomForm = ({ room, onSave, onCancel }) => {
 };
 
 // PackageForm Component
-const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) => {
+const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel, imageUpload, setImageUpload, imageUploading, handleImageUpload }) => {
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData(prev => ({
@@ -4766,11 +4997,22 @@ const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) 
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
+    let imageUrl = formData.image_url;
+    
+    // Handle image upload if a file is selected
+    if (imageUpload) {
+      imageUrl = await handleImageUpload(imageUpload);
+      if (!imageUrl) {
+        return; // Stop if image upload failed
+      }
+    }
 
     const packageData = {
       ...formData,
+      image_url: imageUrl,
       inclusions: typeof formData.inclusions === 'string'
         ? formData.inclusions.split(',').map(item => item.trim()).filter(item => item)
         : formData.inclusions
@@ -4901,15 +5143,46 @@ const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) 
 
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Image URL
+                  Package Image
                 </label>
-                <input
-                  type="url"
-                  name="image_url"
-                  value={formData.image_url}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                <div className="space-y-4">
+                  {(formData.image_url || imageUpload) && (
+                    <div className="flex items-center space-x-4">
+                      <img
+                        src={imageUpload ? URL.createObjectURL(imageUpload) : formData.image_url}
+                        alt="Preview"
+                        className="w-20 h-20 object-cover rounded-lg border"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormData({ ...formData, image_url: '' });
+                          setImageUpload(null);
+                        }}
+                        className="text-red-600 hover:text-red-800 text-sm"
+                      >
+                        Remove Image
+                      </button>
+                    </div>
+                  )}
+                  <div className="flex space-x-4">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setImageUpload(e.target.files[0])}
+                      className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
+                    />
+                    <span className="text-gray-400">or</span>
+                    <input
+                      type="url"
+                      name="image_url"
+                      value={formData.image_url}
+                      onChange={handleChange}
+                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                      placeholder="Enter image URL"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div>
@@ -4936,9 +5209,10 @@ const PackageForm = ({ package: pkg, formData, setFormData, onSave, onCancel }) 
               </button>
               <button
                 type="submit"
-                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+                disabled={imageUploading}
+                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {pkg ? 'Update Package' : 'Create Package'}
+                {imageUploading ? 'Uploading...' : (pkg ? 'Update Package' : 'Create Package')}
               </button>
             </div>
           </form>

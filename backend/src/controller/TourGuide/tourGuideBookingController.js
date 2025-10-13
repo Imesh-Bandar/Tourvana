@@ -3,6 +3,7 @@ import TourBooking from '../../models/TourGuide/TourBooking.model.js';
 import TripPackage from '../../models/TourGuide/TripPackage.model.js';
 import User from '../../models/Auth/User.Model.js';
 import { sendEmail } from '../../mail/email.js';
+import { createNotification } from '../../services/notificationService.js';
 
 /**
  * Create a new tour guide booking
@@ -44,6 +45,31 @@ export const createTourGuideBooking = async (req, res) => {
       pickup_location,
       tour_details
     } = req.body;
+
+    // Validation - explicit check for required fields with helpful error messages
+    if (!tour_guide_id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Tour guide ID is required'
+      });
+    }
+
+    if (!destination) {
+      return res.status(400).json({
+        success: false,
+        message: 'Destination is required'
+      });
+    }
+
+    if (!tour_date && !start_date) {
+      return res.status(400).json({
+        success: false,
+        message: 'Tour date / start date is required'
+      });
+    }
+
+    // Use either tour_date or start_date (flexibility)
+    const effectiveDate = tour_date || start_date;
 
     // Handle alternative field names and set defaults
     const finalStartDate = start_date || tour_date;
@@ -236,6 +262,27 @@ export const createTourGuideBooking = async (req, res) => {
 
     console.log('Booking created successfully:', booking._id);
 
+    // Create notification for tour guide
+    try {
+      await createNotification(
+        finalTourGuideId,
+        'booking_request',
+        'New Tour Booking Request',
+        `You have a new booking request from ${finalContactName} for ${destination} on ${startDate.toLocaleDateString()}.`,
+        booking._id,
+        {
+          tourist_name: finalContactName,
+          destination,
+          start_date: startDate,
+          number_of_people: finalNumberOfPeople,
+          total_amount: finalTotalAmount
+        }
+      );
+      console.log('✅ Notification sent to tour guide');
+    } catch (notifError) {
+      console.error('❌ Error creating notification:', notifError);
+    }
+
     // Send notification emails (async, don't wait)
     setImmediate(async () => {
       try {
@@ -352,13 +399,37 @@ export const getTouristTourBookings = async (req, res) => {
  */
 export const getGuideTourBookings = async (req, res) => {
   try {
-    const bookings = await TourBooking.find({ guide_id: req.user._id })
-      .sort({ createdAt: -1 })
-      .populate('tourist_id', 'name email contact_number');
+    const { status, page = 1, limit = 10 } = req.query;
+    const pageNum = parseInt(page);
+    const pageSize = Math.min(parseInt(limit), 50);
+    const skip = (pageNum - 1) * pageSize;
+
+    const filter = { tour_guide_id: req.user._id };
+    if (status && status !== 'all') {
+      filter.status = status;
+    }
+
+    const [bookings, totalCount] = await Promise.all([
+      TourBooking.find(filter)
+        .populate('tourist_id', 'name email contact_number profile_picture')
+        .populate('trip_package_id', 'package_name destination price_per_person duration')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(pageSize),
+      TourBooking.countDocuments(filter)
+    ]);
 
     res.status(200).json({
       success: true,
-      data: bookings || []
+      data: {
+        bookings: bookings || [],
+        pagination: {
+          currentPage: pageNum,
+          totalPages: Math.ceil(totalCount / pageSize),
+          totalCount,
+          pageSize
+        }
+      }
     });
   } catch (error) {
     console.error('Error fetching guide bookings:', error);

@@ -1,33 +1,30 @@
 import express from 'express';
 import {
-    getAllFoodItemsForTourists,
-    getFoodItemByIdForTourists,
-    getFoodItemsByCategoryForTourists,
-    getFoodItemsByProviderForTourists,
-    searchFoodItemsForTourists
-} from '../../controller/Food/foodMenu.controller.js';
-
-import {
-    getAllPackagesForPublic,
-    getPackageByIdForPublic,
-    getPackagesByCategoryForPublic,
-    getPackagesByProviderForPublic
-} from '../../controller/Food/foodPackages.controller.js';
+    getAllPublicFoodItems,
+    getFoodItemById,
+    getFoodItemsByProvider,
+    searchFoodItems,
+    getAllPublicFoodPackages,
+    getFoodPackageById,
+    getFoodPackagesByProvider
+} from '../../controller/Public/publicFoodController.js';
 
 const router = express.Router();
 
-// Food items public routes - no authentication required
-router.get('/menu-items', getAllFoodItemsForTourists);
-router.get('/menu-items/:id', getFoodItemByIdForTourists);
-router.get('/menu-items/category/:category', getFoodItemsByCategoryForTourists);
-router.get('/menu-items/provider/:providerId', getFoodItemsByProviderForTourists);
-router.get('/menu-items/search', searchFoodItemsForTourists);
+// Menu Items - Public endpoints
+router.get('/menu-items', getAllPublicFoodItems);
+router.get('/menu-items/:id', getFoodItemById);
+router.get('/menu-items/provider/:providerId', getFoodItemsByProvider);
+router.get('/menu-items/search', searchFoodItems);
 
-// Food packages public routes - no authentication required
-router.get('/packages', getAllPackagesForPublic);
-router.get('/packages/:id', getPackageByIdForPublic);
-router.get('/packages/category/:category', getPackagesByCategoryForPublic);
-router.get('/packages/provider/:providerId', getPackagesByProviderForPublic);
+// Food Packages - Public endpoints
+router.get('/packages', getAllPublicFoodPackages);
+router.get('/packages/provider/:providerId', getFoodPackagesByProvider);
+router.get('/packages/:id', getFoodPackageById);
 
 export default router;
+
+
+
+
 

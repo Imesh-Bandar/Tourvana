@@ -171,7 +171,7 @@ const createSampleFoodItems = async () => {
         let totalCreated = 0;
         for (const provider of foodProviders) {
             console.log(`Creating items for provider: ${provider.name}`);
-            
+
             // Randomly select 6-8 items for each provider
             const numItems = Math.floor(Math.random() * 3) + 6; // 6-8 items
             const selectedItems = sampleItems
@@ -190,7 +190,7 @@ const createSampleFoodItems = async () => {
         }
 
         console.log(`✅ Created ${totalCreated} food items for ${foodProviders.length} providers`);
-        
+
         // Display summary
         const itemCounts = await FoodItem.aggregate([
             {

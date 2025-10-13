@@ -1,5 +1,6 @@
 import FoodPackage from '../../models/Food/FoodPackage.model.js';
 import User from '../../models/Auth/User.Model.js';
+import { notifyTouristsAboutNewService } from '../../services/notificationService.js';
 
 /**
  * Get all food packages for authenticated food provider
@@ -11,7 +12,7 @@ export const getAllPackages = async (req, res) => {
     const pageSize = Math.min(parseInt(limit), 50);
     const skip = (pageNum - 1) * pageSize;
 
-    const filter = { provider_id: req.user.userId };
+  const filter = { provider_id: req.user.userId };
 
     if (category) {
       filter.category = category;
@@ -190,6 +191,25 @@ export const createPackage = async (req, res) => {
     });
 
     await foodPackage.save();
+
+    // Notify all tourists about the new food package
+    try {
+      await notifyTouristsAboutNewService(
+        provider_id,
+        'food_package',
+        foodPackage.name,
+        foodPackage._id,
+        {
+          category: foodPackage.category,
+          price: foodPackage.price,
+          description: foodPackage.description,
+          serves: foodPackage.serves
+        }
+      );
+    } catch (notificationError) {
+      console.error('Failed to send notifications for new food package:', notificationError);
+      // Don't fail the creation if notification fails
+    }
 
     res.status(201).json({
       success: true,

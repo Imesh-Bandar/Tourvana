@@ -15,13 +15,13 @@ const router = express.Router();
 router.get('/count', verifyToken, getCartCount);
 
 // All other cart operations restricted to tourists
-router.post('/', verifyToken, isTourist, addToCart);
+router.post('/add', verifyToken, isTourist, addToCart);
 router.get('/', verifyToken, isTourist, getCart);
-router.put('/item/:itemId', verifyToken, isTourist, updateCartItem);
+router.put('/item', verifyToken, isTourist, updateCartItem);
 router.delete('/item/:itemId', verifyToken, isTourist, removeFromCart);
-router.delete('/', verifyToken, isTourist, clearCart);
+router.delete('/clear', verifyToken, isTourist, clearCart);
 
 export default router;
 
- 
+
 

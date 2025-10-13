@@ -1,4 +1,5 @@
 import TripPackage from '../../models/TourGuide/TripPackage.model.js';
+import { notifyTouristsAboutNewService } from '../../services/notificationService.js';
 
 /**
  * Trip Package Controller for Tour Guides
@@ -873,6 +874,26 @@ export const createTripPackage = async (req, res) => {
     });
 
     await newPackage.save();
+
+    // Notify all tourists about the new tour package
+    try {
+      await notifyTouristsAboutNewService(
+        req.user._id,
+        'tour',
+        newPackage.package_name,
+        newPackage._id,
+        {
+          destination: newPackage.destination,
+          tour_type: newPackage.tour_type,
+          price_per_person: newPackage.price_per_person,
+          duration: newPackage.duration,
+          difficulty_level: newPackage.difficulty_level
+        }
+      );
+    } catch (notificationError) {
+      console.error('Failed to send notifications for new tour package:', notificationError);
+      // Don't fail the creation if notification fails
+    }
 
     res.status(201).json({
       success: true,

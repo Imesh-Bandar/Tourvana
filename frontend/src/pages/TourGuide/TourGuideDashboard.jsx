@@ -18,6 +18,7 @@ import {
   PlayIcon,
   CheckIcon
 } from '@heroicons/react/24/outline';
+import { toast } from 'react-hot-toast';
 
 import GalleryManager from '../../components/Provider/GalleryManager';
 import PackageModal from '../../components/TourGuide/PackageModal';
@@ -41,6 +42,10 @@ const TourGuideDashboard = () => {
   const [viewingPackage, setViewingPackage] = useState(null);
   const [packageViewLoading, setPackageViewLoading] = useState(false);
 
+  // Image upload state
+  const [imageUpload, setImageUpload] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
+
   const [stats, setStats] = useState({
     totalBookings: 0,
     pendingBookings: 0,
@@ -59,20 +64,67 @@ const TourGuideDashboard = () => {
     }
   }, [activeTab, selectedStatus]);
 
+  const handleImageUpload = async (file) => {
+    if (!file) return '';
+
+    const formData = new FormData();
+    formData.append('service_image', file);
+
+    try {
+      setImageUploading(true);
+
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085/api/v1/';
+      const token = localStorage.getItem('auth_token');
+      
+      const response = await fetch(`${API_URL}/upload/image`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formData
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          toast.success('Image uploaded successfully!');
+          return data.data.imageUrl;
+        }
+      }
+      
+      toast.error('Failed to upload image');
+      return '';
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast.error('Failed to upload image');
+      return '';
+    } finally {
+      setImageUploading(false);
+    }
+  };
+
   const fetchBookings = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/tours/bookings/guide');
-      if (response.success) {
-        setBookings(response.data || []);
-        calculateStats(response.data || []);
+      // Use the correct API endpoint for tour guide bookings
+      const response = await api.tourGuideBooking.getGuideBookings();
+
+      console.log('Tour guide bookings response:', response);
+
+      if (response && response.success) {
+        // The backend returns data as an array directly
+        const bookingsData = response.data || [];
+        setBookings(bookingsData);
+        calculateStats(bookingsData);
       } else {
+        console.error('Failed to fetch bookings:', response?.message || 'Unknown error');
         setBookings([]);
-        console.error('Failed to fetch bookings:', response.message);
+        toast.error('Failed to load bookings. Please try again.');
       }
     } catch (error) {
       console.error('Error fetching bookings:', error);
       setBookings([]);
+      toast.error(error.message || 'Error loading bookings');
     } finally {
       setLoading(false);
     }
@@ -154,7 +206,7 @@ const TourGuideDashboard = () => {
         });
       } catch (error) {
         console.error('Error providing quote:', error);
-        alert('Failed to provide quote');
+        toast.error('Failed to provide quote');
         return;
       }
     } else {
@@ -167,13 +219,13 @@ const TourGuideDashboard = () => {
         });
       } catch (error) {
         console.error('Error accepting booking:', error);
-        alert('Failed to accept booking');
+        toast.error('Failed to accept booking');
         return;
       }
     }
 
     if (response.success) {
-      alert('Booking accepted successfully!');
+      toast.success('Booking accepted successfully!');
       fetchBookings();
     }
   };
@@ -189,12 +241,12 @@ const TourGuideDashboard = () => {
       });
 
       if (response.success) {
-        alert('Booking rejected');
+        toast.success('Booking rejected');
         fetchBookings();
       }
     } catch (error) {
       console.error('Error rejecting booking:', error);
-      alert('Failed to reject booking');
+      toast.error('Failed to reject booking');
     }
   };
 
@@ -205,12 +257,12 @@ const TourGuideDashboard = () => {
       const response = await api.put(`/tours/bookings/${bookingId}/start-trip`);
 
       if (response.success) {
-        alert('Trip started successfully!');
+        toast.success('Trip started successfully!');
         fetchBookings();
       }
     } catch (error) {
       console.error('Error starting trip:', error);
-      alert('Failed to start trip');
+      toast.error('Failed to start trip');
     }
   };
 
@@ -221,12 +273,12 @@ const TourGuideDashboard = () => {
       const response = await api.put(`/tours/bookings/${bookingId}/complete-trip`);
 
       if (response.success) {
-        alert('Trip completed successfully!');
+        toast.success('Trip completed successfully!');
         fetchBookings();
       }
     } catch (error) {
       console.error('Error completing trip:', error);
-      alert('Failed to complete trip');
+      toast.error('Failed to complete trip');
     }
   };
 
@@ -239,7 +291,7 @@ const TourGuideDashboard = () => {
       }
     } catch (error) {
       console.error('Error fetching booking details:', error);
-      alert('Failed to load booking details');
+      toast.error('Failed to load booking details');
     }
   };
 
@@ -309,12 +361,12 @@ const TourGuideDashboard = () => {
         setViewingPackage(response.data);
       } else {
         console.error('Failed to fetch package details:', response.message);
-        alert('Failed to load package details');
+        toast.error('Failed to load package details');
         setShowPackageViewModal(false);
       }
     } catch (error) {
       console.error('Error fetching package details:', error);
-      alert('Failed to load package details');
+      toast.error('Failed to load package details');
       setShowPackageViewModal(false);
     } finally {
       setPackageViewLoading(false);
@@ -333,12 +385,12 @@ const TourGuideDashboard = () => {
       }
 
       if (response.success) {
-        alert('Package deleted successfully!');
+        toast.success('Package deleted successfully!');
         fetchPackages();
       }
     } catch (error) {
       console.error('Error deleting package:', error);
-      alert('Failed to delete package');
+      toast.error('Failed to delete package');
     }
   };
 
@@ -361,39 +413,58 @@ const TourGuideDashboard = () => {
       }
 
       if (response.success) {
-        alert(`Package ${selectedPackage ? 'updated' : 'created'} successfully!`);
+        toast.success(`Package ${selectedPackage ? 'updated' : 'created'} successfully!`);
         setShowPackageModal(false);
         fetchPackages();
       }
     } catch (error) {
       console.error('Error saving package:', error);
-      alert('Failed to save package');
+      toast.error('Failed to save package');
     }
   };
 
   const downloadReport = async (reportType = 'bookings') => {
     try {
+      setLoading(true);
       const params = {
         start_date: '2024-01-01',
-        end_date: new Date().toISOString().split('T')[0]
+        end_date: new Date().toISOString().split('T')[0],
+        format: 'pdf'
       };
 
-      if (api.reports) {
-        if (reportType === 'income' && typeof api.reports.downloadTourGuideIncomeReportPDF === 'function') {
-          await api.reports.downloadTourGuideIncomeReportPDF(params);
-        } else if (typeof api.reports.downloadTourGuideBookingsReportPDF === 'function') {
-          await api.reports.downloadTourGuideBookingsReportPDF(params);
-        } else {
-          const endpoint = `/tour-guide/reports/${reportType}`;
-          await api.get(endpoint);
+      // Use api service directly
+      const response = await api.get(`/tour-guide/reports/${reportType}`, {
+        params,
+        responseType: 'blob',
+        headers: {
+          Accept: 'application/pdf'
         }
-      } else {
-        const endpoint = `/tour-guide/reports/${reportType}`;
-        await api.get(endpoint);
-      }
+      });
+
+      // Create a blob from the PDF stream
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+
+      // Create download link
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = `tour_guide_${reportType}_report_${new Date().toISOString().split('T')[0]}.pdf`;
+
+      // Trigger download
+      document.body.appendChild(a);
+      a.click();
+
+      // Cleanup
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      toast.success('Report downloaded successfully');
     } catch (error) {
       console.error('Error downloading report:', error);
-      alert('Failed to download report');
+      toast.error('Failed to download report: ' + (error.response?.data?.message || error.message || 'Unknown error'));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -544,8 +615,16 @@ const TourGuideDashboard = () => {
                 <button
                   onClick={() => downloadReport('bookings')}
                   className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
+                  disabled={loading}
                 >
-                  📊 Booking Report
+                  {loading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white"></div>
+                      <span>Downloading...</span>
+                    </>
+                  ) : (
+                    <>📊 Booking Report</>
+                  )}
                 </button>
                 <button
                   onClick={() => downloadReport('income')}
@@ -1171,6 +1250,10 @@ const TourGuideDashboard = () => {
         onSave={handleSavePackage}
         package={selectedPackage}
         isEditing={isEditingPackage}
+        imageUpload={imageUpload}
+        setImageUpload={setImageUpload}
+        imageUploading={imageUploading}
+        handleImageUpload={handleImageUpload}
       />
     </div>
   );

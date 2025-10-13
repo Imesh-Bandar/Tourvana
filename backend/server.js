@@ -1,10 +1,12 @@
 import express from "express";
+import { createServer } from "http";
 import dbconnection from "./src/config/DBConnection.js";
 import dotenv from "dotenv";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
+import { initializeSocket } from "./src/services/socketService.js";
 import authRoutes from "./src/routes/Auth/UserRoute.js";
 import userManagementRoutes from "./src/routes/User/UserManagementRoute.js";
 import profileRoutes from "./src/routes/profile/profileRoutes.js";
@@ -34,17 +36,25 @@ import tripPackageRoutes from "./src/routes/TourGuide/TripPackageRoutes.js";
 import tourGuideReportRoutes from "./src/routes/TourGuide/TourGuideReportRoutes.js";
 import eventManagerReportRoutes from "./src/routes/EventManager/EventManagerReportRoutes.js";
 import foodProviderReportRoutes from "./src/routes/Food/FoodProviderReportRoutes.js";
-import hotelManagerReportRoutes from "./src/routes/Hotel_Manager/HotelManagerReportRoutes.js";
+import hotelManagerReportRoutes from './src/routes/Hotel_Manager/HotelManagerReportRoutes.js';
 import publicEventRoutes from "./src/routes/Public/EventRoutes.js";
 import publicFoodRoutes from "./src/routes/Public/FoodRoutes.js";
 import publicHotelRoutes from "./src/routes/Public/HotelRoutes.js";
 import cartRoutes from "./src/routes/Cart/cartRoutes.js";
+import uploadRoutes from "./src/routes/upload/uploadRoutes.js";
+import contactRoutes from "./src/routes/contact/contactRoutes.js";
+import notificationRoutes from "./src/routes/Notification/NotificationRoutes.js";
+import chatRoutes from "./src/routes/Chat/chatRoutes.js";
 
 // Error handling middleware
 import { globalErrorHandler } from "./src/middleware/errorHandler.js";
 // Load environment variables
 dotenv.config();
 const app = express();
+const httpServer = createServer(app);
+
+// Initialize Socket.io
+const io = initializeSocket(httpServer);
 
 
 // Middleware
@@ -52,11 +62,19 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser()); // Add cookie parser middleware
 
-// Serve static files for uploads
-app.use('/uploads', express.static('uploads'));
+// Serve static files for uploads - fix CORS issues for static files
+app.use('/uploads', express.static('uploads', {
+  setHeaders: (res, path, stat) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+  }
+}));
 
 // Security middleware
-app.use(helmet());
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" }
+}));
+
 app.use(cors({
   origin: '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
@@ -87,7 +105,7 @@ app.use('/api/v1/food-provider/reviews', foodReviewRoutes);
 app.use('/api/v1/events', eventRoutes);  // Add event routes
 app.use('/api/v1/event-manager/tickets', ticketRoutes);  // Event Manager tickets
 app.use('/api/v1/bookings', bookingRoutes);
-app.use('/api/v1/food-provider/menu', foodManagementRoutes);
+//app.use('/api/v1/food-provider/menu', foodManagementRoutes);
 app.use('/api/v1/tours', tourGuideBookingRoutes);
 app.use('/api/v1/trip-packages', tripPackageRoutes);
 //app.use('/api/v1/tour-guide', tripPackageRoutes); // Alias for consistency
@@ -113,6 +131,18 @@ app.use('/api/v1/provider', galleryRoutes);
 // Cart Routes
 app.use('/api/v1/cart', cartRoutes);
 
+// Upload Routes
+app.use('/api/v1/upload', uploadRoutes);
+
+// Contact Routes
+app.use('/api/v1/contacts', contactRoutes);
+
+// Notification Routes
+app.use('/api/v1/notifications', notificationRoutes);
+
+// Chat Routes
+app.use('/api/v1/chat', chatRoutes);
+
 // Error handling
 app.use((err, req, res, next) => {
   console.error('Global error:', err);
@@ -133,11 +163,25 @@ app.use('/api/v1/hotel-manager/reports', hotelManagerReportRoutes);
 app.use('/api/v1/food-bookings', foodBookingRoutes);
 app.use('/api/v1/hotel-bookings', hotelBookingRoutes);
 app.use('/api/v1/event-bookings', eventBookingRoutes);
+//trip packages
+app.use('/api/v1/trip-packages', tripPackageRoutes);
+//tour guide bookings
+app.use('/api/v1/tours', tourGuideBookingRoutes);
 
 // Public API routes (no authentication required)
 app.use('/api/v1/public/events', publicEventRoutes);
 app.use('/api/v1/public/food', publicFoodRoutes);
 app.use('/api/v1/public/hotels', publicHotelRoutes);
+
+// Public routes
+import hotelRoutes from './src/routes/Public/HotelRoutes.js';
+import foodRoutes from './src/routes/Public/FoodRoutes.js';
+//import eventRoutes from './src/routes/Public/EventRoutes.js';
+
+// Register public routes
+app.use('/api/v1/public/hotels', hotelRoutes);
+app.use('/api/v1/public/food', foodRoutes);
+app.use('/api/v1/public/events', eventRoutes);
 
 // Root route
 app.get("/", (req, res) => {
@@ -156,10 +200,11 @@ app.use(globalErrorHandler);
 
 const PORT = process.env.PORT || 8085;
 
-app.listen(PORT, async () => {
+httpServer.listen(PORT, async () => {
   //database connection
   await dbconnection();
   console.log(`Tourvana backend server is running at http://localhost:${PORT}`);
+  console.log(`Socket.io server is ready for real-time connections`);
 });
 
 

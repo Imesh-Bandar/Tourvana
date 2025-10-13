@@ -1,47 +1,41 @@
 import FoodItem from '../../models/Food/FoodMenu.Model.js';
 import User from '../../models/Auth/User.Model.js';
+import { notifyTouristsAboutNewService } from '../../services/notificationService.js';
 
 /**
  * Get all food items for authenticated food provider
  */
 export const getAllMenuItems = async (req, res) => {
     try {
-        const { page = 1, limit = 20, category, is_available } = req.query;
-        const pageNum = parseInt(page);
-        const pageSize = Math.min(parseInt(limit), 50);
-        const skip = (pageNum - 1) * pageSize;
+        // Check if this is a public or authenticated request
+        const isPublicRequest = !req.user;
 
-        const filter = { provider_id: req.user.userId };
+        let query = {};
 
-        if (category) {
-            filter.category = category;
+        // For authenticated requests from food providers, filter by their ID
+        if (req.user && req.user.primary_role === 'food_provider') {
+            query.provider_id = req.user._id || req.user.userId;
         }
 
-        if (is_available !== undefined) {
-            filter.is_available = is_available === 'true';
+        // If is_available parameter is provided, filter by that
+        if (req.query.is_available !== undefined) {
+            query.is_available = req.query.is_available === 'true';
         }
 
-        const [menuItems, totalCount] = await Promise.all([
-            FoodItem.find(filter)
-                .sort({ createdAt: -1 })
-                .skip(skip)
-                .limit(pageSize),
-            FoodItem.countDocuments(filter)
-        ]);
+        // For public requests, only show available items
+        if (isPublicRequest) {
+            query.is_available = true;
+        }
 
-        res.status(200).json({
+        const menuItems = await FoodItem.find(query)
+            .populate('provider_id', 'name email profile_picture')
+            .sort({ createdAt: -1 });
+
+        return res.status(200).json({
             success: true,
-            data: {
-                menuItems,
-                pagination: {
-                    currentPage: pageNum,
-                    totalPages: Math.ceil(totalCount / pageSize),
-                    totalCount,
-                    pageSize
-                }
-            }
+            message: "Menu items retrieved successfully",
+            data: { menuItems }
         });
-
     } catch (error) {
         console.error('Get all menu items error:', error);
         res.status(500).json({
@@ -164,6 +158,24 @@ export const createFoodItem = async (req, res) => {
         console.log("Creating food item with provider_id:", provider_id);
 
         await foodItem.save();
+
+        // Notify all tourists about the new food service
+        try {
+            await notifyTouristsAboutNewService(
+                provider_id,
+                'food',
+                foodItem.name,
+                foodItem._id,
+                {
+                    category: foodItem.category,
+                    price: foodItem.price,
+                    description: foodItem.description
+                }
+            );
+        } catch (notificationError) {
+            console.error('Failed to send notifications for new food item:', notificationError);
+            // Don't fail the creation if notification fails
+        }
 
         res.status(201).json({
             success: true,
@@ -824,3 +836,4 @@ export const getFoodItemsByCategory = async (req, res) => {
         });
     }
 };
+ 

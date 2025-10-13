@@ -13,17 +13,17 @@ import {
 const router = express.Router();
 
 // Public routes that don't need authentication
-router.get("/all", getAllPackages); // Public endpoint to get all packages
-router.get("/hotel/:hotelId", getPackagesByHotel); // Get packages by hotel ID
+router.get("/all", getAllPackages);
+router.get("/hotel/:hotelId", getPackagesByHotel);
 
-// Protected routes
+// Protected routes - need authentication
 router.use(verifyToken);
 router.use(isHotelManager);
 
-router.post("/", createPackage); // Create package
-router.get("/my", getMyPackages); // Get logged-in manager's packages
-router.get("/:id", getPackageById); // Get package by ID
-router.put("/:id", updatePackage); // Update package
-router.delete("/:id", deletePackage); // Delete package
+router.post("/create", createPackage);
+router.get("/my", getMyPackages); // Changed from /myall
+router.get("/:id", getPackageById);
+router.put("/edit/:id", updatePackage); // Changed to /edit/:id
+router.delete("/delete/:id", deletePackage); // Changed to /delete/:id
 
 export default router;

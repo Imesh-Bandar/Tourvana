@@ -16,18 +16,18 @@ const AuthProvider = ({ children }) => {
 
   const checkAuthStatus = async () => {
     const storedUser = getCurrentUser();
-    
+
     if (storedUser) {
       try {
         // Try to get user from localStorage first for instant load
         setUser(storedUser);
-        
+
         // Then verify with server
         const response = await authAPI.getCurrentUser();
         if (response.success) {
           const userData = response.user || response.data?.user;
           setUser(userData);
-          storeAuthData(userData, localStorage.getItem('token'));
+          storeAuthData(userData, localStorage.getItem('auth_token'));
         }
       } catch (err) {
         console.error('Auth check failed:', err);
@@ -44,7 +44,7 @@ const AuthProvider = ({ children }) => {
     try {
       setError(null);
       const response = await authAPI.login(credentials);
-      
+
       if (response.success) {
         storeAuthData(response.user, response.token);
         setUser(response.user);
@@ -59,54 +59,35 @@ const AuthProvider = ({ children }) => {
   const register = async (userData) => {
     try {
       setError(null);
-      
-      // Check if there are any files in the userData
-      const hasFiles = Object.values(userData).some(value => {
-        if (typeof value === 'object' && value !== null) {
-          return Object.values(value).some(subValue => 
-            subValue instanceof File || (Array.isArray(subValue) && subValue.some(item => item instanceof File))
-          );
+
+      // Format role-specific data
+      if (userData.role === 'tour_guide' && userData.tour_guide) {
+        // Ensure languages_spoken is an array
+        if (userData.tour_guide.languages_spoken) {
+          userData.tour_guide.languages_spoken = Array.isArray(userData.tour_guide.languages_spoken)
+            ? userData.tour_guide.languages_spoken
+            : typeof userData.tour_guide.languages_spoken === 'string'
+              ? userData.tour_guide.languages_spoken.split(',').map(lang => lang.trim().toLowerCase())
+              : [];
         }
-        return false;
-      });
+
+        // Ensure specializations is an array
+        if (userData.tour_guide.specializations) {
+          userData.tour_guide.specializations = Array.isArray(userData.tour_guide.specializations)
+            ? userData.tour_guide.specializations
+            : typeof userData.tour_guide.specializations === 'string'
+              ? userData.tour_guide.specializations.split(',').map(spec => spec.trim())
+              : [];
+        }
+      }
 
       let response;
-      if (hasFiles) {
-        // Create FormData for file uploads
-        const formData = new FormData();
-        
-        // Add basic fields
-        const basicFields = ['name', 'email', 'password', 'role', 'contact_number'];
-        basicFields.forEach(field => {
-          if (userData[field]) {
-            formData.append(field, userData[field]);
-          }
-        });
-
-        // Add role-specific data and files
-        if (userData[userData.role]) {
-          const roleData = userData[userData.role];
-          Object.keys(roleData).forEach(key => {
-            if (key === 'verification_documents' && Array.isArray(roleData[key])) {
-              // Handle file uploads
-              roleData[key].forEach(file => {
-                formData.append('verification_documents', file);
-              });
-            } else if (Array.isArray(roleData[key])) {
-              // Handle arrays (like specializations, languages)
-              formData.append(`${userData.role}[${key}]`, JSON.stringify(roleData[key]));
-            } else {
-              // Handle regular fields
-              formData.append(`${userData.role}[${key}]`, roleData[key]);
-            }
-          });
-        }
-
-        response = await authAPI.registerWithFiles(formData);
+      if (hasFiles(userData)) {
+        response = await authAPI.registerWithFiles(createFormDataWithArrays(userData));
       } else {
         response = await authAPI.register(userData);
       }
-      
+
       if (response.success) {
         storeAuthData(response.user, response.token);
         setUser(response.user);
@@ -116,6 +97,45 @@ const AuthProvider = ({ children }) => {
       setError(err.message);
       throw err;
     }
+  };
+
+  // Helper function to create FormData with proper array handling
+  const createFormDataWithArrays = (userData) => {
+    const formData = new FormData();
+
+    // Add basic fields
+    Object.keys(userData).forEach(key => {
+      if (key !== userData.role) {
+        formData.append(key, userData[key]);
+      }
+    });
+
+    // Add role-specific data
+    if (userData[userData.role]) {
+      Object.entries(userData[userData.role]).forEach(([key, value]) => {
+        if (Array.isArray(value)) {
+          // Convert arrays to JSON strings
+          formData.append(`${userData.role}[${key}]`, JSON.stringify(value));
+        } else if (value instanceof File) {
+          formData.append(`${userData.role}[${key}]`, value);
+        } else {
+          formData.append(`${userData.role}[${key}]`, value);
+        }
+      });
+    }
+
+    return formData;
+  };
+
+  // Helper function to check for files
+  const hasFiles = (data) => {
+    return Object.values(data).some(value => {
+      if (value instanceof File) return true;
+      if (typeof value === 'object' && value !== null) {
+        return Object.values(value).some(v => v instanceof File);
+      }
+      return false;
+    });
   };
 
   const logout = async () => {
