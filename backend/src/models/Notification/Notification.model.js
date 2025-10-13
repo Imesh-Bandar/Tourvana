@@ -11,7 +11,7 @@ const notificationSchema = new mongoose.Schema({
   // Notification type
   type: {
     type: String,
-    enum: ['booking_request', 'booking_approved', 'booking_rejected', 'booking_cancelled', 'booking_completed', 'system'],
+    enum: ['booking_request', 'booking_approved', 'booking_rejected', 'booking_cancelled', 'booking_completed', 'service_created', 'system'],
     required: [true, 'Notification type is required']
   },
   

@@ -1,5 +1,6 @@
 import Room from "../../models/Hotel_Manager/Hotel_Room.model.js";
 import mongoose from "mongoose";
+import { notifyTouristsAboutNewService } from "../../services/notificationService.js";
 
 // Create a new room
 export const createRoom = async (req, res) => {
@@ -45,6 +46,26 @@ export const createRoom = async (req, res) => {
 
         const room = new Room(roomData);
         await room.save();
+
+        // Notify all tourists about the new hotel room
+        try {
+            await notifyTouristsAboutNewService(
+                manager_id,
+                'hotel',
+                `${room.room_type} Room - ${room.location}`,
+                room._id,
+                {
+                    room_type: room.room_type,
+                    price_per_night: room.price_per_night,
+                    capacity: room.capacity,
+                    location: room.location,
+                    amenities: room.amenities
+                }
+            );
+        } catch (notificationError) {
+            console.error('Failed to send notifications for new hotel room:', notificationError);
+            // Don't fail the creation if notification fails
+        }
 
         res.status(201).json({
             success: true,

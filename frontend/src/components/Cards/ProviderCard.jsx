@@ -1,8 +1,29 @@
+/**
+ * ProviderCard Component
+ * 
+ * A reusable card component that displays provider information in a visually appealing format.
+ * Used throughout the application to show food providers, tour guides, event managers, and hotel managers.
+ * 
+ * Features:
+ * - Responsive design with hover effects
+ * - Dynamic image handling with fallbacks
+ * - Rating display with stars
+ * - Category-specific icons and styling
+ * - Action buttons for viewing details and booking
+ * 
+ * @param {Object} provider - Provider data object
+ * @param {Function} onClick - Callback when card is clicked
+ * @param {Function} onViewDetails - Callback for view details button
+ * @param {Function} onBook - Callback for book now button
+ * @param {boolean} showDetails - Whether to show detailed information
+ * @param {boolean} showActions - Whether to show action buttons
+ */
+
 import React from 'react';
-import { 
-  MapPinIcon, 
-  StarIcon, 
-  ClockIcon, 
+import {
+  MapPinIcon,
+  StarIcon,
+  ClockIcon,
   CurrencyDollarIcon,
   UserGroupIcon,
   BuildingStorefrontIcon,
@@ -16,6 +37,11 @@ import { StarIcon as StarIconSolid } from '@heroicons/react/24/solid';
 import { getProviderImage, getCategoryIcon, getImageWithFallback } from '../../utils/imageUtils';
 
 const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = true, showActions = true }) => {
+  /**
+   * Get the appropriate icon for a provider role
+   * @param {string} role - Provider role (food_provider, tour_guide, etc.)
+   * @returns {JSX.Element} Icon component
+   */
   const getRoleIcon = (role) => {
     switch (role) {
       case 'food_provider':
@@ -31,6 +57,11 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
     }
   };
 
+  /**
+   * Get color classes for price range badge
+   * @param {string} priceRange - Price range (low, medium, high)
+   * @returns {string} CSS classes for styling
+   */
   const getPriceRangeColor = (priceRange) => {
     switch (priceRange) {
       case 'low':
@@ -113,42 +144,49 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
 
   // Get appropriate image for the provider
   const getProviderImageUrl = () => {
+    // First try to use gallery images if available
+    if (provider.gallery && provider.gallery.length > 0) {
+      return provider.gallery[0].url;
+    }
+
+    // Then try profile picture
     if (provider.profile_picture) return provider.profile_picture;
-    
-    const specificType = provider.cuisine_type?.[0] || 
-                        provider.specializations?.[0] || 
-                        provider.event_categories?.[0] || 
-                        provider.facilities?.[0] || 
-                        '';
-    
+
+    // Finally fall back to generated image
+    const specificType = provider.cuisine_type?.[0] ||
+      provider.specializations?.[0] ||
+      provider.event_categories?.[0] ||
+      provider.facilities?.[0] ||
+      '';
+
     return getProviderImage(provider.role, specificType);
   };
 
   const imageData = getImageWithFallback(
-    getProviderImageUrl(), 
+    getProviderImageUrl(),
     provider.role?.replace('_provider', '') || 'business'
   );
 
   return (
-    <div 
-      className="card-enhanced transition-smooth cursor-pointer group"
+    <div
+      className="card-enhanced transition-all duration-300 cursor-pointer group hover:shadow-2xl hover:-translate-y-1"
       onClick={() => onClick && onClick(provider)}
     >
       {/* Image Section */}
-      <div className="relative h-52 bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden">
+      <div className="relative h-52 bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden rounded-t-xl">
         <img
           src={imageData.src}
           alt={getDisplayName()}
-          className="card-image group-hover:scale-105"
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
           onError={imageData.onError}
         />
-        
+
         {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent"></div>
-        
+        <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent"></div>
+
         {/* Category Badge */}
         <div className="absolute top-4 left-4">
-          <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-white/90 backdrop-blur-sm text-gray-800 shadow-lg border border-white/20">
+          <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-white/95 backdrop-blur-sm text-gray-800 shadow-lg border border-white/30">
             <span className="mr-1.5 text-sm">{getCategoryIcon(provider.role)}</span>
             {provider.category || provider.role?.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
           </span>
@@ -232,7 +270,7 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
               {provider.role === 'tour_guide' ? 'Available Today' : 'Open Now'}
             </span>
           </div>
-          
+
           {/* Location or Delivery Info */}
           {(provider.delivery_areas || provider.specializations || provider.location) && (
             <div className="flex items-center">
@@ -277,9 +315,9 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
                   onClick(provider);
                 }
               }}
-              className="btn-secondary flex-1 flex items-center justify-center gap-2 text-sm font-semibold"
+              className="flex-1 px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 border border-gray-300 rounded-lg hover:bg-gray-200 hover:border-gray-400 transition-all duration-200 flex items-center justify-center gap-2"
             >
-              <EyeIcon className="w-5 h-5" />
+              <EyeIcon className="w-4 h-4" />
               View Details
             </button>
             <button
@@ -289,9 +327,9 @@ const ProviderCard = ({ provider, onClick, onViewDetails, onBook, showDetails = 
                   onBook(provider);
                 }
               }}
-              className="btn-primary flex-1 flex items-center justify-center gap-2 text-sm font-semibold"
+              className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-orange-500 to-orange-600 border border-orange-500 rounded-lg hover:from-orange-600 hover:to-orange-700 hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2"
             >
-              <CalendarIcon className="w-5 h-5" />
+              <CalendarIcon className="w-4 h-4" />
               Book Now
             </button>
           </div>

@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
+import StartChatButton from '../../components/Chat/StartChatButton';
 import {
   MagnifyingGlassIcon,
   AdjustmentsHorizontalIcon,
@@ -229,7 +230,7 @@ const EventsBrowsePage = () => {
           backgroundImage: `url('https://images.unsplash.com/photo-1582095390960-e562b10f7cb8?q=80&w=1634&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')`,
           backgroundPosition: 'center',
           backgroundSize: 'cover',
-//https://images.unsplash.com/photo-1472224371017-08207f84aaae?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D
+          //https://images.unsplash.com/photo-1472224371017-08207f84aaae?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D
           color: 'white',
           fontFamily: 'revert-layer'
         }}

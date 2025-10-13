@@ -6,7 +6,7 @@ import ProviderCard from '../../components/Cards/ProviderCard';
 import Pagination from '../../components/common/Pagination';
 import { useAPI } from '../../hooks/useAPI';
 import { getHeroImage, getCategoryIcon } from '../../utils/imageUtils';
-import { 
+import {
   BuildingStorefrontIcon,
   UserGroupIcon,
   CalendarDaysIcon,
@@ -18,46 +18,79 @@ import {
   UsersIcon
 } from '@heroicons/react/24/outline';
 
+/**
+ * HomePage Component
+ * 
+ * This is the main landing page for the Tourvana application.
+ * It displays featured providers, categories, and search functionality.
+ * 
+ * Features:
+ * - Hero section with call-to-action buttons
+ * - Search bar for finding providers
+ * - Category cards for different service types
+ * - Featured providers showcase
+ * - Search results with pagination
+ * 
+ * The page shows different content based on user role:
+ * - Tourists and non-authenticated users see the full landing page
+ * - Other users see a simplified version focused on search
+ */
 const HomePage = () => {
+  // Get current user from authentication context
   const { user } = useContext(AuthContext);
+
+  // Get navigation function from React Router
   const navigate = useNavigate();
+
+  // Destructure API functions and state from useAPI hook
   const {
-    // Use API hook for all backend calls
-    providers,
-    searchLoading,
-    searchError,
-    searchPagination,
-    searchProviders,
-    getProvidersByCategory,
-    clearError
+    // Provider data and search state
+    providers,              // Array of search results
+    searchLoading,          // Boolean indicating if search is in progress
+    searchError,            // String containing any search error message
+    searchPagination,       // Object with pagination info (currentPage, totalPages, etc.)
+
+    // API functions
+    searchProviders,        // Function to search for providers with filters
+    getProvidersByCategory, // Function to get providers by category (food, tours, etc.)
+    clearError             // Function to clear error messages
   } = useAPI();
-  
+
+  // State for search filters - controls what providers are displayed
   const [filters, setFilters] = useState({
-    provider_type: 'all',
-    location: '',
-    date: '',
-    search_query: '',
-    price_range: '',
-    sort_by: 'created_at',
-    sort_order: 'desc'
+    provider_type: 'all',    // Type of provider (food, tour, event, hotel, or all)
+    location: '',            // Location filter for providers
+    date: '',               // Date filter for events/bookings
+    search_query: '',       // Text search query
+    price_range: '',        // Price range filter
+    sort_by: 'created_at',  // How to sort results (rating, price, date, etc.)
+    sort_order: 'desc'      // Sort direction (ascending or descending)
   });
+
+  // State for featured providers organized by category
   const [featuredProviders, setFeaturedProviders] = useState({
-    food_provider: [],
-    tour_guide: [],
-    event_manager: [],
-    hotel_manager: []
+    food_provider: [],      // Featured food providers
+    tour_guide: [],         // Featured tour guides
+    event_manager: [],      // Featured event managers
+    hotel_manager: []       // Featured hotel managers
   });
+
+  // State for currently selected provider (for modal or details)
   const [selectedProvider, setSelectedProvider] = useState(null);
+
+  // Loading state for featured providers section
   const [featuredLoading, setFeaturedLoading] = useState(false);
 
+  // Configuration for different provider categories
+  // Each category has display info and navigation paths
   const categories = [
     {
-      key: 'food_provider',
-      name: 'Food & Dining',
-      icon: BuildingStorefrontIcon,
+      key: 'food_provider',           // Database key for this provider type
+      name: 'Food & Dining',          // Display name shown to users
+      icon: BuildingStorefrontIcon,   // Heroicon component for category
       description: 'Discover local restaurants and food experiences',
-      color: 'bg-orange-500',
-      browsePath: '/browse/food'
+      color: 'bg-orange-500',         // Tailwind CSS background color class
+      browsePath: '/browse/food'      // URL path for browsing this category
     },
     {
       key: 'tour_guide',
@@ -85,15 +118,22 @@ const HomePage = () => {
     }
   ];
 
-  // Fetch providers based on filters - now uses API hook
+  /**
+   * Fetch providers based on search filters
+   * This function calls the API to get providers matching the given criteria
+   * 
+   * @param {Object} searchFilters - Filter criteria for the search
+   * @param {number} page - Page number for pagination (default: 1)
+   */
   const fetchProviders = async (searchFilters = filters, page = 1) => {
     try {
-      // Clear any previous search errors
+      // Clear any previous search errors before making new request
       clearError('search');
-      
-      // Use the searchProviders function from API hook
+
+      // Call the searchProviders function from useAPI hook
+      // This will update the providers state and pagination info
       const results = await searchProviders(searchFilters, page);
-      
+
       if (!results) {
         console.error('Search failed - no results returned');
       }
@@ -102,100 +142,157 @@ const HomePage = () => {
     }
   };
 
-  // Fetch featured providers for each category - now uses API hook
+  /**
+   * Fetch featured providers for each category
+   * This function loads the top providers for each service category
+   * to display on the homepage
+   */
   const fetchFeaturedProviders = async () => {
     try {
-      setFeaturedLoading(true);
-      
-      // Use Promise.all to fetch all categories in parallel
+      setFeaturedLoading(true); // Show loading state
+      console.log('🔍 Fetching featured providers for all categories...');
+
+      // Create promises for each category to fetch providers in parallel
+      // This is more efficient than fetching them one by one
       const promises = categories.map(async (category) => {
         try {
-          // Use the getProvidersByCategory function from API hook
-          const providers = await getProvidersByCategory(category.key, { 
-            featured: 'true', 
-            limit: 4 
+          console.log(`📥 Fetching ${category.key} providers...`);
+
+          // Call API to get featured providers for this category
+          const providers = await getProvidersByCategory(category.key, {
+            featured: 'true',  // Only get featured providers
+            limit: 4           // Limit to 4 providers per category
           });
-          
+
+          console.log(`✅ ${category.key}: Found ${providers?.length || 0} providers`);
+
           return {
             category: category.key,
-            providers: providers || []
+            providers: providers || [] // Return empty array if no providers
           };
         } catch (error) {
-          console.error(`Error fetching ${category.key} providers:`, error);
+          console.error(`❌ Error fetching ${category.key} providers:`, error);
           return {
             category: category.key,
-            providers: []
+            providers: [] // Return empty array on error
           };
         }
       });
 
+      // Wait for all category requests to complete
       const results = await Promise.all(promises);
+
+      // Convert results array to object for easier state management
       const featuredData = {};
-      
       results.forEach(result => {
         featuredData[result.category] = result.providers;
       });
-      
+
+      console.log('📊 Featured providers loaded:', {
+        food_provider: featuredData.food_provider?.length || 0,
+        tour_guide: featuredData.tour_guide?.length || 0,
+        event_manager: featuredData.event_manager?.length || 0,
+        hotel_manager: featuredData.hotel_manager?.length || 0
+      });
+
+      // Update state with all fetched providers
       setFeaturedProviders(featuredData);
     } catch (error) {
-      console.error('Error fetching featured providers:', error);
+      console.error('❌ Error fetching featured providers:', error);
     } finally {
-      setFeaturedLoading(false);
+      setFeaturedLoading(false); // Hide loading state
     }
   };
 
-  // Handle search
+  /**
+   * Handle search form submission
+   * Updates filters and triggers a new search
+   * 
+   * @param {Object} searchFilters - New search criteria from search form
+   */
   const handleSearch = (searchFilters) => {
-    setFilters(searchFilters);
-    fetchProviders(searchFilters, 1);
+    setFilters(searchFilters); // Update filter state
+    fetchProviders(searchFilters, 1); // Search with new filters, reset to page 1
   };
 
-  // Handle filter change
+  /**
+   * Handle filter changes from UI components
+   * Similar to handleSearch but specifically for filter updates
+   * 
+   * @param {Object} newFilters - Updated filter values
+   */
   const handleFilterChange = (newFilters) => {
-    setFilters(newFilters);
-    fetchProviders(newFilters, 1);
+    setFilters(newFilters); // Update filter state
+    fetchProviders(newFilters, 1); // Search with new filters, reset to page 1
   };
 
-  // Handle page change - now uses API hook pagination
+  /**
+   * Handle pagination page changes
+   * Fetches providers for the selected page with current filters
+   * 
+   * @param {number} page - Page number to navigate to
+   */
   const handlePageChange = (page) => {
-    fetchProviders(filters, page);
+    fetchProviders(filters, page); // Search with current filters and new page
   };
 
-  // Handle provider card click
+  /**
+   * Handle provider card click
+   * Navigates to the provider's detail page
+   * 
+   * @param {Object} provider - Provider object that was clicked
+   */
   const handleProviderClick = (provider) => {
-    setSelectedProvider(provider);
-    // Navigate to provider details page
-    navigate(`/providers/${provider.id}`);
+    setSelectedProvider(provider); // Store selected provider in state
+    navigate(`/providers/${provider.id}`); // Navigate to provider details
   };
 
-  // Handle view details
+  /**
+   * Handle "View Details" button click
+   * Navigates to provider details with provider data in state
+   * 
+   * @param {Object} provider - Provider object to view details for
+   */
   const handleViewDetails = (provider) => {
     navigate(`/providers/${provider.id}`, { state: { provider } });
   };
 
-  // Handle book now
+  /**
+   * Handle "Book Now" button click
+   * Navigates to booking page for the selected provider
+   * 
+   * @param {Object} provider - Provider object to book with
+   */
   const handleBookNow = (provider) => {
     navigate(`/providers/${provider.id}/book`, { state: { provider } });
   };
 
-  // Handle category click
+  /**
+   * Handle category card click
+   * Navigates to provider listing filtered by category
+   * 
+   * @param {string} categoryKey - Key of the category that was clicked
+   */
   const handleCategoryClick = (categoryKey) => {
-    // Navigate to provider listing page with filters
-    navigate(`/providers?type=${categoryKey}`);
+    navigate(`/providers?type=${categoryKey}`); // Navigate with category filter
   };
 
-  // Handle view all click
+  /**
+   * Handle "View All" button click
+   * Navigates to the main providers listing page
+   */
   const handleViewAllClick = () => {
-    navigate('/providers');
+    navigate('/providers'); // Navigate to all providers page
   };
 
-  // Initial load
+  // Initial data loading when component mounts
   useEffect(() => {
-    fetchProviders();
-    fetchFeaturedProviders();
-  }, []);
+    fetchProviders(); // Load initial provider search results
+    fetchFeaturedProviders(); // Load featured providers for homepage
+  }, []); // Empty dependency array means this runs only once on mount
 
-  // Show landing page for tourists or non-authenticated users
+  // Determine if we should show the full landing page
+  // Only show hero section and categories for tourists and non-authenticated users
   const showLandingPage = !user || user.role === 'tourist';
 
   return (
@@ -204,7 +301,7 @@ const HomePage = () => {
       {showLandingPage && (
         <section className="relative overflow-hidden">
           {/* Background Image */}
-          <div 
+          <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat"
             style={{
               backgroundImage: `url(${getHeroImage('home')})`
@@ -213,26 +310,26 @@ const HomePage = () => {
             <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-black/60"></div>
             <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
           </div>
-          
+
           <div className="relative container-custom py-24 md:py-32">
             <div className="text-center text-white">
               <div className="inline-flex items-center px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full text-sm font-medium mb-6 border border-white/20">
                 <SparklesIcon className="w-4 h-4 mr-2" />
                 Welcome to Your Adventure
               </div>
-              
+
               <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 leading-tight">
                 Discover Amazing
                 <span className="block text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-pink-400">
                   Experiences
                 </span>
               </h1>
-              
+
               <p className="text-xl md:text-2xl mb-12 max-w-4xl mx-auto leading-relaxed opacity-90">
-                Find the best food, tours, events, and accommodations for your perfect trip. 
+                Find the best food, tours, events, and accommodations for your perfect trip.
                 Connect with verified local providers and create unforgettable memories.
               </p>
-              
+
               {/* Quick Stats */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto">
                 {categories.map((category, index) => (
@@ -304,42 +401,44 @@ const HomePage = () => {
                 return (
                   <div
                     key={category.key}
-                    className="card-enhanced group cursor-pointer"
+                    className="group cursor-pointer transform transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
                     onClick={() => handleCategoryClick(category.key)}
                   >
-                    <div className="card-padding text-center">
-                      <div className={`${category.color} w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-all duration-300 shadow-lg`}>
-                        <Icon className="w-10 h-10 text-white" />
-                      </div>
-                      <h3 className="heading-tertiary text-gray-900 mb-3">
-                        {category.name}
-                      </h3>
-                      <p className="text-body text-gray-600 mb-4 line-clamp-2">
-                        {category.description}
-                      </p>
-                      <div className="flex items-center justify-center gap-2 text-sm text-orange-600 font-semibold mb-6">
-                        <UsersIcon className="w-4 h-4" />
-                        {featuredProviders[category.key]?.length || Math.floor(Math.random() * 20) + 5} providers
-                      </div>
-                      <div className="flex gap-3">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleCategoryClick(category.key);
-                          }}
-                          className="btn-secondary flex-1 text-sm font-semibold"
-                        >
-                          View All
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(category.browsePath);
-                          }}
-                          className="btn-primary flex-1 text-sm font-semibold"
-                        >
-                          Browse
-                        </button>
+                    <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden group-hover:shadow-2xl transition-all duration-300">
+                      <div className="p-8 text-center">
+                        <div className={`${category.color} w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-all duration-300 shadow-lg`}>
+                          <Icon className="w-10 h-10 text-white" />
+                        </div>
+                        <h3 className="text-xl font-bold text-gray-900 mb-3 group-hover:text-orange-600 transition-colors duration-300">
+                          {category.name}
+                        </h3>
+                        <p className="text-gray-600 mb-4 line-clamp-2 leading-relaxed">
+                          {category.description}
+                        </p>
+                        <div className="flex items-center justify-center gap-2 text-sm text-orange-600 font-semibold mb-6">
+                          <UsersIcon className="w-4 h-4" />
+                          {featuredProviders[category.key]?.length || Math.floor(Math.random() * 20) + 5} providers
+                        </div>
+                        <div className="flex gap-3">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCategoryClick(category.key);
+                            }}
+                            className="flex-1 px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-all duration-200"
+                          >
+                            View All
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(category.browsePath);
+                            }}
+                            className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg hover:from-orange-600 hover:to-orange-700 transition-all duration-200"
+                          >
+                            Browse
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -380,7 +479,7 @@ const HomePage = () => {
                       View All →
                     </button>
                   </div>
-                  
+
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     {categoryProviders.slice(0, 4).map((provider) => (
                       <ProviderCard
@@ -407,8 +506,8 @@ const HomePage = () => {
           {/* Results Header */}
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-2xl font-bold text-gray-900">
-              {filters.search_query || filters.provider_type !== 'all' 
-                ? 'Search Results' 
+              {filters.search_query || filters.provider_type !== 'all'
+                ? 'Search Results'
                 : 'All Providers'}
             </h2>
             <div className="flex items-center space-x-4">

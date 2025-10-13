@@ -5,10 +5,9 @@
  */
 
 import User from '../../models/Auth/User.Model.js';
-import FoodMenu from '../../models/Food/FoodMenu.Model.js';
-import FoodItem from '../../models/FoodItem.Model.js';
-import FoodPackage from '../../models/Food/FoodPackages.Model.js';
-import Event from '../../models/Events/Event.Model.js';
+import FoodMenu from '../../models/Food/FoodMenu.Model.js';  // FoodMenu model for food items
+import FoodPackage from '../../models/Food/FoodPackage.model.js';
+import Event from '../../models/Events/Event.model.js';
 import Room from '../../models/Hotel_Manager/hotel_rooms.model.js';
 import TripPackage from '../../models/TourGuide/TripPackage.model.js';
 import { getFileUrl } from '../../middleware/upload.js';
@@ -35,10 +34,11 @@ export const getAllServices = async (req, res) => {
 
         let allServices = [];
 
-        // Fetch Food Items
+        // Fetch Food Items and Food Providers
         if (!service_type || service_type === 'all' || service_type === 'food') {
             try {
-                const foodItems = await FoodItem.find({ is_active: true })
+                // First, fetch actual food items with their providers
+                const foodItems = await FoodMenu.find({ is_available: true })  // Changed from is_active to is_available
                     .populate('provider_id', 'name email roles profile_picture')
                     .limit(50);
 
@@ -64,12 +64,44 @@ export const getAllServices = async (req, res) => {
                             rating: provider?.roles?.food_provider?.average_rating || 4.5,
                             delivery_areas: provider?.roles?.food_provider?.delivery_areas || []
                         },
-                        created_at: item.createdAt
+                        created_at: item.created_at || item.createdAt  // Support both field names
                     };
                 });
                 allServices.push(...foodServices);
+
+                // Also fetch food providers as service entries (similar to other provider types)
+                const foodProviders = await User.find({
+                    primary_role: 'food_provider',
+                    is_active: true,
+                    verification_status: 'verified'
+                }).limit(20);
+
+                const foodProviderServices = foodProviders.map((provider, index) => ({
+                    id: `food_provider_${provider._id}`,
+                    service_id: `food_provider_${provider._id}`,
+                    service_type: 'food',
+                    name: provider.roles?.food_provider?.business_name || `${provider.name}'s Food Service`,
+                    description: provider.roles?.food_provider?.description || 'Delicious food and catering services',
+                    price: 0, // Price varies by item
+                    image: provider.profile_picture ? getFileUrl(provider.profile_picture) : null,
+                    category: provider.roles?.food_provider?.cuisine_type?.[0] || 'Restaurant',
+                    cuisine_types: provider.roles?.food_provider?.cuisine_type || [],
+                    delivery_areas: provider.roles?.food_provider?.delivery_areas || [],
+                    provider: {
+                        id: provider._id.toString(),
+                        name: provider.name,
+                        business_name: provider.roles?.food_provider?.business_name,
+                        profile_picture: provider.profile_picture ? getFileUrl(provider.profile_picture) : null,
+                        cuisine_type: provider.roles?.food_provider?.cuisine_type,
+                        rating: provider.roles?.food_provider?.average_rating || 4.5,
+                        delivery_areas: provider.roles?.food_provider?.delivery_areas || [],
+                        description: provider.roles?.food_provider?.description
+                    },
+                    created_at: provider.createdAt
+                }));
+                allServices.push(...foodProviderServices);
             } catch (error) {
-                console.error('Error fetching food items:', error);
+                console.error('Error fetching food items and providers:', error);
             }
         }
 
@@ -201,7 +233,7 @@ export const getAllServices = async (req, res) => {
             allServices = allServices.filter(service =>
                 service.location?.toLowerCase().includes(locationQuery) ||
                 service.provider?.location?.toLowerCase().includes(locationQuery) ||
-                service.provider?.delivery_areas?.some(area => 
+                service.provider?.delivery_areas?.some(area =>
                     area.toLowerCase().includes(locationQuery)
                 )
             );
@@ -212,8 +244,8 @@ export const getAllServices = async (req, res) => {
             if (sort_by === 'price') {
                 return sort_order === 'asc' ? a.price - b.price : b.price - a.price;
             } else if (sort_by === 'name') {
-                return sort_order === 'asc' 
-                    ? a.name.localeCompare(b.name) 
+                return sort_order === 'asc'
+                    ? a.name.localeCompare(b.name)
                     : b.name.localeCompare(a.name);
             } else {
                 // Default: sort by created_at
@@ -312,13 +344,13 @@ export const getProviderProfile = async (req, res) => {
         if (provider.primary_role === 'food_provider') {
             // Fetch both menu items and packages
             const [foodItems, foodPackages] = await Promise.all([
-                FoodItem.find({ 
+                FoodMenu.find({
                     provider_id: providerId,
-                    is_active: true 
+                    is_available: true  // Changed from is_active to is_available
                 }).limit(50),
-                FoodPackage.find({ 
+                FoodPackage.find({
                     provider_id: providerId,
-                    is_available: true 
+                    is_available: true
                 }).limit(50)
             ]);
 
@@ -354,9 +386,9 @@ export const getProviderProfile = async (req, res) => {
             services = [...menuServices, ...packageServices];
         } else if (provider.primary_role === 'event_manager') {
             // Fetch real events from database
-            const events = await Event.find({ 
+            const events = await Event.find({
                 manager_id: providerId,
-                is_active: true 
+                is_active: true
             }).limit(20);
 
             services = events.map(event => ({
@@ -373,9 +405,9 @@ export const getProviderProfile = async (req, res) => {
             }));
         } else if (provider.primary_role === 'hotel_manager') {
             // Fetch real rooms from database
-            const rooms = await Room.find({ 
+            const rooms = await Room.find({
                 manager_id: providerId,
-                is_available: true 
+                is_available: true
             }).limit(20);
 
             services = rooms.map(room => ({
@@ -392,9 +424,9 @@ export const getProviderProfile = async (req, res) => {
             }));
         } else if (provider.primary_role === 'tour_guide') {
             // Fetch real tour packages from database
-            const packages = await TripPackage.find({ 
+            const packages = await TripPackage.find({
                 guide_id: providerId,
-                is_active: true 
+                is_active: true
             }).limit(20);
 
             services = packages.map(pkg => ({

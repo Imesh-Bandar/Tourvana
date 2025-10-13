@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
+import StartChatButton from '../../components/Chat/StartChatButton';
 import {
   MagnifyingGlassIcon,
   FunnelIcon,
@@ -48,7 +49,7 @@ const FoodBrowsePage = () => {
       setLoading(true);
       const [packagesResponse, menuItemsResponse] = await Promise.all([
         // Use correct public endpoints
-        api.get('/public/food/packages'),
+        api.get('/food-provider/packages/all', { params: { is_available: true } }),
         // Fix: Remove the duplicate /api/v1/ prefix
         api.get('/food-provider/menu/all', { params: { is_available: true } })
       ]);
@@ -238,7 +239,7 @@ const FoodBrowsePage = () => {
       // Make API request based on item type
       let response;
       if (isPackage) {
-        response = await api.get(`/public/food/packages/${item._id}`);
+        response = await api.get(`/food-provider/packages/provider/${item._id}`);
       } else {
         response = await api.get(`/public/food/menu-items/${item._id}`);
       }
@@ -286,18 +287,18 @@ const FoodBrowsePage = () => {
         </div>
       </div> */}
       <div
- 
+
         style={{
-          backgroundImage: `url('https://images.unsplash.com/photo-1649349103703-f9b2e71fbd0e?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')`, 
+          backgroundImage: `url('https://images.unsplash.com/photo-1649349103703-f9b2e71fbd0e?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')`,
           backgroundPosition: 'center',
           backgroundSize: 'cover',
-          
+
           color: 'white',
-          fontFamily:'revert-layer'
+          fontFamily: 'revert-layer'
         }}
       >
         {/* Optional overlay for better text visibility */}
-         
+
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center py-20">

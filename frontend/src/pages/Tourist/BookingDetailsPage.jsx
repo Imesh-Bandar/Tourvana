@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
+import StartChatButton from '../../components/Chat/StartChatButton';
 import {
   CalendarIcon,
   MapPinIcon,
@@ -35,7 +36,7 @@ const BookingDetailsPage = () => {
     try {
       setLoading(true);
       let response;
-      
+
       switch (type) {
         case 'tour':
           response = await api.tourGuideBooking.getBookingDetails(id);
@@ -237,7 +238,7 @@ const BookingDetailsPage = () => {
           <ArrowLeftIcon className="w-5 h-5" />
           Back to Bookings
         </button>
-        
+
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 mb-2">
@@ -245,7 +246,7 @@ const BookingDetailsPage = () => {
             </h1>
             <p className="text-gray-600">Booking ID: {booking.booking_number || booking.order_number}</p>
           </div>
-          
+
           <div className="flex items-center gap-3">
             {getStatusBadge(booking.status)}
             {canEdit() && !editing && (
@@ -276,7 +277,7 @@ const BookingDetailsPage = () => {
           {/* Basic Information */}
           <div className="bg-white rounded-xl shadow-sm p-6">
             <h2 className="text-xl font-bold text-gray-900 mb-4">Booking Information</h2>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex items-center gap-3">
                 <CalendarIcon className="w-5 h-5 text-gray-400" />
@@ -368,7 +369,7 @@ const BookingDetailsPage = () => {
                     <p className="font-medium">{booking.language_preference || 'English'}</p>
                   )}
                 </div>
-                
+
                 {booking.travelers && booking.travelers.length > 0 && (
                   <div>
                     <p className="text-sm text-gray-600 mb-2">Travelers</p>
@@ -410,30 +411,58 @@ const BookingDetailsPage = () => {
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Provider Information */}
-          {(booking.tour_guide_id || booking.provider_id || booking.hotel_id) && (
+          {(booking.tour_guide_id || booking.provider_id || booking.hotel_id || booking.event_manager_id) && (
             <div className="bg-white rounded-xl shadow-sm p-6">
               <h2 className="text-xl font-bold text-gray-900 mb-4">Provider Information</h2>
-              
+
               <div className="space-y-3">
                 <div>
                   <p className="text-sm text-gray-600">Name</p>
                   <p className="font-medium">
-                    {booking.tour_guide_id?.name || booking.provider_id?.name || booking.hotel_id?.name || 'N/A'}
+                    {booking.tour_guide_id?.name || booking.provider_id?.name || booking.hotel_id?.name || booking.event_manager_id?.name || 'N/A'}
                   </p>
                 </div>
-                
+
                 <div className="flex items-center gap-2">
                   <EnvelopeIcon className="w-4 h-4 text-gray-400" />
                   <p className="text-sm">
-                    {booking.tour_guide_id?.email || booking.provider_id?.email || booking.hotel_id?.email || 'N/A'}
+                    {booking.tour_guide_id?.email || booking.provider_id?.email || booking.hotel_id?.email || booking.event_manager_id?.email || 'N/A'}
                   </p>
                 </div>
-                
+
                 <div className="flex items-center gap-2">
                   <PhoneIcon className="w-4 h-4 text-gray-400" />
                   <p className="text-sm">
-                    {booking.tour_guide_id?.contact_number || booking.provider_id?.contact_number || booking.hotel_id?.contact_number || 'N/A'}
+                    {booking.tour_guide_id?.contact_number || booking.provider_id?.contact_number || booking.hotel_id?.contact_number || booking.event_manager_id?.contact_number || 'N/A'}
                   </p>
+                </div>
+
+                {/* Chat with Provider Button */}
+                <div className="pt-3 border-t border-gray-200">
+                  <StartChatButton
+                    providerId={
+                      booking.tour_guide_id?._id ||
+                      booking.provider_id?._id ||
+                      booking.hotel_id?._id ||
+                      booking.event_manager_id?._id ||
+                      booking.tour_guide_id ||
+                      booking.provider_id ||
+                      booking.hotel_id ||
+                      booking.event_manager_id
+                    }
+                    providerName={
+                      booking.tour_guide_id?.name ||
+                      booking.provider_id?.business_name ||
+                      booking.provider_id?.name ||
+                      booking.hotel_id?.hotel_name ||
+                      booking.hotel_id?.name ||
+                      booking.event_manager_id?.organization_name ||
+                      booking.event_manager_id?.name ||
+                      'Provider'
+                    }
+                    variant="default"
+                    className="w-full"
+                  />
                 </div>
               </div>
             </div>
@@ -442,7 +471,7 @@ const BookingDetailsPage = () => {
           {/* Booking Timeline */}
           <div className="bg-white rounded-xl shadow-sm p-6">
             <h2 className="text-xl font-bold text-gray-900 mb-4">Booking Timeline</h2>
-            
+
             <div className="space-y-4">
               <div className="flex items-start gap-3">
                 <div className="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>
@@ -451,7 +480,7 @@ const BookingDetailsPage = () => {
                   <p className="text-sm text-gray-600">{formatDate(booking.createdAt)}</p>
                 </div>
               </div>
-              
+
               {booking.confirmation_date && (
                 <div className="flex items-start gap-3">
                   <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
@@ -461,7 +490,7 @@ const BookingDetailsPage = () => {
                   </div>
                 </div>
               )}
-              
+
               {booking.cancellation_date && (
                 <div className="flex items-start gap-3">
                   <div className="w-2 h-2 bg-red-500 rounded-full mt-2"></div>
@@ -480,7 +509,7 @@ const BookingDetailsPage = () => {
           {/* Quick Actions */}
           <div className="bg-white rounded-xl shadow-sm p-6">
             <h2 className="text-xl font-bold text-gray-900 mb-4">Quick Actions</h2>
-            
+
             <div className="space-y-3">
               <button
                 onClick={() => navigate('/bookings')}
@@ -488,7 +517,7 @@ const BookingDetailsPage = () => {
               >
                 View All Bookings
               </button>
-              
+
               {booking.status === 'completed' && (
                 <button
                   onClick={() => navigate(`/review/${type}/${booking._id}`)}

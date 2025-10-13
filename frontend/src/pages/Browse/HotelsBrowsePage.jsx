@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
+import StartChatButton from '../../components/Chat/StartChatButton';
 import {
   MagnifyingGlassIcon,
   FunnelIcon,
@@ -164,7 +165,7 @@ const HotelsBrowsePage = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="py-12" 
+      <div className="py-12"
         style={{
           backgroundImage: `url('https://images.unsplash.com/photo-1472224371017-08207f84aaae?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')`,
           backgroundPosition: 'center',
@@ -270,8 +271,8 @@ const HotelsBrowsePage = () => {
                     key={amenity}
                     onClick={() => handleAmenityToggle(amenity)}
                     className={`px-3 py-1 text-sm rounded-full transition-colors ${filters.amenities.includes(amenity)
-                        ? 'bg-blue-500 text-white'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      ? 'bg-blue-500 text-white'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                       }`}
                   >
                     {amenity}
@@ -412,6 +413,18 @@ const HotelsBrowsePage = () => {
                     >
                       View Details
                     </button>
+
+                    {/* Chat with Hotel Manager Button */}
+                    {user && (user.primary_role === 'tourist' || user.role === 'tourist') && (
+                      <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+                        <StartChatButton
+                          providerId={hotel._id}
+                          providerName={hotel.hotel_name || hotel.name || 'Hotel'}
+                          variant="outline"
+                          className="w-full text-xs"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -424,4 +437,3 @@ const HotelsBrowsePage = () => {
 };
 
 export default HotelsBrowsePage;
- 
