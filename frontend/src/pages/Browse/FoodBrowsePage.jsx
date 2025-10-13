@@ -49,7 +49,7 @@ const FoodBrowsePage = () => {
       setLoading(true);
       const [packagesResponse, menuItemsResponse] = await Promise.all([
         // Use correct public endpoints
-        api.get('/public/food/packages'),
+        api.get('/food-provider/packages/all', { params: { is_available: true } }),
         // Fix: Remove the duplicate /api/v1/ prefix
         api.get('/food-provider/menu/all', { params: { is_available: true } })
       ]);
@@ -239,7 +239,7 @@ const FoodBrowsePage = () => {
       // Make API request based on item type
       let response;
       if (isPackage) {
-        response = await api.get(`/public/food/packages/${item._id}`);
+        response = await api.get(`/food-provider/packages/provider/${item._id}`);
       } else {
         response = await api.get(`/public/food/menu-items/${item._id}`);
       }
