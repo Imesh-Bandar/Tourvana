@@ -166,7 +166,7 @@ app.use('/api/v1/event-bookings', eventBookingRoutes);
 //trip packages
 app.use('/api/v1/trip-packages', tripPackageRoutes);
 //tour guide bookings
-app.use('/api/v1/tours', tourGuideBookingRoutes);
+// app.use('/api/v1/tours', tourGuideBookingRoutes);
 
 // Public API routes (no authentication required)
 app.use('/api/v1/public/events', publicEventRoutes);

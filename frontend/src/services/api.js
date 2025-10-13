@@ -1085,7 +1085,7 @@ export const hotelBookingAPI = {
 export const tourGuideBookingAPI = {
   createBooking: async (bookingData) => {
     // Changed to use the correct endpoint as defined in TourGuideBookingRoutes.js
-    return await apiCall('/tours/bookings', {
+    return await apiCall('/tours', {
       method: 'POST',
       auth: true,
       body: JSON.stringify(bookingData)

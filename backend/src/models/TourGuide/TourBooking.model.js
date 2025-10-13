@@ -1,7 +1,6 @@
 import mongoose from 'mongoose';
 
-// Check if the model already exists before defining it
-const TourBooking = mongoose.models.TourBooking || mongoose.model('TourBooking', new mongoose.Schema({
+const tripBookingSchema = new mongoose.Schema({
     tourist_id: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
@@ -14,8 +13,7 @@ const TourBooking = mongoose.models.TourBooking || mongoose.model('TourBooking',
     },
     booking_number: {
         type: String,
-        unique: true,
-        required: true
+        unique: true
     },
     destination: {
         type: String,
@@ -55,16 +53,46 @@ const TourBooking = mongoose.models.TourBooking || mongoose.model('TourBooking',
     response_date: Date
 }, {
     timestamps: true
-}));
+});
 
 // Generate booking number before saving
-TourBooking.schema.pre('save', async function (next) {
+tripBookingSchema.pre('save', async function (next) {
     if (!this.booking_number) {
         const count = await this.constructor.countDocuments();
         this.booking_number = `TB${Date.now()}${count}`;
+        console.log('Generated TourGuide booking number:', this.booking_number);
     }
     next();
 });
 
+// Instance methods
+tripBookingSchema.methods.canBeCancelled = function () {
+    const now = new Date();
+    const startDate = new Date(this.start_date);
+    const hoursUntilStart = (startDate - now) / (1000 * 60 * 60);
+    return hoursUntilStart > 24; // Can cancel if more than 24 hours before start
+};
+
+tripBookingSchema.methods.calculateCancellationCharges = function () {
+    const now = new Date();
+    const startDate = new Date(this.start_date);
+    const hoursUntilStart = (startDate - now) / (1000 * 60 * 60);
+
+    if (hoursUntilStart > 72) {
+        return 0; // No charges if cancelled more than 72 hours before
+    } else if (hoursUntilStart > 24) {
+        return this.total_amount * 0.1; // 10% charge if cancelled 24-72 hours before
+    } else {
+        return this.total_amount * 0.5; // 50% charge if cancelled less than 24 hours before
+    }
+};
+
+tripBookingSchema.methods.calculateRefund = function () {
+    const cancellationCharges = this.calculateCancellationCharges();
+    return Math.max(0, this.total_amount - cancellationCharges);
+};
+
+const TourBooking = mongoose.models.TourGuideBooking || mongoose.model('TourGuideBooking', tripBookingSchema);
+
 export default TourBooking;
- 
+
