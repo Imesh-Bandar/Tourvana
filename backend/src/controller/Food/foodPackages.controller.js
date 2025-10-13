@@ -1,6 +1,7 @@
 import FoodPackage from '../../models/Food/FoodPackage.model.js';
 import User from '../../models/Auth/User.Model.js';
 import { notifyTouristsAboutNewService } from '../../services/notificationService.js';
+import { getFileUrl } from '../../middleware/upload.js';
 
 /**
  * Get all food packages for authenticated food provider
@@ -12,7 +13,7 @@ export const getAllPackages = async (req, res) => {
     const pageSize = Math.min(parseInt(limit), 50);
     const skip = (pageNum - 1) * pageSize;
 
-  const filter = { provider_id: req.user.userId };
+    const filter = { provider_id: req.user.userId };
 
     if (category) {
       filter.category = category;
@@ -79,23 +80,33 @@ export const getPublicPackages = async (req, res) => {
 
     const [packages, totalCount] = await Promise.all([
       FoodPackage.find(filter)
-        .populate('provider_id', 'name email contact_number roles')
+        .populate('provider_id', 'name email contact_number roles profile_picture average_rating')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(pageSize),
       FoodPackage.countDocuments(filter)
     ]);
 
+    // Format packages with proper image URLs
+    const formattedPackages = packages.map(pkg => ({
+      ...pkg.toObject(),
+      image_url: pkg.image_url ? (pkg.image_url.startsWith('http') ? pkg.image_url : getFileUrl(pkg.image_url)) : '',
+      provider_id: {
+        ...pkg.provider_id.toObject(),
+        profile_picture: pkg.provider_id.profile_picture ? (pkg.provider_id.profile_picture.startsWith('http') ? pkg.provider_id.profile_picture : getFileUrl(pkg.provider_id.profile_picture)) : null
+      }
+    }));
+
     res.status(200).json({
       success: true,
-      count: packages.length,
+      count: formattedPackages.length,
       totalCount,
       pagination: {
         currentPage: pageNum,
         totalPages: Math.ceil(totalCount / pageSize),
         pageSize
       },
-      data: packages
+      data: { packages: formattedPackages }
     });
 
   } catch (error) {
