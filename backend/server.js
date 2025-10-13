@@ -116,8 +116,8 @@ app.use('/api/v1/packages', packageRoutes);
 app.use('/api/v1/hotels', hotelBookingRoutes);
 
 // Booking Routes (Generic)
-app.use('/api/v1/bookings', bookingRoutes);
-app.use('/api/v1/provider-bookings', providerBookingRoutesV2);
+// app.use('/api/v1/bookings', bookingRoutes);
+// app.use('/api/v1/provider-bookings', providerBookingRoutesV2);
 app.use('/api/v1/food', foodBookingRoutes);
 
 // Customer Routes

@@ -94,19 +94,44 @@ const HomePageNew = () => {
     return colors[type] || 'bg-gray-100 text-gray-700';
   };
 
+  // const getUnsplashImage = (type, name) => {
+  //   const imageQueries = {
+  //     food: 'restaurant,food,cuisine,meal',
+  //     event: 'event,party,celebration,concert',
+  //     hotel: 'hotel,resort,accommodation,luxury',
+  //     tour: 'travel,tourism,adventure,destination'
+  //   };
+
+  //   const query = imageQueries[type] || 'service';
+  //   const seed = name ? name.charCodeAt(0) : Math.floor(Math.random() * 1000);
+  //   return `https://source.unsplash.com/600x400/?${query}&sig=${seed}`;
+  // };
   const getUnsplashImage = (type, name) => {
-    const imageQueries = {
-      food: 'restaurant,food,cuisine,meal',
-      event: 'event,party,celebration,concert',
-      hotel: 'hotel,resort,accommodation,luxury',
-      tour: 'travel,tourism,adventure,destination'
-    };
-
-    const query = imageQueries[type] || 'service';
-    const seed = name ? name.charCodeAt(0) : Math.floor(Math.random() * 1000);
-    return `https://source.unsplash.com/600x400/?${query}&sig=${seed}`;
+  const imageUrls = {
+    food: [
+      'https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Nnx8cGl6emF8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&q=60&w=600',
+      'https://source.unsplash.com/600x400/?food&sig=101',
+      'https://source.unsplash.com/600x400/?cuisine&sig=102'
+    ],
+    event: [
+      '',
+      
+    ],
+    hotel: [
+      'https://images.pexels.com/photos/70441/pexels-photo-70441.jpeg',
+      
+      
+    ],
+    tour: [
+      'https://images.pexels.com/photos/2412606/pexels-photo-2412606.jpeg',
+      
+    ]
   };
-
+  
+  const urls = imageUrls[type] || ['https://source.unsplash.com/600x400/?service&sig=999'];
+  const index = name ? name.charCodeAt(0) % urls.length : Math.floor(Math.random() * urls.length);
+  return urls[index];
+};
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Hero Section */}
@@ -332,7 +357,7 @@ const HomePageNew = () => {
                     </div>
 
                     {/* Actions */}
-                    <button
+                    {/* <button
                       onClick={() => handleBookService(service)}
                       disabled={service.availability === false}
                       className={`w-full px-5 py-3 rounded-xl font-bold transition-all duration-200 flex items-center justify-center gap-2 ${service.availability === false
@@ -349,7 +374,7 @@ const HomePageNew = () => {
                           <span>🎫</span> Book Now
                         </>
                       )}
-                    </button>
+                    </button> */}
                   </div>
                 </div>
               ))}

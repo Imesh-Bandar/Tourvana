@@ -160,7 +160,7 @@ const hotelRoomBookingSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['pending', 'confirmed', 'cancelled', 'checked_in', 'checked_out'],
+    enum: ['pending', 'confirmed', 'rejected', 'cancelled', 'checked_in', 'checked_out'],
     default: 'pending'
   },
   manager_response: {

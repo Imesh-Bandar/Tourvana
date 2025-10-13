@@ -3254,7 +3254,7 @@
 
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import { hotelBookingAPI } from '../../services/api';
+import { hotelBookingAPI, providerBookingAPI } from '../../services/api';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
 import {
@@ -3289,6 +3289,8 @@ const HotelManagerDashboard = () => {
   const [showBookingDetails, setShowBookingDetails] = useState(false);
   const [showRoomForm, setShowRoomForm] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState(null);
+  const [showRoomDetails, setShowRoomDetails] = useState(false);
+  const [showRoomViewModal, setShowRoomViewModal] = useState(false);
 
   // Package state
   const [showPackageForm, setShowPackageForm] = useState(false);
@@ -3669,6 +3671,16 @@ const HotelManagerDashboard = () => {
     }
   };
 
+  const viewRoomDetails = (room) => {
+    setSelectedRoom(room);
+    setShowRoomDetails(true);
+  };
+
+  const handleViewRoom = (room) => {
+    setSelectedRoom(room);
+    setShowRoomViewModal(true);
+  };
+
   const handleSaveRoom = async (roomData) => {
     try {
       setLoading(true);
@@ -3872,7 +3884,7 @@ const HotelManagerDashboard = () => {
             >
               Packages
             </button>
-            <button
+            {/* <button
               onClick={() => setActiveTab('calendar')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'calendar'
                 ? 'border-orange-500 text-orange-600'
@@ -3880,8 +3892,8 @@ const HotelManagerDashboard = () => {
                 }`}
             >
               Calendar
-            </button>
-            <button
+            </button> */}
+            {/* <button
               onClick={() => setActiveTab('gallery')}
               className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'gallery'
                 ? 'border-orange-500 text-orange-600'
@@ -3890,7 +3902,7 @@ const HotelManagerDashboard = () => {
             >
               <PhotoIcon className="w-4 h-4 inline mr-2" />
               Gallery
-            </button>
+            </button> */}
           </nav>
         </div>
       </div>
@@ -4136,6 +4148,13 @@ const HotelManagerDashboard = () => {
 
                       <div className="flex gap-2">
                         <button
+                          onClick={() => handleViewRoom(room)}
+                          className="flex-1 px-3 py-2 bg-purple-500 text-white text-sm rounded-lg hover:bg-purple-600 flex items-center justify-center gap-1"
+                        >
+                          <EyeIcon className="w-4 h-4" />
+                          View
+                        </button>
+                        <button
                           onClick={() => handleEditRoom(room)}
                           className="flex-1 px-3 py-2 bg-blue-500 text-white text-sm rounded-lg hover:bg-blue-600 flex items-center justify-center gap-1"
                         >
@@ -4158,144 +4177,192 @@ const HotelManagerDashboard = () => {
         </div>
       )}
 
-      {/* Packages Tab */}
-      {activeTab === 'packages' && (
-        <div className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-bold">Manage Packages</h2>
-            <button
-              onClick={() => {
-                setSelectedPackage(null);
-                setPackageFormData({
-                  package_name: '',
-                  description: '',
-                  price: '',
-                  duration_nights: '',
-                  inclusions: '',
-                  room_type: '',
-                  max_guests: '',
-                  is_active: true,
-                  image_url: ''
-                });
-                setShowPackageForm(true);
-              }}
-              className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2"
+{/* Packages Management Tab */}
+{activeTab === 'packages' && (
+  <div className="space-y-6">
+    {/* Header */}
+    <div className="flex justify-between items-center">
+      <h2 className="text-xl font-bold text-gray-900">Manage Packages</h2>
+      <button
+        onClick={() => {
+          setSelectedPackage(null);
+          setPackageFormData({
+            package_name: '',
+            description: '',
+            price: '',
+            duration_nights: '',
+            inclusions: '',
+            room_type: '',
+            max_guests: '',
+            is_active: true,
+            image_url: ''
+          });
+          setShowPackageForm(true);
+        }}
+        className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 flex items-center gap-2"
+      >
+        <PlusIcon className="w-5 h-5" />
+        Add Package
+      </button>
+    </div>
+
+    {/* Search Bar */}
+    <div className="bg-white rounded-xl shadow-sm p-4">
+      <div className="relative">
+        <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+        <input
+          type="text"
+          placeholder="Search packages by name, room type, or description..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+        />
+      </div>
+    </div>
+
+    {/* Packages Grid */}
+    <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      {loading ? (
+        <div className="flex items-center justify-center p-12">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+        </div>
+      ) : filteredPackages.length === 0 ? (
+        <div className="p-8 text-center text-gray-500">
+          <div className="mb-4">
+            <svg
+              className="mx-auto h-12 w-12 text-gray-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
             >
-              <PlusIcon className="w-5 h-5" />
-              Add Package
-            </button>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm p-4">
-            <div className="relative">
-              <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search packages by name, room type, or description..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 8v4l3 3m-9 7a9 9 0 1118 0H3z"
               />
-            </div>
+            </svg>
           </div>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">No packages found</h3>
+          <p className="text-gray-500 mb-4">Create your first package to start managing offers</p>
+          <button
+            onClick={() => {
+              setSelectedPackage(null);
+              setPackageFormData({
+                package_name: '',
+                description: '',
+                price: '',
+                duration_nights: '',
+                inclusions: '',
+                room_type: '',
+                max_guests: '',
+                is_active: true,
+                image_url: ''
+              });
+              setShowPackageForm(true);
+            }}
+            className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
+          >
+            Create Package
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
+          {filteredPackages.map((pkg) => {
+            // Determine the correct image source
+            const imageSrc =
+              Array.isArray(pkg.image) && pkg.image.length > 0
+                ? pkg.image[0]
+                : Array.isArray(pkg.images) && pkg.images.length > 0
+                ? pkg.images[0]
+                : pkg.image_url || '';
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {loading ? (
-              <div className="col-span-3 flex justify-center p-12">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
-              </div>
-            ) : filteredPackages.length === 0 ? (
-              <div className="col-span-3 text-center py-12 bg-white rounded-lg shadow">
-                <p className="text-gray-600 mb-4">No packages found. Create your first package!</p>
-                <button
-                  onClick={() => {
-                    setSelectedPackage(null);
-                    setPackageFormData({
-                      package_name: '',
-                      description: '',
-                      price: '',
-                      duration_nights: '',
-                      inclusions: '',
-                      room_type: '',
-                      max_guests: '',
-                      is_active: true,
-                      image_url: ''
-                    });
-                    setShowPackageForm(true);
-                  }}
-                  className="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
-                >
-                  Create Package
-                </button>
-              </div>
-            ) : (
-              filteredPackages.map((pkg) => (
-                <div key={pkg._id} className="bg-white rounded-xl shadow-sm overflow-hidden">
-                  {pkg.image_url && (
-                    <img
-                      src={pkg.image_url}
-                      alt={pkg.name || pkg.package_name}
-                      className="w-full h-48 object-cover"
-                    />
-                  )}
-                  <div className="p-6">
-                    <div className="flex justify-between items-start mb-3">
-                      <h3 className="text-lg font-semibold text-gray-900">{pkg.name || pkg.package_name}</h3>
-                      <span className={`px-2 py-1 rounded text-xs font-semibold ${pkg.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                        {pkg.is_active ? 'Active' : 'Inactive'}
-                      </span>
-                    </div>
+            return (
+              <div
+                key={pkg._id}
+                className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow"
+              >
+                {imageSrc ? (
+                  <img
+                    src={imageSrc}
+                    alt={pkg.name || pkg.package_name}
+                    className="w-full h-48 object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-48 bg-gray-100 flex items-center justify-center text-gray-400 text-sm">
+                    No Image
+                  </div>
+                )}
 
-                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">{pkg.description}</p>
+                <div className="p-4">
+                  <div className="flex justify-between items-start mb-2">
+                    <h3 className="text-lg font-semibold text-gray-900">
+                      {pkg.name || pkg.package_name}
+                    </h3>
+                    <span
+                      className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                        pkg.is_active
+                          ? 'bg-green-100 text-green-800'
+                          : 'bg-red-100 text-red-800'
+                      }`}
+                    >
+                      {pkg.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                  </div>
 
-                    <div className="mb-3 space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Room Type:</span>
-                        <span className="font-medium capitalize">{pkg.room_type}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Duration:</span>
-                        <span className="font-medium">{pkg.duration || pkg.duration_nights} nights</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Max Guests:</span>
-                        <span className="font-medium">{pkg.max_guests} people</span>
-                      </div>
-                    </div>
+                  <p className="text-gray-600 text-sm mb-3 line-clamp-2">{pkg.description}</p>
 
-                    <p className="text-2xl font-bold text-orange-600 mb-4">
-                      ${parseFloat(pkg.price || 0).toFixed(2)}
-                    </p>
+                  <div className="flex justify-between text-sm mb-2">
+                    <span className="text-gray-500">Room Type:</span>
+                    <span className="font-medium capitalize">{pkg.room_type}</span>
+                  </div>
+                  <div className="flex justify-between text-sm mb-2">
+                    <span className="text-gray-500">Duration:</span>
+                    <span className="font-medium">
+                      {pkg.duration || pkg.duration_nights} nights
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm mb-4">
+                    <span className="text-gray-500">Max Guests:</span>
+                    <span className="font-medium">{pkg.max_guests} people</span>
+                  </div>
 
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => viewPackageDetails(pkg)}
-                        className="flex-1 px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 flex items-center justify-center gap-2"
-                      >
-                        <EyeIcon className="w-4 h-4" />
-                        View
-                      </button>
-                      <button
-                        onClick={() => handleEditPackage(pkg)}
-                        className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center justify-center gap-2"
-                      >
-                        <PencilIcon className="w-4 h-4" />
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDeletePackage(pkg._id)}
-                        className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 flex items-center justify-center gap-2"
-                      >
-                        <TrashIcon className="w-4 h-4" />
-                      </button>
-                    </div>
+                  <p className="text-2xl font-bold text-orange-600 mb-4">
+                    ${parseFloat(pkg.price || 0).toFixed(2)}
+                  </p>
+
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => viewPackageDetails(pkg)}
+                      className="flex-1 px-3 py-2 bg-purple-500 text-white text-sm rounded-lg hover:bg-purple-600 flex items-center justify-center gap-1"
+                    >
+                      <EyeIcon className="w-4 h-4" />
+                      View
+                    </button>
+                    <button
+                      onClick={() => handleEditPackage(pkg)}
+                      className="flex-1 px-3 py-2 bg-blue-500 text-white text-sm rounded-lg hover:bg-blue-600 flex items-center justify-center gap-1"
+                    >
+                      <PencilIcon className="w-4 h-4" />
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDeletePackage(pkg._id)}
+                      className="px-3 py-2 bg-red-500 text-white text-sm rounded-lg hover:bg-red-600 flex items-center justify-center"
+                    >
+                      <TrashIcon className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
-              ))
-            )}
-          </div>
+              </div>
+            );
+          })}
         </div>
       )}
+    </div>
+  </div>
+)}
+
 
       {/* Calendar Tab */}
       {activeTab === 'calendar' && (
@@ -4662,6 +4729,152 @@ const HotelManagerDashboard = () => {
                   className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
                 >
                   Edit Package
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Room View Modal */}
+      {showRoomViewModal && selectedRoom && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6">
+            <div className="flex justify-between items-start mb-6">
+              <h2 className="text-2xl font-bold">Room Details</h2>
+              <button
+                onClick={() => setShowRoomViewModal(false)}
+                className="text-gray-400 hover:text-gray-600 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="space-y-6">
+              {/* Room Images */}
+              {selectedRoom.images && selectedRoom.images.length > 0 && (
+                <div className="mb-6">
+                  <h3 className="text-lg font-semibold mb-3">Room Images</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {selectedRoom.images.map((image, index) => (
+                      <img
+                        key={index}
+                        src={image}
+                        alt={`Room image ${index + 1}`}
+                        className="w-full h-48 object-cover rounded-lg"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Basic Information */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Room Type</label>
+                  <p className="text-lg font-semibold capitalize">{selectedRoom.room_type}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Location</label>
+                  <p className="text-lg font-semibold">{selectedRoom.location}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Price per Night</label>
+                  <p className="text-2xl font-bold text-orange-600">
+                    ${parseFloat(selectedRoom.price_per_night || 0).toFixed(2)}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Capacity</label>
+                  <p className="text-lg font-semibold">{selectedRoom.capacity} guests</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Availability Status</label>
+                  <p>
+                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                      selectedRoom.is_available 
+                        ? 'bg-green-100 text-green-800' 
+                        : 'bg-red-100 text-red-800'
+                    }`}>
+                      {selectedRoom.is_available ? 'Available' : 'Occupied'}
+                    </span>
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Room ID</label>
+                  <p className="text-sm font-mono text-gray-600">{selectedRoom._id}</p>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div>
+                <label className="text-sm font-medium text-gray-500">Description</label>
+                <p className="mt-1 text-gray-700 leading-relaxed">{selectedRoom.description}</p>
+              </div>
+
+              {/* Amenities */}
+              {selectedRoom.amenities && selectedRoom.amenities.length > 0 && (
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Amenities</label>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {selectedRoom.amenities.map((amenity, index) => (
+                      <span
+                        key={index}
+                        className="px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm"
+                      >
+                        {amenity}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Availability Schedule */}
+              {selectedRoom.availability && selectedRoom.availability.length > 0 && (
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Availability Schedule</label>
+                  <div className="mt-2">
+                    {selectedRoom.availability.map((slot, index) => (
+                      <div key={index} className="text-sm text-gray-600 mb-1">
+                        {slot.start_date} to {slot.end_date}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Timestamps */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Created At</label>
+                  <p className="text-sm text-gray-600">
+                    {new Date(selectedRoom.createdAt).toLocaleString()}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Last Updated</label>
+                  <p className="text-sm text-gray-600">
+                    {new Date(selectedRoom.updatedAt).toLocaleString()}
+                  </p>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-3 pt-4 border-t">
+                <button
+                  onClick={() => setShowRoomViewModal(false)}
+                  className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300"
+                >
+                  Close
+                </button>
+                <button
+                  onClick={() => {
+                    setShowRoomViewModal(false);
+                    handleEditRoom(selectedRoom);
+                  }}
+                  className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+                >
+                  Edit Room
                 </button>
               </div>
             </div>

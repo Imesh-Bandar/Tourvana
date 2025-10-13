@@ -1026,6 +1026,7 @@ export const hotelBookingAPI = {
       auth: true,
     });
   },
+  
 
   // Update booking status (Manager)
   updateStatus: async (bookingId, data) => {
@@ -1215,6 +1216,7 @@ export const providerBookingAPI = {
     });
   },
 
+
   // Get booking details
   getBookingDetails: async (bookingId) => {
     return apiCall(`/provider-bookings/${bookingId}`, {
@@ -1234,7 +1236,7 @@ export const providerBookingAPI = {
 
   // Reject booking
   rejectBooking: async (bookingId, data) => {
-    return apiCall(`/provider-bookings/${bookingId}/reject`, {
+    return apiCall(`/provider/bookings/${bookingId}/reject`, {
       method: 'PUT',
       auth: true,
       body: JSON.stringify(data),
@@ -1248,6 +1250,9 @@ export const providerBookingAPI = {
       auth: true,
     });
   },
+  /////////////////////////////////////////////
+  
+  ////////////////////////////////////////////
 
   // Get provider stats
   getProviderStats: async () => {
