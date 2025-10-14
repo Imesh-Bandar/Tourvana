@@ -5,7 +5,7 @@ import { toast } from 'react-hot-toast';
 import api from '../../services/api';
 import { getDashboardImage, getCategoryIcon } from '../../utils/imageUtils';
 import GalleryManager from '../../components/Provider/GalleryManager';
- 
+
 
 import {
   PlusIcon,
@@ -45,7 +45,7 @@ const FoodProviderDashboard = () => {
   const [imageUploading, setImageUploading] = useState(false);
   const [viewingItem, setViewingItem] = useState(null);
   const [viewingPackage, setViewingPackage] = useState(null);
-  
+
 
   const [stats, setStats] = useState({
     totalOrders: 0,
@@ -187,8 +187,12 @@ const FoodProviderDashboard = () => {
       setLoading(true);
       // Replace dummy data with actual API call
       const response = await foodProviderAPI.getAllPackages();
+      console.log('Packages response:', response);
+
       if (response.success) {
-        setPackages(response.data || []);
+        const packagesData = response.data || [];
+        console.log('Packages data:', packagesData);
+        setPackages(packagesData);
       } else {
         console.error('Failed to fetch packages:', response.message);
         setPackages([]);
@@ -296,8 +300,8 @@ const FoodProviderDashboard = () => {
 
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8085';
       const token = localStorage.getItem('auth_token');
-      
-      
+
+
       const response = await fetch(`${API_URL}/upload/image`, {
         method: 'POST',
         headers: {
@@ -313,7 +317,7 @@ const FoodProviderDashboard = () => {
           return data.data.imageUrl;
         }
       }
-      
+
       toast.error('Failed to upload image');
       return '';
     } catch (error) {
@@ -326,23 +330,23 @@ const FoodProviderDashboard = () => {
   };
 
   const handleViewMenuItem = async (itemId) => {
-    try{
+    try {
       setLoading(true);
 
       const response = await foodProviderAPI.getMenuItemById(itemId);
 
-      if(response.success){
+      if (response.success) {
         setViewingItem(response.data.menuItem);
-      }else{
+      } else {
         console.error('Failed to fetch menu item:', response.message);
         toast.error('Failed to load menu item details');
         setLoading(false);
       }
-    }catch(error){
+    } catch (error) {
       console.error('Error fetching menu item details:', error);
       toast.error('Failed to load menu item details');
       setLoading(false);
-    }finally{
+    } finally {
       setLoading(false);
     }
   }
@@ -470,7 +474,7 @@ const FoodProviderDashboard = () => {
         serves: parseInt(packageFormData.serves),
         preparation_time: parseInt(packageFormData.preparation_time),
         is_available: packageFormData.is_available,
-        image_url: imageUrl 
+        image_url: imageUrl
       };
 
       const response = await foodProviderAPI.createPackage(packageData);
@@ -584,21 +588,21 @@ const FoodProviderDashboard = () => {
   };
 
   const viewPackageDetails = (pkg) => {
-  setViewingPackage(pkg);
-  setPackageFormData({
-    name: pkg.name || '',
-    description: pkg.description || '',
-    price: pkg.price?.$numberDecimal ? parseFloat(pkg.price.$numberDecimal) : pkg.price || '',
-    category: pkg.category || '',
-    // Convert array of items → comma-separated string
-    items: Array.isArray(pkg.items) ? pkg.items.join(', ') : '',
-    serves: pkg.serves || '',
-    preparation_time: pkg.preparation_time || '',
-    is_available: pkg.is_available !== undefined ? pkg.is_available : true,
-    image_url: pkg.image_url || ''
-  });
-  setImageUpload(null);
-};
+    setViewingPackage(pkg);
+    setPackageFormData({
+      name: pkg.name || '',
+      description: pkg.description || '',
+      price: pkg.price?.$numberDecimal ? parseFloat(pkg.price.$numberDecimal) : pkg.price || '',
+      category: pkg.category || '',
+      // Convert array of items → comma-separated string
+      items: Array.isArray(pkg.items) ? pkg.items.join(', ') : '',
+      serves: pkg.serves || '',
+      preparation_time: pkg.preparation_time || '',
+      is_available: pkg.is_available !== undefined ? pkg.is_available : true,
+      image_url: pkg.image_url || ''
+    });
+    setImageUpload(null);
+  };
 
 
 
@@ -633,8 +637,8 @@ const FoodProviderDashboard = () => {
     setShowPackageForm(true);
   };
 
-  
-   
+
+
 
   const resetPackageForm = () => {
     setPackageFormData({
@@ -745,7 +749,7 @@ const FoodProviderDashboard = () => {
                 <SparklesIcon className="w-4 h-4 mr-2" />
                 Welcome back, {user?.business_name || user?.name || 'Chef'}!
               </div>
-             <h1 className="text-3xl font-bold text-white mb-2">Food Provider Dashboard</h1>
+              <h1 className="text-3xl font-bold text-white mb-2">Food Provider Dashboard</h1>
 
               <p className="text-xl opacity-90">Manage your restaurant, orders, and menu items</p>
             </div>
@@ -1308,13 +1312,29 @@ const FoodProviderDashboard = () => {
             ) : (
               filteredPackages.map((pkg) => (
                 <div key={pkg._id} className="bg-white rounded-xl shadow-sm overflow-hidden">
-                  {pkg.image_url && (
-                    <img
-                      src={pkg.image_url}
-                      alt={pkg.name}
-                      className="w-full h-48 object-cover"
-                    />
-                  )}
+                  <div className="w-full h-48 bg-gray-200 flex items-center justify-center">
+                    {pkg.image_url ? (
+                      <img
+                        src={pkg.image_url}
+                        alt={pkg.name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          console.log('Image failed to load:', pkg.image_url);
+                          e.target.style.display = 'none';
+                          e.target.nextSibling.style.display = 'flex';
+                        }}
+                      />
+                    ) : null}
+                    <div
+                      className="w-full h-full flex items-center justify-center text-gray-500"
+                      style={{ display: pkg.image_url ? 'none' : 'flex' }}
+                    >
+                      <div className="text-center">
+                        <PhotoIcon className="w-12 h-12 mx-auto mb-2 text-gray-400" />
+                        <p className="text-sm text-gray-400">No Image</p>
+                      </div>
+                    </div>
+                  </div>
                   <div className="p-6">
                     <div className="flex justify-between items-start mb-3">
                       <h3 className="text-lg font-semibold text-gray-900">{pkg.name}</h3>
@@ -1728,48 +1748,48 @@ const FoodProviderDashboard = () => {
               </div>
 
               {/* Image Upload Section */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Package Image
-                  </label>
-                  <div className="space-y-4">
-                    {(packageFormData.image_url || imageUpload) && (
-                      <div className="flex items-center space-x-4">
-                        <img
-                          src={imageUpload ? URL.createObjectURL(imageUpload) : packageFormData.image_url}
-                          alt="Preview"
-                          className="w-20 h-20 object-cover rounded-lg border"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPackageFormData({ ...packageFormData, image_url: '' });
-                            setImageUpload(null);
-                          }}
-                          className="text-red-600 hover:text-red-800 text-sm"
-                        >
-                          Remove Image
-                        </button>
-                      </div>
-                    )}
-                    <div className="flex space-x-4">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => setImageUpload(e.target.files[0])}
-                        className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Package Image
+                </label>
+                <div className="space-y-4">
+                  {(packageFormData.image_url || imageUpload) && (
+                    <div className="flex items-center space-x-4">
+                      <img
+                        src={imageUpload ? URL.createObjectURL(imageUpload) : packageFormData.image_url}
+                        alt="Preview"
+                        className="w-20 h-20 object-cover rounded-lg border"
                       />
-                      <span className="text-gray-400">or</span>
-                      <input
-                        type="url"
-                        value={packageFormData.image_url}
-                        onChange={(e) => setPackageFormData({ ...packageFormData, image_url: e.target.value })}
-                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                        placeholder="Enter image URL"
-                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPackageFormData({ ...packageFormData, image_url: '' });
+                          setImageUpload(null);
+                        }}
+                        className="text-red-600 hover:text-red-800 text-sm"
+                      >
+                        Remove Image
+                      </button>
                     </div>
+                  )}
+                  <div className="flex space-x-4">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setImageUpload(e.target.files[0])}
+                      className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
+                    />
+                    <span className="text-gray-400">or</span>
+                    <input
+                      type="url"
+                      value={packageFormData.image_url}
+                      onChange={(e) => setPackageFormData({ ...packageFormData, image_url: e.target.value })}
+                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                      placeholder="Enter image URL"
+                    />
                   </div>
                 </div>
+              </div>
 
               <div className="flex items-center gap-2">
                 <input

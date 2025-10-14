@@ -142,7 +142,11 @@ const EventManagerDashboard = () => {
       setLoading(true);
       const response = await api.get('/events/my/events');
       if (response.success) {
-        setEvents(response.data.events || []);
+        // Filter out cancelled/deleted events
+        const activeEvents = (response.data.events || []).filter(event =>
+          event.status !== 'cancelled' && event.is_active !== false
+        );
+        setEvents(activeEvents);
       }
     } catch (error) {
       console.error('Error fetching events:', error);
@@ -506,17 +510,28 @@ const EventManagerDashboard = () => {
   };
 
   const handleDeleteEvent = async (eventId) => {
-    if (!confirm('Are you sure you want to delete this event?')) return;
+    const event = events.find(e => e._id === eventId);
+    const confirmMessage = event
+      ? `Are you sure you want to delete "${event.title}"?\n\nThis will cancel the event and any pending bookings.`
+      : 'Are you sure you want to delete this event?';
+
+    if (!confirm(confirmMessage)) return;
 
     try {
+      console.log('Attempting to delete event with ID:', eventId);
       const response = await api.delete(`/events/${eventId}`);
+      console.log('Delete event response:', response);
+
       if (response.success) {
-        toast.success('Event deleted successfully!');
+        toast.success(response.message || 'Event deleted successfully!');
         fetchEvents();
+      } else {
+        console.error('Delete failed:', response.message);
+        toast.error(response.message || 'Failed to delete event');
       }
     } catch (error) {
       console.error('Error deleting event:', error);
-      toast.error('Failed to delete event');
+      toast.error(error.response?.data?.message || 'Failed to delete event');
     }
   };
 

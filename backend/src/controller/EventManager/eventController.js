@@ -859,12 +859,27 @@ export const deleteEvent = async (req, res, next) => {
     // Check if there are any bookings
     const bookingsCount = await EventBookingModel.countDocuments({ event_id: event._id });
     if (bookingsCount > 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Cannot delete event with active bookings'
+      // Instead of preventing deletion, we'll soft delete by marking as inactive
+      // and also cancel all pending bookings
+      await EventBookingModel.updateMany(
+        { event_id: event._id, status: 'pending' },
+        { status: 'cancelled', cancellation_reason: 'Event cancelled by manager' }
+      );
+
+      // Soft delete the event by marking it as inactive
+      await EventModel.findByIdAndUpdate(id, {
+        is_active: false,
+        status: 'cancelled',
+        deleted_at: new Date()
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: `Event cancelled successfully. ${bookingsCount} booking(s) were affected.`
       });
     }
 
+    // If no bookings, perform hard delete
     await event.deleteOne();
 
     res.status(200).json({
