@@ -92,7 +92,7 @@ const HeaderComponent = () => {
     { name: 'Home', href: '/', icon: HomeIcon },
     { name: 'Browse Food', href: '/browse/food', icon: null },
     { name: 'Browse Events', href: '/browse/events', icon: null },
-    { name: 'Browse Hotels', href: '/browse/hotels', icon: null },
+    // { name: 'Browse Hotels', href: '/browse/hotels', icon: null },
     { name: 'Browse Tours', href: '/browse/tours', icon: null },
     // { name: 'All Providers', href: '/providers', icon: MagnifyingGlassIcon },
     { name: 'About Us', href: '/about', icon: null },
