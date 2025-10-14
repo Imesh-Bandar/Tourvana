@@ -4,6 +4,7 @@ import { eventBookingAPI } from '../../services/api';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
 import GalleryManager from '../../components/Provider/GalleryManager';
+import EventMap from '../../components/EventManager/EventMap';
 import {
   PlusIcon,
   MagnifyingGlassIcon,
@@ -28,11 +29,10 @@ const EventManagerDashboard = () => {
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [showBookingDetails, setShowBookingDetails] = useState(false);
   const [showEventForm, setShowEventForm] = useState(false);
-  const [selectedEventId, setSelectedEventId] = useState(null); // Add this state
-  const [tickets, setTickets] = useState([]); // Add tickets state
-  const [selectedTicket, setSelectedTicket] = useState(null); // Add selected ticket state
-  const [showTicketForm, setShowTicketForm] = useState(false); // Add ticket form state
-  // Add this state after the existing ticket states
+  const [selectedEventId, setSelectedEventId] = useState(null);
+  const [tickets, setTickets] = useState([]);
+  const [selectedTicket, setSelectedTicket] = useState(null);
+  const [showTicketForm, setShowTicketForm] = useState(false);
   const [showTicketDetails, setShowTicketDetails] = useState(false);
   const [selectedTicketDetails, setSelectedTicketDetails] = useState(null);
 
@@ -40,8 +40,7 @@ const EventManagerDashboard = () => {
   const [imageUpload, setImageUpload] = useState(null);
   const [imageUploading, setImageUploading] = useState(false);
 
-
-  // Add ticket form data state
+  // Ticket form data state
   const [ticketFormData, setTicketFormData] = useState({
     ticket_name: '',
     ticket_type: 'general',
@@ -57,18 +56,112 @@ const EventManagerDashboard = () => {
     min_per_booking: 1
   });
 
-  // Add this function after the existing ticket functions
-  const handleViewTicket = async (ticketId) => {
+  // Event form data state
+  const [eventFormData, setEventFormData] = useState({
+    title: '',
+    description: '',
+    event_type: '',
+    location: '',
+    venue_name: '',
+    event_date: '',
+    start_time: '',
+    end_time: '',
+    duration_hours: '',
+    capacity: '',
+    price: '',
+    image_url: '',
+    is_active: true,
+    requirements: '',
+    age_restrictions: '',
+    is_virtual: false,
+    virtual_event_link: '',
+    registration_deadline: '',
+    cancellation_policy: ''
+  });
+
+  // Stats
+  const [stats, setStats] = useState({
+    totalBookings: 0,
+    pendingBookings: 0,
+    confirmedBookings: 0,
+    totalRevenue: 0
+  });
+
+  useEffect(() => {
+    if (activeTab === 'bookings') {
+      fetchBookings();
+    } else if (activeTab === 'events') {
+      fetchEvents();
+    } else if (activeTab === 'tickets' && selectedEventId) {
+      fetchTickets();
+    }
+  }, [activeTab, selectedStatus, selectedEventId]);
+
+  // Debug modal state changes
+  useEffect(() => {
+    console.log('Modal state changed:', { showBookingDetails, selectedBooking: selectedBooking?._id });
+  }, [showBookingDetails, selectedBooking]);
+
+  const fetchTickets = async () => {
+    if (!selectedEventId) return;
+
     try {
-      const response = await api.get(`/event-manager/tickets/${ticketId}/view`);
+      setLoading(true);
+      const response = await api.get(`/event-manager/tickets/event/${selectedEventId}`);
       if (response.success) {
-        setSelectedTicketDetails(response.data);
-        setShowTicketDetails(true);
+        setTickets(response.data.tickets || []);
       }
     } catch (error) {
-      console.error('Error viewing ticket:', error);
-      alert('Failed to load ticket details');
+      console.error('Error fetching tickets:', error);
+      toast.error('Failed to fetch tickets');
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const fetchBookings = async () => {
+    try {
+      setLoading(true);
+      const params = selectedStatus !== 'all' ? { status: selectedStatus } : {};
+      const response = await eventBookingAPI.getManagerBookings(params);
+
+      if (response.success) {
+        setBookings(response.data.bookings);
+        calculateStats(response.data.bookings);
+      }
+    } catch (error) {
+      console.error('Error fetching bookings:', error);
+      toast.error('Failed to fetch bookings');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchEvents = async () => {
+    try {
+      setLoading(true);
+      const response = await api.get('/events/my/events');
+      if (response.success) {
+        setEvents(response.data.events || []);
+      }
+    } catch (error) {
+      console.error('Error fetching events:', error);
+      toast.error('Failed to fetch events');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const calculateStats = (bookingsList) => {
+    const stats = {
+      totalBookings: bookingsList.length,
+      pendingBookings: bookingsList.filter(b => b.status === 'pending').length,
+      confirmedBookings: bookingsList.filter(b => b.status === 'confirmed').length,
+      totalRevenue: bookingsList
+        .filter(b => b.status === 'confirmed' || b.status === 'completed')
+        .reduce((sum, b) => sum + (b.total_amount || 0), 0)
+    };
+    setStats(stats);
   };
 
   const handleImageUpload = async (file) => {
@@ -110,113 +203,20 @@ const EventManagerDashboard = () => {
     }
   };
 
-
-  // Single eventFormData declaration with complete structure
-  const [eventFormData, setEventFormData] = useState({
-    title: '',
-    description: '',
-    event_type: '',
-    location: '',
-    event_date: '',
-    event_time: '',
-    duration_hours: '',
-    capacity: '',
-    price: '',
-    image_url: '',
-    is_active: true,
-    requirements: '',
-    age_restrictions: ''
-  });
-
-  // Stats
-  const [stats, setStats] = useState({
-    totalBookings: 0,
-    pendingBookings: 0,
-    confirmedBookings: 0,
-    totalRevenue: 0
-  });
-
-  useEffect(() => {
-    if (activeTab === 'bookings') {
-      fetchBookings();
-    } else if (activeTab === 'events') {
-      fetchEvents();
-    } else if (activeTab === 'tickets' && selectedEventId) {
-      fetchTickets();
-    }
-  }, [activeTab, selectedStatus, selectedEventId]);
-
-
-
-
-  // Add fetchTickets function
-  const fetchTickets = async () => {
-    if (!selectedEventId) return;
-
+  // Ticket Management Functions
+  const handleViewTicket = async (ticketId) => {
     try {
-      setLoading(true);
-      const response = await api.get(`/event-manager/tickets/event/${selectedEventId}`);
+      const response = await api.get(`/event-manager/tickets/${ticketId}/view`);
       if (response.success) {
-        setTickets(response.data.tickets || []);
+        setSelectedTicketDetails(response.data);
+        setShowTicketDetails(true);
       }
     } catch (error) {
-      console.error('Error fetching tickets:', error);
-    } finally {
-      setLoading(false);
+      console.error('Error viewing ticket:', error);
+      toast.error('Failed to load ticket details');
     }
   };
 
-
-
-
-
-  const fetchBookings = async () => {
-    try {
-      setLoading(true);
-      const params = selectedStatus !== 'all' ? { status: selectedStatus } : {};
-      const response = await eventBookingAPI.getManagerBookings(params);
-
-      if (response.success) {
-        setBookings(response.data.bookings);
-        calculateStats(response.data.bookings);
-      }
-    } catch (error) {
-      console.error('Error fetching bookings:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchEvents = async () => {
-    try {
-      setLoading(true);
-      // Fix: Update the API endpoint path to match the backend route
-      const response = await api.get('/events/my/events'); // Updated endpoint path
-      if (response.success) {
-        setEvents(response.data.events || []);
-      }
-    } catch (error) {
-      console.error('Error fetching events:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const calculateStats = (bookingsList) => {
-    const stats = {
-      totalBookings: bookingsList.length,
-      pendingBookings: bookingsList.filter(b => b.status === 'pending').length,
-      confirmedBookings: bookingsList.filter(b => b.status === 'confirmed').length,
-      totalRevenue: bookingsList
-        .filter(b => b.status === 'confirmed' || b.status === 'completed')
-        .reduce((sum, b) => sum + (b.total_amount || 0), 0)
-    };
-    setStats(stats);
-  };
-
-
-
-  // Add ticket management functions
   const handleCreateTicket = () => {
     setSelectedTicket(null);
     setTicketFormData({
@@ -236,8 +236,6 @@ const EventManagerDashboard = () => {
     setShowTicketForm(true);
   };
 
-
-  //edit button of ticket
   const handleEditTicket = (ticket) => {
     setSelectedTicket(ticket);
     setTicketFormData({
@@ -257,22 +255,20 @@ const EventManagerDashboard = () => {
     setShowTicketForm(true);
   };
 
-  //delete button of ticket
   const handleDeleteTicket = async (ticketId) => {
     if (!confirm('Are you sure you want to delete this ticket?')) return;
 
     try {
       const response = await api.delete(`/event-manager/tickets/${ticketId}`);
       if (response.success) {
-        alert('Ticket deleted successfully!');
+        toast.success('Ticket deleted successfully!');
         fetchTickets();
       }
     } catch (error) {
       console.error('Error deleting ticket:', error);
-      alert('Failed to delete ticket');
+      toast.error('Failed to delete ticket');
     }
   };
-
 
   const handleSaveTicket = async (formData) => {
     try {
@@ -297,13 +293,13 @@ const EventManagerDashboard = () => {
       }
 
       if (response.success) {
-        alert(`Ticket ${selectedTicket ? 'updated' : 'created'} successfully!`);
+        toast.success(`Ticket ${selectedTicket ? 'updated' : 'created'} successfully!`);
         setShowTicketForm(false);
         fetchTickets();
       }
     } catch (error) {
       console.error('Error saving ticket:', error);
-      alert('Failed to save ticket');
+      toast.error('Failed to save ticket');
     } finally {
       setLoading(false);
     }
@@ -313,62 +309,79 @@ const EventManagerDashboard = () => {
     try {
       const response = await api.patch(`/event-manager/tickets/${ticketId}/toggle-availability`);
       if (response.success) {
-        alert('Ticket availability updated!');
+        toast.success('Ticket availability updated!');
         fetchTickets();
       }
     } catch (error) {
       console.error('Error toggling ticket availability:', error);
-      alert('Failed to update ticket availability');
+      toast.error('Failed to update ticket availability');
     }
   };
 
-
-  // Update the handleTicketsClick function
   const handleTicketsClick = (eventId) => {
     setSelectedEventId(eventId);
     setActiveTab('tickets');
   };
 
-
-
-
-
+  // Booking Management Functions
   const handleAcceptBooking = async (bookingId) => {
-    if (!confirm('Accept this booking?')) return;
+    const booking = bookings.find(b => b._id === bookingId);
+    if (!booking) return;
+
+    const confirmMessage = `Accept booking for ${booking.contact_name}?\n\nEvent: ${booking.event_id?.title || 'N/A'}\nTickets: ${booking.number_of_tickets}\nAmount: $${booking.total_amount?.toFixed(2) || '0.00'}`;
+
+    if (!confirm(confirmMessage)) return;
 
     try {
+      setLoading(true);
       const response = await eventBookingAPI.updateStatus(bookingId, {
         status: 'confirmed',
-        manager_response: 'Your booking has been confirmed! We look forward to seeing you at the event.'
+        manager_response: 'Your booking has been confirmed! We look forward to seeing you at the event. Please arrive 15 minutes before the event starts.'
       });
 
       if (response.success) {
-        alert('Booking accepted successfully!');
+        toast.success(`Booking accepted for ${booking.contact_name}!`);
         fetchBookings();
+      } else {
+        toast.error(response.message || 'Failed to accept booking');
       }
     } catch (error) {
       console.error('Error accepting booking:', error);
-      alert('Failed to accept booking');
+      toast.error('Failed to accept booking');
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleRejectBooking = async (bookingId) => {
-    const reason = prompt('Please enter reason for rejection:');
-    if (!reason) return;
+    const booking = bookings.find(b => b._id === bookingId);
+    if (!booking) return;
+
+    const reason = prompt(`Please enter reason for rejecting ${booking.contact_name}'s booking:\n\nEvent: ${booking.event_id?.title || 'N/A'}\nTickets: ${booking.number_of_tickets}\nAmount: $${booking.total_amount?.toFixed(2) || '0.00'}`);
+
+    if (!reason || reason.trim() === '') {
+      toast.error('Rejection reason is required');
+      return;
+    }
 
     try {
+      setLoading(true);
       const response = await eventBookingAPI.updateStatus(bookingId, {
         status: 'rejected',
-        manager_response: reason
+        manager_response: `Booking rejected: ${reason.trim()}`
       });
 
       if (response.success) {
-        alert('Booking rejected');
+        toast.success(`Booking rejected for ${booking.contact_name}`);
         fetchBookings();
+      } else {
+        toast.error(response.message || 'Failed to reject booking');
       }
     } catch (error) {
       console.error('Error rejecting booking:', error);
-      alert('Failed to reject booking');
+      toast.error('Failed to reject booking');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -379,28 +392,184 @@ const EventManagerDashboard = () => {
       const response = await eventBookingAPI.checkIn(bookingId);
 
       if (response.success) {
-        alert('Attendee checked in successfully!');
+        toast.success('Attendee checked in successfully!');
         fetchBookings();
       }
     } catch (error) {
       console.error('Error checking in:', error);
-      alert('Failed to check in attendee');
+      toast.error('Failed to check in attendee');
     }
   };
 
   const viewBookingDetails = async (bookingId) => {
     try {
+      console.log('Fetching booking details for ID:', bookingId);
       const response = await eventBookingAPI.getBookingDetails(bookingId);
+      console.log('Booking details response:', response);
+
       if (response.success) {
         setSelectedBooking(response.data.booking);
         setShowBookingDetails(true);
+        console.log('Booking details modal opened');
+      } else {
+        console.error('API response not successful:', response);
+        toast.error(response.message || 'Failed to load booking details');
       }
     } catch (error) {
       console.error('Error fetching booking details:', error);
-      alert('Failed to load booking details');
+      toast.error('Failed to load booking details');
     }
   };
 
+  // Event Management Functions
+  const handleCreateEvent = () => {
+    setSelectedEvent(null);
+    setEventFormData({
+      title: '',
+      description: '',
+      event_type: '',
+      location: '',
+      venue_name: '',
+      event_date: '',
+      start_time: '',
+      end_time: '',
+      duration_hours: '',
+      capacity: '',
+      price: '',
+      image_url: '',
+      is_active: true,
+      requirements: '',
+      age_restrictions: '',
+      is_virtual: false,
+      virtual_event_link: '',
+      registration_deadline: '',
+      cancellation_policy: ''
+    });
+    setShowEventForm(true);
+  };
+
+  const handleEditEvent = (event) => {
+    setSelectedEvent(event);
+
+    let eventDate = '';
+    let eventTime = '';
+
+    if (event.event_date) {
+      try {
+        const date = new Date(event.event_date);
+        if (!isNaN(date.getTime())) {
+          eventDate = date.toISOString().split('T')[0];
+          const hours = date.getHours().toString().padStart(2, '0');
+          const minutes = date.getMinutes().toString().padStart(2, '0');
+          eventTime = `${hours}:${minutes}`;
+        }
+      } catch (error) {
+        console.error("Error parsing date:", error);
+      }
+    }
+
+    let registrationDeadline = '';
+    if (event.registration_deadline) {
+      try {
+        const date = new Date(event.registration_deadline);
+        if (!isNaN(date.getTime())) {
+          registrationDeadline = date.toISOString().split('T')[0];
+        }
+      } catch (error) {
+        console.error("Error parsing registration deadline:", error);
+      }
+    }
+
+    setEventFormData({
+      title: event.title || '',
+      description: event.description || '',
+      event_type: event.event_type || '',
+      location: event.location || '',
+      venue_name: event.venue_name || '',
+      event_date: eventDate,
+      start_time: event.start_time || eventTime,
+      end_time: event.end_time || '',
+      duration_hours: event.duration ? Math.floor(event.duration / 60) : '',
+      capacity: event.capacity || '',
+      price: event.ticket_price || event.price || '',
+      image_url: event.cover_image || event.image_url || '',
+      is_active: event.is_active !== undefined ? event.is_active : (event.status === 'published'),
+      requirements: event.requirements || '',
+      age_restrictions: event.age_restrictions || '',
+      is_virtual: event.is_virtual || false,
+      virtual_event_link: event.virtual_event_link || '',
+      registration_deadline: registrationDeadline,
+      cancellation_policy: event.cancellation_policy || ''
+    });
+
+    setShowEventForm(true);
+  };
+
+  const handleDeleteEvent = async (eventId) => {
+    if (!confirm('Are you sure you want to delete this event?')) return;
+
+    try {
+      const response = await api.delete(`/events/${eventId}`);
+      if (response.success) {
+        toast.success('Event deleted successfully!');
+        fetchEvents();
+      }
+    } catch (error) {
+      console.error('Error deleting event:', error);
+      toast.error('Failed to delete event');
+    }
+  };
+
+  const handleSaveEvent = async (formData) => {
+    try {
+      setLoading(true);
+
+      const eventData = {
+        title: formData.title,
+        description: formData.description,
+        event_type: formData.event_type,
+        location: formData.location,
+        venue_name: formData.venue_name,
+        event_date: formData.event_date,
+        start_time: formData.start_time,
+        end_time: formData.end_time,
+        duration_hours: parseInt(formData.duration_hours) || 0,
+        capacity: parseInt(formData.capacity) || 1,
+        price: parseFloat(formData.price) || 0,
+        image_url: formData.image_url,
+        is_active: formData.is_active,
+        requirements: formData.requirements,
+        age_restrictions: formData.age_restrictions,
+        is_virtual: formData.is_virtual,
+        virtual_event_link: formData.virtual_event_link,
+        registration_deadline: formData.registration_deadline,
+        cancellation_policy: formData.cancellation_policy
+      };
+
+      let response;
+      if (selectedEvent) {
+        response = await api.put(`/events/${selectedEvent._id}`, eventData);
+      } else {
+        response = await api.post('/events/', eventData);
+      }
+
+      if (response.success) {
+        toast.success(`Event ${selectedEvent ? 'updated' : 'created'} successfully!`);
+        setShowEventForm(false);
+        fetchEvents();
+        setSelectedEvent(null);
+      } else {
+        toast.error(response.message || 'Failed to save event');
+      }
+    } catch (error) {
+      console.error('Error saving event:', error);
+      toast.error(error.message || 'Failed to save event');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Utility Functions
   const filteredBookings = bookings.filter(booking =>
     booking.tourist_id?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     booking.booking_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -451,7 +620,7 @@ const EventManagerDashboard = () => {
       await api.reports.downloadEventManagerReportPDF(params);
     } catch (error) {
       console.error('Error downloading report:', error);
-      alert('Failed to download report');
+      toast.error('Failed to download report');
     }
   };
 
@@ -460,123 +629,11 @@ const EventManagerDashboard = () => {
       await api.reports.exportEventTicketOrders(eventId, 'pdf');
     } catch (error) {
       console.error('Error downloading ticket list:', error);
-      alert('Failed to download ticket list');
+      toast.error('Failed to download ticket list');
     }
   };
 
-  const handleCreateEvent = () => {
-    setSelectedEvent(null);
-    setEventFormData({
-      title: '',
-      description: '',
-      event_type: '',
-      location: '',
-      event_date: '',
-      event_time: '',
-      duration_hours: '',
-      capacity: '',
-      price: '',
-      image_url: '',
-      is_active: true,
-      requirements: '',
-      age_restrictions: ''
-    });
-    setShowEventForm(true);
-  };
-
-  const handleEditEvent = (event) => {
-    setSelectedEvent(event);
-
-    // Safely handle date formatting
-    let eventDate = '';
-    let eventTime = '';
-
-    if (event.event_date) {
-      try {
-        const date = new Date(event.event_date);
-        if (!isNaN(date.getTime())) {
-          // Valid date, format it
-          eventDate = date.toISOString().split('T')[0];
-
-          // Extract time if available
-          const hours = date.getHours().toString().padStart(2, '0');
-          const minutes = date.getMinutes().toString().padStart(2, '0');
-          eventTime = `${hours}:${minutes}`;
-        }
-      } catch (error) {
-        console.error("Error parsing date:", error);
-      }
-    }
-
-    setEventFormData({
-      title: event.title || '',
-      description: event.description || '',
-      event_type: event.event_type || '',
-      location: event.location || '',
-      event_date: eventDate,
-      event_time: eventTime || event.event_time || '',
-      duration_hours: event.duration_hours || '',
-      capacity: event.capacity || '',
-      price: event.price || '',
-      image_url: event.image_url || '',
-      is_active: event.is_active !== undefined ? event.is_active : true,
-
-    });
-
-    setShowEventForm(true);
-  };
-
-  const handleDeleteEvent = async (eventId) => {
-    if (!confirm('Are you sure you want to delete this event?')) return;
-
-    try {
-      // Fix: Update the API endpoint path
-      const response = await api.delete(`/events/${eventId}`);
-      if (response.success) {
-        alert('Event deleted successfully!');
-        fetchEvents();
-      }
-    } catch (error) {
-      console.error('Error deleting event:', error);
-      alert('Failed to delete event');
-    }
-  };
-
-  const handleSaveEvent = async (formData) => {
-    // Fix: Remove e.preventDefault() as it's now called in the child component
-    try {
-      setLoading(true);
-
-      const eventData = {
-        ...formData,
-        price: parseFloat(formData.price) || 0,
-        capacity: parseInt(formData.capacity) || 0,
-        duration_hours: parseInt(formData.duration_hours) || 0,
-        event_date: new Date(formData.event_date + 'T' + (formData.event_time || '12:00')).toISOString()
-      };
-
-      let response;
-      if (selectedEvent) {
-        // Fix: Update the API endpoint path
-        response = await api.put(`/events/${selectedEvent._id}`, eventData);
-      } else {
-        // Fix: Update the API endpoint path
-        response = await api.post('/events/', eventData);
-      }
-
-      if (response.success) {
-        alert(`Event ${selectedEvent ? 'updated' : 'created'} successfully!`);
-        setShowEventForm(false);
-        fetchEvents();
-      }
-    } catch (error) {
-      console.error('Error saving event:', error);
-      alert('Failed to save event');
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // MAIN JSX RETURN - Copy this after Part 1
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       {/* Header */}
@@ -672,6 +729,15 @@ const EventManagerDashboard = () => {
                 }`}
             >
               Tickets
+            </button>
+            <button
+              onClick={() => setActiveTab('map')}
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'map'
+                ? 'border-orange-500 text-orange-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+            >
+              Event Map
             </button>
             <button
               onClick={() => setActiveTab('gallery')}
@@ -896,9 +962,9 @@ const EventManagerDashboard = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
                 {filteredEvents.map((event) => (
                   <div key={event._id} className="border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
-                    {event.image_url && (
+                    {event.cover_image && (
                       <img
-                        src={event.image_url}
+                        src={event.cover_image}
                         alt={event.title}
                         className="w-full h-48 object-cover"
                       />
@@ -906,9 +972,7 @@ const EventManagerDashboard = () => {
                     <div className="p-4">
                       <div className="flex justify-between items-start mb-2">
                         <h3 className="text-lg font-semibold text-gray-900">{event.title}</h3>
-                        <span className={`px-2 py-1 rounded-full text-xs font-semibold ${event.is_active
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
+                        <span className={`px-2 py-1 rounded-full text-xs font-semibold ${event.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                           }`}>
                           {event.is_active ? 'Active' : 'Inactive'}
                         </span>
@@ -922,42 +986,19 @@ const EventManagerDashboard = () => {
                           {formatDate(event.event_date)}
                         </span>
                         <span className="text-lg font-bold text-orange-600">
-                          ${event.price || 0}
+                          ${event.ticket_price || 0}
                         </span>
                       </div>
 
                       <div className="flex justify-between items-center mb-3">
                         <span className="text-sm text-gray-500">
-                          {event.registered_count || 0}/{event.capacity} registered
+                          {event.sold_tickets || 0}/{event.capacity} registered
                         </span>
                         <span className="text-sm text-gray-500 capitalize">
                           {event.event_type}
                         </span>
                       </div>
 
-                      {/* <div className="flex gap-2 mb-3">
-                        <button
-                          onClick={() => handleEditEvent(event)}
-                          className="flex-1 px-3 py-2 bg-blue-500 text-white text-sm rounded-lg hover:bg-blue-600 flex items-center justify-center gap-1"
-                        >
-                          <PencilIcon className="w-4 h-4" />
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleTicketsClick(event._id)}
-                          className="flex-1 px-3 py-2 bg-purple-500 text-white text-sm rounded-lg hover:bg-purple-600 flex items-center justify-center gap-1"
-                        >
-                          Tickets
-                        </button>
-                        <button
-                          onClick={() => handleDeleteEvent(event._id)}
-                          className="px-3 py-2 bg-red-500 text-white text-sm rounded-lg hover:bg-red-600 flex items-center justify-center"
-                        >
-                          <TrashIcon className="w-4 h-4" />
-                        </button>
-                      </div> */}
-
-                      {/* EVNET ACTION BUTTONS */}
                       <div className="flex gap-2 mb-3">
                         <button
                           onClick={() => handleEditEvent(event)}
@@ -966,7 +1007,6 @@ const EventManagerDashboard = () => {
                           <PencilIcon className="w-4 h-4" />
                           Edit
                         </button>
-                        {/* Ticket button */}
                         <button
                           onClick={() => handleTicketsClick(event._id)}
                           className="flex-1 px-3 py-2 bg-purple-500 text-white text-sm rounded-lg hover:bg-purple-600 flex items-center justify-center gap-1"
@@ -982,7 +1022,6 @@ const EventManagerDashboard = () => {
                       </div>
                     </div>
                   </div>
-
                 ))}
               </div>
             )}
@@ -1141,6 +1180,19 @@ const EventManagerDashboard = () => {
         </div>
       )}
 
+      {/* Map Tab */}
+      {activeTab === 'map' && (
+        <EventMap
+          events={events}
+          onEventSelect={(event) => {
+            // Set selected event and switch to events tab to show details
+            setSelectedEvent(event);
+            setActiveTab('events');
+            toast.success(`Selected event: ${event.title}`);
+          }}
+        />
+      )}
+
       {/* Gallery Tab */}
       {activeTab === 'gallery' && (
         <div className="bg-white rounded-xl shadow-sm p-6">
@@ -1173,7 +1225,50 @@ const EventManagerDashboard = () => {
                   <label className="text-sm font-medium text-gray-500">Status</label>
                   <p><span className={getStatusBadgeClass(selectedBooking.status)}>{selectedBooking.status}</span></p>
                 </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Booking Date</label>
+                  <p className="text-gray-900">{new Date(selectedBooking.createdAt).toLocaleDateString()}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-500">Payment Status</label>
+                  <p className="text-gray-900">{selectedBooking.payment_status || 'Pending'}</p>
+                </div>
               </div>
+
+              {/* Event Information */}
+              {selectedBooking.event_id && (
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Event Information</h3>
+                  <div className="bg-gray-50 rounded-lg p-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-gray-500">Event Title</label>
+                        <p className="text-gray-900 font-medium">{selectedBooking.event_id.title || 'N/A'}</p>
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-gray-500">Event Date</label>
+                        <p className="text-gray-900">{selectedBooking.event_id.event_date ? new Date(selectedBooking.event_id.event_date).toLocaleDateString() : 'N/A'}</p>
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-gray-500">Start Time</label>
+                        <p className="text-gray-900">{selectedBooking.event_id.start_time || 'N/A'}</p>
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-gray-500">Location</label>
+                        <p className="text-gray-900">{selectedBooking.event_id.location || 'N/A'}</p>
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-gray-500">Venue</label>
+                        <p className="text-gray-900">{selectedBooking.event_id.venue_name || 'N/A'}</p>
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-gray-500">Event Type</label>
+                        <p className="text-gray-900">{selectedBooking.event_id.event_type || 'N/A'}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Customer Info */}
               <div>
@@ -1193,22 +1288,67 @@ const EventManagerDashboard = () => {
                   </div>
                   <div>
                     <label className="text-sm font-medium text-gray-500">Tickets</label>
-                    <p className="text-gray-900">{selectedBooking.number_of_tickets} × {selectedBooking.ticket_type}</p>
+                    <p className="text-gray-900">{selectedBooking.number_of_tickets} × {selectedBooking.ticket_type || 'General'}</p>
                   </div>
                 </div>
               </div>
 
-              {/* Attendees */}
+              {/* Attendees Information */}
               {selectedBooking.attendees && selectedBooking.attendees.length > 0 && (
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Attendees</h3>
-                  <div className="space-y-2">
-                    {selectedBooking.attendees.map((attendee, index) => (
-                      <div key={index} className="flex items-center gap-4 p-3 bg-gray-50 rounded-lg">
-                        <span className="font-medium text-gray-900">{attendee.name}</span>
-                        {attendee.email && <span className="text-sm text-gray-500">{attendee.email}</span>}
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Attendees Information</h3>
+                  <div className="bg-gray-50 rounded-lg p-4">
+                    <div className="space-y-3">
+                      {selectedBooking.attendees.map((attendee, index) => (
+                        <div key={index} className="border-b border-gray-200 pb-3 last:border-b-0">
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <label className="text-sm font-medium text-gray-500">Name</label>
+                              <p className="text-gray-900">{attendee.name}</p>
+                            </div>
+                            <div>
+                              <label className="text-sm font-medium text-gray-500">Email</label>
+                              <p className="text-gray-900">{attendee.email}</p>
+                            </div>
+                            <div>
+                              <label className="text-sm font-medium text-gray-500">Age</label>
+                              <p className="text-gray-900">{attendee.age || 'N/A'}</p>
+                            </div>
+                            <div>
+                              <label className="text-sm font-medium text-gray-500">Special Requirements</label>
+                              <p className="text-gray-900">{attendee.special_requirements || 'None'}</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Special Requests & Requirements */}
+              {(selectedBooking.special_requests || selectedBooking.dietary_requirements || selectedBooking.accessibility_needs) && (
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Special Requests & Requirements</h3>
+                  <div className="bg-yellow-50 rounded-lg p-4">
+                    {selectedBooking.special_requests && (
+                      <div className="mb-3">
+                        <label className="text-sm font-medium text-gray-500">Special Requests</label>
+                        <p className="text-gray-900">{selectedBooking.special_requests}</p>
                       </div>
-                    ))}
+                    )}
+                    {selectedBooking.dietary_requirements && selectedBooking.dietary_requirements.length > 0 && (
+                      <div className="mb-3">
+                        <label className="text-sm font-medium text-gray-500">Dietary Requirements</label>
+                        <p className="text-gray-900">{Array.isArray(selectedBooking.dietary_requirements) ? selectedBooking.dietary_requirements.join(', ') : selectedBooking.dietary_requirements}</p>
+                      </div>
+                    )}
+                    {selectedBooking.accessibility_needs && selectedBooking.accessibility_needs.length > 0 && (
+                      <div>
+                        <label className="text-sm font-medium text-gray-500">Accessibility Needs</label>
+                        <p className="text-gray-900">{Array.isArray(selectedBooking.accessibility_needs) ? selectedBooking.accessibility_needs.join(', ') : selectedBooking.accessibility_needs}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -1292,7 +1432,6 @@ const EventManagerDashboard = () => {
         />
       )}
 
-
       {/* Ticket Form Modal */}
       {showTicketForm && (
         <TicketForm
@@ -1309,281 +1448,239 @@ const EventManagerDashboard = () => {
           onClose={() => setShowTicketDetails(false)}
         />
       )}
-
-
     </div>
   );
 };
 
+// EventForm Component
+const EventForm = ({ event, onSave, onCancel, imageUpload, setImageUpload, imageUploading, handleImageUpload }) => {
+  const [formData, setFormData] = useState({
+    title: event?.title || '',
+    description: event?.description || '',
+    event_date: event?.event_date ? new Date(event.event_date).toISOString().split('T')[0] : '',
+    start_time: event?.start_time || '',
+    end_time: event?.end_time || '',
+    location: event?.location || '',
+    venue_name: event?.venue_name || '',
+    event_type: event?.event_type || '',
+    capacity: event?.capacity || 1,
+    price: event?.ticket_price || event?.price || '',
+    image_url: event?.cover_image || event?.image_url || '',
+    is_active: event?.is_active !== undefined ? event.is_active : (event?.status === 'published'),
+    requirements: event?.requirements || '',
+    age_restrictions: event?.age_restrictions || '',
+    duration_hours: event?.duration ? Math.floor(event.duration / 60) : '',
+    is_virtual: event?.is_virtual || false,
+    virtual_event_link: event?.virtual_event_link || '',
+    registration_deadline: event?.registration_deadline ? new Date(event.registration_deadline).toISOString().split('T')[0] : '',
+    cancellation_policy: event?.cancellation_policy || ''
+  });
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-// Ticket Details Modal Component
-const TicketDetailsModal = ({ ticketDetails, onClose }) => {
-  const { ticket, statistics, event } = ticketDetails;
+    let imageUrl = formData.image_url;
 
-  const formatDate = (dateString) => {
-    if (!dateString) return 'Not set';
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    if (imageUpload) {
+      imageUrl = await handleImageUpload(imageUpload);
+      if (!imageUrl) return;
+    }
+
+    const eventData = {
+      ...formData,
+      image_url: imageUrl,
+      price: parseFloat(formData.price) || 0,
+      capacity: parseInt(formData.capacity) || 1,
+      duration_hours: parseInt(formData.duration_hours) || 0
+    };
+
+    onSave(eventData);
   };
 
-  const formatPrice = (price) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD'
-    }).format(price);
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value
+    }));
   };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
       <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         <div className="p-6">
-          {/* Header */}
           <div className="flex justify-between items-start mb-6">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">{ticket.ticket_name}</h2>
-              <p className="text-gray-600">Ticket Details & Statistics</p>
-            </div>
-            <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 text-2xl"
-            >
-              ×
-            </button>
+            <h2 className="text-2xl font-bold text-gray-900">
+              {event ? 'Edit Event' : 'Create New Event'}
+            </h2>
+            <button onClick={onCancel} className="text-gray-400 hover:text-gray-600 text-2xl">×</button>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Left Column - Ticket Information */}
-            <div className="space-y-6">
-              {/* Basic Information */}
-              <div className="bg-gray-50 rounded-lg p-4">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Basic Information</h3>
-                <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Ticket Name:</span>
-                    <span className="font-medium text-gray-900">{ticket.ticket_name}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Type:</span>
-                    <span className="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800 capitalize">
-                      {ticket.ticket_type.replace('_', ' ')}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Price:</span>
-                    <span className="font-bold text-orange-600">{formatPrice(ticket.price)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Status:</span>
-                    <span className={`px-2 py-1 text-xs font-semibold rounded-full ${ticket.is_active
-                        ? 'bg-green-100 text-green-800'
-                        : 'bg-red-100 text-red-800'
-                      }`}>
-                      {ticket.is_active ? 'Active' : 'Inactive'}
-                    </span>
-                  </div>
-                </div>
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Event Title *</label>
+                <input type="text" name="title" value={formData.title} onChange={handleChange} required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
               </div>
 
-              {/* Event Information */}
-              <div className="bg-gray-50 rounded-lg p-4">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Event Information</h3>
-                <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Event:</span>
-                    <span className="font-medium text-gray-900">{event?.title}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Location:</span>
-                    <span className="font-medium text-gray-900">{event?.location}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Event Date:</span>
-                    <span className="font-medium text-gray-900">{formatDate(event?.event_date)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Type:</span>
-                    <span className="font-medium text-gray-900 capitalize">{event?.event_type}</span>
-                  </div>
-                </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Description *</label>
+                <textarea name="description" value={formData.description} onChange={handleChange} required rows="3"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
               </div>
 
-              {/* Availability */}
-              <div className="bg-gray-50 rounded-lg p-4">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Availability</h3>
-                <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Available From:</span>
-                    <span className="font-medium text-gray-900">{formatDate(ticket.available_from)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Available Until:</span>
-                    <span className="font-medium text-gray-900">{formatDate(ticket.available_until)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Min per Booking:</span>
-                    <span className="font-medium text-gray-900">{ticket.min_per_booking}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Max per Booking:</span>
-                    <span className="font-medium text-gray-900">{ticket.max_per_booking}</span>
-                  </div>
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Event Date *</label>
+                <input type="date" name="event_date" value={formData.event_date} onChange={handleChange} required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
               </div>
-            </div>
 
-            {/* Right Column - Statistics and Details */}
-            <div className="space-y-6">
-              {/* Sales Statistics */}
-              <div className="bg-gradient-to-r from-orange-50 to-orange-100 rounded-lg p-4">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Sales Statistics</h3>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Start Time *</label>
+                <input type="time" name="start_time" value={formData.start_time} onChange={handleChange} required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">End Time</label>
+                <input type="time" name="end_time" value={formData.end_time} onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Duration (hours)</label>
+                <input type="number" name="duration_hours" value={formData.duration_hours} onChange={handleChange} min="0" step="0.5"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Location *</label>
+                <input type="text" name="location" value={formData.location} onChange={handleChange} required placeholder="City or Address"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Venue Name</label>
+                <input type="text" name="venue_name" value={formData.venue_name} onChange={handleChange} placeholder="e.g., Convention Center"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Event Type *</label>
+                <select name="event_type" value={formData.event_type} onChange={handleChange} required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500">
+                  <option value="">Select Type</option>
+                  <option value="concert">Concert</option>
+                  <option value="festival">Festival</option>
+                  <option value="conference">Conference</option>
+                  <option value="workshop">Workshop</option>
+                  <option value="sports">Sports</option>
+                  <option value="art">Art Exhibition</option>
+                  <option value="food">Food & Dining</option>
+                  <option value="cultural">Cultural</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Capacity *</label>
+                <input type="number" name="capacity" value={formData.capacity} onChange={handleChange} min="1" required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Ticket Price ($)</label>
+                <input type="number" name="price" value={formData.price} onChange={handleChange} min="0" step="0.01" placeholder="Leave 0 for free events"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Registration Deadline</label>
+                <input type="date" name="registration_deadline" value={formData.registration_deadline} onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Requirements</label>
+                <input type="text" name="requirements" value={formData.requirements} onChange={handleChange} placeholder="e.g., Valid ID, Vaccination card"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Age Restrictions</label>
+                <input type="text" name="age_restrictions" value={formData.age_restrictions} onChange={handleChange} placeholder="e.g., 18+, All ages"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" name="is_virtual" checked={formData.is_virtual} onChange={handleChange}
+                    className="rounded border-gray-300 text-orange-600 focus:ring-orange-500" />
+                  <span className="text-sm font-medium text-gray-700">This is a virtual event</span>
+                </label>
+              </div>
+
+              {formData.is_virtual && (
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Virtual Event Link</label>
+                  <input type="url" name="virtual_event_link" value={formData.virtual_event_link} onChange={handleChange} placeholder="https://zoom.us/j/..."
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                </div>
+              )}
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Cancellation Policy</label>
+                <textarea name="cancellation_policy" value={formData.cancellation_policy} onChange={handleChange} rows="2"
+                  placeholder="Describe your refund and cancellation policy"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Event Cover Image</label>
                 <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Total Quantity:</span>
-                    <span className="text-2xl font-bold text-gray-900">{statistics.total_quantity}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Sold:</span>
-                    <span className="text-2xl font-bold text-green-600">{statistics.sold_count}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Available:</span>
-                    <span className="text-2xl font-bold text-blue-600">{statistics.available_quantity}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Sales Percentage:</span>
-                    <span className="text-xl font-bold text-orange-600">{statistics.sales_percentage}%</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Total Revenue:</span>
-                    <span className="text-2xl font-bold text-green-600">{formatPrice(statistics.revenue)}</span>
-                  </div>
-                </div>
-
-                {/* Progress Bar */}
-                <div className="mt-4">
-                  <div className="flex justify-between text-sm text-gray-600 mb-1">
-                    <span>Sales Progress</span>
-                    <span>{statistics.sales_percentage}%</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div
-                      className="bg-orange-500 h-2 rounded-full transition-all duration-300"
-                      style={{ width: `${Math.min(statistics.sales_percentage, 100)}%` }}
-                    ></div>
+                  {(formData.image_url || imageUpload) && (
+                    <div className="flex items-center space-x-4">
+                      <img src={imageUpload ? URL.createObjectURL(imageUpload) : formData.image_url} alt="Preview" className="w-32 h-32 object-cover rounded-lg border" />
+                      <button type="button" onClick={() => { setFormData({ ...formData, image_url: '' }); setImageUpload(null); }} className="text-red-600 hover:text-red-800 text-sm">
+                        Remove Image
+                      </button>
+                    </div>
+                  )}
+                  <div className="flex flex-col sm:flex-row gap-4">
+                    <input type="file" accept="image/*" onChange={(e) => setImageUpload(e.target.files[0])}
+                      className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100" />
+                    <span className="text-gray-400 self-center">or</span>
+                    <input type="url" name="image_url" value={formData.image_url} onChange={handleChange}
+                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" placeholder="Enter image URL" />
                   </div>
                 </div>
               </div>
 
-              {/* Status Indicators */}
-              <div className="bg-gray-50 rounded-lg p-4">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Status Indicators</h3>
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Sold Out:</span>
-                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${statistics.is_sold_out
-                        ? 'bg-red-100 text-red-800'
-                        : 'bg-green-100 text-green-800'
-                      }`}>
-                      {statistics.is_sold_out ? 'Yes' : 'No'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Currently Available:</span>
-                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${statistics.is_available
-                        ? 'bg-green-100 text-green-800'
-                        : 'bg-red-100 text-red-800'
-                      }`}>
-                      {statistics.is_available ? 'Yes' : 'No'}
-                    </span>
-                  </div>
-                </div>
+              <div className="md:col-span-2">
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" name="is_active" checked={formData.is_active} onChange={handleChange}
+                    className="rounded border-gray-300 text-orange-600 focus:ring-orange-500" />
+                  <span className="text-sm font-medium text-gray-700">Publish Event (make it visible to users)</span>
+                </label>
               </div>
-
-              {/* Description */}
-              {ticket.description && (
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Description</h3>
-                  <p className="text-gray-700 leading-relaxed">{ticket.description}</p>
-                </div>
-              )}
-
-              {/* Benefits */}
-              {ticket.benefits && ticket.benefits.length > 0 && (
-                <div className="bg-green-50 rounded-lg p-4">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Benefits</h3>
-                  <ul className="space-y-2">
-                    {ticket.benefits.map((benefit, index) => (
-                      <li key={index} className="flex items-start">
-                        <svg className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                        </svg>
-                        <span className="text-gray-700">{benefit}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Restrictions */}
-              {ticket.restrictions && ticket.restrictions.length > 0 && (
-                <div className="bg-red-50 rounded-lg p-4">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Restrictions</h3>
-                  <ul className="space-y-2">
-                    {ticket.restrictions.map((restriction, index) => (
-                      <li key={index} className="flex items-start">
-                        <svg className="w-5 h-5 text-red-500 mr-2 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                        </svg>
-                        <span className="text-gray-700">{restriction}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
             </div>
-          </div>
 
-          {/* Action Buttons */}
-          <div className="flex gap-4 pt-6 border-t mt-6">
-            <button
-              onClick={onClose}
-              className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
-            >
-              Close
-            </button>
-            <button
-              onClick={() => {
-                // You can add edit functionality here
-                onClose();
-                // Trigger edit modal
-              }}
-              className="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
-            >
-              Edit Ticket
-            </button>
-            <button
-              onClick={() => {
-                // You can add statistics download functionality here
-                alert('Statistics download feature coming soon!');
-              }}
-              className="px-6 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600"
-            >
-              Download Statistics
-            </button>
-          </div>
+            <div className="flex gap-4 pt-6 border-t">
+              <button type="button" onClick={onCancel} className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancel</button>
+              <button type="submit" disabled={imageUploading}
+                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed">
+                {imageUploading ? 'Uploading...' : (event ? 'Update Event' : 'Create Event')}
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
   );
 };
 
-// Ticket Form Component
+// TicketForm Component - Add this after EventForm
 const TicketForm = ({ ticket, onSave, onCancel }) => {
   const [formData, setFormData] = useState({
     ticket_name: ticket?.ticket_name || '',
@@ -1621,41 +1718,21 @@ const TicketForm = ({ ticket, onSave, onCancel }) => {
             <h2 className="text-2xl font-bold text-gray-900">
               {ticket ? 'Edit Ticket' : 'Create New Ticket'}
             </h2>
-            <button
-              onClick={onCancel}
-              className="text-gray-400 hover:text-gray-600 text-2xl"
-            >
-              ×
-            </button>
+            <button onClick={onCancel} className="text-gray-400 hover:text-gray-600 text-2xl">×</button>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Ticket Name *
-                </label>
-                <input
-                  type="text"
-                  name="ticket_name"
-                  value={formData.ticket_name}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-2">Ticket Name *</label>
+                <input type="text" name="ticket_name" value={formData.ticket_name} onChange={handleChange} required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Ticket Type *
-                </label>
-                <select
-                  name="ticket_type"
-                  value={formData.ticket_type}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                >
+                <label className="block text-sm font-medium text-gray-700 mb-2">Ticket Type *</label>
+                <select name="ticket_type" value={formData.ticket_type} onChange={handleChange} required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500">
                   <option value="general">General</option>
                   <option value="vip">VIP</option>
                   <option value="standard">Standard</option>
@@ -1669,157 +1746,77 @@ const TicketForm = ({ ticket, onSave, onCancel }) => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Price ($) *
-                </label>
-                <input
-                  type="number"
-                  name="price"
-                  value={formData.price}
-                  onChange={handleChange}
-                  min="0"
-                  step="0.01"
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-2">Price ($) *</label>
+                <input type="number" name="price" value={formData.price} onChange={handleChange} min="0" step="0.01" required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Quantity *
-                </label>
-                <input
-                  type="number"
-                  name="quantity"
-                  value={formData.quantity}
-                  onChange={handleChange}
-                  min="1"
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-2">Quantity *</label>
+                <input type="number" name="quantity" value={formData.quantity} onChange={handleChange} min="1" required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Min Per Booking
-                </label>
-                <input
-                  type="number"
-                  name="min_per_booking"
-                  value={formData.min_per_booking}
-                  onChange={handleChange}
-                  min="1"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-2">Min Per Booking</label>
+                <input type="number" name="min_per_booking" value={formData.min_per_booking} onChange={handleChange} min="1"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Max Per Booking
-                </label>
-                <input
-                  type="number"
-                  name="max_per_booking"
-                  value={formData.max_per_booking}
-                  onChange={handleChange}
-                  min="1"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-2">Max Per Booking</label>
+                <input type="number" name="max_per_booking" value={formData.max_per_booking} onChange={handleChange} min="1"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Available From
-                </label>
-                <input
-                  type="date"
-                  name="available_from"
-                  value={formData.available_from}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-2">Available From</label>
+                <input type="date" name="available_from" value={formData.available_from} onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Available Until
-                </label>
-                <input
-                  type="date"
-                  name="available_until"
-                  value={formData.available_until}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-2">Available Until</label>
+                <input type="date" name="available_until" value={formData.available_until} onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Description
-                </label>
-                <textarea
-                  name="description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  rows="3"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                <textarea name="description" value={formData.description} onChange={handleChange} rows="3"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Benefits (comma separated)
-                </label>
-                <input
-                  type="text"
-                  name="benefits"
-                  value={formData.benefits}
-                  onChange={handleChange}
+                <label className="block text-sm font-medium text-gray-700 mb-2">Benefits (comma separated)</label>
+                <input type="text" name="benefits" value={formData.benefits} onChange={handleChange}
                   placeholder="Access to VIP area, Free drinks, Priority seating"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Restrictions (comma separated)
-                </label>
-                <input
-                  type="text"
-                  name="restrictions"
-                  value={formData.restrictions}
-                  onChange={handleChange}
+                <label className="block text-sm font-medium text-gray-700 mb-2">Restrictions (comma separated)</label>
+                <input type="text" name="restrictions" value={formData.restrictions} onChange={handleChange}
                   placeholder="Age 18+, Valid ID required, No outside food"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
               </div>
 
               <div className="md:col-span-2">
                 <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    name="is_active"
-                    checked={formData.is_active}
-                    onChange={handleChange}
-                    className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
-                  />
+                  <input type="checkbox" name="is_active" checked={formData.is_active} onChange={handleChange}
+                    className="rounded border-gray-300 text-orange-600 focus:ring-orange-500" />
                   <span className="text-sm font-medium text-gray-700">Active Ticket</span>
                 </label>
               </div>
             </div>
 
             <div className="flex gap-4 pt-6 border-t">
-              <button
-                type="button"
-                onClick={onCancel}
-                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
-              >
+              <button type="button" onClick={onCancel}
+                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
                 Cancel
               </button>
-              <button
-                type="submit"
-                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
-              >
+              <button type="submit"
+                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600">
                 {ticket ? 'Update Ticket' : 'Create Ticket'}
               </button>
             </div>
@@ -1830,300 +1827,201 @@ const TicketForm = ({ ticket, onSave, onCancel }) => {
   );
 };
 
+// TicketDetailsModal Component - Add this after TicketForm
+const TicketDetailsModal = ({ ticketDetails, onClose }) => {
+  const { ticket, statistics, event } = ticketDetails;
 
-
-
-
-
-
-// Event Form Component
-const EventForm = ({ event, onSave, onCancel, imageUpload, setImageUpload, imageUploading, handleImageUpload }) => {
-  const [formData, setFormData] = useState({
-    title: event?.title || '',
-    description: event?.description || '',
-    event_date: event?.event_date ? new Date(event.event_date).toISOString().split('T')[0] : '',
-    start_time: event?.start_time || '', // changed from event_time
-    location: event?.location || '',
-    event_type: event?.event_type || '', // added event_type
-    capacity: event?.capacity || 1, // changed from max_attendees, default 1
-    price: event?.price || '', // changed from ticket_price
-    image_url: event?.image_url || '',
-    is_active: event?.is_active !== undefined ? event.is_active : true,
-    requirements: event?.requirements || '',
-    age_restrictions: event?.age_restrictions || ''
-  });
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    let imageUrl = formData.image_url;
-
-    // Handle image upload if a file is selected
-    if (imageUpload) {
-      imageUrl = await handleImageUpload(imageUpload);
-      if (!imageUrl) {
-        return; // Stop if image upload failed
-      }
-    }
-
-    const eventData = {
-      ...formData,
-      image_url: imageUrl
-    };
-
-    onSave(eventData);
+  const formatDate = (dateString) => {
+    if (!dateString) return 'Not set';
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
   };
 
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
+  const formatPrice = (price) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(price);
   };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         <div className="p-6">
           <div className="flex justify-between items-start mb-6">
-            <h2 className="text-2xl font-bold text-gray-900">
-              {event ? 'Edit Event' : 'Create New Event'}
-            </h2>
-            <button
-              onClick={onCancel}
-              className="text-gray-400 hover:text-gray-600 text-2xl"
-            >
-              ×
-            </button>
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">{ticket.ticket_name}</h2>
+              <p className="text-gray-600">Ticket Details & Statistics</p>
+            </div>
+            <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-2xl">×</button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Event Title *
-                </label>
-                <input
-                  type="text"
-                  name="title"
-                  value={formData.title}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Description *
-                </label>
-                <textarea
-                  name="description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  required
-                  rows="3"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Event Date *
-                </label>
-                <input
-                  type="date"
-                  name="event_date"
-                  value={formData.event_date}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Start Time *
-                </label>
-                <input
-                  type="time"
-                  name="start_time"
-                  value={formData.start_time}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Location *
-                </label>
-                <input
-                  type="text"
-                  name="location"
-                  value={formData.location}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Event Type *
-                </label>
-                <select
-                  name="event_type"
-                  value={formData.event_type}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                >
-                  <option value="">Select Type</option>
-                  <option value="conference">Conference</option>
-                  <option value="workshop">Workshop</option>
-                  <option value="seminar">Seminar</option>
-                  <option value="networking">Networking</option>
-                  <option value="entertainment">Entertainment</option>
-                  <option value="sports">Sports</option>
-                  <option value="cultural">Cultural</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Capacity *
-                </label>
-                <input
-                  type="number"
-                  name="capacity"
-                  value={formData.capacity}
-                  onChange={handleChange}
-                  min="1"
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Price ($)
-                </label>
-                <input
-                  type="number"
-                  name="price"
-                  value={formData.price}
-                  onChange={handleChange}
-                  min="0"
-                  step="0.01"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Event Image
-                </label>
-                <div className="space-y-4">
-                  {(formData.image_url || imageUpload) && (
-                    <div className="flex items-center space-x-4">
-                      <img
-                        src={imageUpload ? URL.createObjectURL(imageUpload) : formData.image_url}
-                        alt="Preview"
-                        className="w-20 h-20 object-cover rounded-lg border"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFormData({ ...formData, image_url: '' });
-                          setImageUpload(null);
-                        }}
-                        className="text-red-600 hover:text-red-800 text-sm"
-                      >
-                        Remove Image
-                      </button>
-                    </div>
-                  )}
-                  <div className="flex space-x-4">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => setImageUpload(e.target.files[0])}
-                      className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
-                    />
-                    <span className="text-gray-400">or</span>
-                    <input
-                      type="url"
-                      name="image_url"
-                      value={formData.image_url}
-                      onChange={handleChange}
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                      placeholder="Enter image URL"
-                    />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Left Column - Ticket Information */}
+            <div className="space-y-6">
+              <div className="bg-gray-50 rounded-lg p-4">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Basic Information</h3>
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Ticket Name:</span>
+                    <span className="font-medium text-gray-900">{ticket.ticket_name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Type:</span>
+                    <span className="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800 capitalize">
+                      {ticket.ticket_type.replace('_', ' ')}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Price:</span>
+                    <span className="font-bold text-orange-600">{formatPrice(ticket.price)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Status:</span>
+                    <span className={`px-2 py-1 text-xs font-semibold rounded-full ${ticket.is_active
+                      ? 'bg-green-100 text-green-800'
+                      : 'bg-red-100 text-red-800'
+                      }`}>
+                      {ticket.is_active ? 'Active' : 'Inactive'}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <div className="md:col-span-2">
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    name="is_active"
-                    checked={formData.is_active}
-                    onChange={handleChange}
-                    className="rounded border-gray-300 text-orange-600 focus:ring-orange-500"
-                  />
-                  <span className="text-sm font-medium text-gray-700">Active Event</span>
-                </label>
+              <div className="bg-gray-50 rounded-lg p-4">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Event Information</h3>
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Event:</span>
+                    <span className="font-medium text-gray-900">{event?.title}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Location:</span>
+                    <span className="font-medium text-gray-900">{event?.location}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Event Date:</span>
+                    <span className="font-medium text-gray-900">{formatDate(event?.event_date)}</span>
+                  </div>
+                </div>
               </div>
 
-              {/* Optional fields */}
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Requirements
-                </label>
-                <input
-                  type="text"
-                  name="requirements"
-                  value={formData.requirements}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Age Restrictions
-                </label>
-                <input
-                  type="text"
-                  name="age_restrictions"
-                  value={formData.age_restrictions}
-                  onChange={handleChange}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
+              <div className="bg-gray-50 rounded-lg p-4">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Availability</h3>
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Available From:</span>
+                    <span className="font-medium text-gray-900">{formatDate(ticket.available_from)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Available Until:</span>
+                    <span className="font-medium text-gray-900">{formatDate(ticket.available_until)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Min per Booking:</span>
+                    <span className="font-medium text-gray-900">{ticket.min_per_booking}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Max per Booking:</span>
+                    <span className="font-medium text-gray-900">{ticket.max_per_booking}</span>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="flex gap-4 pt-6 border-t">
-              <button
-                type="button"
-                onClick={onCancel}
-                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={imageUploading}
-                className="flex-1 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {imageUploading ? 'Uploading...' : (event ? 'Update Event' : 'Create Event')}
-              </button>
+            {/* Right Column - Statistics */}
+            <div className="space-y-6">
+              <div className="bg-gradient-to-r from-orange-50 to-orange-100 rounded-lg p-4">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Sales Statistics</h3>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600">Total Quantity:</span>
+                    <span className="text-2xl font-bold text-gray-900">{statistics.total_quantity}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600">Sold:</span>
+                    <span className="text-2xl font-bold text-green-600">{statistics.sold_count}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600">Available:</span>
+                    <span className="text-2xl font-bold text-blue-600">{statistics.available_quantity}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600">Sales Percentage:</span>
+                    <span className="text-xl font-bold text-orange-600">{statistics.sales_percentage}%</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-600">Total Revenue:</span>
+                    <span className="text-2xl font-bold text-green-600">{formatPrice(statistics.revenue)}</span>
+                  </div>
+                </div>
+
+                <div className="mt-4">
+                  <div className="flex justify-between text-sm text-gray-600 mb-1">
+                    <span>Sales Progress</span>
+                    <span>{statistics.sales_percentage}%</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div
+                      className="bg-orange-500 h-2 rounded-full transition-all duration-300"
+                      style={{ width: `${Math.min(statistics.sales_percentage, 100)}%` }}
+                    ></div>
+                  </div>
+                </div>
+              </div>
+
+              {ticket.description && (
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Description</h3>
+                  <p className="text-gray-700 leading-relaxed">{ticket.description}</p>
+                </div>
+              )}
+
+              {ticket.benefits && ticket.benefits.length > 0 && (
+                <div className="bg-green-50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Benefits</h3>
+                  <ul className="space-y-2">
+                    {ticket.benefits.map((benefit, index) => (
+                      <li key={index} className="flex items-start">
+                        <svg className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                        <span className="text-gray-700">{benefit}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {ticket.restrictions && ticket.restrictions.length > 0 && (
+                <div className="bg-red-50 rounded-lg p-4">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Restrictions</h3>
+                  <ul className="space-y-2">
+                    {ticket.restrictions.map((restriction, index) => (
+                      <li key={index} className="flex items-start">
+                        <svg className="w-5 h-5 text-red-500 mr-2 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                        </svg>
+                        <span className="text-gray-700">{restriction}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
-          </form>
+          </div>
+
+          <div className="flex gap-4 pt-6 border-t mt-6">
+            <button onClick={onClose}
+              className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
+              Close
+            </button>
+          </div>
         </div>
       </div>
     </div>

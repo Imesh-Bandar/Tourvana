@@ -12,7 +12,8 @@ import {
   TicketIcon,
   UserGroupIcon,
   ClockIcon,
-  ChevronRightIcon
+  ChevronRightIcon,
+  EyeIcon
 } from '@heroicons/react/24/outline';
 
 const EventsBrowsePage = () => {
@@ -84,7 +85,7 @@ const EventsBrowsePage = () => {
       if (filters.minRating) params.min_rating = filters.minRating;
 
       // Use the public events endpoint with proper query parameters
-      const response = await api.get('/events/allevent', params);
+      const response = await api.get('/public/events', { params });
 
       if (response.success) {
         const eventsData = response.data.events || [];
@@ -154,8 +155,17 @@ const EventsBrowsePage = () => {
   };
 
   const handleBookEvent = (event) => {
-    setSelectedEvent(event);
-    setShowBookingModal(true);
+    // Navigate to the event booking page with the event data
+    navigate('/booking/event', {
+      state: {
+        event: event,
+        provider: {
+          _id: event.provider_id,
+          name: event.provider_name,
+          roles: { event_manager: { organization_name: event.provider_name } }
+        }
+      }
+    });
   };
 
   const createBooking = async (bookingData) => {
@@ -398,62 +408,121 @@ const EventsBrowsePage = () => {
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {events.map((event) => (
-                <div
-                  key={event._id || event.id}
-                  className="bg-white rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow"
-                >
-                  {/* Event Image */}
-                  <div className="relative h-48">
-                    <img
-                      src={event.cover_image || event.image_url || 'https://via.placeholder.com/400x200?text=Event+Image'}
-                      alt={event.title}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-0 right-0 bg-orange-500 text-white px-3 py-1 m-2 rounded-full text-sm font-medium">
-                      ${event.ticket_price?.toFixed(2) || 'Free'}
+              {events.map((event) => {
+                const availableTickets = event.capacity - event.sold_tickets;
+                const isFullyBooked = availableTickets <= 0;
+                const isEventActive = event.is_active && event.status === 'published';
+
+                return (
+                  <div
+                    key={event._id}
+                    className="bg-white rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow"
+                  >
+                    {/* Event Image */}
+                    <div className="relative h-48">
+                      <img
+                        src={event.cover_image || 'https://via.placeholder.com/400x200?text=Event+Image'}
+                        alt={event.title}
+                        className="w-full h-full object-cover"
+                      />
+
+                      {/* Price Badge */}
+                      <div className="absolute top-0 right-0 bg-orange-500 text-white px-3 py-1 m-2 rounded-full text-sm font-medium">
+                        {event.is_free ? 'Free' : `$${event.ticket_price?.toFixed(2) || '0.00'}`}
+                      </div>
+
+                      {/* Status Badges */}
+                      <div className="absolute top-0 left-0 p-2">
+                        {!isEventActive && (
+                          <span className="bg-red-500 text-white px-2 py-1 rounded text-xs font-medium">
+                            Inactive
+                          </span>
+                        )}
+                        {isFullyBooked && (
+                          <span className="bg-gray-500 text-white px-2 py-1 rounded text-xs font-medium mt-1">
+                            Sold Out
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Event Content */}
-                  <div className="p-4">
-                    <div className="flex items-center gap-2 text-xs text-gray-600 mb-2">
-                      <CalendarIcon className="w-4 h-4" />
-                      <span>{formatDate(event.event_date)}</span>
-                    </div>
+                    {/* Event Content */}
+                    <div className="p-4">
+                      {/* Date and Time */}
+                      <div className="flex items-center gap-2 text-xs text-gray-600 mb-2">
+                        <CalendarIcon className="w-4 h-4" />
+                        <span>{formatDate(event.event_date)}</span>
+                        {event.start_time && (
+                          <span className="ml-2">• {event.start_time}</span>
+                        )}
+                      </div>
 
-                    <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">
-                      {event.title}
-                    </h3>
+                      {/* Event Title */}
+                      <h3 className="text-lg font-bold text-gray-900 mb-1 line-clamp-1">
+                        {event.title}
+                      </h3>
 
-                    <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
-                      <MapPinIcon className="w-4 h-4 flex-shrink-0" />
-                      <span className="line-clamp-1">{event.location || 'Online'}</span>
-                    </div>
-
-                    <p className="text-gray-600 text-sm mb-4 line-clamp-2">
-                      {event.description}
-                    </p>
-
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1 text-sm">
-                        <UserGroupIcon className="w-4 h-4 text-gray-500" />
-                        <span className="text-gray-600">
-                          {event.attendees?.length || 0} going
+                      {/* Location */}
+                      <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
+                        <MapPinIcon className="w-4 h-4 flex-shrink-0" />
+                        <span className="line-clamp-1">
+                          {event.venue_name ? `${event.venue_name}, ${event.location}` : event.location || 'Online'}
                         </span>
                       </div>
 
-                      <button
-                        onClick={() => viewEventDetails(event._id || event.id)}
-                        className="flex items-center gap-1 text-sm text-orange-600 font-medium hover:text-orange-700"
-                      >
-                        View Details
-                        <ChevronRightIcon className="w-4 h-4" />
-                      </button>
+                      {/* Event Type */}
+                      <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
+                        <span className="px-2 py-1 bg-gray-100 rounded-full text-xs font-medium capitalize">
+                          {event.event_type}
+                        </span>
+                        {event.is_virtual && (
+                          <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
+                            Virtual
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Description */}
+                      <p className="text-gray-600 text-sm mb-4 line-clamp-2">
+                        {event.description}
+                      </p>
+
+                      {/* Event Stats */}
+                      <div className="flex items-center justify-between text-sm text-gray-500 mb-4">
+                        <div className="flex items-center gap-1">
+                          <UserGroupIcon className="w-4 h-4" />
+                          <span>{event.sold_tickets || 0}/{event.capacity} registered</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <span className="text-yellow-500">★</span>
+                          <span>{event.reviews?.average_rating || 0} ({event.reviews?.count || 0})</span>
+                        </div>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => viewEventDetails(event._id)}
+                          className="flex-1 flex items-center justify-center gap-1 text-sm text-orange-600 font-medium hover:text-orange-700 px-3 py-2 border border-orange-200 rounded-lg hover:bg-orange-50 transition-colors"
+                        >
+                          <EyeIcon className="w-4 h-4" />
+                          View
+                        </button>
+                        <button
+                          onClick={() => handleBookEvent(event)}
+                          disabled={!isEventActive || isFullyBooked}
+                          className={`flex-1 px-3 py-2 text-sm rounded-lg transition-colors ${!isEventActive || isFullyBooked
+                            ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                            : 'bg-orange-500 text-white hover:bg-orange-600'
+                            }`}
+                        >
+                          {!isEventActive ? 'Inactive' : isFullyBooked ? 'Sold Out' : 'Book Now'}
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </>
         )}

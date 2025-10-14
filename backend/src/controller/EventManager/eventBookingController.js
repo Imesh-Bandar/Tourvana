@@ -19,7 +19,7 @@ export const createBooking = async (req, res) => {
       special_requests,
       attendees = []
     } = req.body;
-    
+
     // Validate event existence
     const event = await EventModel.findById(event_id);
     if (!event) {
@@ -28,15 +28,15 @@ export const createBooking = async (req, res) => {
         message: 'Event not found'
       });
     }
-    
-    // Check if event is active and public
-    if (event.status !== 'active' || !event.is_public) {
+
+    // Check if event is published and public
+    if (event.status !== 'published' || !event.is_public) {
       return res.status(400).json({
         success: false,
         message: 'This event is not available for booking'
       });
     }
-    
+
     // Check if event date has passed
     if (new Date(event.event_date) < new Date()) {
       return res.status(400).json({
@@ -44,18 +44,19 @@ export const createBooking = async (req, res) => {
         message: 'Cannot book past events'
       });
     }
-    
+
     // Check if enough tickets are available
-    if (event.remaining_tickets < number_of_tickets) {
+    const availableTickets = event.capacity - event.sold_tickets;
+    if (availableTickets < number_of_tickets) {
       return res.status(400).json({
         success: false,
-        message: `Only ${event.remaining_tickets} tickets are available`
+        message: `Only ${availableTickets} tickets are available`
       });
     }
-    
+
     // Calculate total amount
     const total_amount = event.ticket_price * number_of_tickets;
-    
+
     // Create booking
     const booking = await EventBookingModel.create({
       event_id,
@@ -72,10 +73,11 @@ export const createBooking = async (req, res) => {
         email: contact_email || req.user.email
       })
     });
-    
+
     // Update event ticket count
-    await event.updateTicketCount(number_of_tickets);
-    
+    event.sold_tickets += number_of_tickets;
+    await event.save();
+
     res.status(201).json({
       success: true,
       message: 'Booking created successfully',
@@ -104,18 +106,18 @@ export const getTouristBookings = async (req, res) => {
       page = 1,
       limit = 10
     } = req.query;
-    
+
     const filter = { tourist_id: req.user._id };
-    
+
     // Filter by status if provided
     if (status && status !== 'all') {
       filter.status = status;
     }
-    
+
     const pageNum = parseInt(page);
     const pageSize = parseInt(limit);
     const skip = (pageNum - 1) * pageSize;
-    
+
     // Get bookings with event details
     const bookings = await EventBookingModel.find(filter)
       .sort({ createdAt: sort === 'asc' ? 1 : -1 })
@@ -125,9 +127,9 @@ export const getTouristBookings = async (req, res) => {
         path: 'event_id',
         select: 'title event_date location cover_image event_type status'
       });
-      
+
     const total = await EventBookingModel.countDocuments(filter);
-    
+
     res.status(200).json({
       success: true,
       count: bookings.length,
@@ -166,24 +168,24 @@ export const getManagerBookings = async (req, res) => {
       limit = 10,
       search
     } = req.query;
-    
+
     // First, get all events managed by this user
     const events = await EventModel.find({ manager_id: req.user._id }, '_id');
     const eventIds = events.map(event => event._id);
-    
+
     // Base filter using event IDs
     const filter = { event_id: { $in: eventIds } };
-    
+
     // Filter by specific event if provided
     if (event_id) {
       filter.event_id = event_id;
     }
-    
+
     // Filter by status if provided
     if (status && status !== 'all') {
       filter.status = status;
     }
-    
+
     // Add search functionality if provided
     if (search) {
       filter.$or = [
@@ -192,11 +194,11 @@ export const getManagerBookings = async (req, res) => {
         { contact_email: { $regex: search, $options: 'i' } }
       ];
     }
-    
+
     const pageNum = parseInt(page);
     const pageSize = parseInt(limit);
     const skip = (pageNum - 1) * pageSize;
-    
+
     // Get bookings with tourist and event details
     const bookings = await EventBookingModel.find(filter)
       .sort({ createdAt: sort === 'asc' ? 1 : -1 })
@@ -210,9 +212,9 @@ export const getManagerBookings = async (req, res) => {
         path: 'event_id',
         select: 'title event_date location ticket_price'
       });
-      
+
     const total = await EventBookingModel.countDocuments(filter);
-    
+
     res.status(200).json({
       success: true,
       count: bookings.length,
@@ -252,25 +254,25 @@ export const getBookingById = async (req, res) => {
         path: 'tourist_id',
         select: 'name email phone profile_picture'
       });
-    
+
     if (!booking) {
       return res.status(404).json({
         success: false,
         message: 'Booking not found'
       });
     }
-    
+
     // Check if user is authorized to view this booking
     const isOwner = booking.tourist_id._id.toString() === req.user._id.toString();
     const isManager = booking.event_id.manager_id.toString() === req.user._id.toString();
-    
+
     if (!isOwner && !isManager) {
       return res.status(403).json({
         success: false,
         message: 'Not authorized to view this booking'
       });
     }
-    
+
     res.status(200).json({
       success: true,
       data: booking
@@ -293,27 +295,27 @@ export const getBookingById = async (req, res) => {
 export const updateBookingStatus = async (req, res) => {
   try {
     const { status } = req.body;
-    
+
     if (!status || !['pending', 'confirmed', 'cancelled', 'completed'].includes(status)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid status'
       });
     }
-    
+
     const booking = await EventBookingModel.findById(req.params.id)
       .populate({
         path: 'event_id',
         select: 'manager_id'
       });
-    
+
     if (!booking) {
       return res.status(404).json({
         success: false,
         message: 'Booking not found'
       });
     }
-    
+
     // Check if user is the event manager
     if (booking.event_id.manager_id.toString() !== req.user._id.toString()) {
       return res.status(403).json({
@@ -321,20 +323,19 @@ export const updateBookingStatus = async (req, res) => {
         message: 'Not authorized to update this booking'
       });
     }
-    
+
     // Handle specific status change logic
     if (status === 'cancelled' && booking.status === 'confirmed') {
       // If cancelling a confirmed booking, update event ticket count
       const event = await EventModel.findById(booking.event_id._id);
       event.sold_tickets -= booking.number_of_tickets;
-      event.remaining_tickets = event.capacity - event.sold_tickets;
       await event.save();
     }
-    
+
     // Update the booking status
     booking.status = status;
     await booking.save();
-    
+
     res.status(200).json({
       success: true,
       message: `Booking status updated to ${status}`,
@@ -358,16 +359,16 @@ export const updateBookingStatus = async (req, res) => {
 export const cancelBooking = async (req, res) => {
   try {
     const { cancellation_reason } = req.body;
-    
+
     const booking = await EventBookingModel.findById(req.params.id);
-    
+
     if (!booking) {
       return res.status(404).json({
         success: false,
         message: 'Booking not found'
       });
     }
-    
+
     // Check if user is the booking owner
     if (booking.tourist_id.toString() !== req.user._id.toString()) {
       return res.status(403).json({
@@ -375,7 +376,7 @@ export const cancelBooking = async (req, res) => {
         message: 'Not authorized to cancel this booking'
       });
     }
-    
+
     // Check if booking is already cancelled or completed
     if (['cancelled', 'completed'].includes(booking.status)) {
       return res.status(400).json({
@@ -383,7 +384,7 @@ export const cancelBooking = async (req, res) => {
         message: `Cannot cancel a booking that is already ${booking.status}`
       });
     }
-    
+
     // Check if event date has passed
     const event = await EventModel.findById(booking.event_id);
     if (new Date(event.event_date) < new Date()) {
@@ -392,17 +393,16 @@ export const cancelBooking = async (req, res) => {
         message: 'Cannot cancel a booking for a past event'
       });
     }
-    
+
     // Update the booking
     booking.status = 'cancelled';
     booking.cancellation_reason = cancellation_reason || 'Cancelled by tourist';
     await booking.save();
-    
+
     // Update event ticket count
     event.sold_tickets -= booking.number_of_tickets;
-    event.remaining_tickets = event.capacity - event.sold_tickets;
     await event.save();
-    
+
     res.status(200).json({
       success: true,
       message: 'Booking cancelled successfully',
@@ -426,20 +426,20 @@ export const cancelBooking = async (req, res) => {
 export const checkIn = async (req, res) => {
   try {
     const { attendee_index } = req.body;
-    
+
     const booking = await EventBookingModel.findById(req.params.id)
       .populate({
         path: 'event_id',
         select: 'manager_id event_date'
       });
-    
+
     if (!booking) {
       return res.status(404).json({
         success: false,
         message: 'Booking not found'
       });
     }
-    
+
     // Check if user is the event manager
     if (booking.event_id.manager_id.toString() !== req.user._id.toString()) {
       return res.status(403).json({
@@ -447,7 +447,7 @@ export const checkIn = async (req, res) => {
         message: 'Not authorized to check in attendees for this event'
       });
     }
-    
+
     // Check if booking is confirmed
     if (booking.status !== 'confirmed') {
       return res.status(400).json({
@@ -455,7 +455,7 @@ export const checkIn = async (req, res) => {
         message: 'Cannot check in attendees for a booking that is not confirmed'
       });
     }
-    
+
     // Check in specific attendee or all attendees
     if (attendee_index !== undefined) {
       // Check in specific attendee
@@ -465,7 +465,7 @@ export const checkIn = async (req, res) => {
           message: 'Invalid attendee index'
         });
       }
-      
+
       booking.attendees[attendee_index].checked_in = true;
       booking.attendees[attendee_index].check_in_time = Date.now();
     } else {
@@ -475,15 +475,15 @@ export const checkIn = async (req, res) => {
         attendee.check_in_time = Date.now();
       });
     }
-    
+
     // If all attendees are checked in, mark booking as completed
     const allCheckedIn = booking.attendees.every(attendee => attendee.checked_in);
     if (allCheckedIn) {
       booking.status = 'completed';
     }
-    
+
     await booking.save();
-    
+
     // Add to event attendees list
     await EventModel.findByIdAndUpdate(booking.event_id._id, {
       $addToSet: {
@@ -494,10 +494,10 @@ export const checkIn = async (req, res) => {
         }
       }
     });
-    
+
     res.status(200).json({
       success: true,
-      message: attendee_index !== undefined 
+      message: attendee_index !== undefined
         ? `Attendee ${attendee_index + 1} checked in successfully`
         : 'All attendees checked in successfully',
       data: booking
@@ -520,23 +520,23 @@ export const checkIn = async (req, res) => {
 export const addReview = async (req, res) => {
   try {
     const { rating, comment } = req.body;
-    
+
     if (!rating || rating < 1 || rating > 5) {
       return res.status(400).json({
         success: false,
         message: 'Rating is required and must be between 1 and 5'
       });
     }
-    
+
     const booking = await EventBookingModel.findById(req.params.id);
-    
+
     if (!booking) {
       return res.status(404).json({
         success: false,
         message: 'Booking not found'
       });
     }
-    
+
     // Check if user is the booking owner
     if (booking.tourist_id.toString() !== req.user._id.toString()) {
       return res.status(403).json({
@@ -544,7 +544,7 @@ export const addReview = async (req, res) => {
         message: 'Not authorized to review this booking'
       });
     }
-    
+
     // Check if booking is completed
     if (booking.status !== 'completed') {
       return res.status(400).json({
@@ -552,7 +552,7 @@ export const addReview = async (req, res) => {
         message: 'Cannot review a booking that is not completed'
       });
     }
-    
+
     // Check if booking already has a review
     if (booking.review && booking.review.rating) {
       return res.status(400).json({
@@ -560,19 +560,19 @@ export const addReview = async (req, res) => {
         message: 'Booking already has a review'
       });
     }
-    
+
     // Add review to booking
     booking.review = {
       rating,
       comment,
       created_at: Date.now()
     };
-    
+
     await booking.save();
-    
+
     // Update event average rating
     const event = await EventModel.findById(booking.event_id);
-    
+
     // Add review to event reviews array
     event.reviews.push({
       user_id: req.user._id,
@@ -580,13 +580,13 @@ export const addReview = async (req, res) => {
       review: comment,
       created_at: Date.now()
     });
-    
+
     // Calculate new average rating
     const totalRatings = event.reviews.reduce((sum, review) => sum + review.rating, 0);
     event.average_rating = totalRatings / event.reviews.length;
-    
+
     await event.save();
-    
+
     res.status(200).json({
       success: true,
       message: 'Review added successfully',
