@@ -33,9 +33,15 @@ export const getAllPackages = async (req, res) => {
       FoodPackage.countDocuments(filter)
     ]);
 
+    // Format packages with proper image URLs
+    const formattedPackages = packages.map(pkg => ({
+      ...pkg.toObject(),
+      image_url: pkg.image_url ? (pkg.image_url.startsWith('http') ? pkg.image_url : getFileUrl(pkg.image_url)) : ''
+    }));
+
     res.status(200).json({
       success: true,
-      data: packages,
+      data: formattedPackages,
       pagination: {
         currentPage: pageNum,
         totalPages: Math.ceil(totalCount / pageSize),
