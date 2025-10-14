@@ -21,13 +21,14 @@ const EventBookingPage = () => {
   const location = useLocation();
   const { user } = useContext(AuthContext);
   const provider = location.state?.provider;
+  const eventFromState = location.state?.event;
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
   const [events, setEvents] = useState([]);
   const [eventsLoading, setEventsLoading] = useState(true);
-  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [selectedEvent, setSelectedEvent] = useState(eventFromState || null);
 
   const [bookingDetails, setBookingDetails] = useState({
     number_of_tickets: 1,
@@ -42,9 +43,15 @@ const EventBookingPage = () => {
 
   useEffect(() => {
     if (provider) {
-      fetchEvents();
+      if (eventFromState) {
+        // If event is passed from state, set it and don't fetch all events
+        setEvents([eventFromState]);
+        setEventsLoading(false);
+      } else {
+        fetchEvents();
+      }
     }
-  }, [provider]);
+  }, [provider, eventFromState]);
 
   useEffect(() => {
     // Update attendees array when number of tickets changes
@@ -74,7 +81,7 @@ const EventBookingPage = () => {
     try {
       setEventsLoading(true);
       // Fetch events for this event manager
-      const response = await api.get('/Event-Manager/events', {
+      const response = await api.get('/events/my/events', {
         params: { manager_id: provider._id }
       });
 
@@ -124,7 +131,7 @@ const EventBookingPage = () => {
   };
 
   const incrementTickets = () => {
-    if (selectedEvent && bookingDetails.number_of_tickets < (selectedEvent.capacity - selectedEvent.registered_count)) {
+    if (selectedEvent && bookingDetails.number_of_tickets < (selectedEvent.capacity - selectedEvent.sold_tickets)) {
       setBookingDetails(prev => ({
         ...prev,
         number_of_tickets: prev.number_of_tickets + 1
@@ -143,11 +150,11 @@ const EventBookingPage = () => {
 
   const calculateTotal = () => {
     if (!selectedEvent) return 0;
-    return selectedEvent.price * bookingDetails.number_of_tickets;
+    return selectedEvent.ticket_price * bookingDetails.number_of_tickets;
   };
 
   const getAvailableTickets = (event) => {
-    return event.capacity - event.registered_count;
+    return event.capacity - event.sold_tickets;
   };
 
   const handleSubmit = async (e) => {
@@ -287,9 +294,9 @@ const EventBookingPage = () => {
                         }`}
                       onClick={() => setSelectedEvent(event)}
                     >
-                      {event.image_url && (
+                      {event.cover_image && (
                         <img
-                          src={event.image_url}
+                          src={event.cover_image}
                           alt={event.title}
                           className="w-full h-48 object-cover"
                         />
@@ -302,7 +309,7 @@ const EventBookingPage = () => {
                           </div>
                           <div className="text-right">
                             <div className="text-2xl font-bold text-orange-600">
-                              ${event.price}
+                              ${event.ticket_price}
                             </div>
                             <div className="text-sm text-gray-500">per ticket</div>
                           </div>
@@ -327,10 +334,10 @@ const EventBookingPage = () => {
                           </div>
                         </div>
 
-                        {event.category && (
+                        {event.event_type && (
                           <div className="mt-3">
                             <span className="inline-block px-3 py-1 bg-orange-100 text-orange-700 text-sm rounded-full">
-                              {event.category}
+                              {event.event_type}
                             </span>
                           </div>
                         )}

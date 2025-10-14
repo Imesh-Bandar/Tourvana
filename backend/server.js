@@ -15,7 +15,7 @@ import searchRoutes from "./src/routes/search/searchRoutes.js";
 import roomRoutes from "../backend/src/routes/Hotel_Manager/hotel_roomsRoute.js"
 import packageRoutes from "../backend/src/routes/Hotel_Manager/room_packageRoute.js";
 import eventRoutes from "./src/routes/EventManager/EventRoutes.js";
-import eventBookingRoutes from './src/routes/EventManager/eventBookingRoutes.js';
+import eventBookingRoutes from './src/routes/Booking/EventBookingRoutes.js';
 import ticketRoutes from "./src/routes/EventManager/TicketRoutes.js";
 import bookingRoutes from "./src/routes/Booking/BookingRoutes.js";
 import foodManagementRoutes from "./src/routes/Food/FoodManagementRoute.js";
@@ -166,7 +166,7 @@ app.use('/api/v1/event-bookings', eventBookingRoutes);
 //trip packages
 app.use('/api/v1/trip-packages', tripPackageRoutes);
 //tour guide bookings
-app.use('/api/v1/tours', tourGuideBookingRoutes);
+// app.use('/api/v1/tours', tourGuideBookingRoutes);
 
 // Public API routes (no authentication required)
 app.use('/api/v1/public/events', publicEventRoutes);

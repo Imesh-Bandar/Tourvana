@@ -1,5 +1,5 @@
 import EventBooking from '../../models/Booking/EventBooking.model.js';
-import Event from '../../models/Events/Event.Model.js';
+import Event from '../../models/EventManager/EventModel.js';
 import User from '../../models/Auth/User.Model.js';
 import { sendEmail as sendNotificationEmail } from '../../mail/email.js';
 import { createNotification } from '../../services/notificationService.js';
@@ -39,7 +39,8 @@ export const createEventBooking = async (req, res) => {
       });
     }
 
-    if (!event.is_active) {
+    // Check if event is published and active
+    if (event.status !== 'published' || !event.is_active || !event.is_public) {
       return res.status(400).json({
         success: false,
         message: 'Event is not available for booking'
@@ -47,7 +48,7 @@ export const createEventBooking = async (req, res) => {
     }
 
     // Check event capacity
-    const availableTickets = event.capacity - event.registered_count;
+    const availableTickets = event.capacity - event.sold_tickets;
     if (number_of_tickets > availableTickets) {
       return res.status(400).json({
         success: false,
@@ -55,9 +56,16 @@ export const createEventBooking = async (req, res) => {
       });
     }
 
-    // Check event date
+    // Check event date and time
     const eventDate = new Date(event.event_date);
     const now = new Date();
+
+    // If event has start_time, combine date and time for comparison
+    if (event.start_time) {
+      const [hours, minutes] = event.start_time.split(':');
+      eventDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+    }
+
     if (eventDate <= now) {
       return res.status(400).json({
         success: false,
@@ -74,7 +82,7 @@ export const createEventBooking = async (req, res) => {
     }
 
     // Calculate total amount
-    const totalAmount = event.price * number_of_tickets;
+    const totalAmount = event.ticket_price * number_of_tickets;
 
     // Create event booking
     const eventBooking = new EventBooking({
@@ -82,7 +90,7 @@ export const createEventBooking = async (req, res) => {
       event_manager_id: event.manager_id._id,
       event_id,
       number_of_tickets,
-      ticket_price: event.price,
+      ticket_price: event.ticket_price,
       total_amount: totalAmount,
       attendees: attendees || [{
         name: contact_name,
@@ -101,7 +109,7 @@ export const createEventBooking = async (req, res) => {
     await eventBooking.save();
 
     // Update event registered count
-    event.registered_count += number_of_tickets;
+    event.sold_tickets += number_of_tickets;
     await event.save();
 
     // Send notification to event manager
@@ -366,7 +374,7 @@ export const cancelEventBooking = async (req, res) => {
     // Update event registered count
     const event = await Event.findById(booking.event_id);
     if (event) {
-      event.registered_count -= booking.number_of_tickets;
+      event.sold_tickets -= booking.number_of_tickets;
       await event.save();
     }
 

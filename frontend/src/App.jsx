@@ -172,6 +172,11 @@ function App() {
                 <FoodOrderPage />
               </ProtectedRoute>
             } />
+            <Route path="/booking/event" element={
+              <ProtectedRoute allowedRoles={['tourist']}>
+                <EventBookingPage />
+              </ProtectedRoute>
+            } />
             <Route path="/booking/event-booking" element={
               <ProtectedRoute allowedRoles={['tourist']}>
                 <EventBookingPage />

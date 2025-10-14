@@ -4,7 +4,7 @@
  */
 
 import express from "express";
-import { verifyToken } from "../../middleware/auth.js";
+import { verifyToken, isTourist } from "../../middleware/auth.js";
 import {
   getAllPackages,
   getPackageById,
@@ -13,14 +13,21 @@ import {
   deletePackage,
   togglePackageAvailability,
   getPublicPackages,
-  getPackagesByProvider
+  getPackagesByProvider,
+  createPackageBooking,
+  getTouristFoodBookings
 } from "../../controller/Food/foodPackages.controller.js";
+
 
 const router = express.Router();
 
 // Public routes
 router.get("/all", getPublicPackages);
 router.get("/provider/:providerId", getPackagesByProvider);
+// Create package booking (tourists only)
+router.post('/package', verifyToken, isTourist, createPackageBooking);
+// Get tourist food bookings (tourists only)
+router.get('/tourist', verifyToken, isTourist, getTouristFoodBookings);
 
 // Protected routes (require authentication)
 router.get("/", verifyToken, getAllPackages);

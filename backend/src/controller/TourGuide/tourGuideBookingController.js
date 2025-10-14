@@ -120,7 +120,14 @@ export const createTourGuideBooking = async (req, res) => {
     }
 
     const tourist = await User.findById(touristId);
-    if (!tourist || tourist.primary_role !== 'tourist') {
+    // Check both JWT token role and database primary_role
+    const userRole = req.user.role || tourist?.primary_role;
+    if (!tourist || userRole !== 'tourist') {
+      console.log('Tourist role check failed:', {
+        jwt_role: req.user.role,
+        db_primary_role: tourist?.primary_role,
+        user_role: userRole
+      });
       return res.status(403).json({
         success: false,
         message: 'Only tourists can create bookings'
@@ -681,6 +688,9 @@ export const cancelTourBooking = async (req, res) => {
     const { bookingId } = req.params;
     const { cancellation_reason } = req.body;
 
+    console.log('Cancel booking request body:', req.body);
+    console.log('Cancellation reason received:', cancellation_reason, 'Type:', typeof cancellation_reason);
+
     const booking = await TourBooking.findById(bookingId)
       .populate('tourist_id', 'name email')
       .populate('tour_guide_id', 'name email');
@@ -703,7 +713,12 @@ export const cancelTourBooking = async (req, res) => {
       });
     }
 
-    if (!booking.canBeCancelled()) {
+    // Check if booking can be cancelled (more than 24 hours before start)
+    const now = new Date();
+    const startDate = new Date(booking.start_date);
+    const hoursUntilStart = (startDate - now) / (1000 * 60 * 60);
+
+    if (hoursUntilStart <= 24) {
       return res.status(400).json({
         success: false,
         message: 'This booking cannot be cancelled (less than 24 hours until trip start)'
@@ -711,11 +726,29 @@ export const cancelTourBooking = async (req, res) => {
     }
 
     // Calculate cancellation charges and refund
-    const cancellationCharges = booking.calculateCancellationCharges();
-    const refundAmount = booking.calculateRefund();
+    let cancellationCharges = 0;
+    if (hoursUntilStart > 72) {
+      cancellationCharges = 0; // No charges if cancelled more than 72 hours before
+    } else if (hoursUntilStart > 24) {
+      cancellationCharges = booking.total_amount * 0.1; // 10% charge if cancelled 24-72 hours before
+    } else {
+      cancellationCharges = booking.total_amount * 0.5; // 50% charge if cancelled less than 24 hours before
+    }
+
+    const refundAmount = Math.max(0, booking.total_amount - cancellationCharges);
+
+    // Handle cancellation_reason - it might be an object or string
+    let finalCancellationReason = 'Cancelled by user';
+    if (cancellation_reason) {
+      if (typeof cancellation_reason === 'string') {
+        finalCancellationReason = cancellation_reason;
+      } else if (typeof cancellation_reason === 'object' && cancellation_reason.cancellation_reason) {
+        finalCancellationReason = cancellation_reason.cancellation_reason;
+      }
+    }
 
     booking.status = 'cancelled';
-    booking.cancellation_reason = cancellation_reason || 'Cancelled by user';
+    booking.cancellation_reason = finalCancellationReason;
     booking.cancelled_at = new Date();
     booking.cancelled_by = req.user.userId;
     booking.cancellation_charges = cancellationCharges;

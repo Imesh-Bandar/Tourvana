@@ -147,6 +147,135 @@ export const createFoodBooking = async (req, res) => {
 };
 
 /**
+ * Create a menu item booking
+ */
+export const createMenuBooking = async (req, res) => {
+  try {
+    const {
+      food_provider_id,
+      provider_id,
+      menu_item_id,
+      quantity,
+      booking_date,
+      delivery_time,
+      delivery_address,
+      contact_name,
+      contact_email,
+      contact_phone,
+      special_requests,
+    } = req.body;
+
+    // Validate tourist
+    const tourist = await User.findById(req.user.userId);
+    if (!tourist || tourist.primary_role !== 'tourist') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only tourists can create menu bookings'
+      });
+    }
+
+    // Validate provider
+    const provider = await User.findById(food_provider_id || provider_id);
+    if (!provider || provider.primary_role !== 'food_provider') {
+      return res.status(404).json({
+        success: false,
+        message: 'Food provider not found'
+      });
+    }
+
+    // Validate menu item
+    const menuItem = await FoodItem.findById(menu_item_id);
+    if (!menuItem) {
+      return res.status(404).json({
+        success: false,
+        message: 'Menu item not found'
+      });
+    }
+
+    if (!menuItem.is_available) {
+      return res.status(400).json({
+        success: false,
+        message: `Menu item "${menuItem.name}" is not available`
+      });
+    }
+
+    // Calculate total
+    const subtotal = menuItem.price * quantity;
+    const delivery_fee = 0; // You can make this configurable
+    const tax = subtotal * 0.1; // 10% tax - make configurable
+    const totalAmount = subtotal + delivery_fee + tax;
+
+    // Create booking
+    const booking = new FoodBooking({
+      tourist_id: req.user.userId,
+      provider_id: food_provider_id || provider_id,
+      items: [{
+        menu_item_id: menuItem._id,
+        name: menuItem.name,
+        quantity: quantity,
+        price: menuItem.price,
+        special_instructions: special_requests || ''
+      }],
+      booking_date,
+      delivery_time,
+      service_type: 'delivery',
+      delivery_address: typeof delivery_address === 'string'
+        ? { street: delivery_address }
+        : delivery_address,
+      contact_name,
+      contact_email,
+      contact_phone,
+      special_requests: special_requests || '',
+      subtotal,
+      delivery_fee,
+      tax,
+      total_amount: totalAmount
+    });
+
+    await booking.save();
+
+    // Send notification email to provider
+    try {
+      await sendEmail({
+        to: provider.email,
+        subject: 'New Menu Item Order',
+        template: 'food_order_notification',
+        data: {
+          provider_name: provider.name,
+          tourist_name: tourist.name,
+          order_number: booking.order_number,
+          total_amount: totalAmount,
+          delivery_date: booking_date,
+          delivery_time
+        }
+      });
+    } catch (emailError) {
+      console.error('Failed to send notification email:', emailError);
+    }
+
+    // Populate and return booking
+    const populatedBooking = await FoodBooking.findById(booking._id)
+      .populate('tourist_id', 'name email contact_number')
+      .populate('provider_id', 'name email contact_number roles')
+      .populate('items.menu_item_id', 'name description image_url');
+
+    res.status(201).json({
+      success: true,
+      message: 'Menu booking created successfully',
+      data: { booking: populatedBooking }
+    });
+
+  } catch (error) {
+    console.error('Create menu booking error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error creating menu booking',
+      error: process.env.NODE_ENV === 'development' ? error.message : 'Booking creation failed'
+    });
+  }
+};
+
+/**
  * Get all food bookings for a tourist
  */
 export const getTouristFoodBookings = async (req, res) => {
@@ -474,6 +603,7 @@ export const addFoodBookingReview = async (req, res) => {
 
 export default {
   createFoodBooking,
+  createMenuBooking,
   getTouristFoodBookings,
   getProviderFoodBookings,
   getFoodBookingDetails,

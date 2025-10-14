@@ -37,39 +37,21 @@ const EventDetailsPage = () => {
   const fetchEventDetails = async () => {
     try {
       setLoading(true);
-
-      // Fetch event details
       const response = await api.eventManagement.getEventById(eventId);
-
       if (response.success) {
-        const eventData = response.data;
-        setEvent(eventData);
-
-        // Calculate available tickets
-        const maxTickets = eventData.capacity ?? eventData.max_attendees ?? 0;
-        const soldTickets = eventData.sold_tickets ?? eventData.tickets_sold ?? 0;
-        setAvailableTickets(maxTickets - soldTickets);
-
-        // Fetch manager details
-        const rawManager = eventData.manager_id || eventData.event_manager_id;
-        const managerId = typeof rawManager === 'string' ? rawManager : (rawManager?._id || rawManager?.id);
-        if (managerId) {
-          const managerResponse = await api.search.getProviderDetails(managerId);
-          if (managerResponse.success) {
-            setManager(managerResponse.data);
-          }
+        setEvent(response.data);
+        setAvailableTickets(response.data.capacity - response.data.sold_tickets);
+        if (response.data.manager_id) {
+          setManager(response.data.manager_id);
         }
-
-        // Check if event is in user's favorites
-        if (isAuthenticated) {
-          // Implement this when you have a favorites API
-          // const favResponse = await api.user.checkFavorite(eventId, 'event');
-          // setIsFavorite(favResponse.data.isFavorite);
-        }
+      } else {
+        toast.error('Failed to load event details');
+        navigate('/events');
       }
     } catch (error) {
       console.error('Error fetching event details:', error);
       toast.error('Failed to load event details');
+      navigate('/events');
     } finally {
       setLoading(false);
     }
@@ -77,119 +59,70 @@ const EventDetailsPage = () => {
 
   const handleTicketCountChange = (change) => {
     const newCount = ticketCount + change;
-    if (newCount >= 1 && newCount <= 10 && newCount <= availableTickets) {
+    if (newCount >= 1 && newCount <= availableTickets) {
       setTicketCount(newCount);
-    }
-  };
-
-  const handleAddToCart = async () => {
-    if (!isAuthenticated) {
-      toast.error('Please sign in to book tickets');
-      navigate('/login', { state: { from: `/events/${eventId}` } });
-      return;
-    }
-
-    try {
-      const rawManager = event?.manager_id || event?.event_manager_id;
-      const managerId = typeof rawManager === 'string' ? rawManager : (rawManager?._id || rawManager?.id);
-
-      const cartItem = {
-        itemId: event._id,
-        itemType: 'event_ticket',
-        providerId: managerId,
-        providerName: manager?.name || 'Event Manager',
-        name: event.title,
-        price: event.ticket_price || 0,
-        quantity: ticketCount,
-        image_url: event.cover_image,
-        description: event.description,
-        ticket_type: 'general',
-        event_date: event.event_date
-      };
-
-      const response = await api.cart.addToCart(cartItem);
-
-      if (response.success) {
-        toast.success(`${ticketCount} ticket${ticketCount > 1 ? 's' : ''} added to cart!`);
-        // Optionally navigate to cart
-        // navigate('/cart');
-      }
-    } catch (error) {
-      console.error('Error adding to cart:', error);
-      toast.error('Failed to add tickets to cart');
     }
   };
 
   const handleBookNow = async () => {
     if (!isAuthenticated) {
-      toast.error('Please sign in to book tickets');
-      navigate('/login', { state: { from: `/events/${eventId}` } });
+      toast.error('Please login to book events');
+      navigate('/login');
       return;
     }
 
-    try {
-      const bookingData = {
-        event_id: event._id,
-        number_of_tickets: ticketCount,
-        ticket_type: 'general',
-        contact_name: user?.name || '',
-        contact_email: user?.email || '',
-        contact_phone: user?.phone || '',
-        special_requests: ''
-      };
-
-      // Use the correct event bookings endpoint
-      const response = await api.post('/event-bookings/create', bookingData);
-
-      if (response.data && response.data.success) {
-        toast.success('Booking successful!');
-        navigate('/bookings', { state: { bookingId: response.data.data.booking_id || response.data.data._id } });
-      }
-    } catch (error) {
-      console.error('Error booking tickets:', error);
-      toast.error('Failed to book tickets. Please try again.');
+    if (user.primary_role !== 'tourist') {
+      toast.error('Only tourists can book events');
+      return;
     }
+
+    navigate('/booking/event', {
+      state: {
+        event: event,
+        provider: manager
+      }
+    });
   };
 
   const handleToggleFavorite = async () => {
-    if (!isAuthenticated) {
-      toast.error('Please sign in to save favorites');
-      return;
-    }
-
+    // TODO: Implement favorite functionality
     setIsFavorite(!isFavorite);
-    toast.success(isFavorite ? 'Removed from favorites' : 'Added to favorites');
-
-    // Implement API call when favorites functionality is available
-    // try {
-    //   await api.user.toggleFavorite(eventId, 'event');
-    // } catch (error) {
-    //   console.error('Error toggling favorite:', error);
-    //   setIsFavorite(!isFavorite); // Revert on error
-    // }
   };
 
   const formatDate = (dateString) => {
-    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: 'numeric' };
-    return new Date(dateString).toLocaleDateString('en-US', options);
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  };
+
+  const formatTime = (timeString) => {
+    if (!timeString) return '';
+    return timeString;
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex justify-center items-center">
-        <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-orange-500"></div>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mx-auto"></div>
+          <p className="text-gray-600 mt-4">Loading event details...</p>
+        </div>
       </div>
     );
   }
 
   if (!event) {
     return (
-      <div className="min-h-screen bg-gray-50 flex justify-center items-center p-4">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Event Not Found</h2>
-          <p className="text-gray-600 mb-6">The event you're looking for doesn't exist or has been removed.</p>
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">Event Not Found</h1>
+          <p className="text-gray-600 mb-6">The event you're looking for doesn't exist.</p>
           <Link
-            to="/browse/events"
+            to="/events"
             className="px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors"
           >
             Browse Events
@@ -199,291 +132,212 @@ const EventDetailsPage = () => {
     );
   }
 
+  const isEventActive = event.is_active && event.status === 'published';
+  const isFullyBooked = availableTickets <= 0;
+
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Back Button */}
-      <div className="bg-white border-b border-gray-200">
+      {/* Header */}
+      <div className="bg-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex items-center text-gray-600 hover:text-gray-900"
-          >
-            <ArrowLeftIcon className="h-5 w-5 mr-2" />
-            Back to Events
-          </button>
-        </div>
-      </div>
-
-      {/* Event Cover Image */}
-      <div className="relative h-64 sm:h-80 md:h-96 bg-gray-300">
-        {event.cover_image ? (
-          <img
-            src={event.cover_image}
-            alt={event.title}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="w-full h-full bg-gradient-to-r from-orange-400 to-red-500 flex items-center justify-center">
-            <CalendarIcon className="h-20 w-20 text-white opacity-30" />
-          </div>
-        )}
-
-        {/* Overlay with title */}
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-6 text-white">
-          <div className="max-w-7xl mx-auto">
-            <div className="mb-2 flex items-center gap-2">
-              <span className="px-3 py-1 bg-orange-500 text-white text-xs font-semibold rounded-full uppercase">
-                {event.event_type || 'Event'}
-              </span>
-              <span className="px-3 py-1 bg-gray-700 text-white text-xs font-semibold rounded-full">
-                ${event.ticket_price?.toFixed(2) || 'Free'}
-              </span>
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => navigate(-1)}
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
+            >
+              <ArrowLeftIcon className="w-5 h-5" />
+              Back
+            </button>
+            <div className="flex items-center gap-4">
+              <button
+                onClick={handleToggleFavorite}
+                className="p-2 text-gray-400 hover:text-red-500 transition-colors"
+              >
+                {isFavorite ? (
+                  <HeartIconSolid className="w-6 h-6 text-red-500" />
+                ) : (
+                  <HeartIcon className="w-6 h-6" />
+                )}
+              </button>
+              <button className="p-2 text-gray-400 hover:text-gray-600 transition-colors">
+                <ShareIcon className="w-6 h-6" />
+              </button>
             </div>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold">{event.title}</h1>
           </div>
         </div>
       </div>
 
-      {/* Event Details */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Content */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Key Details */}
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="lg:col-span-2">
+            {/* Event Image */}
+            <div className="relative mb-6">
+              <img
+                src={event.cover_image || 'https://via.placeholder.com/800x400?text=Event+Image'}
+                alt={event.title}
+                className="w-full h-64 md:h-80 object-cover rounded-lg"
+              />
+              <div className="absolute top-4 right-4">
+                <div className="bg-orange-500 text-white px-4 py-2 rounded-full text-lg font-bold">
+                  {event.is_free ? 'Free' : `$${event.ticket_price?.toFixed(2) || '0.00'}`}
+                </div>
+              </div>
+            </div>
+
+            {/* Event Info */}
+            <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
+              <h1 className="text-3xl font-bold text-gray-900 mb-4">{event.title}</h1>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                 <div className="flex items-center gap-3">
-                  <div className="p-3 bg-orange-100 rounded-full">
-                    <CalendarIcon className="h-6 w-6 text-orange-600" />
-                  </div>
+                  <CalendarIcon className="w-5 h-5 text-gray-400" />
                   <div>
-                    <p className="text-sm text-gray-500">Date & Time</p>
+                    <p className="text-sm text-gray-500">Date</p>
                     <p className="font-medium">{formatDate(event.event_date)}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="p-3 bg-orange-100 rounded-full">
-                    <MapPinIcon className="h-6 w-6 text-orange-600" />
+                  <ClockIcon className="w-5 h-5 text-gray-400" />
+                  <div>
+                    <p className="text-sm text-gray-500">Time</p>
+                    <p className="font-medium">
+                      {formatTime(event.start_time)}
+                      {event.end_time && ` - ${formatTime(event.end_time)}`}
+                    </p>
                   </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <MapPinIcon className="w-5 h-5 text-gray-400" />
                   <div>
                     <p className="text-sm text-gray-500">Location</p>
-                    <p className="font-medium">{event.location || 'Online Event'}</p>
+                    <p className="font-medium">
+                      {event.venue_name ? `${event.venue_name}, ${event.location}` : event.location}
+                    </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="p-3 bg-orange-100 rounded-full">
-                    <TicketIcon className="h-6 w-6 text-orange-600" />
-                  </div>
+                  <UserGroupIcon className="w-5 h-5 text-gray-400" />
                   <div>
-                    <p className="text-sm text-gray-500">Available Tickets</p>
-                    <p className="font-medium">{availableTickets} remaining</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div className="p-3 bg-orange-100 rounded-full">
-                    <ClockIcon className="h-6 w-6 text-orange-600" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-500">Duration</p>
-                    <p className="font-medium">{event.duration || '2 hours'}</p>
+                    <p className="text-sm text-gray-500">Capacity</p>
+                    <p className="font-medium">{event.sold_tickets || 0}/{event.capacity} registered</p>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Description */}
-            <div className="bg-white rounded-lg shadow p-6">
-              <h2 className="text-xl font-bold text-gray-900 mb-4">About This Event</h2>
-              <div className="prose max-w-none text-gray-700">
-                <p>{event.description}</p>
+              <div className="mb-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">About this event</h3>
+                <p className="text-gray-600 leading-relaxed">{event.description}</p>
               </div>
-            </div>
 
-            {/* What to Expect */}
-            {event.what_to_expect && (
-              <div className="bg-white rounded-lg shadow p-6">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">What to Expect</h2>
-                <div className="prose max-w-none text-gray-700">
-                  <p>{event.what_to_expect}</p>
-                </div>
-              </div>
-            )}
-
-            {/* Additional Info */}
-            <div className="bg-white rounded-lg shadow p-6">
-              <h2 className="text-xl font-bold text-gray-900 mb-4">Additional Information</h2>
-
+              {/* Event Details */}
               <div className="space-y-4">
+                <div>
+                  <h4 className="font-semibold text-gray-900 mb-2">Event Type</h4>
+                  <span className="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-sm font-medium capitalize">
+                    {event.event_type}
+                  </span>
+                </div>
+
                 {event.requirements && (
                   <div>
-                    <h3 className="font-semibold text-gray-900 mb-2">Requirements</h3>
-                    <p className="text-gray-700">{event.requirements}</p>
+                    <h4 className="font-semibold text-gray-900 mb-2">Requirements</h4>
+                    <p className="text-gray-600">{event.requirements}</p>
                   </div>
                 )}
 
-                {event.amenities && event.amenities.length > 0 && (
+                {event.age_restrictions && (
                   <div>
-                    <h3 className="font-semibold text-gray-900 mb-2">Amenities</h3>
-                    <div className="flex flex-wrap gap-2">
-                      {event.amenities.map((amenity, index) => (
-                        <span
-                          key={index}
-                          className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm"
-                        >
-                          {amenity}
-                        </span>
-                      ))}
-                    </div>
+                    <h4 className="font-semibold text-gray-900 mb-2">Age Restrictions</h4>
+                    <p className="text-gray-600">{event.age_restrictions}</p>
                   </div>
                 )}
 
-                {event.accessibility_info && (
+                {event.cancellation_policy && (
                   <div>
-                    <h3 className="font-semibold text-gray-900 mb-2">Accessibility</h3>
-                    <p className="text-gray-700">{event.accessibility_info}</p>
+                    <h4 className="font-semibold text-gray-900 mb-2">Cancellation Policy</h4>
+                    <p className="text-gray-600">{event.cancellation_policy}</p>
                   </div>
                 )}
-              </div>
-            </div>
-
-            {/* Refund Policy */}
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="flex items-start gap-3">
-                <InformationCircleIcon className="h-6 w-6 text-gray-500 flex-shrink-0" />
-                <div>
-                  <h3 className="font-semibold text-gray-900">Refund Policy</h3>
-                  <p className="text-gray-700 text-sm">
-                    {event.refund_policy || "Tickets can be refunded up to 24 hours before the event. No refunds after that."}
-                  </p>
-                </div>
               </div>
             </div>
           </div>
 
           {/* Booking Sidebar */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-lg shadow p-6 sticky top-6">
-              <div className="mb-6 pb-6 border-b border-gray-200">
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">${event.ticket_price?.toFixed(2) || 'Free'}</h2>
-                <p className="text-gray-600">{availableTickets} tickets remaining</p>
-              </div>
+            <div className="bg-white rounded-lg shadow-sm p-6 sticky top-8">
+              <h3 className="text-xl font-bold text-gray-900 mb-4">Book Tickets</h3>
 
-              <div className="mb-6">
-                <label className="block font-medium text-gray-700 mb-2">
-                  Number of Tickets
-                </label>
-                <div className="flex items-center border border-gray-300 rounded-lg mb-4">
-                  <button
-                    onClick={() => handleTicketCountChange(-1)}
-                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-l-lg disabled:opacity-50"
-                    disabled={ticketCount <= 1}
-                  >
-                    -
-                  </button>
-                  <div className="flex-1 text-center">{ticketCount}</div>
-                  <button
-                    onClick={() => handleTicketCountChange(1)}
-                    className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-r-lg disabled:opacity-50"
-                    disabled={ticketCount >= 10 || ticketCount >= availableTickets}
-                  >
-                    +
-                  </button>
+              <div className="space-y-4 mb-6">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600">Price per ticket</span>
+                  <span className="font-bold text-lg">
+                    {event.is_free ? 'Free' : `$${event.ticket_price?.toFixed(2) || '0.00'}`}
+                  </span>
                 </div>
-                <p className="text-sm text-gray-500">
-                  Maximum 10 tickets per booking
-                </p>
-              </div>
 
-              <div className="mb-6 pb-6 border-b border-gray-200">
-                <div className="flex justify-between mb-2">
-                  <span>Ticket Price</span>
-                  <span>${(event.ticket_price || 0).toFixed(2)}</span>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600">Available tickets</span>
+                  <span className="font-medium">{availableTickets}</span>
                 </div>
-                <div className="flex justify-between mb-2">
-                  <span>Tickets</span>
-                  <span>x {ticketCount}</span>
-                </div>
-                <div className="flex justify-between mb-2">
-                  <span>Service Fee</span>
-                  <span>${(event.ticket_price * 0.05 * ticketCount).toFixed(2) || '0.00'}</span>
-                </div>
-                <div className="flex justify-between font-bold text-lg mt-4">
-                  <span>Total</span>
-                  <span>${((event.ticket_price || 0) * ticketCount * 1.05).toFixed(2)}</span>
-                </div>
-              </div>
 
-              <div className="space-y-4">
-                <button
-                  onClick={handleAddToCart}
-                  className="w-full py-3 flex items-center justify-center gap-2 bg-white border-2 border-orange-500 text-orange-500 font-bold rounded-lg hover:bg-orange-50 transition-colors"
-                  disabled={availableTickets < 1}
-                >
-                  <ShoppingCartIcon className="h-5 w-5" />
-                  Add to Cart
-                </button>
-
-                <button
-                  onClick={handleBookNow}
-                  className="w-full py-3 flex items-center justify-center gap-2 bg-orange-500 text-white font-bold rounded-lg hover:bg-orange-600 transition-colors"
-                  disabled={availableTickets < 1}
-                >
-                  <TicketIcon className="h-5 w-5" />
-                  Book Now
-                </button>
-
-                {/* Chat with Event Manager Button */}
-                {manager && user && (user.primary_role === 'tourist' || user.role === 'tourist') && (
-                  <StartChatButton
-                    providerId={manager._id}
-                    providerName={manager.organization_name || manager.name || 'Event Manager'}
-                    variant="outline"
-                    className="w-full"
-                  />
-                )}
-              </div>
-
-              <div className="flex justify-center mt-6">
-                <button
-                  onClick={handleToggleFavorite}
-                  className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
-                >
-                  {isFavorite ? (
-                    <HeartIconSolid className="h-5 w-5 text-red-500" />
-                  ) : (
-                    <HeartIcon className="h-5 w-5" />
-                  )}
-                  <span>{isFavorite ? 'Saved' : 'Save for later'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Organizer Info */}
-            {manager && (
-              <div className="bg-white rounded-lg shadow p-6 mt-6">
-                <h3 className="font-bold text-gray-900 mb-4">Event Organizer</h3>
-                <div className="flex items-center gap-4 mb-4">
-                  <img
-                    src={manager.profile_picture || 'https://via.placeholder.com/60?text=EM'}
-                    alt={manager.name}
-                    className="w-12 h-12 rounded-full object-cover"
-                  />
-                  <div>
-                    <h4 className="font-medium text-gray-900">{manager.name}</h4>
-                    <p className="text-sm text-gray-600">Event Manager</p>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600">Quantity</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleTicketCountChange(-1)}
+                      disabled={ticketCount <= 1}
+                      className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      -
+                    </button>
+                    <span className="w-8 text-center font-medium">{ticketCount}</span>
+                    <button
+                      onClick={() => handleTicketCountChange(1)}
+                      disabled={ticketCount >= availableTickets}
+                      className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      +
+                    </button>
                   </div>
                 </div>
-                <Link
-                  to={`/providers/${manager.id || manager._id}`}
-                  className="text-orange-500 hover:text-orange-600 font-medium text-sm"
-                >
-                  View organizer profile
-                </Link>
+
+                <div className="border-t pt-4">
+                  <div className="flex justify-between items-center text-lg font-bold">
+                    <span>Total</span>
+                    <span>
+                      {event.is_free ? 'Free' : `$${(event.ticket_price * ticketCount)?.toFixed(2) || '0.00'}`}
+                    </span>
+                  </div>
+                </div>
               </div>
-            )}
+
+              <button
+                onClick={handleBookNow}
+                disabled={!isEventActive || isFullyBooked}
+                className={`w-full py-3 px-4 rounded-lg font-medium transition-colors ${!isEventActive || isFullyBooked
+                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  : 'bg-orange-500 text-white hover:bg-orange-600'
+                  }`}
+              >
+                {!isEventActive ? 'Event Inactive' : isFullyBooked ? 'Sold Out' : 'Book Now'}
+              </button>
+
+              {!isEventActive && (
+                <p className="text-sm text-red-600 mt-2 text-center">
+                  This event is not currently available for booking
+                </p>
+              )}
+
+              {isFullyBooked && (
+                <p className="text-sm text-gray-600 mt-2 text-center">
+                  All tickets have been sold
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>

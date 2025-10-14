@@ -78,28 +78,37 @@ const ToursBrowsePage = () => {
           price_per_person: pkg.price_per_person,
           languages: pkg.languages_offered || ['English'],
           images: pkg.images && pkg.images.length > 0 ? pkg.images : ['/api/placeholder/400/300'],
-          guide: {
-            name: 'Sarah Mitchell',
-            rating: 4.9,
-            experience_years: 7,
-            languages: ['English', 'German'],
-            specialties: ['Photography', 'Landscape', 'Golden Hour', 'Composition']
+          // Use actual tour guide data from the API
+          guide: pkg.guide_id ? {
+            _id: pkg.guide_id._id,
+            name: pkg.guide_id.name,
+            rating: pkg.guide_id.average_rating || 4.5,
+            profile_picture: pkg.guide_id.profile_picture,
+            business_name: pkg.guide_id.business_name
+          } : {
+            _id: 'guide_' + pkg._id,
+            name: 'Tour Guide',
+            rating: 4.5,
+            profile_picture: null,
+            business_name: 'Local Guide'
           },
+          // Use guide_id for booking
+          guide_id: pkg.guide_id?._id || 'guide_' + pkg._id,
+          tour_guide_id: pkg.guide_id?._id || 'guide_' + pkg._id,
           highlights: [
-            'Capture stunning sunset photos',
-            'Professional photography tips',
-            'Visit 4 scenic locations',
-            'Small intimate group',
-            'Photo editing basics'
+            'Professional guided experience',
+            'Local insights and knowledge',
+            'Small group size for personalized attention',
+            'Flexible itinerary based on interests'
           ],
-          includes: ['Professional photographer guide', 'Photography tips handout', 'Transportation between spots'],
-          excludes: ['Camera equipment', 'Photo prints', 'Editing software'],
+          includes: ['Professional tour guide', 'Local transportation', 'Entry fees'],
+          excludes: ['Meals', 'Personal expenses', 'Accommodation'],
           available_dates: ['2024-07-11', '2024-07-12', '2024-07-13'],
           schedule: {
-            start_times: ['17:00'], // Sunset tour
+            start_times: ['09:00', '14:00'],
             days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
           }
-        })); // <-- FIX: close map callback here
+        }));
         setTours(formatted);
       } else {
         setTours([]);
@@ -126,7 +135,8 @@ const ToursBrowsePage = () => {
       return;
     }
 
-    if (user.primary_role !== 'tourist') {
+    if (user.role !== 'tourist' && user.primary_role !== 'tourist') {
+      console.log('User role:', user.role, 'Primary role:', user.primary_role);
       toast.error('Only tourists can book tours');
       return;
     }
@@ -177,21 +187,19 @@ const ToursBrowsePage = () => {
 
     try {
       const booking = {
-        tour_guide_id: selectedTour.guide_id?._id || selectedTour.guide_id || selectedTour.guide?.id || ('guide_' + selectedTour._id),
-        booking_type: 'custom',
-        tour_type: selectedTour.tour_type,
+        tour_guide_id: selectedTour.tour_guide_id || selectedTour.guide_id,
         destination: selectedTour.location,
         start_date: bookingData.tour_date,
         end_date: bookingData.tour_date, // For single day tours
-        duration_days: selectedTour.duration_days || 1,
         number_of_people: bookingData.number_of_travelers,
-        number_of_travelers: bookingData.number_of_travelers,
-        base_price: selectedTour.price_per_person,
         total_amount: calculateTotalPrice(),
         travelers: bookingData.traveler_names.filter(name => name.trim()).map(name => ({ name })),
         special_requests: bookingData.special_requests,
         language_preference: bookingData.preferred_language,
         pickup_location: bookingData.pickup_location || selectedTour.meeting_point,
+        contact_name: user.name,
+        contact_email: user.email,
+        contact_phone: user.contact_number || user.phone || 'Not provided'
       };
 
       console.log('Submitting tour booking:', booking);
@@ -404,10 +412,10 @@ const ToursBrowsePage = () => {
                     </button>
 
                     {/* Chat with Tour Guide Button */}
-                    {user && (user.primary_role === 'tourist' || user.role === 'tourist') && tour.tour_guide_id && (
+                    {user && (user.primary_role === 'tourist' || user.role === 'tourist') && (tour.tour_guide_id || tour.guide_id) && (
                       <StartChatButton
-                        providerId={tour.tour_guide_id._id || tour.tour_guide_id}
-                        providerName={tour.tour_guide_id.name || 'Tour Guide'}
+                        providerId={tour.tour_guide_id || tour.guide_id}
+                        providerName={tour.guide?.name || 'Tour Guide'}
                         variant="outline"
                         className="w-full text-xs"
                       />

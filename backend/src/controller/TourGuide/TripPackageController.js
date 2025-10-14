@@ -484,7 +484,7 @@ export const getPublicPackages = async (req, res) => {
 
     const [packages, totalCount] = await Promise.all([
       TripPackage.find(filter)
-        .populate('tour_guide_id', 'name email profile_picture business_name')
+        .populate('guide_id', 'name email profile_picture business_name average_rating')
         .sort(sortObj)
         .skip(skip)
         .limit(pageSize),
@@ -530,7 +530,7 @@ export const getPackageById = async (req, res) => {
     }
 
     const tripPackage = await TripPackage.findById(id)
-      .populate('tour_guide_id', 'name email profile_picture business_name roles');
+      .populate('guide_id', 'name email profile_picture business_name roles average_rating');
 
     if (!tripPackage) {
       return res.status(404).json({
@@ -541,7 +541,7 @@ export const getPackageById = async (req, res) => {
 
     // Check if package is inactive and requester is not the owner
     if (!tripPackage.is_active &&
-      (!req.user || req.user._id.toString() !== tripPackage.tour_guide_id._id.toString())) {
+      (!req.user || req.user._id.toString() !== tripPackage.guide_id._id.toString())) {
       return res.status(403).json({
         success: false,
         message: 'This package is not available'

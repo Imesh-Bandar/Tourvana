@@ -1,6 +1,7 @@
 import FoodItem from '../../models/Food/FoodMenu.Model.js';
 import User from '../../models/Auth/User.Model.js';
 import { notifyTouristsAboutNewService } from '../../services/notificationService.js';
+import { getFileUrl } from '../../middleware/upload.js';
 
 /**
  * Get all food items for authenticated food provider
@@ -31,10 +32,20 @@ export const getAllMenuItems = async (req, res) => {
             .populate('provider_id', 'name email profile_picture')
             .sort({ createdAt: -1 });
 
+        // Format menu items with proper image URLs
+        const formattedMenuItems = menuItems.map(item => ({
+            ...item.toObject(),
+            image_url: item.image_url ? (item.image_url.startsWith('http') ? item.image_url : getFileUrl(item.image_url)) : '',
+            provider_id: {
+                ...item.provider_id.toObject(),
+                profile_picture: item.provider_id.profile_picture ? (item.provider_id.profile_picture.startsWith('http') ? item.provider_id.profile_picture : getFileUrl(item.provider_id.profile_picture)) : null
+            }
+        }));
+
         return res.status(200).json({
             success: true,
             message: "Menu items retrieved successfully",
-            data: { menuItems }
+            data: { menuItems: formattedMenuItems }
         });
     } catch (error) {
         console.error('Get all menu items error:', error);
@@ -836,4 +847,3 @@ export const getFoodItemsByCategory = async (req, res) => {
         });
     }
 };
- 

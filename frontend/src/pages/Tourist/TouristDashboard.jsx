@@ -26,7 +26,7 @@ import BookingCalendar from '../../components/Calendar/BookingCalendar';
 
 const TouristDashboard = () => {
   const navigate = useNavigate();
- 
+
   const { user } = useContext(AuthContext);
   if (!user || user.role !== 'tourist') {
     navigate('/login');
@@ -39,6 +39,8 @@ const TouristDashboard = () => {
   const [searchQuery, setSearchQuery] = useState(''); // Universal search
   /* Details modal has been replaced by dedicated page */
   const [viewMode, setViewMode] = useState('list'); // 'list' or 'calendar'
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewData, setReviewData] = useState({ rating: 5, review: '' });
 
   const [stats, setStats] = useState({
     totalBookings: 0,
@@ -54,7 +56,7 @@ const TouristDashboard = () => {
   const fetchAllBookings = async () => {
     try {
       setLoading(true);
-      
+
       const [foodRes, eventRes, hotelRes, tourRes] = await Promise.all([
         foodBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
         eventBookingAPI.getTouristBookings().catch(() => ({ success: false, data: { bookings: [] } })),
@@ -122,7 +124,51 @@ const TouristDashboard = () => {
   };
 
   const handleAddReview = async (booking) => {
-    navigate('/tourist/review', { state: { booking } });
+    setSelectedBooking(booking);
+    setReviewData({ rating: 5, review: '' });
+    setShowReviewModal(true);
+  };
+
+  const submitReview = async () => {
+    if (!selectedBooking || !reviewData.review.trim()) {
+      toast.error('Please enter a review');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      let response;
+
+      switch (selectedBooking.bookingType) {
+        case 'food':
+          response = await foodBookingAPI.addReview(selectedBooking._id, reviewData);
+          break;
+        case 'event':
+          response = await eventBookingAPI.addReview(selectedBooking._id, reviewData);
+          break;
+        case 'hotel':
+          response = await hotelBookingAPI.addReview(selectedBooking._id, reviewData);
+          break;
+        case 'tour':
+          response = await tourGuideBookingAPI.addReview(selectedBooking._id, reviewData);
+          break;
+        default:
+          throw new Error('Invalid booking type');
+      }
+
+      if (response.success) {
+        toast.success('Review submitted successfully!');
+        setShowReviewModal(false);
+        fetchAllBookings(); // Refresh bookings to show the review
+      } else {
+        toast.error(response.message || 'Failed to submit review');
+      }
+    } catch (error) {
+      console.error('Review submission error:', error);
+      toast.error(error.response?.data?.message || 'Failed to submit review');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const viewDetails = async (booking) => {
@@ -187,7 +233,7 @@ const TouristDashboard = () => {
         booking.contact_name,
         booking.service_type
       ].filter(Boolean).join(' ').toLowerCase();
-      
+
       if (!searchableFields.includes(query)) return false;
     }
     return true;
@@ -213,7 +259,7 @@ const TouristDashboard = () => {
     <div className="dashboard-container">
       {/* Hero Header */}
       <div className="relative mb-8 overflow-hidden rounded-2xl">
-        <div 
+        <div
           className="absolute inset-0 bg-cover bg-center"
           style={{
             backgroundImage: `url(${getDashboardImage('tourist')})`
@@ -221,7 +267,7 @@ const TouristDashboard = () => {
         >
           <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/70"></div>
         </div>
-        
+
         <div className="relative p-8 md:p-12 text-white">
           <div className="flex flex-col md:flex-row md:items-center justify-between">
             <div className="mb-6 md:mb-0">
@@ -232,34 +278,32 @@ const TouristDashboard = () => {
               <h1 className="heading-primary text-white mb-2">My Bookings</h1>
               <p className="text-xl opacity-90">View and manage all your travel experiences</p>
             </div>
-            
+
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               {/* View Mode Toggle */}
               <div className="bg-white/10 backdrop-blur-sm rounded-xl p-1 flex border border-white/20">
                 <button
                   onClick={() => setViewMode('list')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-all flex items-center gap-2 ${
-                    viewMode === 'list'
+                  className={`px-4 py-2 rounded-lg font-medium transition-all flex items-center gap-2 ${viewMode === 'list'
                       ? 'bg-white text-gray-900 shadow-md'
                       : 'text-white hover:bg-white/20'
-                  }`}
+                    }`}
                 >
                   <ChartBarIcon className="w-5 h-5" />
                   List
                 </button>
                 <button
                   onClick={() => setViewMode('calendar')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-all flex items-center gap-2 ${
-                    viewMode === 'calendar'
+                  className={`px-4 py-2 rounded-lg font-medium transition-all flex items-center gap-2 ${viewMode === 'calendar'
                       ? 'bg-white text-gray-900 shadow-md'
                       : 'text-white hover:bg-white/20'
-                  }`}
+                    }`}
                 >
                   <CalendarIcon className="w-5 h-5" />
                   Calendar
                 </button>
               </div>
-              
+
               <button
                 onClick={() => window.location.href = '/tourist/book-service'}
                 className="btn-primary px-6 py-3 font-semibold flex items-center gap-2 shadow-lg"
@@ -353,9 +397,9 @@ const TouristDashboard = () => {
           <h3 className="heading-tertiary text-gray-900">Quick Actions</h3>
           <div className="text-small text-gray-500">Start your next adventure</div>
         </div>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <button 
+          <button
             onClick={() => window.location.href = '/food-packages'}
             className="group relative overflow-hidden rounded-xl p-6 bg-gradient-to-br from-orange-500 to-red-500 text-white hover:from-orange-600 hover:to-red-600 transition-all duration-300 transform hover:scale-105 shadow-lg"
           >
@@ -368,8 +412,8 @@ const TouristDashboard = () => {
               </div>
             </div>
           </button>
-          
-          <button 
+
+          <button
             onClick={() => window.location.href = '/browse/food'}
             className="group relative overflow-hidden rounded-xl p-6 bg-gradient-to-br from-green-500 to-teal-500 text-white hover:from-green-600 hover:to-teal-600 transition-all duration-300 transform hover:scale-105 shadow-lg"
           >
@@ -382,8 +426,8 @@ const TouristDashboard = () => {
               </div>
             </div>
           </button>
-          
-          <button 
+
+          <button
             onClick={() => window.location.href = '/browse/hotels'}
             className="group relative overflow-hidden rounded-xl p-6 bg-gradient-to-br from-blue-500 to-purple-500 text-white hover:from-blue-600 hover:to-purple-600 transition-all duration-300 transform hover:scale-105 shadow-lg"
           >
@@ -396,8 +440,8 @@ const TouristDashboard = () => {
               </div>
             </div>
           </button>
-          
-          <button 
+
+          <button
             onClick={() => window.location.href = '/browse/events'}
             className="group relative overflow-hidden rounded-xl p-6 bg-gradient-to-br from-pink-500 to-rose-500 text-white hover:from-pink-600 hover:to-rose-600 transition-all duration-300 transform hover:scale-105 shadow-lg"
           >
@@ -419,51 +463,46 @@ const TouristDashboard = () => {
           <nav className="flex flex-wrap -mb-px">
             <button
               onClick={() => setActiveTab('all')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === 'all'
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'all'
                   ? 'border-orange-500 text-orange-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
+                }`}
             >
               All Bookings ({allBookings.length})
             </button>
             <button
               onClick={() => setActiveTab('food')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
-                activeTab === 'food'
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${activeTab === 'food'
                   ? 'border-orange-500 text-orange-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
+                }`}
             >
               🍔 Food Orders ({allBookings.filter(b => b.bookingType === 'food').length})
             </button>
             <button
               onClick={() => setActiveTab('tour')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
-                activeTab === 'tour'
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${activeTab === 'tour'
                   ? 'border-orange-500 text-orange-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
+                }`}
             >
               🗺️ Tour Bookings ({allBookings.filter(b => b.bookingType === 'tour').length})
             </button>
             <button
               onClick={() => setActiveTab('event')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
-                activeTab === 'event'
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${activeTab === 'event'
                   ? 'border-orange-500 text-orange-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
+                }`}
             >
               🎉 Event Bookings ({allBookings.filter(b => b.bookingType === 'event').length})
             </button>
             <button
               onClick={() => setActiveTab('hotel')}
-              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
-                activeTab === 'hotel'
+              className={`px-6 py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${activeTab === 'hotel'
                   ? 'border-orange-500 text-orange-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
+                }`}
             >
               🏨 Hotel Bookings ({allBookings.filter(b => b.bookingType === 'hotel').length})
             </button>
@@ -527,108 +566,213 @@ const TouristDashboard = () => {
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
             </div>
           ) : filteredBookings.length === 0 ? (
-          <div className="bg-white rounded-xl shadow-sm p-12 text-center">
-            <p className="text-gray-500 text-lg">No bookings found</p>
-            <p className="text-gray-400 text-sm mt-2">Start exploring and book your first service!</p>
-          </div>
-        ) : (
-          filteredBookings.map((booking) => (
-            <div key={booking._id} className="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow">
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="text-3xl">{booking.icon}</span>
-                    <div>
-                      <h3 className="text-lg font-semibold text-gray-900">{booking.label}</h3>
-                      <p className="text-sm text-gray-600">
-                        ID: {booking.booking_number || booking.order_number || booking._id.slice(-8)}
-                      </p>
+            <div className="bg-white rounded-xl shadow-sm p-12 text-center">
+              <p className="text-gray-500 text-lg">No bookings found</p>
+              <p className="text-gray-400 text-sm mt-2">Start exploring and book your first service!</p>
+            </div>
+          ) : (
+            filteredBookings.map((booking) => (
+              <div key={booking._id} className="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-3">
+                      <span className="text-3xl">{booking.icon}</span>
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900">{booking.label}</h3>
+                        <p className="text-sm text-gray-600">
+                          ID: {booking.booking_number || booking.order_number || booking._id.slice(-8)}
+                        </p>
+                      </div>
+                      <span className={getStatusBadgeClass(booking.status)}>
+                        {booking.status}
+                      </span>
                     </div>
-                    <span className={getStatusBadgeClass(booking.status)}>
-                      {booking.status}
-                    </span>
-                  </div>
 
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4 text-sm">
-                    <div>
-                      <p className="text-gray-500">Date</p>
-                      <p className="font-medium text-gray-900">
-                        {formatDate(booking.booking_date || booking.start_date || booking.check_in_date || booking.createdAt)}
-                      </p>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4 text-sm">
+                      <div>
+                        <p className="text-gray-500">Date</p>
+                        <p className="font-medium text-gray-900">
+                          {formatDate(booking.booking_date || booking.start_date || booking.check_in_date || booking.createdAt)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-gray-500">Amount</p>
+                        <p className="font-semibold text-orange-600 text-lg">
+                          ${booking.total_amount?.toFixed(2) || '0.00'}
+                        </p>
+                      </div>
+                      {booking.bookingType === 'food' && booking.service_type && (
+                        <div>
+                          <p className="text-gray-500">Service Type</p>
+                          <p className="font-medium text-gray-900 capitalize">{booking.service_type}</p>
+                        </div>
+                      )}
+                      {booking.bookingType === 'event' && booking.number_of_tickets && (
+                        <div>
+                          <p className="text-gray-500">Tickets</p>
+                          <p className="font-medium text-gray-900">{booking.number_of_tickets}</p>
+                        </div>
+                      )}
+                      {booking.bookingType === 'hotel' && booking.number_of_nights && (
+                        <div>
+                          <p className="text-gray-500">Nights</p>
+                          <p className="font-medium text-gray-900">{booking.number_of_nights}</p>
+                        </div>
+                      )}
+                      {booking.bookingType === 'tour' && booking.destination && (
+                        <div>
+                          <p className="text-gray-500">Destination</p>
+                          <p className="font-medium text-gray-900">{booking.destination}</p>
+                        </div>
+                      )}
                     </div>
-                    <div>
-                      <p className="text-gray-500">Amount</p>
-                      <p className="font-semibold text-orange-600 text-lg">
-                        ${booking.total_amount?.toFixed(2) || '0.00'}
-                      </p>
-                    </div>
-                    {booking.bookingType === 'food' && booking.service_type && (
-                      <div>
-                        <p className="text-gray-500">Service Type</p>
-                        <p className="font-medium text-gray-900 capitalize">{booking.service_type}</p>
-                      </div>
-                    )}
-                    {booking.bookingType === 'event' && booking.number_of_tickets && (
-                      <div>
-                        <p className="text-gray-500">Tickets</p>
-                        <p className="font-medium text-gray-900">{booking.number_of_tickets}</p>
-                      </div>
-                    )}
-                    {booking.bookingType === 'hotel' && booking.number_of_nights && (
-                      <div>
-                        <p className="text-gray-500">Nights</p>
-                        <p className="font-medium text-gray-900">{booking.number_of_nights}</p>
-                      </div>
-                    )}
-                    {booking.bookingType === 'tour' && booking.destination && (
-                      <div>
-                        <p className="text-gray-500">Destination</p>
-                        <p className="font-medium text-gray-900">{booking.destination}</p>
-                      </div>
-                    )}
-                  </div>
 
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => viewDetails(booking)}
-                      className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
-                    >
-                      <EyeIcon className="w-4 h-4" />
-                      View Details
-                    </button>
-
-                    {canCancel(booking) && (
+                    <div className="flex gap-3">
                       <button
-                        onClick={() => handleCancelBooking(booking)}
-                        className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 flex items-center gap-2"
+                        onClick={() => viewDetails(booking)}
+                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 flex items-center gap-2"
                       >
-                        <XCircleIcon className="w-4 h-4" />
-                        Cancel
+                        <EyeIcon className="w-4 h-4" />
+                        View Details
                       </button>
-                    )}
 
-                    {canReview(booking) && (
-                      <button
-                        onClick={() => handleAddReview(booking)}
-                        className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center gap-2"
-                      >
-                        <StarIcon className="w-4 h-4" />
-                        Add Review
-                      </button>
-                    )}
+                      {canCancel(booking) && (
+                        <button
+                          onClick={() => handleCancelBooking(booking)}
+                          className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 flex items-center gap-2"
+                        >
+                          <XCircleIcon className="w-4 h-4" />
+                          Cancel
+                        </button>
+                      )}
 
-                    {booking.rating && (
-                      <div className="flex items-center gap-1 px-3 py-2 bg-yellow-50 rounded-lg">
-                        <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                        <span className="font-semibold text-yellow-700">{booking.rating}</span>
-                      </div>
-                    )}
+                      {canReview(booking) && (
+                        <button
+                          onClick={() => handleAddReview(booking)}
+                          className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center gap-2"
+                        >
+                          <StarIcon className="w-4 h-4" />
+                          Add Review
+                        </button>
+                      )}
+
+                      {booking.rating && (
+                        <div className="flex items-center gap-1 px-3 py-2 bg-yellow-50 rounded-lg">
+                          <StarIcon className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+                          <span className="font-semibold text-yellow-700">{booking.rating}</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* Review Modal */}
+      {showReviewModal && selectedBooking && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl max-w-md w-full p-6">
+            <div className="flex justify-between items-start mb-6">
+              <h2 className="text-2xl font-bold text-gray-900">Add Review</h2>
+              <button
+                onClick={() => setShowReviewModal(false)}
+                className="text-gray-400 hover:text-gray-600 text-2xl"
+              >
+                ×
+              </button>
             </div>
-          ))
-        )}
+
+            <div className="space-y-6">
+              {/* Booking Info */}
+              <div className="bg-gray-50 rounded-lg p-4">
+                <h3 className="font-semibold text-gray-900 mb-2">{selectedBooking.label}</h3>
+                <p className="text-sm text-gray-600">
+                  {selectedBooking.bookingType === 'event' && selectedBooking.event_id?.title}
+                  {selectedBooking.bookingType === 'food' && selectedBooking.food_provider_id?.name}
+                  {selectedBooking.bookingType === 'hotel' && selectedBooking.hotel_id?.name}
+                  {selectedBooking.bookingType === 'tour' && selectedBooking.tour_guide_id?.name}
+                </p>
+                <p className="text-sm text-gray-500">
+                  Amount: ${selectedBooking.total_amount?.toFixed(2) || '0.00'}
+                </p>
+              </div>
+
+              {/* Rating */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Rating *
+                </label>
+                <div className="flex gap-1">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      onClick={() => setReviewData(prev => ({ ...prev, rating: star }))}
+                      className={`p-1 ${star <= reviewData.rating
+                          ? 'text-yellow-400'
+                          : 'text-gray-300'
+                        }`}
+                    >
+                      <StarIcon className="w-8 h-8 fill-current" />
+                    </button>
+                  ))}
+                </div>
+                <p className="text-sm text-gray-500 mt-1">
+                  {reviewData.rating === 1 && 'Poor'}
+                  {reviewData.rating === 2 && 'Fair'}
+                  {reviewData.rating === 3 && 'Good'}
+                  {reviewData.rating === 4 && 'Very Good'}
+                  {reviewData.rating === 5 && 'Excellent'}
+                </p>
+              </div>
+
+              {/* Review Text */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Review *
+                </label>
+                <textarea
+                  value={reviewData.review}
+                  onChange={(e) => setReviewData(prev => ({ ...prev, review: e.target.value }))}
+                  placeholder="Share your experience..."
+                  className="w-full h-32 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 resize-none"
+                  maxLength={500}
+                />
+                <p className="text-sm text-gray-500 mt-1">
+                  {reviewData.review.length}/500 characters
+                </p>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3 pt-4 border-t">
+                <button
+                  onClick={() => setShowReviewModal(false)}
+                  className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={submitReview}
+                  disabled={loading || !reviewData.review.trim()}
+                  className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {loading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      Submitting...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircleIcon className="w-4 h-4" />
+                      Submit Review
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
