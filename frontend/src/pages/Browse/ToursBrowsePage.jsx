@@ -229,22 +229,24 @@ const ToursBrowsePage = () => {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-white shadow-sm border-b" style={{
-        backgroundImage: `url('https://plus.unsplash.com/premium_photo-1679758630055-99ebb2df7d77?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8Y292ZXIlMjB0cmlwfGVufDB8MHwwfHx8MA%3D%3D')`,
+        backgroundImage: `url('/public/browse_tour1.jpg')`,
         backgroundPosition: 'center',
         backgroundSize: 'cover',
-        height: '5rem',
+        height: '500px',
         color: 'white',
         fontFamily: 'revert-layer'
       }}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <h1 className="text-3xl font-bold text-gray-900">Browse Tours & Experiences</h1>
-          <p className="text-gray-600 mt-1">Discover amazing tours and unique experiences with local guides</p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center ">
+          <div className="py-20">
+            <h1 className="text-3xl font-bold text-white">Browse Tours & Experiences</h1>
+            <p className="text-white mt-1">Discover amazing tours and unique experiences with local guides</p>
+          </div>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Filters */}
-        <div className="bg-white rounded-xl shadow-sm p-6 mb-8">
+        <div className="rounded-xl shadow-sm p-6 mb-8">
           <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Search</label>

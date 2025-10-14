@@ -167,9 +167,10 @@ const HotelsBrowsePage = () => {
       {/* Header */}
       <div className="py-12"
         style={{
-          backgroundImage: `url('https://images.unsplash.com/photo-1472224371017-08207f84aaae?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')`,
+          backgroundImage: `url('/public/browsehotel.jpg')`,
           backgroundPosition: 'center',
           backgroundSize: 'cover',
+          height: '500px',
           color: 'white',
           fontFamily: 'revert-layer'
         }}>

@@ -222,20 +222,21 @@ const EventsBrowsePage = () => {
   };
 
   return (
-    <div className="min-h-screen">
+     <div className="min-h-screen">
       {/* Hero Section */}
       <div
 
         style={{
-          backgroundImage: `url('https://images.unsplash.com/photo-1582095390960-e562b10f7cb8?q=80&w=1634&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')`,
+          backgroundImage: `url('/public/browse_event.jpg')`,
           backgroundPosition: 'center',
           backgroundSize: 'cover',
           //https://images.unsplash.com/photo-1472224371017-08207f84aaae?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D
           color: 'white',
+          height: '500px',
           fontFamily: 'revert-layer'
         }}
       >
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-7xl mx-auto  px-4 sm:px-6 lg:px-8 py-20 text-center">
           <h1 className="text-4xl font-bold mb-4">Discover Events & Activities</h1>
           <p className="text-xl mb-8 max-w-3xl">Find and book the best events, concerts, workshops and activities in your area.</p>
 

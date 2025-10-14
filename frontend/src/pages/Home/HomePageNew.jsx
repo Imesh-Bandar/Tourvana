@@ -124,7 +124,7 @@ const HomePageNew = () => {
         </video> */}
 
         <img
-          src="https://images.unsplash.com/photo-1572147333677-56a615abcae4?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+          src="/public/home1.JPEG"
           className="absolute inset-0 w-full h-full object-cover z-0"
         />
 
@@ -136,7 +136,7 @@ const HomePageNew = () => {
             <h1 className="text-5xl md:text-6xl font-bold mb-6">
               Discover Amazing Services
             </h1>
-            <p className="text-xl md:text-2xl mb-8 max-w-3xl mx-auto opacity-95">
+            <p className="text-xl md:text-2xl mb-8 max-w-3xl mx-auto opacity-95 font-bold">
               Browse food, events, hotels, and tours from verified providers
             </p>
 
@@ -168,7 +168,7 @@ const HomePageNew = () => {
                   onClick={() => setFilters({ ...filters, service_type: type.value, page: 1 })}
                   className={`px-6 py-3 rounded-full font-semibold transition-all ${filters.service_type === type.value
                       ? 'bg-white text-orange-600 shadow-lg scale-105'
-                      : 'bg-white/20 hover:bg-white/30 text-white backdrop-blur-sm'
+                      : 'bg-white/20 hover:bg-white/30 text-black backdrop-blur-sm'
                     }`}
                 >
                   <span className="mr-2">{type.icon}</span>
