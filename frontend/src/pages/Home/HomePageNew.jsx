@@ -149,6 +149,7 @@ const HomePageNew = () => {
         </video> */}
 
         <img
+          src="/public/bgimg.jpg"
           className="absolute inset-0 w-full h-full object-cover z-0"
         />
 
@@ -157,7 +158,7 @@ const HomePageNew = () => {
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 z-20">
           <div className="text-center">
-            <h1 className="text-5xl md:text-6xl font-bold mb-6">
+            <h1 className="text-5xl md:text-6xl font-bold mb-6 t">
               Discover Amazing Services
             </h1>
             <p className="text-xl md:text-2xl mb-8 max-w-3xl mx-auto opacity-95">

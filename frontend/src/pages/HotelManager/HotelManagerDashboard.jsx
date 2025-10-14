@@ -3931,7 +3931,7 @@ const HotelManagerDashboard = () => {
               </button>
 
               <div className="flex gap-2 overflow-x-auto">
-                {['all', 'pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled'].map((status) => (
+                {['all', 'pending', 'confirmed', 'checked_in', 'checked_out',].map((status) => (
                   <button
                     key={status}
                     onClick={() => setSelectedStatus(status)}
