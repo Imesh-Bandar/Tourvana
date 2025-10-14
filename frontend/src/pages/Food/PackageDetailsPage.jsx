@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { foodProviderAPI } from '../../services/api';
+import { foodPackageAPI } from '../../services/api';
 import api from '../../services/api';
 import { toast } from 'react-hot-toast';
 import StartChatButton from '../../components/Chat/StartChatButton';
@@ -34,7 +34,7 @@ const PackageDetailsPage = () => {
       setLoading(true);
 
       // Use the correct API endpoint for package details
-      const response = await foodProviderAPI.getPackageByIdPublic(packageId);
+      const response = await foodPackageAPI.getPackageById(packageId);
 
       if (response.success) {
         setPackageData(response.data);
