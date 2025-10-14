@@ -103,7 +103,7 @@ const HeaderComponent = () => {
     ...navigationItems,
     ...(user.primary_role || user.role === 'tourist' ? [
       { name: 'My Bookings', href: '/tourist/bookings', icon: BookOpenIcon },
-      { name: 'Cart', href: '/cart', icon: ShoppingCartIcon }
+      // { name: 'Cart', href: '/cart', icon: ShoppingCartIcon }
     ] : [])
   ] : navigationItems;
 
