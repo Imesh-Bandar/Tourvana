@@ -95,11 +95,6 @@ const ProviderProfilePage = () => {
         setServices(response.data.services || []);
         // Update state with packages data (use empty array if no packages)
         setPackages(response.data.packages || []);
-        
-        // If no packages in response, try to fetch them separately
-        if (!response.data.packages || response.data.packages.length === 0) {
-          fetchPackages();
-        }
 
         // Handle cover image - try to use provider's gallery image first
         const galleryImages = response.data.provider?.gallery || response.data.provider?.roles?.[response.data.provider.primary_role]?.gallery;
@@ -135,55 +130,33 @@ const ProviderProfilePage = () => {
     }
   };
 
-  // Function to fetch packages separately if not included in provider profile
-  const fetchPackages = async () => {
-    try {
-      console.log('Fetching packages for provider:', providerId);
-      
-      // Try to fetch packages using the API endpoints you mentioned
-      const response = await api.get('/packages/all', {
-        params: { provider_id: providerId }
-      });
-
-      if (response.success) {
-        setPackages(response.data.packages || response.data || []);
-        console.log('Packages fetched:', response.data.packages || response.data);
-      } else {
-        console.log('No packages found or error:', response.message);
-        setPackages([]);
-      }
-    } catch (error) {
-      console.error('Error fetching packages:', error);
-      setPackages([]);
-    }
-  };
 
   //////////////////////////////////////////////////////////////////
   // Function to view detailed information about a selected service
-const viewServiceDetails = async (service) => {
-  try {
-    // Check if user is logged in
-    if (!user) {
-      alert('Please sign in to view service details');
-      navigate('/signin'); // Redirect to sign-in page
-      return; // Stop further execution
+  const viewServiceDetails = async (service) => {
+    try {
+      // Check if user is logged in
+      if (!user) {
+        alert('Please sign in to view service details');
+        navigate('/signin'); // Redirect to sign-in page
+        return; // Stop further execution
+      }
+
+      // Log service data for debugging
+      console.log('Fetching details for service:', service);
+
+      // Since we already have the service data, we can directly use it
+      // Store the service details in state
+      setSelectedService(service);
+
+      // Show the service details modal
+      setShowServiceDetails(true);
+    } catch (error) {
+      // Handle any unexpected errors
+      console.error('Error viewing service details:', error);
+      toast.error('Error viewing service details. Please try again later.');
     }
-
-    // Log service data for debugging
-    console.log('Fetching details for service:', service);
-
-    // Since we already have the service data, we can directly use it
-    // Store the service details in state
-    setSelectedService(service);
-
-    // Show the service details modal
-    setShowServiceDetails(true);
-  } catch (error) {
-    // Handle any unexpected errors
-    console.error('Error viewing service details:', error);
-    toast.error('Error viewing service details. Please try again later.');
-  }
-};
+  };
 
   //////////////////////////////////////////////////////////////////
 
@@ -1269,746 +1242,760 @@ const viewServiceDetails = async (service) => {
             </div>
           )}
         </div>
-{/* -------------------------------------------------------------------------------------------------------------------------------------------------------------- */}
+        {/* -------------------------------------------------------------------------------------------------------------------------------------------------------------- */}
         Services
         <div id="services-section" className="bg-white rounded-xl shadow-md p-6">
-  <div className="flex items-center justify-between mb-6">
-    <div className="flex items-center gap-3">
-      <PhotoIcon className="w-6 h-6 text-orange-500" />
-      <h2 className="text-2xl font-bold text-gray-900">Services & Offerings</h2>
-    </div>
-    <span className="text-gray-600">{services.length} items</span>
-  </div>
-
-  {services.length === 0 ? (
-    <div className="text-center py-12 text-gray-500">
-      <p>No services available at the moment</p>
-    </div>
-  ) : (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {services.map((service) => (
-        <div
-          key={service.id}
-          className="group border rounded-lg overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1"
-        >
-          {/* Image at top */}
-          {service.image && (
-            <img
-              src={service.image}
-              alt={service.name}
-              className="w-full h-48 object-cover"
-            />
-          )}
-
-          <div className="p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <span
-                className={`inline-block px-2 py-1 rounded-full text-xs font-semibold ${
-                  service.service_type === "hotel"
-                    ? "bg-green-100 text-green-800"
-                    : "bg-blue-100 text-blue-800"
-                }`}
-              >
-                {service.service_type.charAt(0).toUpperCase() +
-                  service.service_type.slice(1)}
-              </span>
-              {service.max_occupancy && (
-                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
-                  Max {service.max_occupancy} guests
-                </span>
-              )}
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <PhotoIcon className="w-6 h-6 text-orange-500" />
+              <h2 className="text-2xl font-bold text-gray-900">Services & Offerings</h2>
             </div>
-
-            <h3 className="font-semibold text-lg text-gray-900 mb-2 group-hover:text-orange-600 transition-colors">
-              {service.name}
-            </h3>
-
-            <p className="text-sm text-gray-600 mb-3 line-clamp-4">
-              {service.description}
-            </p>
-
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xl font-bold text-orange-600">
-                ${service.price?.toFixed(2) || "0.00"}
-              </span>
-              {service.availability !== undefined && (
-                <span
-                  className={`text-xs px-2 py-1 rounded-full ${
-                    service.availability
-                      ? "bg-green-100 text-green-700"
-                      : "bg-red-100 text-red-700"
-                  }`}
-                >
-                  {service.availability ? "Available" : "Unavailable"}
-                </span>
-              )}
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                onClick={() => viewServiceDetails(service)}
-                className="flex-1 px-3 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 text-sm"
-              >
-                View
-              </button>
-              <button
-                onClick={() => handleBookService(service)}
-                disabled={!service.availability}
-                className={`flex-1 px-3 py-2 rounded-lg text-sm font-semibold ${
-                  service.availability
-                    ? "bg-orange-500 text-white hover:bg-orange-600"
-                    : "bg-gray-300 text-gray-500 cursor-not-allowed"
-                }`}
-              >
-                {service.availability ? "Book Now" : "Unavailable"}
-              </button>
-            </div>
+            <span className="text-gray-600">{services.length} items</span>
           </div>
-        </div>
-      ))}
-    </div>
-  )}
-</div>
 
-{/* -------------------------------------------------------------------------------------------------------------------------------------------------------------- */}
-        Packages
-        <div id="packages-section" className="bg-white rounded-xl shadow-md p-6">
-  <div className="flex items-center justify-between mb-6">
-    <div className="flex items-center gap-3">
-      <PhotoIcon className="w-6 h-6 text-orange-500" />
-      <h2 className="text-2xl font-bold text-gray-900">Packages & Deals</h2>
-    </div>
-    <span className="text-gray-600">{packages.length} items</span>
-  </div>
-
-  {packages.length === 0 ? (
-    <div className="text-center py-12 text-gray-500">
-      <p>No packages available at the moment</p>
-    </div>
-  ) : (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {packages.map((pkg) => (
-        <div
-          key={pkg._id || pkg.id}
-          className="group border rounded-lg overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1"
-        >
-          {/* ✅ FIXED: Display first image from the 'images' array */}
-          {pkg.images && pkg.images.length > 0 && (
-            <img
-              src={pkg.images[0]}
-              alt={pkg.name || "Package Image"}
-              className="w-full h-48 object-cover"
-            />
-          )}
-
-          <div className="p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="inline-block px-2 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800">
-                Package
-              </span>
-              {pkg.duration && (
-                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
-                  {pkg.duration} nights
-                </span>
-              )}
-              {pkg.max_guests && (
-                <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">
-                  Max {pkg.max_guests} guests
-                </span>
-              )}
+          {services.length === 0 ? (
+            <div className="text-center py-12 text-gray-500">
+              <p>No services available at the moment</p>
             </div>
-
-            <h3 className="font-semibold text-lg text-gray-900 mb-2 group-hover:text-orange-600 transition-colors">
-              {pkg.name}
-            </h3>
-
-            <p className="text-sm text-gray-600 mb-3 line-clamp-4">
-              {pkg.description}
-            </p>
-
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xl font-bold text-orange-600">
-                ${pkg.price?.toFixed(2) || "0.00"}
-              </span>
-              {pkg.is_active !== undefined && (
-                <span
-                  className={`text-xs px-2 py-1 rounded-full ${
-                    pkg.is_active
-                      ? "bg-green-100 text-green-700"
-                      : "bg-red-100 text-red-700"
-                  }`}
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {services.map((service) => (
+                <div
+                  key={service.id}
+                  className="group border rounded-lg overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1"
                 >
-                  {pkg.is_active ? "Available" : "Unavailable"}
-                </span>
-              )}
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                onClick={() => viewPackageDetails(pkg)}
-                className="flex-1 px-3 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 text-sm"
-              >
-                View
-              </button>
-              <button
-                onClick={() => handleBookPackage(pkg)}
-                disabled={pkg.is_active === false}
-                className={`flex-1 px-3 py-2 rounded-lg text-sm font-semibold ${
-                  pkg.is_active !== false
-                    ? "bg-orange-500 text-white hover:bg-orange-600"
-                    : "bg-gray-300 text-gray-500 cursor-not-allowed"
-                }`}
-              >
-                {pkg.is_active !== false ? "Book Now" : "Unavailable"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  )}
-</div>
-
-{/* -------------------------------------------------------------------------------------------------------------------------------------------------------------- */}
-
-
-      {/* Service Details Modal */}
-      {showServiceDetails && selectedService && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-xl max-w-4xl w-full p-6 my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">Service Details</h2>
-              <button
-                onClick={() => {
-                  setShowServiceDetails(false);
-                  setSelectedService(null);
-                }}
-                className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-              >
-                <XMarkIcon className="w-6 h-6 text-gray-500" />
-              </button>
-            </div>
-
-            <div className="space-y-6">
-              {/* Service Header */}
-              <div className="flex flex-col lg:flex-row gap-6">
-                {/* Service Image */}
-                {selectedService.image && (
-                  <div className="lg:w-1/3">
+                  {/* Image at top */}
+                  {service.image && (
                     <img
-                      src={selectedService.image}
-                      alt={selectedService.name}
-                      className="w-full h-64 object-cover rounded-lg shadow-md"
+                      src={service.image}
+                      alt={service.name}
+                      className="w-full h-48 object-cover"
                     />
-                  </div>
-                )}
+                  )}
 
-                {/* Service Info */}
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-4">
-                    <span
-                      className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${
-                        selectedService.service_type === "hotel"
-                          ? "bg-green-100 text-green-800"
-                          : "bg-blue-100 text-blue-800"
-                      }`}
-                    >
-                      {selectedService.service_type.charAt(0).toUpperCase() +
-                        selectedService.service_type.slice(1)}
-                    </span>
-                    {selectedService.availability !== undefined && (
+                  <div className="p-4">
+                    <div className="flex items-center gap-2 mb-2">
                       <span
-                        className={`text-sm px-3 py-1 rounded-full ${
-                          selectedService.availability
-                            ? "bg-green-100 text-green-700"
-                            : "bg-red-100 text-red-700"
-                        }`}
+                        className={`inline-block px-2 py-1 rounded-full text-xs font-semibold ${service.service_type === "hotel"
+                            ? "bg-green-100 text-green-800"
+                            : "bg-blue-100 text-blue-800"
+                          }`}
                       >
-                        {selectedService.availability ? "Available" : "Unavailable"}
+                        {service.service_type.charAt(0).toUpperCase() +
+                          service.service_type.slice(1)}
                       </span>
-                    )}
-                  </div>
-
-                  <h3 className="text-3xl font-bold text-gray-900 mb-3">
-                    {selectedService.name}
-                  </h3>
-
-                  <div className="flex items-center gap-4 mb-4">
-                    <span className="text-3xl font-bold text-orange-600">
-                      ${selectedService.price?.toFixed(2) || "0.00"}
-                    </span>
-                    {selectedService.max_occupancy && (
-                      <span className="text-sm bg-blue-100 text-blue-700 px-3 py-1 rounded-full">
-                        Max {selectedService.max_occupancy} guests
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="text-gray-700 leading-relaxed text-lg">
-                    {selectedService.description}
-                  </p>
-                </div>
-              </div>
-
-              {/* Service Details */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Basic Information */}
-                <div className="bg-gray-50 p-6 rounded-lg">
-                  <h4 className="text-lg font-semibold text-gray-900 mb-4">Basic Information</h4>
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Service Type:</span>
-                      <span className="font-medium capitalize">{selectedService.service_type}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Price:</span>
-                      <span className="font-medium text-orange-600">${selectedService.price?.toFixed(2) || "0.00"}</span>
-                    </div>
-                    {selectedService.max_occupancy && (
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Max Occupancy:</span>
-                        <span className="font-medium">{selectedService.max_occupancy} guests</span>
-                      </div>
-                    )}
-                    {selectedService.availability !== undefined && (
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Status:</span>
-                        <span className={`font-medium ${selectedService.availability ? 'text-green-600' : 'text-red-600'}`}>
-                          {selectedService.availability ? 'Available' : 'Unavailable'}
+                      {service.max_occupancy && (
+                        <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
+                          Max {service.max_occupancy} guests
                         </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
+                      )}
+                    </div>
 
-                {/* Additional Details */}
-                <div className="bg-gray-50 p-6 rounded-lg">
-                  <h4 className="text-lg font-semibold text-gray-900 mb-4">Additional Details</h4>
-                  <div className="space-y-3">
-                    {selectedService.amenities && selectedService.amenities.length > 0 && (
-                      <div>
-                        <span className="text-gray-600 block mb-2">Amenities:</span>
-                        <div className="flex flex-wrap gap-2">
-                          {selectedService.amenities.map((amenity, index) => (
-                            <span key={index} className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-sm">
-                              {amenity}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {selectedService.features && selectedService.features.length > 0 && (
-                      <div>
-                        <span className="text-gray-600 block mb-2">Features:</span>
-                        <div className="flex flex-wrap gap-2">
-                          {selectedService.features.map((feature, index) => (
-                            <span key={index} className="bg-green-100 text-green-700 px-2 py-1 rounded text-sm">
-                              {feature}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                    <h3 className="font-semibold text-lg text-gray-900 mb-2 group-hover:text-orange-600 transition-colors">
+                      {service.name}
+                    </h3>
+
+                    <p className="text-sm text-gray-600 mb-3 line-clamp-4">
+                      {service.description}
+                    </p>
+
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-xl font-bold text-orange-600">
+                        ${service.price?.toFixed(2) || "0.00"}
+                      </span>
+                      {service.availability !== undefined && (
+                        <span
+                          className={`text-xs px-2 py-1 rounded-full ${service.availability
+                              ? "bg-green-100 text-green-700"
+                              : "bg-red-100 text-red-700"
+                            }`}
+                        >
+                          {service.availability ? "Available" : "Unavailable"}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => viewServiceDetails(service)}
+                        className="flex-1 px-3 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 text-sm"
+                      >
+                        View
+                      </button>
+                      <button
+                        onClick={() => handleBookService(service)}
+                        disabled={!service.availability}
+                        className={`flex-1 px-3 py-2 rounded-lg text-sm font-semibold ${service.availability
+                            ? "bg-orange-500 text-white hover:bg-orange-600"
+                            : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                          }`}
+                      >
+                        {service.availability ? "Book Now" : "Unavailable"}
+                      </button>
+                    </div>
                   </div>
                 </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* -------------------------------------------------------------------------------------------------------------------------------------------------------------- */}
+        {/* Packages Section - Only show for hotel managers */}
+        {provider && (provider.primary_role === 'hotel_manager' || provider.role === 'hotel_manager') && (
+          <div id="packages-section" className="bg-white rounded-xl shadow-md p-6">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-3">
+                <PhotoIcon className="w-6 h-6 text-orange-500" />
+                <h2 className="text-2xl font-bold text-gray-900">Hotel Packages & Deals</h2>
               </div>
+              <span className="text-gray-600">{packages.length} items</span>
+            </div>
 
-              {/* Action Buttons */}
-              <div className="flex gap-4 pt-6 border-t">
+            {packages.length === 0 ? (
+              <div className="text-center py-12 text-gray-500">
+                <p>No hotel packages available at the moment</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {packages.map((pkg) => (
+                  <div
+                    key={pkg._id || pkg.id}
+                    className="group border rounded-lg overflow-hidden hover:shadow-lg transition-all duration-200 hover:-translate-y-1"
+                  >
+                    {/* Display first image from the 'images' array */}
+                    {pkg.image && (
+                      <img
+                        src={pkg.image}
+                        alt={pkg.name || "Package Image"}
+                        className="w-full h-48 object-cover"
+                      />
+                    )}
+
+                    <div className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="inline-block px-2 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800">
+                          Hotel Package
+                        </span>
+                        {pkg.duration && (
+                          <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
+                            {pkg.duration} nights
+                          </span>
+                        )}
+                        {pkg.max_guests && (
+                          <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">
+                            Max {pkg.max_guests} guests
+                          </span>
+                        )}
+                        {pkg.room_types && pkg.room_types.length > 0 && (
+                          <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded-full">
+                            {pkg.room_types.join(', ')}
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="font-semibold text-lg text-gray-900 mb-2 group-hover:text-orange-600 transition-colors">
+                        {pkg.name}
+                      </h3>
+
+                      <p className="text-sm text-gray-600 mb-3 line-clamp-4">
+                        {pkg.description}
+                      </p>
+
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-xl font-bold text-orange-600">
+                          ${pkg.price?.toFixed(2) || "0.00"}
+                        </span>
+                        {pkg.is_active !== undefined && (
+                          <span
+                            className={`text-xs px-2 py-1 rounded-full ${pkg.is_active
+                                ? "bg-green-100 text-green-700"
+                                : "bg-red-100 text-red-700"
+                              }`}
+                          >
+                            {pkg.is_active ? "Available" : "Unavailable"}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => viewPackageDetails(pkg)}
+                          className="flex-1 px-3 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 text-sm"
+                        >
+                          View
+                        </button>
+                        <button
+                          onClick={() => handleBookPackage(pkg)}
+                          disabled={pkg.is_active === false}
+                          className={`flex-1 px-3 py-2 rounded-lg text-sm font-semibold ${pkg.is_active !== false
+                              ? "bg-orange-500 text-white hover:bg-orange-600"
+                              : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                            }`}
+                        >
+                          {pkg.is_active !== false ? "Book Now" : "Unavailable"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* -------------------------------------------------------------------------------------------------------------------------------------------------------------- */}
+
+
+        {/* Service Details Modal */}
+        {showServiceDetails && selectedService && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
+            <div className="bg-white rounded-xl max-w-4xl w-full p-6 my-8 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold text-gray-900">Service Details</h2>
                 <button
                   onClick={() => {
                     setShowServiceDetails(false);
                     setSelectedService(null);
                   }}
-                  className="flex-1 px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors font-semibold"
+                  className="p-2 hover:bg-gray-100 rounded-full transition-colors"
                 >
-                  Close
+                  <XMarkIcon className="w-6 h-6 text-gray-500" />
                 </button>
-                <button
-                  onClick={() => {
-                    setShowServiceDetails(false);
-                    handleBookService(selectedService);
-                  }}
-                  disabled={!selectedService.availability}
-                  className={`flex-1 px-6 py-3 rounded-lg font-semibold transition-colors ${
-                    selectedService.availability
-                      ? "bg-orange-500 text-white hover:bg-orange-600"
-                      : "bg-gray-300 text-gray-500 cursor-not-allowed"
-                  }`}
-                >
-                  {selectedService.availability ? "Book Now" : "Unavailable"}
-                </button>
+              </div>
+
+              <div className="space-y-6">
+                {/* Service Header */}
+                <div className="flex flex-col lg:flex-row gap-6">
+                  {/* Service Image */}
+                  {selectedService.image && (
+                    <div className="lg:w-1/3">
+                      <img
+                        src={selectedService.image}
+                        alt={selectedService.name}
+                        className="w-full h-64 object-cover rounded-lg shadow-md"
+                      />
+                    </div>
+                  )}
+
+                  {/* Service Info */}
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-4">
+                      <span
+                        className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${selectedService.service_type === "hotel"
+                            ? "bg-green-100 text-green-800"
+                            : "bg-blue-100 text-blue-800"
+                          }`}
+                      >
+                        {selectedService.service_type.charAt(0).toUpperCase() +
+                          selectedService.service_type.slice(1)}
+                      </span>
+                      {selectedService.availability !== undefined && (
+                        <span
+                          className={`text-sm px-3 py-1 rounded-full ${selectedService.availability
+                              ? "bg-green-100 text-green-700"
+                              : "bg-red-100 text-red-700"
+                            }`}
+                        >
+                          {selectedService.availability ? "Available" : "Unavailable"}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="text-3xl font-bold text-gray-900 mb-3">
+                      {selectedService.name}
+                    </h3>
+
+                    <div className="flex items-center gap-4 mb-4">
+                      <span className="text-3xl font-bold text-orange-600">
+                        ${selectedService.price?.toFixed(2) || "0.00"}
+                      </span>
+                      {selectedService.max_occupancy && (
+                        <span className="text-sm bg-blue-100 text-blue-700 px-3 py-1 rounded-full">
+                          Max {selectedService.max_occupancy} guests
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="text-gray-700 leading-relaxed text-lg">
+                      {selectedService.description}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Service Details */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Basic Information */}
+                  <div className="bg-gray-50 p-6 rounded-lg">
+                    <h4 className="text-lg font-semibold text-gray-900 mb-4">Basic Information</h4>
+                    <div className="space-y-3">
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Service Type:</span>
+                        <span className="font-medium capitalize">{selectedService.service_type}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Price:</span>
+                        <span className="font-medium text-orange-600">${selectedService.price?.toFixed(2) || "0.00"}</span>
+                      </div>
+                      {selectedService.max_occupancy && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Max Occupancy:</span>
+                          <span className="font-medium">{selectedService.max_occupancy} guests</span>
+                        </div>
+                      )}
+                      {selectedService.availability !== undefined && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Status:</span>
+                          <span className={`font-medium ${selectedService.availability ? 'text-green-600' : 'text-red-600'}`}>
+                            {selectedService.availability ? 'Available' : 'Unavailable'}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Additional Details */}
+                  <div className="bg-gray-50 p-6 rounded-lg">
+                    <h4 className="text-lg font-semibold text-gray-900 mb-4">Additional Details</h4>
+                    <div className="space-y-3">
+                      {selectedService.amenities && selectedService.amenities.length > 0 && (
+                        <div>
+                          <span className="text-gray-600 block mb-2">Amenities:</span>
+                          <div className="flex flex-wrap gap-2">
+                            {selectedService.amenities.map((amenity, index) => (
+                              <span key={index} className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-sm">
+                                {amenity}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {selectedService.features && selectedService.features.length > 0 && (
+                        <div>
+                          <span className="text-gray-600 block mb-2">Features:</span>
+                          <div className="flex flex-wrap gap-2">
+                            {selectedService.features.map((feature, index) => (
+                              <span key={index} className="bg-green-100 text-green-700 px-2 py-1 rounded text-sm">
+                                {feature}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-4 pt-6 border-t">
+                  <button
+                    onClick={() => {
+                      setShowServiceDetails(false);
+                      setSelectedService(null);
+                    }}
+                    className="flex-1 px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors font-semibold"
+                  >
+                    Close
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowServiceDetails(false);
+                      handleBookService(selectedService);
+                    }}
+                    disabled={!selectedService.availability}
+                    className={`flex-1 px-6 py-3 rounded-lg font-semibold transition-colors ${selectedService.availability
+                        ? "bg-orange-500 text-white hover:bg-orange-600"
+                        : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                      }`}
+                  >
+                    {selectedService.availability ? "Book Now" : "Unavailable"}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Booking Modal with Form Fields */}
-      {showBookingModal && selectedService && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-xl max-w-2xl w-full p-6 my-8 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-2xl font-bold mb-4">Book: {selectedService.name}</h2>
+        {/* Booking Modal with Form Fields */}
+        {showBookingModal && selectedService && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
+            <div className="bg-white rounded-xl max-w-2xl w-full p-6 my-8 max-h-[90vh] overflow-y-auto">
+              <h2 className="text-2xl font-bold mb-4">Book: {selectedService.name}</h2>
 
-            <form onSubmit={handleSubmitBooking} className="space-y-4">
-              {/* Service Info */}
-              <div className="bg-orange-50 p-4 rounded-lg mb-4">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <p className="text-sm text-gray-600 mb-1">
-                      {selectedService.service_type === 'food_package' ? '📦 Food Package' :
-                        selectedService.service_type === 'food_menu' ? '🍽️ Menu Item' :
-                          selectedService.service_type === 'tour' ? '🗺️ Tour Package' :
-                            selectedService.service_type === 'hotel' ? '🏨 Hotel Room' :
-                              selectedService.service_type === 'event' ? '🎟️ Event Ticket' : 'Service'}
-                    </p>
-                    <p className="font-semibold">{provider.business_name || provider.hotel_name || provider.organization_name || provider.name}</p>
-                    {selectedService.items_count > 0 && (
-                      <p className="text-xs text-blue-600 mt-1">Includes {selectedService.items_count} items</p>
-                    )}
-                    {selectedService.serves && (
-                      <p className="text-xs text-green-600 mt-1">Serves {selectedService.serves} people</p>
-                    )}
-                  </div>
-                  <div className="text-right">
-                    <p className="text-2xl font-bold text-orange-600">${selectedService.price?.toFixed(2)}</p>
-                    {selectedService.service_type === 'food_package' && (
-                      <p className="text-xs text-gray-500">Total package price</p>
-                    )}
+              <form onSubmit={handleSubmitBooking} className="space-y-4">
+                {/* Service Info */}
+                <div className="bg-orange-50 p-4 rounded-lg mb-4">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <p className="text-sm text-gray-600 mb-1">
+                        {selectedService.service_type === 'food_package' ? '📦 Food Package' :
+                          selectedService.service_type === 'food_menu' ? '🍽️ Menu Item' :
+                            selectedService.service_type === 'tour' ? '🗺️ Tour Package' :
+                              selectedService.service_type === 'hotel' ? '🏨 Hotel Room' :
+                                selectedService.service_type === 'event' ? '🎟️ Event Ticket' : 'Service'}
+                      </p>
+                      <p className="font-semibold">{provider.business_name || provider.hotel_name || provider.organization_name || provider.name}</p>
+                      {selectedService.items_count > 0 && (
+                        <p className="text-xs text-blue-600 mt-1">Includes {selectedService.items_count} items</p>
+                      )}
+                      {selectedService.serves && (
+                        <p className="text-xs text-green-600 mt-1">Serves {selectedService.serves} people</p>
+                      )}
+                    </div>
+                    <div className="text-right">
+                      <p className="text-2xl font-bold text-orange-600">${selectedService.price?.toFixed(2)}</p>
+                      {selectedService.service_type === 'food_package' && (
+                        <p className="text-xs text-gray-500">Total package price</p>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Contact Phone */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Contact Phone *
-                </label>
-                <input
-                  type="tel"
-                  name="contact_phone"
-                  value={bookingForm.contact_phone}
-                  onChange={handleFormChange}
-                  required
-                  placeholder="+1234567890"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
+                {/* Contact Phone */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Contact Phone *
+                  </label>
+                  <input
+                    type="tel"
+                    name="contact_phone"
+                    value={bookingForm.contact_phone}
+                    onChange={handleFormChange}
+                    required
+                    placeholder="+1234567890"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                  />
+                </div>
 
-              Hotel-specific fields
-              {provider.primary_role === 'hotel_manager' && (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Check-in Date *</label>
-                      <input type="date" name="check_in_date" value={bookingForm.check_in_date} onChange={handleFormChange} required min={new Date(Date.now() + 86400000).toISOString().split('T')[0]} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                Hotel-specific fields
+                {provider.primary_role === 'hotel_manager' && (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Check-in Date *</label>
+                        <input type="date" name="check_in_date" value={bookingForm.check_in_date} onChange={handleFormChange} required min={new Date(Date.now() + 86400000).toISOString().split('T')[0]} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Check-out Date *</label>
+                        <input type="date" name="check_out_date" value={bookingForm.check_out_date} onChange={handleFormChange} required min={bookingForm.check_in_date} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                      </div>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Check-out Date *</label>
-                      <input type="date" name="check_out_date" value={bookingForm.check_out_date} onChange={handleFormChange} required min={bookingForm.check_in_date} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Number of Guests *</label>
-                    <input type="number" name="guest_count" min="1" value={bookingForm.guest_count} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Number of Rooms *</label>
-                    <input type="number" name="quantity" min="1" value={bookingForm.quantity} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-                  </div>
-                </>
-              )}
-
-              {/* Food provider fields */}
-              {provider.primary_role === 'food_provider' && (
-                <>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Address *</label>
-                    <textarea name="delivery_address" value={bookingForm.delivery_address} onChange={handleFormChange} required rows="2" placeholder="Enter your full delivery address (street, city, postal code)" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Date *</label>
-                      <input type="date" name="service_date" value={bookingForm.service_date} onChange={handleFormChange} required min={new Date(Date.now() + 86400000).toISOString().split('T')[0]} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Number of Guests *</label>
+                      <input type="number" name="guest_count" min="1" value={bookingForm.guest_count} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Time *</label>
-                      <input type="time" name="service_time" value={bookingForm.service_time} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-                    </div>
-                  </div>
-                  {/* Only show quantity for menu items, packages have fixed quantities */}
-                  {selectedService.service_type !== 'food_package' && (
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Quantity *</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Number of Rooms *</label>
                       <input type="number" name="quantity" min="1" value={bookingForm.quantity} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
                     </div>
-                  )}
-                  {selectedService.service_type === 'food_package' && (
-                    <div className="bg-blue-50 p-3 rounded-lg">
-                      <p className="text-sm text-gray-700">
-                        <strong>Note:</strong> This package includes {selectedService.items_count} pre-selected items
-                        {selectedService.serves && ` and serves ${selectedService.serves} people`}.
-                      </p>
-                    </div>
-                  )}
-                </>
-              )}
-
-              {/* Tour guide fields */}
-              {provider.primary_role === 'tour_guide' && (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Tour Start Date *</label>
-                      <input type="date" name="service_date" value={bookingForm.service_date} onChange={handleFormChange} required min={new Date(Date.now() + 86400000).toISOString().split('T')[0]} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Tour End Date *</label>
-                      <input type="date" name="check_out_date" value={bookingForm.check_out_date} onChange={handleFormChange} required min={bookingForm.service_date} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Number of Travelers *</label>
-                    <input type="number" name="guest_count" min="1" value={bookingForm.guest_count} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-                  </div>
-                </>
-              )}
-
-              {/* Event fields */}
-              {provider.primary_role === 'event_manager' && (
-                <>
-                  {selectedService.event_date && (
-                    <div className="bg-blue-50 p-3 rounded-lg">
-                      <p className="text-sm font-medium text-gray-700">Event Date</p>
-                      <p className="text-lg font-semibold">{new Date(selectedService.event_date).toLocaleDateString()}</p>
-                    </div>
-                  )}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Number of Tickets *</label>
-                    <input type="number" name="quantity" min="1" value={bookingForm.quantity} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-                  </div>
-                </>
-              )}
-
-              {/* Special Requests */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Special Requests (Optional)</label>
-                <textarea name="special_requests" value={bookingForm.special_requests} onChange={handleFormChange} rows="3" placeholder="Any special requirements..." className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-              </div>
-
-              {/* Note */}
-              <div className="bg-yellow-50 p-3 rounded-lg">
-                <p className="text-xs text-gray-600">📝 This is a booking request. The provider will confirm shortly.</p>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex gap-3 pt-4">
-                <button type="button" onClick={() => { setShowBookingModal(false); setSelectedService(null); }} disabled={bookingLoading} className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed">
-                  Cancel
-                </button>
-                <button type="submit" disabled={bookingLoading} className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed">
-                  {bookingLoading ? 'Processing...' : 'Submit Booking'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Package Details Modal */}
-      {showPackageDetails && selectedPackage && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-xl max-w-4xl w-full p-6 my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">Package Details</h2>
-              <button
-                onClick={() => {
-                  setShowPackageDetails(false);
-                  setSelectedPackage(null);
-                }}
-                className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-              >
-                <XMarkIcon className="w-6 h-6 text-gray-500" />
-              </button>
-            </div>
-
-            <div className="space-y-6">
-              {/* Package Header */}
-              <div className="flex flex-col lg:flex-row gap-6">
-                {/* Package Image */}
-                {selectedPackage.image && (
-                  <div className="lg:w-1/3">
-                    <img
-                      src={selectedPackage.image}
-                      alt={selectedPackage.name || selectedPackage.package_name}
-                      className="w-full h-64 object-cover rounded-lg shadow-md"
-                    />
-                  </div>
+                  </>
                 )}
 
-                {/* Package Info */}
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-4">
-                    <span className="inline-block px-3 py-1 rounded-full text-sm font-semibold bg-purple-100 text-purple-800">
-                      Package
-                    </span>
-                    {selectedPackage.is_active !== undefined && (
-                      <span
-                        className={`text-sm px-3 py-1 rounded-full ${
-                          selectedPackage.is_active
-                            ? "bg-green-100 text-green-700"
-                            : "bg-red-100 text-red-700"
-                        }`}
-                      >
-                        {selectedPackage.is_active ? "Available" : "Unavailable"}
-                      </span>
-                    )}
-                  </div>
-
-                  <h3 className="text-3xl font-bold text-gray-900 mb-3">
-                    {selectedPackage.name || selectedPackage.package_name}
-                  </h3>
-
-                  <div className="flex items-center gap-4 mb-4">
-                    <span className="text-3xl font-bold text-orange-600">
-                      ${selectedPackage.price?.toFixed(2) || "0.00"}
-                    </span>
-                    {selectedPackage.duration_nights && (
-                      <span className="text-lg text-gray-600">
-                        {selectedPackage.duration_nights} nights
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="text-gray-700 leading-relaxed text-lg mb-6">
-                    {selectedPackage.description}
-                  </p>
-
-                  {/* Package Features */}
-                  {selectedPackage.inclusions && (
-                    <div className="mb-6">
-                      <h4 className="text-lg font-semibold text-gray-900 mb-3">What's Included:</h4>
-                      <div className="bg-gray-50 p-4 rounded-lg">
-                        <p className="text-gray-700 whitespace-pre-line">{selectedPackage.inclusions}</p>
+                {/* Food provider fields */}
+                {provider.primary_role === 'food_provider' && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Address *</label>
+                      <textarea name="delivery_address" value={bookingForm.delivery_address} onChange={handleFormChange} required rows="2" placeholder="Enter your full delivery address (street, city, postal code)" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Date *</label>
+                        <input type="date" name="service_date" value={bookingForm.service_date} onChange={handleFormChange} required min={new Date(Date.now() + 86400000).toISOString().split('T')[0]} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
                       </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Time *</label>
+                        <input type="time" name="service_time" value={bookingForm.service_time} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                      </div>
+                    </div>
+                    {/* Only show quantity for menu items, packages have fixed quantities */}
+                    {selectedService.service_type !== 'food_package' && (
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Quantity *</label>
+                        <input type="number" name="quantity" min="1" value={bookingForm.quantity} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                      </div>
+                    )}
+                    {selectedService.service_type === 'food_package' && (
+                      <div className="bg-blue-50 p-3 rounded-lg">
+                        <p className="text-sm text-gray-700">
+                          <strong>Note:</strong> This package includes {selectedService.items_count} pre-selected items
+                          {selectedService.serves && ` and serves ${selectedService.serves} people`}.
+                        </p>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* Tour guide fields */}
+                {provider.primary_role === 'tour_guide' && (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Tour Start Date *</label>
+                        <input type="date" name="service_date" value={bookingForm.service_date} onChange={handleFormChange} required min={new Date(Date.now() + 86400000).toISOString().split('T')[0]} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Tour End Date *</label>
+                        <input type="date" name="check_out_date" value={bookingForm.check_out_date} onChange={handleFormChange} required min={bookingForm.service_date} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Number of Travelers *</label>
+                      <input type="number" name="guest_count" min="1" value={bookingForm.guest_count} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                    </div>
+                  </>
+                )}
+
+                {/* Event fields */}
+                {provider.primary_role === 'event_manager' && (
+                  <>
+                    {selectedService.event_date && (
+                      <div className="bg-blue-50 p-3 rounded-lg">
+                        <p className="text-sm font-medium text-gray-700">Event Date</p>
+                        <p className="text-lg font-semibold">{new Date(selectedService.event_date).toLocaleDateString()}</p>
+                      </div>
+                    )}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Number of Tickets *</label>
+                      <input type="number" name="quantity" min="1" value={bookingForm.quantity} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                    </div>
+                  </>
+                )}
+
+                {/* Special Requests */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Special Requests (Optional)</label>
+                  <textarea name="special_requests" value={bookingForm.special_requests} onChange={handleFormChange} rows="3" placeholder="Any special requirements..." className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                </div>
+
+                {/* Note */}
+                <div className="bg-yellow-50 p-3 rounded-lg">
+                  <p className="text-xs text-gray-600">📝 This is a booking request. The provider will confirm shortly.</p>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-3 pt-4">
+                  <button type="button" onClick={() => { setShowBookingModal(false); setSelectedService(null); }} disabled={bookingLoading} className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed">
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={bookingLoading} className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed">
+                    {bookingLoading ? 'Processing...' : 'Submit Booking'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Package Details Modal */}
+        {showPackageDetails && selectedPackage && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
+            <div className="bg-white rounded-xl max-w-4xl w-full p-6 my-8 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold text-gray-900">Package Details</h2>
+                <button
+                  onClick={() => {
+                    setShowPackageDetails(false);
+                    setSelectedPackage(null);
+                  }}
+                  className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                >
+                  <XMarkIcon className="w-6 h-6 text-gray-500" />
+                </button>
+              </div>
+
+              <div className="space-y-6">
+                {/* Package Header */}
+                <div className="flex flex-col lg:flex-row gap-6">
+                  {/* Package Image */}
+                  {selectedPackage.image && (
+                    <div className="lg:w-1/3">
+                      <img
+                        src={selectedPackage.image}
+                        alt={selectedPackage.name || selectedPackage.package_name}
+                        className="w-full h-64 object-cover rounded-lg shadow-md"
+                      />
                     </div>
                   )}
 
-                  {/* Package Details */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                    {selectedPackage.max_guests && (
-                      <div className="bg-blue-50 p-4 rounded-lg">
-                        <h5 className="font-semibold text-blue-900 mb-1">Max Guests</h5>
-                        <p className="text-blue-700">{selectedPackage.max_guests} people</p>
-                      </div>
-                    )}
-                    {selectedPackage.room_type && (
-                      <div className="bg-green-50 p-4 rounded-lg">
-                        <h5 className="font-semibold text-green-900 mb-1">Room Type</h5>
-                        <p className="text-green-700">{selectedPackage.room_type}</p>
-                      </div>
-                    )}
-                  </div>
+                  {/* Package Info */}
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-4">
+                      <span className="inline-block px-3 py-1 rounded-full text-sm font-semibold bg-purple-100 text-purple-800">
+                        Package
+                      </span>
+                      {selectedPackage.is_active !== undefined && (
+                        <span
+                          className={`text-sm px-3 py-1 rounded-full ${selectedPackage.is_active
+                              ? "bg-green-100 text-green-700"
+                              : "bg-red-100 text-red-700"
+                            }`}
+                        >
+                          {selectedPackage.is_active ? "Available" : "Unavailable"}
+                        </span>
+                      )}
+                    </div>
 
-                  {/* Book Now Button */}
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => {
-                        setShowPackageDetails(false);
-                        handleBookPackage(selectedPackage);
-                      }}
-                      disabled={selectedPackage.is_active === false}
-                      className={`px-6 py-3 rounded-lg font-semibold text-lg ${
-                        selectedPackage.is_active !== false
-                          ? "bg-orange-500 text-white hover:bg-orange-600"
-                          : "bg-gray-300 text-gray-500 cursor-not-allowed"
-                      }`}
-                    >
-                      {selectedPackage.is_active !== false ? "Book This Package" : "Package Unavailable"}
-                    </button>
+                    <h3 className="text-3xl font-bold text-gray-900 mb-3">
+                      {selectedPackage.name || selectedPackage.package_name}
+                    </h3>
+
+                    <div className="flex items-center gap-4 mb-4">
+                      <span className="text-3xl font-bold text-orange-600">
+                        ${selectedPackage.price?.toFixed(2) || "0.00"}
+                      </span>
+                      {selectedPackage.duration_nights && (
+                        <span className="text-lg text-gray-600">
+                          {selectedPackage.duration_nights} nights
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="text-gray-700 leading-relaxed text-lg mb-6">
+                      {selectedPackage.description}
+                    </p>
+
+                    {/* Package Features */}
+                    {selectedPackage.inclusions && selectedPackage.inclusions.length > 0 && (
+                      <div className="mb-6">
+                        <h4 className="text-lg font-semibold text-gray-900 mb-3">What's Included:</h4>
+                        <div className="bg-gray-50 p-4 rounded-lg">
+                          <ul className="list-disc list-inside space-y-1">
+                            {selectedPackage.inclusions.map((inclusion, index) => (
+                              <li key={index} className="text-gray-700">{inclusion}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedPackage.exclusions && selectedPackage.exclusions.length > 0 && (
+                      <div className="mb-6">
+                        <h4 className="text-lg font-semibold text-gray-900 mb-3">What's Not Included:</h4>
+                        <div className="bg-gray-50 p-4 rounded-lg">
+                          <ul className="list-disc list-inside space-y-1">
+                            {selectedPackage.exclusions.map((exclusion, index) => (
+                              <li key={index} className="text-gray-700">{exclusion}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Package Details */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                      {selectedPackage.max_guests && (
+                        <div className="bg-blue-50 p-4 rounded-lg">
+                          <h5 className="font-semibold text-blue-900 mb-1">Max Guests</h5>
+                          <p className="text-blue-700">{selectedPackage.max_guests} people</p>
+                        </div>
+                      )}
+                      {selectedPackage.room_types && selectedPackage.room_types.length > 0 && (
+                        <div className="bg-green-50 p-4 rounded-lg">
+                          <h5 className="font-semibold text-green-900 mb-1">Room Types</h5>
+                          <p className="text-green-700">{selectedPackage.room_types.join(', ')}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Book Now Button */}
+                    <div className="flex gap-3">
+                      <button
+                        onClick={() => {
+                          setShowPackageDetails(false);
+                          handleBookPackage(selectedPackage);
+                        }}
+                        disabled={selectedPackage.is_active === false}
+                        className={`px-6 py-3 rounded-lg font-semibold text-lg ${selectedPackage.is_active !== false
+                            ? "bg-orange-500 text-white hover:bg-orange-600"
+                            : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                          }`}
+                      >
+                        {selectedPackage.is_active !== false ? "Book This Package" : "Package Unavailable"}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Package Booking Modal */}
-      {showPackageBookingModal && selectedPackage && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-xl max-w-2xl w-full p-6 my-8 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-2xl font-bold mb-4">Book Package: {selectedPackage.name || selectedPackage.package_name}</h2>
+        {/* Package Booking Modal */}
+        {showPackageBookingModal && selectedPackage && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 overflow-y-auto">
+            <div className="bg-white rounded-xl max-w-2xl w-full p-6 my-8 max-h-[90vh] overflow-y-auto">
+              <h2 className="text-2xl font-bold mb-4">Book Package: {selectedPackage.name || selectedPackage.package_name}</h2>
 
-            <form onSubmit={handlePackageBookingSubmit} className="space-y-4">
-              {/* Provider Role Specific Fields */}
-              {provider.primary_role === 'hotel_manager' ? (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Check-in Date *</label>
-                      <input type="date" name="check_in_date" value={bookingForm.check_in_date} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+              <form onSubmit={handlePackageBookingSubmit} className="space-y-4">
+                {/* Provider Role Specific Fields */}
+                {provider.primary_role === 'hotel_manager' ? (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Check-in Date *</label>
+                        <input type="date" name="check_in_date" value={bookingForm.check_in_date} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Check-out Date *</label>
+                        <input type="date" name="check_out_date" value={bookingForm.check_out_date} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                      </div>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Check-out Date *</label>
-                      <input type="date" name="check_out_date" value={bookingForm.check_out_date} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Number of Guests *</label>
+                      <input type="number" name="guest_count" min="1" value={bookingForm.guest_count} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
                     </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Number of Guests *</label>
-                    <input type="number" name="guest_count" min="1" value={bookingForm.guest_count} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  </>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Service Date *</label>
+                        <input type="date" name="service_date" value={bookingForm.service_date} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Service Time *</label>
+                        <input type="time" name="service_time" value={bookingForm.service_time} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                      </div>
+                    </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Service Date *</label>
-                      <input type="date" name="service_date" value={bookingForm.service_date} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Number of Guests *</label>
+                      <input type="number" name="guest_count" min="1" value={bookingForm.guest_count} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
                     </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Service Time *</label>
-                      <input type="time" name="service_time" value={bookingForm.service_time} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Number of Guests *</label>
-                    <input type="number" name="guest_count" min="1" value={bookingForm.guest_count} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-                  </div>
-                </>
-              )}
+                  </>
+                )}
 
-              {/* Contact Information */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Contact Phone *</label>
-                <input type="tel" name="contact_phone" value={bookingForm.contact_phone} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-              </div>
+                {/* Contact Information */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Contact Phone *</label>
+                  <input type="tel" name="contact_phone" value={bookingForm.contact_phone} onChange={handleFormChange} required className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                </div>
 
-              {/* Special Requests */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Special Requests (Optional)</label>
-                <textarea name="special_requests" value={bookingForm.special_requests} onChange={handleFormChange} rows="3" placeholder="Any special requirements..." className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
-              </div>
+                {/* Special Requests */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Special Requests (Optional)</label>
+                  <textarea name="special_requests" value={bookingForm.special_requests} onChange={handleFormChange} rows="3" placeholder="Any special requirements..." className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" />
+                </div>
 
-              {/* Note */}
-              <div className="bg-yellow-50 p-3 rounded-lg">
-                <p className="text-xs text-gray-600">📝 This is a package booking request. The provider will confirm shortly.</p>
-              </div>
+                {/* Note */}
+                <div className="bg-yellow-50 p-3 rounded-lg">
+                  <p className="text-xs text-gray-600">📝 This is a package booking request. The provider will confirm shortly.</p>
+                </div>
 
-              {/* Action Buttons */}
-              <div className="flex gap-3 pt-4">
-                <button type="button" onClick={() => { setShowPackageBookingModal(false); setSelectedPackage(null); }} disabled={bookingLoading} className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed">
-                  Cancel
-                </button>
-                <button type="submit" disabled={bookingLoading} className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed">
-                  {bookingLoading ? 'Processing...' : 'Submit Booking'}
-                </button>
-              </div>
-            </form>
+                {/* Action Buttons */}
+                <div className="flex gap-3 pt-4">
+                  <button type="button" onClick={() => { setShowPackageBookingModal(false); setSelectedPackage(null); }} disabled={bookingLoading} className="flex-1 px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed">
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={bookingLoading} className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed">
+                    {bookingLoading ? 'Processing...' : 'Submit Booking'}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
     </div>
   );
 };

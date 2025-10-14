@@ -443,13 +443,42 @@ export const getProviderProfile = async (req, res) => {
             }));
         }
 
+        // Fetch packages for hotel managers
+        let packages = [];
+        if (provider.primary_role === 'hotel_manager') {
+            // Import Package model
+            const { default: Package } = await import('../../models/Hotel_Manager/Package.model.js');
+
+            // Fetch hotel packages
+            const hotelPackages = await Package.find({
+                hotel_id: providerId,
+                is_active: true
+            }).limit(20);
+
+            packages = hotelPackages.map(pkg => ({
+                id: pkg._id.toString(),
+                name: pkg.name,
+                description: pkg.description,
+                price: pkg.price,
+                image: pkg.images?.[0],
+                duration: pkg.duration,
+                max_guests: pkg.max_guests,
+                room_types: pkg.room_types,
+                inclusions: pkg.inclusions,
+                exclusions: pkg.exclusions,
+                is_active: pkg.is_active !== false
+            }));
+        }
+
         return res.status(200).json({
             success: true,
             message: 'Provider profile fetched successfully',
             data: {
                 provider: providerInfo,
                 services: services,
-                total_services: services.length
+                packages: packages,
+                total_services: services.length,
+                total_packages: packages.length
             }
         });
     } catch (error) {
